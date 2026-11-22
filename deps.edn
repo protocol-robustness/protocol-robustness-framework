@@ -15,21 +15,10 @@
         org.clojure/tools.logging         {:mvn/version "1.2.4"}
         org.slf4j/slf4j-api               {:mvn/version "1.7.36"}
         org.slf4j/slf4j-simple            {:mvn/version "1.7.36"}
-        io.github.nextjournal/clerk       {:mvn/version "0.18.1158"}
         org.clojure/tools.cli             {:mvn/version "1.0.219"}
         org.clojure/data.json             {:mvn/version "2.4.0"}
         buddy/buddy-core                  {:mvn/version "1.12.0-430"}
         org.clojure/core.async            {:mvn/version "1.9.865"}
-        ;; gRPC transport + stub helpers (no protoc — JSON Marshaller only)
-        io.grpc/grpc-netty-shaded         {:mvn/version "1.64.0"}
-        io.grpc/grpc-stub                 {:mvn/version "1.64.0"}
-        com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
-        org.postgresql/postgresql         {:mvn/version "42.7.2"}
-        com.zaxxer/HikariCP                {:mvn/version "5.1.0"}
-
-        ;; data tooling (recommended)
-        scicloj/tablecloth                {:mvn/version "7.029.2"}
-
         ;; schema validation
         metosin/malli                     {:mvn/version "0.17.0"}}
 
@@ -111,6 +100,12 @@
 
     ;; ── Execution aliases ─────────────────────────────────────
 
+    ;; Framework-only tests do not resolve database, presentation, transport,
+    ;; or protocol-extension libraries.
+    :framework-test
+    {:extra-paths [:paths/test :paths/scripts]
+     :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}}}
+
     :test
     {:extra-paths [:paths/test :paths/scripts :paths/protocols]
      :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}
@@ -130,6 +125,14 @@
                   {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                    :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
                    :deps/root "extensions/sew-pro-rata-economics"}}}
+                  com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
+                  org.postgresql/postgresql {:mvn/version "42.7.2"}
+                  com.zaxxer/HikariCP {:mvn/version "5.1.0"}}}
+
+    :database
+    {:extra-deps {com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
+                  org.postgresql/postgresql {:mvn/version "42.7.2"}
+                  com.zaxxer/HikariCP {:mvn/version "5.1.0"}}}
 
     :pro-rata-contract/test
     {:replace-paths ["pro-rata/contract-source" "pro-rata/contract-tests"
@@ -171,7 +174,9 @@
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}}
+                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}
+                 io.github.nextjournal/clerk {:mvn/version "0.18.1158"}
+                 scicloj/tablecloth {:mvn/version "7.029.2"}}}
 
    ;; Corruption guard: load-all / def-inventory integrity checks.
    :check
@@ -429,6 +434,9 @@
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                   :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
                   :deps/root "extensions/sew-runner"}}
+    :extra-deps {com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
+                 org.postgresql/postgresql {:mvn/version "42.7.2"}
+                 com.zaxxer/HikariCP {:mvn/version "5.1.0"}}
     :main-opts ["-m" "resolver-sim.core"]}
 
    :cli
@@ -454,6 +462,12 @@
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                   :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
                   :deps/root "extensions/sew-runner"}}}
+    ;; Loading the Sew phase registry resolves runner entry points that include
+    ;; database-backed result writers. Keep JDBC optional in the base profile,
+    ;; but include it when selecting the full Sew CLI.
+    :extra-deps {com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
+                 org.postgresql/postgresql {:mvn/version "42.7.2"}
+                 com.zaxxer/HikariCP {:mvn/version "5.1.0"}}}
 
    :diff-traces
    {:extra-deps {org.protocol-robustness/prf-sew-runner
@@ -485,6 +499,9 @@
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                   :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
                   :deps/root "extensions/sew-runner"}}
+    :extra-deps {com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
+                 org.postgresql/postgresql {:mvn/version "42.7.2"}
+                 com.zaxxer/HikariCP {:mvn/version "5.1.0"}}
     :main-opts ["-m" "resolver-sim.sim.reference-validation"]}
 
    :sign-manifest

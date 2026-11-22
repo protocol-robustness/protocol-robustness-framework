@@ -289,9 +289,9 @@
     {:gating {:node-registry (pr-str @node/*node-registry*)
               :node-lock node/*node-persistence-lock*
               :attestation-registry (pr-str @ar/*attestation-registry*)
-              :evidence-registry (pr-str @(chain-private 'evidence-registry-atom))
-              :scenario-evidence (pr-str @(chain-private 'scenario-evidence-atom))
-              :chain-cursor (pr-str @(chain-private 'chain-cursor))
+              :evidence-registry (pr-str (some-> (chain-private 'evidence-registry-atom) deref))
+              :scenario-evidence (pr-str (some-> (chain-private 'scenario-evidence-atom) deref))
+              :chain-cursor (pr-str (some-> (chain-private 'chain-cursor) deref))
               :artifact-dir dir
               :artifact-files (artifact-file-listing dir)}
      :advisory {:system-properties (pr-str (into (sorted-map) (System/getProperties)))

@@ -4,6 +4,7 @@
  :benchmark/domain          :domain/protocol-value-conservation
  :benchmark/protocol        :protocol/prf
  :benchmark/scenario-suite  :suite/yield-partial-fill-v1
+ :benchmark/protocol-adapter "yield-v1"
  :benchmark/scenario-suite-description
  "Nine existing yield-v1 scenarios covering partial-fill behavior from
   multi-party shortfall through zero liquidity, rounding, capped redistribution,

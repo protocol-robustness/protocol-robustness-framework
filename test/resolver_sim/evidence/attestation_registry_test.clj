@@ -1,8 +1,10 @@
 (ns resolver-sim.evidence.attestation-registry-test
-  (:require [clojure.test :refer [deftest is]]
+  (:require [clojure.test :refer [deftest is use-fixtures]]
             [resolver-sim.evidence.attestation :as att]
             [resolver-sim.evidence.attestation-registry :as ar]
             [resolver-sim.evidence.chain :as chain]))
+
+(use-fixtures :each (fn [f] (chain/with-fresh-registry (f))))
 
 (defn- subject [] {:type :evidence-node :hash "sha256:abc"})
 

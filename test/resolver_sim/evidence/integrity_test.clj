@@ -1,9 +1,11 @@
 (ns resolver-sim.evidence.integrity-test
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.capture :as cap]
             [clojure.java.io :as io]
             [clojure.data.json :as json]))
+
+(use-fixtures :each (fn [f] (chain/with-fresh-registry (f))))
 
 ;; Helper to create a fake evidence file
 (defn- write-fake-evidence [dir id]

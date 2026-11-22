@@ -290,7 +290,15 @@
                       (into {}))})
 
   (advisory [_ _world _request-type _context]
-    {:not-supported true}))
+    {:not-supported true})
+
+  proto/WorkerShareability
+  (shareable-worker-adapter? [_] true)
+
+  proto/BenchmarkRunnerCapabilities
+  (required-benchmark-capabilities [_] #{:runner/replay :runner/post-invariants})
+  (benchmark-identity-config [_] {:yield-dt-validation? true
+                                  :metrics-profile :yield-provider}))
 
 (def protocol
   "Singleton YieldProviderProtocol for replay and tests."

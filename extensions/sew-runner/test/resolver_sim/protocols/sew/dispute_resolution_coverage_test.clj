@@ -80,10 +80,12 @@
 
 ;; Register the full evidence pipeline: reset cache + clean → tests → full artifacts + reconciliation
 (use-fixtures :once (fn [f]
-                      (reset! replay-cache {})
-                      (clean-evidence-dir!)
-                      (f)
-                      (prepare-all-artifacts!)))
+                      (chain/with-fresh-evidence-context*
+                        (fn []
+                          (reset! replay-cache {})
+                          (clean-evidence-dir!)
+                          (f)
+                          (prepare-all-artifacts!)))))
 
 ;; ---------------------------------------------------------------------------
 ;; Scenario file paths

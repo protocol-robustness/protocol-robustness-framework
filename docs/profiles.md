@@ -52,6 +52,11 @@ Framework-library loading and runnable-CLI execution are separate acceptance
 claims: `prf.jar` must be consumable as a library, while `prf-runnable.jar` is
 the artifact tested with `java -jar`. 
 
+The root dependency set is the portable framework closure. PostgreSQL/JDBC,
+gRPC, Clerk, and Tablecloth are opt-in through `:database`, the Sew runner
+artifact, or `:notebooks`; the framework gate uses `:framework-test`, which
+does not add protocol, database, transport, or presentation dependencies.
+
 ## Current profiles
 
 | Profile | Status | Composition |

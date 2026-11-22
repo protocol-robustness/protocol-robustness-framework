@@ -53,6 +53,17 @@
   (project-state [adapter world query]
     "Query the world state using a protocol-specific projection query."))
 
+(defprotocol WorkerShareability
+  "Optional execution contract for adapters that are safe to share across
+   concurrent benchmark workers. Adapters without this contract run exclusively."
+  (shareable-worker-adapter? [adapter]))
+
+(defprotocol BenchmarkRunnerCapabilities
+  "Declares capabilities and stable replay configuration for canonical benchmarks."
+  (required-benchmark-capabilities [adapter])
+  (benchmark-identity-config [adapter]
+    "Return stable, canonical replay flags included in execution identity."))
+
 (defprotocol TransitionAssurance
   "Optional rooted, replayable transition assurance.
 

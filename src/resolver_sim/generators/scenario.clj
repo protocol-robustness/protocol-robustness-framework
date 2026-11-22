@@ -19,7 +19,7 @@
   "Build a deterministic replay-compatible scenario map."
   [{:keys [seed max-steps initial-block-time profile protocol]
     :or {seed 42 max-steps 4 initial-block-time 1000 profile :phase1-lifecycle}}]
-  (let [protocol (or protocol (preg/get-protocol preg/default-protocol-id))
+  (let [protocol (or protocol (preg/get-protocol "sew-v1"))
         context (proto/build-execution-context protocol default-agents default-protocol-params)
         world0  (proto/init-world protocol {:initial-block-time initial-block-time})
         {:keys [events]} (stateful/generate-event-sequence

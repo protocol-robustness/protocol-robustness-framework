@@ -1421,12 +1421,12 @@
 
 (defn- normalize-depends-on
   "Normalize :depends-on to canonical-safe format.
-   - Enriched format (maps with :claim-id): extract sorted keyword IDs.
+   - Enriched format (maps with :claim-id): extract keyword IDs in declared order.
    - Legacy format (keyword vector): pass through as-is.
    - Mixed or empty: handled gracefully."
   [deps]
   (if (and (sequential? deps) (every? map? deps))
-    (mapv :claim-id (sort-by :claim-id deps))
+    (mapv :claim-id deps)
     deps))
 
 (defn- enrich-depends-on

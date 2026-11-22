@@ -13,6 +13,7 @@
     same claims, same scoring). It is preserved for backward compatibility
     but new evaluations should use deterministic-replay-v1."
    :benchmark/scenario-suite  :suite/prf-replay-v1
+   :benchmark/protocol-adapter "sew-v1"
    :benchmark/scenario-suite-description
    "PRF replay suite (currently backed by Sew dispute-resolution
     scenarios as a placeholder). Evaluates deterministic replay and

@@ -10,7 +10,7 @@
    - :context/version, :context/source (normalized separately)
    - :replay-profile, :protocol-id (simple-only additions)
    - :scenario-normalizations (simple-only addition)"
-  (:require [clojure.test :refer [deftest is]]
+  (:require [clojure.test :refer [deftest is use-fixtures]]
             [resolver-sim.contract-model.replay :as replay]
             [resolver-sim.contract-model.replay.flags :as flags]
             [resolver-sim.contract-model.replay.profile-adapter :as adapter]
@@ -19,6 +19,8 @@
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.io.scenarios :as io-scenarios]))
+
+(use-fixtures :each (fn [f] (chain/with-fresh-registry (f))))
 
 ;; ===========================================================================
 ;; Helpers

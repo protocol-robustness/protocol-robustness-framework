@@ -93,7 +93,6 @@
    (try (require 'resolver-sim.protocols.registry)
         (let [pns (find-ns 'resolver-sim.protocols.registry)]
           {:protocols/known (vec ((ns-resolve pns 'known-protocol-ids)))
-           :protocols/default (try @(ns-resolve pns 'default-protocol-id) (catch Exception _ nil))
            :protocols/registered (into {}
                                        (map (fn [id]
                                               [id (some? ((ns-resolve pns 'get-protocol) id))])

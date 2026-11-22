@@ -23,7 +23,7 @@
 (defn- fresh-sid [] (str (java.util.UUID/randomUUID)))
 
 (defn- create! [sid]
-  (session/create-session! sid agents params 1000))
+  (session/create-session! sid agents params 1000 "sew-v1"))
 
 (def ^:private create-event
   {:seq 0 :time 1000 :agent "buyer" :action "create_escrow"
@@ -36,6 +36,12 @@
 ;; ---------------------------------------------------------------------------
 ;; create-session!
 ;; ---------------------------------------------------------------------------
+
+(deftest create-session-requires-explicit-protocol
+  (is (= {:ok false :error :protocol-required}
+         (session/create-session! (fresh-sid) agents params 1000)))
+  (is (= :unknown-protocol
+         (:error (session/create-session! (fresh-sid) agents params 1000 "missing-v1")))))
 
 (deftest test-create-session-ok
   (session/with-fresh-sessions
@@ -59,7 +65,7 @@
     (let [sid  (fresh-sid)
           bad  [{:id "buyer" :address "0xbuyer" :type "honest"}
                 {:id "buyer" :address "0xother" :type "honest"}]
-          r    (session/create-session! sid bad {} 1000)]
+          r    (session/create-session! sid bad {} 1000 "sew-v1")]
       (is (not (:ok r)))
       (is (= :duplicate-agent-ids (:error r))))))
 
@@ -68,14 +74,14 @@
     (let [sid (fresh-sid)
           bad [{:id "buyer"  :address "0xsame" :type "honest"}
                {:id "seller" :address "0xsame" :type "honest"}]
-          r   (session/create-session! sid bad {} 1000)]
+          r   (session/create-session! sid bad {} 1000 "sew-v1")]
       (is (not (:ok r)))
       (is (= :duplicate-agent-addresses (:error r))))))
 
 (deftest test-create-session-no-agents-rejected
   (session/with-fresh-sessions
     (let [sid (fresh-sid)
-          r   (session/create-session! sid [] {} 1000)]
+          r   (session/create-session! sid [] {} 1000 "sew-v1")]
       (is (not (:ok r)))
       (is (= :no-agents (:error r))))))
 
@@ -84,7 +90,7 @@
   (session/with-fresh-sessions
     (let [sid    (fresh-sid)
           agents [{"id" "buyer" "address" "0xbuyer" "type" "honest"}]
-          r      (session/create-session! sid agents {} 1000)]
+          r      (session/create-session! sid agents {} 1000 "sew-v1")]
       (is (:ok r))
       (session/destroy-session! sid))))
 

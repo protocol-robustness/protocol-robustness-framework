@@ -25,7 +25,7 @@
       (let [scenario (-> "scenarios/edn/S63_replay-idempotence-same-trace-double-run.edn"
                          sc/load-scenario-file
                          norm/normalize-scenario)
-            protocol (preg/get-protocol preg/default-protocol-id)
+            protocol (preg/get-protocol "sew-v1")
             result (replay/replay-idempotent-same-trace? protocol scenario)]
         (is (true? (:idempotent? result))
             (str "Scenario replays are not idempotent — replay engine has a non-deterministic code path"))

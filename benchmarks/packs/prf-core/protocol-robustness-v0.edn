@@ -9,6 +9,7 @@
   :benchmark/domain          :domain/escrow-dispute-resolution
   :benchmark/protocol        :protocol/prf
    :benchmark/scenario-suite  :suite/reference-validation-v1
+   :benchmark/protocol-adapter "sew-v1"
    :benchmark/suite-pinned-version "1.3.0"
   :benchmark/scenario-suite-description
   "Three Sew reference-validation scenarios: S25_profit-maximizer-slash-lifecycle,

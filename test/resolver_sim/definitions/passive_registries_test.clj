@@ -112,6 +112,65 @@
         (is (= (get entry hash-key)
                (entry-hash intent entry)))))))
 
+(deftest claim-enrichment-is-dependency-first-and-transitive
+  (let [leaf {:id :claim/leaf :version 1 :description "leaf"}
+        middle {:id :claim/middle :version 1 :depends-on [:claim/leaf]}
+        root {:id :claim/root :version 1 :depends-on [:claim/middle]}
+        enrich #(registries/enrich-claim-definitions
+                 (mapv (partial with-entry-hash :claim-definition :canonical-hash) %))
+        result (enrich [root middle leaf])
+        by-id (into {} (map (juxt :id identity) result))
+        changed (enrich [root middle (assoc leaf :outputs [:changed])])]
+    (is (= [:claim/leaf :claim/middle :claim/root] (mapv :id result)))
+    (is (every? string? (map :concept-hash result)))
+    (is (= (:concept-hash (by-id :claim/leaf))
+           (get-in (by-id :claim/middle) [:depends-on 0 :concept-hash])))
+    (is (= (:concept-hash (by-id :claim/middle))
+           (get-in (by-id :claim/root) [:depends-on 0 :concept-hash])))
+    (is (not= (:concept-hash (by-id :claim/root))
+              (:concept-hash (get (into {} (map (juxt :id identity) changed))
+                                  :claim/root))))))
+
+(deftest claim-enrichment-rejects-missing-dependencies-and-cycles
+  (let [entry (fn [id deps] (with-entry-hash :claim-definition :canonical-hash
+                              {:id id :version 1 :depends-on deps}))]
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (registries/enrich-claim-definitions
+                  [(entry :claim/a [:claim/missing])])))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (registries/enrich-claim-definitions
+                  [(entry :claim/a [:claim/b]) (entry :claim/b [:claim/a])])))))
+
+(deftest canonical-forensic-composite-is-versioned-and-has-complete-dependency-hashes
+  (let [by-id (into {} (map (juxt :id identity)
+                            (:claim-definitions registries/claim-definition-registry)))
+        composite (by-id :forensic-grade)
+        retained-v1-hash
+        (hc/hash-with-intent
+         {:hash/intent :claim-definition-conceptual}
+         (-> composite
+             (assoc :version 1)
+             (update :depends-on
+                     #(mapv (fn [{:keys [claim-id]}]
+                              {:claim-id claim-id :concept-hash nil}) %))))]
+    (is (= 2 (:version composite)) "dependency-aware identity migration is explicit")
+    (is (= #{:registry-hash-verifies :registry-hash-signed :cursor-verifies
+             :tsa-token-verified :evidence-chain-reconciled}
+           (set (map :claim-id (:depends-on composite)))))
+    (is (every? (comp string? :concept-hash) (:depends-on composite)))
+    (is (every? #(= (:concept-hash (by-id (:claim-id %))) (:concept-hash %))
+                (:depends-on composite)))
+    (is (= "4e0a415426d17834acfaa9b553e38cce8d2bf76881ad08ddb6ef16faa6c86ba4"
+           retained-v1-hash)
+        "retained v1 output from dependant-first enrichment with nil dependency hashes")
+    (is (= "472e4dd24abfa41c02d888e1e6c07f8568945f404eb86fa2a832a173bf980c09"
+           (:concept-hash composite))
+        "v2 output commits to all five dependency concept hashes")
+    (is (not= "4e0a415426d17834acfaa9b553e38cce8d2bf76881ad08ddb6ef16faa6c86ba4"
+              (:concept-hash composite)))
+    (is (identical? registries/claim-definitions
+                    (:claim-definitions registries/claim-definition-registry)))))
+
 (deftest validators-report-invalid-data-without-throwing
   (testing "missing fields, duplicate ids, invalid versions, and hash mismatches are errors"
     (let [bad-entry (assoc valid-minimal-entry
@@ -326,7 +385,7 @@
   (let [attestor (registries/find-attestor :ci-validation)]
     (is (some? attestor))
     (is (= :ci-runner (:type attestor)))
-    (is (= :active (:status attestor)))
+    (is (= :candidate (:status attestor)))
     (is (= {:type :public-key
             :algorithm :ed25519
             :key-id "ci-validation-placeholder"
@@ -338,11 +397,11 @@
 
 (deftest attestor-status-returns-keyword
   (let [attestor (registries/find-attestor :ci-validation)]
-    (is (= :active (registries/attestor-status attestor)))))
+    (is (= :candidate (registries/attestor-status attestor)))))
 
-(deftest attestor-active-returns-true-for-active-attestor
+(deftest placeholder-attestor-is-not-active
   (let [attestor (registries/find-attestor :ci-validation)]
-    (is (true? (registries/attestor-active? attestor)))))
+    (is (false? (registries/attestor-active? attestor)))))
 
 (deftest attestor-revoked-returns-false-for-active-attestor
   (let [attestor (registries/find-attestor :ci-validation)]

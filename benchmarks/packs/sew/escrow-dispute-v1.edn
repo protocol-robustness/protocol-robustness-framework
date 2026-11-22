@@ -5,6 +5,7 @@
   :benchmark/domain          :domain/escrow-dispute-resolution
   :benchmark/protocol        :protocol/sew
    :benchmark/scenario-suite  :suite/sew-dispute-safety-v1
+   :benchmark/protocol-adapter "sew-v1"
 :benchmark/scenario-suite-description
     "65 Sew dispute-resolution scenarios covering basic release/refund,
      evidence lifecycle, resolver incentives, escalation paths, capacity

@@ -6,12 +6,14 @@
      - evidence completeness validation
      - deterministic replay hash chain stability
      - capture-event-evidence! integration with builder"
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [resolver-sim.evidence.capture :as cap]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.io.event-evidence :as evidence]
             [resolver-sim.protocols.sew.runner :as runner]))
+
+(use-fixtures :each (fn [f] (chain/with-fresh-registry (f))))
 
 ;; ── Helpers ──────────────────────────────────────────────────────────────────
 

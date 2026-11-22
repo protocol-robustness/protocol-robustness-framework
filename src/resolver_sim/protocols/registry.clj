@@ -9,11 +9,6 @@
      yield-v1 — file-backed suite (scenarios/edn/Y*.edn via :yield-provider-scenarios)"
   (:require [clojure.string :as str]))
 
-(def ^:private core-protocol-symbol-registry
-  {"sew-v1"   'resolver-sim.protocols.sew/protocol
-   "yield-v1" 'resolver-sim.protocols.yield/protocol
-   "dummy"    'resolver-sim.protocols.dummy/protocol})
-
 (defonce ^:private extension-protocol-symbol-registry
   (atom {}))
 
@@ -49,8 +44,12 @@
   (swap! capability-provider-registry assoc-in [protocol-id group] bootstrap-fn)
   group)
 
-(defn- protocol-symbol-registry []
-  (merge core-protocol-symbol-registry @extension-protocol-symbol-registry))
+(defn- conventional-protocol-symbol
+  [protocol-id]
+  (when (string? protocol-id)
+    (let [name (first (str/split protocol-id #"-v[0-9]+$"))]
+      (when (seq name)
+        (symbol (str "resolver-sim.protocols." name) "protocol")))))
 
 (defn- resolve-var-value
   [sym]
@@ -61,17 +60,14 @@
         @v)
       (catch java.io.FileNotFoundException _ nil))))
 
-(def default-protocol-id
-  "sew-v1")
-
 (defn known-protocol-ids []
-  (keys (protocol-symbol-registry)))
+  (keys @extension-protocol-symbol-registry))
 
 (defn known-protocol-namespaces
   "Return the list of protocol implementation namespace symbols (without the -protocol var suffix).
    Used to pre-load protocol namespaces before parallel execution."
   []
-  (->> (vals (protocol-symbol-registry))
+  (->> (vals @extension-protocol-symbol-registry)
        (map (comp symbol namespace))
        (distinct)
        (sort)))
@@ -144,6 +140,20 @@
       (require 'prf.extensions.sew-core-model.adapter)
       (catch java.io.FileNotFoundException _ nil))
     (restore-capability-group! protocol-id :sew-core requested-capability)))
+(defn- bootstrap-capability-extension!
+  "Load only the selected protocol's conventional capability adapter. The
+   capability namespace owns its optional dependency boundary; core knows
+   only the established <protocol>.<capability>-extension convention."
+  [protocol-id requested-capability]
+  (when (and (string? protocol-id) (keyword? requested-capability))
+    (let [protocol-name (first (str/split protocol-id #"-v[0-9]+$"))
+          group (keyword (namespace requested-capability))
+          extension-ns (symbol (str "resolver-sim.protocols." protocol-name
+                                    "." (name group) "-extension"))]
+      (try
+        (require extension-ns)
+        (catch java.io.FileNotFoundException _ nil))
+      (restore-capability-group! protocol-id group requested-capability))))
 
 (defn register-capability!
   "Register an optional protocol-owned capability without adding a core import.
@@ -177,6 +187,8 @@
     (bootstrap-yield-extension! protocol-id capability-id))
   (when (= "sew-core" (namespace capability-id))
     (bootstrap-sew-core-extension! protocol-id capability-id))
+  (when-not (= "reference-validation" (namespace capability-id))
+    (bootstrap-capability-extension! protocol-id capability-id))
   (get-in @extension-capability-registry [protocol-id capability-id]))
 
 (defn get-protocol
@@ -189,4 +201,4 @@
     (resolve-var-value extension)
     (do
       (bootstrap-extension! protocol-id nil)
-      (resolve-var-value (get (protocol-symbol-registry) protocol-id)))))
+      (resolve-var-value (conventional-protocol-symbol protocol-id)))))

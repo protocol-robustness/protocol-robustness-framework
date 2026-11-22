@@ -5,6 +5,7 @@
   :benchmark/domain          :domain/protocol-value-conservation
   :benchmark/protocol        :protocol/prf
   :benchmark/scenario-suite  :suite/yield-provider-scenarios
+  :benchmark/protocol-adapter "yield-v1"
   :benchmark/scenario-suite-description
   "Two yield-v1 scenarios exercising atomic shared-pool pro-rata shortfall
    distribution: Y06 (two-party shortfall at 60% available) and Y07

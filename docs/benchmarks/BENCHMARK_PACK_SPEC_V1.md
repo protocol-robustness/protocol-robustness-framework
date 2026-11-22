@@ -126,6 +126,7 @@ Each active benchmark manifest SHOULD include:
 | `:benchmark/version` | Required | Integer extracted from filename suffix |
 | `:benchmark/domain` | Required | Domain keyword registered in `benchmarks/registry.edn` |
 | `:benchmark/protocol` | Required | Protocol keyword |
+| `:benchmark/protocol-adapter` | Required for runnable suites | Explicit runtime adapter ID used when a scenario does not declare `:protocol`; it is also frozen into execution identity and preflight |
 | `:benchmark/scenario-suite` | Required | Suite keyword registered in `suites.clj` or `pack-suites` |
 | `:benchmark/runner-policy` | Required | Runner policy keyword |
 | `:benchmark/evidence-policy` | Required | Evidence policy keyword |

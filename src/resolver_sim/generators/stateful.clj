@@ -36,7 +36,7 @@
   [{:keys [seed max-steps context world0 initial-time profile protocol]
     :or {seed 42 max-steps 4 initial-time 1000 profile :phase1-lifecycle}}]
   (let [rng (java.util.Random. (long seed))
-        protocol (or protocol (preg/get-protocol preg/default-protocol-id))]
+        protocol (or protocol (preg/get-protocol "sew-v1"))]
     (loop [i 0
            world world0
            events []]
@@ -68,7 +68,7 @@
    Shorter/changed intent vectors naturally shrink failing traces."
   [{:keys [intents context world0 initial-time profile protocol]
     :or {initial-time 1000 profile :phase1-lifecycle}}]
-  (let [protocol (or protocol (preg/get-protocol preg/default-protocol-id))]
+  (let [protocol (or protocol (preg/get-protocol "sew-v1"))]
     (loop [i 0
            world world0
            events []]

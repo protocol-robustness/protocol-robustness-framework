@@ -37,11 +37,19 @@
    sources without exposing filesystem paths to later execution phases."
   [suite-key suite-definition members]
   (let [entries (mapv (fn [ordinal [source scenario]]
-                        (let [descriptor (execution-identity/descriptor source scenario 0)]
+                        (let [protocol-id (or (:protocol scenario)
+                                              (:protocol-id suite-definition))
+                              _ (when-not (string? protocol-id)
+                                  (throw (ex-info "Suite execution plan requires an explicit protocol descriptor"
+                                                  {:reason :missing-execution-protocol-descriptor
+                                                   :suite/id suite-key})))
+                              descriptor (execution-identity/descriptor source scenario 0
+                                                                        protocol-id {})]
                           {:execution/ordinal (inc ordinal)
                            :execution/id (execution-identity/execution-id descriptor)
                            :execution/directory (execution-identity/directory-name (inc ordinal) descriptor)
                            :execution/descriptor descriptor
+                           :execution/protocol-id protocol-id
                            :scenario/source-ref (:input/ref source)}))
                       (range)
                       members)]

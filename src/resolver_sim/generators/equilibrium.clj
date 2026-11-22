@@ -39,7 +39,7 @@
   "Build one generated scenario, replay it, and evaluate trace-end equilibrium proxies."
   [{:keys [seed max-steps profile theory protocol]
     :or {seed 42 max-steps 6 profile :phase1-lifecycle theory default-theory}}]
-  (let [protocol (or protocol (preg/get-protocol preg/default-protocol-id))
+  (let [protocol (or protocol (preg/get-protocol "sew-v1"))
         scenario (gsc/build-scenario {:seed seed :max-steps max-steps :profile profile :protocol protocol})
         result   (replay/replay-with-protocol protocol scenario)
         eqr      (eq/evaluate-equilibrium theory result)]

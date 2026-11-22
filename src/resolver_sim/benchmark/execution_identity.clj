@@ -6,25 +6,28 @@
 
 (def execution-profile "deterministic-replay.v1")
 
-(defn descriptor [scenario-source scenario repetition-index]
-  (let [protocol (or (:protocol scenario) "sew-v1")]
-    {:execution/version 1
-     :scenario/id (or (:scenario/id scenario) (:scenario-id scenario)
-                      (:id scenario) (:input/display-name scenario-source))
-     :input/content-hash (hash-ref/sha256-ref (input-source/sha256 scenario-source))
-     :parameter-set-hash (hash-ref/sha256-ref (canonical/domain-hash
-                                               "BENCHMARK_EXECUTION_PARAMETERS_V1"
-                                               (or (:params scenario) {})))
-     :protocol-config-hash (hash-ref/sha256-ref (canonical/domain-hash
-                                                 "BENCHMARK_EXECUTION_PROTOCOL_CONFIG_V1"
-                                                 {:protocol protocol
-                                                  :flags (if (= protocol "yield-v1")
-                                                           {:yield-dt-validation? true
-                                                            :metrics-profile :yield-provider}
-                                                           {})}))
-     :seed (:seed scenario)
-     :repetition-index repetition-index
-     :execution-profile execution-profile}))
+(defn descriptor
+  ([scenario-source scenario repetition-index]
+   (descriptor scenario-source scenario repetition-index (:protocol scenario) {}))
+  ([scenario-source scenario repetition-index protocol identity-config]
+   (when-not (and (string? protocol) (map? identity-config))
+     (throw (ex-info "Execution identity requires an explicit protocol descriptor"
+                     {:reason :missing-execution-protocol-descriptor
+                      :protocol protocol})))
+   {:execution/version 1
+    :scenario/id (or (:scenario/id scenario) (:scenario-id scenario)
+                     (:id scenario) (:input/display-name scenario-source))
+    :input/content-hash (hash-ref/sha256-ref (input-source/sha256 scenario-source))
+    :parameter-set-hash (hash-ref/sha256-ref (canonical/domain-hash
+                                              "BENCHMARK_EXECUTION_PARAMETERS_V1"
+                                              (or (:params scenario) {})))
+    :protocol-config-hash (hash-ref/sha256-ref (canonical/domain-hash
+                                                "BENCHMARK_EXECUTION_PROTOCOL_CONFIG_V1"
+                                                {:protocol protocol
+                                                 :flags identity-config}))
+    :seed (:seed scenario)
+    :repetition-index repetition-index
+    :execution-profile execution-profile}))
 
 (defn execution-id [descriptor]
   (hash-ref/sha256-ref (canonical/domain-hash

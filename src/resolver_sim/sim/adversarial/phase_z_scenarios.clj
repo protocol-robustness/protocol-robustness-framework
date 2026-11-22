@@ -14,7 +14,7 @@
             [resolver-sim.sim.trace-score :as ts]))
 
 (defn- default-protocol []
-  (preg/get-protocol preg/default-protocol-id))
+  (preg/get-protocol "sew-v1"))
 
 ;; ---------------------------------------------------------------------------
 ;; Shared protocol params (maps to vault's 90-day maxDisputeDuration)

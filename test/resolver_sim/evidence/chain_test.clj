@@ -1,12 +1,14 @@
 (ns resolver-sim.evidence.chain-test
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
-            [clojure.test :refer [deftest is]]
+            [clojure.test :refer [deftest is use-fixtures]]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.benchmark.signing :as signing]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.util.evidence :as ev]))
+
+(use-fixtures :each (fn [f] (chain/with-fresh-registry (f))))
 
 (def ^:private sample-attribution
   {:ctx/run-id "test-run-1"

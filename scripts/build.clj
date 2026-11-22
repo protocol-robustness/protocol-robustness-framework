@@ -163,13 +163,8 @@ core-deps-str (pr-str
                                 org.clojure/tools.cli {:mvn/version "1.0.219"}
                                 org.clojure/data.json {:mvn/version "2.4.0"}
                                 buddy/buddy-core {:mvn/version "1.12.0-430"}
-                                com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
-                                org.postgresql/postgresql {:mvn/version "42.7.2"}
                                 metosin/malli {:mvn/version "0.17.0"}
-                                org.clojure/core.async {:mvn/version "1.9.865"}
-                                io.grpc/grpc-netty-shaded {:mvn/version "1.64.0"}
-                                io.grpc/grpc-stub {:mvn/version "1.64.0"}
-                                scicloj/tablecloth {:mvn/version "7.029.2"}}
+                                org.clojure/core.async {:mvn/version "1.9.865"}}
                         :paths ["src" "yield_runtime_src" "pro-rata/contract-source" "resources"]})
         sew-deps-str (pr-str
                       '{:deps {org.clojure/clojure {:mvn/version "1.12.0"}
@@ -200,6 +195,9 @@ core-deps-str (pr-str
                                org.bouncycastle/bcpkix-jdk18on {:mvn/version "1.78.1"}
                                com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
                                org.postgresql/postgresql {:mvn/version "42.7.2"}
+                               com.zaxxer/HikariCP {:mvn/version "5.1.0"}
+                               io.grpc/grpc-netty-shaded {:mvn/version "1.64.0"}
+                               io.grpc/grpc-stub {:mvn/version "1.64.0"}
                                metosin/malli {:mvn/version "0.17.0"}}
                        :paths ["src" "yield_runtime_src" "pro-rata/contract-source"
                                "extensions/sew-pro-rata-test-vectors/src"

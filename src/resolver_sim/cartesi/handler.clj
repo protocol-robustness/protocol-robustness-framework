@@ -56,9 +56,6 @@
 
 (def max-history (defaults/default [:cartesi :max-history] 10))
 
-(defn- default-protocol []
-  (preg/get-protocol preg/default-protocol-id))
-
 (defn update-state! [result]
   (swap! state (fn [s]
                  (let [outcome (:outcome result)
@@ -85,8 +82,13 @@
           scenario-str (hex->string payload-hex)]
       (println "Scenario string: " scenario-str)
       (let [scenario (json/read-str scenario-str :key-fn keyword)
+            protocol-id (:protocol scenario)
+            protocol (when protocol-id (preg/get-protocol protocol-id))
+            _ (when-not protocol
+                (throw (ex-info "Cartesi scenario requires an available :protocol adapter"
+                                {:protocol protocol-id})))
             _ (println "Executing scenario: " (:scenario-id scenario))
-            result (replay/replay-with-protocol (default-protocol) scenario)]
+            result (replay/replay-with-protocol protocol scenario)]
         (println "Simulation result outcome: " (:outcome result))
         (update-state! result)
         (emit-notice result)

@@ -1,6 +1,6 @@
 (ns resolver-sim.evidence.node-test
   (:require [clojure.java.io :as io]
-            [clojure.test :refer [deftest is testing]]
+            [clojure.test :refer [deftest is testing use-fixtures]]
             [clojure.test.check :as tc]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
@@ -8,6 +8,13 @@
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.evidence.node :as node]
             [resolver-sim.hash.canonical :as hc]))
+
+(use-fixtures :each (fn [f]
+                      ;; Runner-owned execution modes are installed only when
+                      ;; these execution-node tests run, not while all test
+                      ;; namespaces are being loaded.
+                      (require 'resolver-sim.definitions.runner-execution-registry)
+                      (chain/with-fresh-registry (f))))
 
 (defn- reorder-map
   [m]

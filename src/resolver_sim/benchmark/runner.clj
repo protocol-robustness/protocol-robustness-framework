@@ -151,28 +151,44 @@
   "Plan benchmark executions before replay. The plan is the authoritative
    descriptor set; duplicate identities and directory-prefix collisions fail
    before any execution output is created."
-  [benchmark scenarios]
-  (let [run-count (benchmark-run-count benchmark)
-        planned (mapv (fn [ordinal [repetition-index scenario-source]]
-                        (let [scenario (load-scenario scenario-source)
-                              descriptor (execution-identity/descriptor scenario-source scenario repetition-index)
-                              execution-id (execution-identity/execution-id descriptor)]
-                          {:execution/ordinal (inc ordinal)
-                           :execution/id execution-id
-                           :execution/directory (execution-identity/directory-name (inc ordinal) descriptor)
-                           :execution/descriptor descriptor
-                           :scenario/source-ref (:input/ref scenario-source)}))
-                      (range)
-                      (for [repetition-index (range run-count)
-                            scenario-source scenarios]
-                        [repetition-index scenario-source]))
-        ids (map :execution/id planned)
-        prefixes (map #(subs (:execution/id %) (- (count (:execution/id %)) 16)) planned)]
-    (when-not (= (count ids) (count (set ids)))
-      (throw (ex-info "Benchmark execution plan contains duplicate execution IDs" {:ids ids})))
-    (when-not (= (count prefixes) (count (set prefixes)))
-      (throw (ex-info "Benchmark execution plan contains directory hash-prefix collisions" {:prefixes prefixes})))
-    planned))
+  ([benchmark scenarios]
+   (build-execution-plan benchmark scenarios {}))
+  ([benchmark scenarios protocol-adapters]
+   (let [run-count (benchmark-run-count benchmark)
+         planned (mapv (fn [ordinal [repetition-index scenario-source]]
+                         (let [scenario (load-scenario scenario-source)
+                               protocol-id (or (:protocol scenario)
+                                               (:benchmark/protocol-adapter benchmark))
+                               _ (when-not (string? protocol-id)
+                                   (throw (ex-info "Benchmark execution requires an explicit protocol adapter descriptor"
+                                                   {:reason :missing-execution-protocol-descriptor
+                                                    :scenario (or (:scenario/id scenario)
+                                                                  (:scenario-id scenario))
+                                                    :benchmark (:benchmark/id benchmark)})))
+                               identity-config (or (get-in protocol-adapters
+                                                           [protocol-id :identity-config]) {})
+                               descriptor (execution-identity/descriptor
+                                           scenario-source scenario repetition-index
+                                           protocol-id identity-config)
+                               execution-id (execution-identity/execution-id descriptor)]
+                           {:execution/ordinal (inc ordinal)
+                            :execution/id execution-id
+                            :execution/directory (execution-identity/directory-name (inc ordinal) descriptor)
+                            :execution/descriptor descriptor
+                            :execution/protocol-id protocol-id
+                            :execution/identity-config identity-config
+                            :scenario/source-ref (:input/ref scenario-source)}))
+                       (range)
+                       (for [repetition-index (range run-count)
+                             scenario-source scenarios]
+                         [repetition-index scenario-source]))
+         ids (map :execution/id planned)
+         prefixes (map #(subs (:execution/id %) (- (count (:execution/id %)) 16)) planned)]
+     (when-not (= (count ids) (count (set ids)))
+       (throw (ex-info "Benchmark execution plan contains duplicate execution IDs" {:ids ids})))
+     (when-not (= (count prefixes) (count (set prefixes)))
+       (throw (ex-info "Benchmark execution plan contains directory hash-prefix collisions" {:prefixes prefixes})))
+     planned)))
 
 (defn- expanded-plan-sources
   [benchmark plan scenarios]
@@ -210,40 +226,67 @@
        :source-by-id (into {} (map (fn [[entry source]] [(:execution/id entry) source]) frozen))})))
 
 (defn- validate-and-freeze-global-prerequisites!
-  "Coordinator-only preflight. Resolve all protocol implementations required by
-   frozen inputs before workers exist, and re-run the canonical intent registry
-   invariant at the same boundary. Workers therefore never win a namespace-load
-   or extension-registration race while determining canonical results."
-  [source-by-id]
-  ;; Namespace loading may register protocol extensions, hash intents, or other
-  ;; canonical prerequisites. Complete that bootstrap first, then validate and
-  ;; freeze the registry state that workers will rely on.
-  (doseq [protocol-ns (protocols/known-protocol-namespaces)]
-    (require protocol-ns))
+  "Coordinator-only preflight. Resolve the explicitly selected protocol
+   implementations before workers exist, freeze their adapters, capabilities,
+   and identity configuration, and re-run the canonical intent registry
+   invariant at the same boundary. Workers never load or register protocols."
+  [scenarios benchmark]
+  ;; Resolve only selected protocols. Loading every registered namespace made
+  ;; core-only executions depend on optional protocol source paths.
   (hc/validate-registry!)
-  (let [protocol-ids (->> (vals source-by-id)
-                          (map #(or (:protocol (load-scenario %)) protocols/default-protocol-id))
+  (let [protocol-ids (->> scenarios
+                          (map #(or (:protocol (load-scenario %))
+                                    (:benchmark/protocol-adapter benchmark)))
+                          (map (fn [protocol-id]
+                                 (when-not (string? protocol-id)
+                                   (throw (ex-info "Benchmark source has no selected protocol descriptor"
+                                                   {:reason :missing-execution-protocol-descriptor
+                                                    :benchmark (:benchmark/id benchmark)})))
+                                 protocol-id))
                           distinct
                           sort
-                          vec)]
+                          vec)
+        frozen-adapters
+        (into {} (map (fn [id]
+                        (let [adapter (protocols/get-protocol id)
+                              capabilities (into {}
+                                                 (keep (fn [capability-id]
+                                                         (when-let [capability
+                                                                    (protocols/get-capability id capability-id)]
+                                                           [capability-id capability])))
+                                                 [:runner/replay :runner/post-invariants])
+                              identity-config (if (satisfies? protocol-api/BenchmarkRunnerCapabilities adapter)
+                                                (protocol-api/benchmark-identity-config adapter)
+                                                {})
+                              _ (hc/validate-canonical-value! identity-config)]
+                          [id {:adapter adapter
+                               :capabilities capabilities
+                               :identity-config identity-config}]))
+                      protocol-ids))]
     (doseq [protocol-id protocol-ids]
-      (when-not (protocols/get-protocol protocol-id)
+      (when-not (get-in frozen-adapters [protocol-id :adapter])
         (throw (ex-info "Frozen benchmark plan requires an unavailable protocol"
                         {:reason :unavailable-frozen-protocol
                          :protocol protocol-id
                          :known-protocols (vec (protocols/known-protocol-ids))}))))
-    ;; Built-in adapters are zero-field implementations: every replay method
-    ;; derives its state from the scenario/world arguments. They are safe to
-    ;; share between isolated scenario workers. Unknown extension adapters are
-    ;; conservative/exclusive until they declare a safe execution contract.
-    (let [shared-protocols #{"sew-v1" "yield-v1" "dummy"}
-          adapter-safety (into {} (map (fn [id]
-                                         [id (if (contains? shared-protocols id)
-                                               :stateless-shared
-                                               :exclusive-unknown-adapter)])
-                                       protocol-ids))]
+    (doseq [[protocol-id {:keys [adapter capabilities]}] frozen-adapters
+            :when (satisfies? protocol-api/BenchmarkRunnerCapabilities adapter)]
+      (let [missing (remove (set (keys capabilities))
+                            (protocol-api/required-benchmark-capabilities adapter))]
+        (when (seq missing)
+          (throw (ex-info "Selected protocol is missing required benchmark capabilities"
+                          {:reason :missing-frozen-protocol-capability
+                           :protocol protocol-id
+                           :missing-capabilities (vec (sort missing))})))))
+    (let [adapter-safety (into {}
+                               (map (fn [[id {:keys [adapter]}]]
+                                      [id (if (and (satisfies? protocol-api/WorkerShareability adapter)
+                                                   (protocol-api/shareable-worker-adapter? adapter))
+                                            :stateless-shared
+                                            :exclusive-unknown-adapter)]))
+                               frozen-adapters)]
       {:preflight/protocol-ids protocol-ids
-       :preflight/protocol-adapters (into {} (map (fn [id] [id (protocols/get-protocol id)]) protocol-ids))
+       :preflight/protocol-adapters frozen-adapters
        :preflight/adapter-safety adapter-safety
        :preflight/exclusive-protocols (->> adapter-safety
                                            (keep (fn [[id safety]]
@@ -317,8 +360,17 @@
 
 (defn- require-plan-match!
   [plan-entry scenario-source scenario]
-  (let [descriptor (execution-identity/descriptor scenario-source scenario
-                                                  (get-in plan-entry [:execution/descriptor :repetition-index]))
+  (when (and (:protocol scenario)
+             (not= (:protocol scenario) (:execution/protocol-id plan-entry)))
+    (throw (ex-info "Frozen benchmark protocol selection no longer matches its scenario"
+                    {:reason :execution-protocol-selection-mismatch
+                     :expected (:execution/protocol-id plan-entry)
+                     :actual (:protocol scenario)})))
+  (let [descriptor (execution-identity/descriptor
+                    scenario-source scenario
+                    (get-in plan-entry [:execution/descriptor :repetition-index])
+                    (:execution/protocol-id plan-entry)
+                    (:execution/identity-config plan-entry))
         execution-id (execution-identity/execution-id descriptor)]
     (when-not (and (= descriptor (:execution/descriptor plan-entry))
                    (= execution-id (:execution/id plan-entry)))
@@ -551,20 +603,13 @@
        :scenario/chain-cursor (let [path (str (io/file dir "chain-cursor-final.json"))]
                                 (when (.exists (io/file path)) path))})))
 
+(declare resolve-worker-capability)
+
 (defn- post-invariants
-  "Return protocol-native post-replay invariant results without making the
-   benchmark core depend on a concrete protocol namespace."
+  "Invoke the preflight-frozen adapter invariant capability, if provided."
   [protocol world]
-  (case protocol
-    "sew-v1" (if-let [check (protocols/get-capability protocol :runner/post-invariants)]
-               (check world)
-               (throw (ex-info "Sew runner invariant adapter is unavailable"
-                               {:protocol protocol
-                                :capability :runner/post-invariants})))
-    "yield-v1" (let [catalog @(requiring-resolve 'resolver-sim.yield.invariant-catalog/catalog)
-                     run-invariants (requiring-resolve 'resolver-sim.yield.invariants/run-invariants)
-                     ids (sort (keys catalog))]
-                 {:ids ids :results (run-invariants world ids)})
+  (if-let [check (resolve-worker-capability protocol :runner/post-invariants)]
+    (check world)
     {:ids [] :results {}}))
 
 (defn- resolve-worker-adapter!
@@ -572,9 +617,8 @@
    a coordinator-frozen adapter map and must fail closed if it lacks the
    planned protocol; only legacy/direct calls may consult the mutable registry."
   [protocol-id]
-  (let [adapter (if *canonical-worker?*
-                  (get *frozen-protocol-adapters* protocol-id)
-                  (protocols/get-protocol protocol-id))]
+  (let [frozen (when *canonical-worker?* (get *frozen-protocol-adapters* protocol-id))
+        adapter (if *canonical-worker?* (:adapter frozen) (protocols/get-protocol protocol-id))]
     (when-not adapter
       (throw (ex-info "Benchmark scenario protocol extension is unavailable"
                       {:reason (if *canonical-worker?*
@@ -583,6 +627,12 @@
                        :protocol protocol-id
                        :known-protocols (vec (protocols/known-protocol-ids))})))
     adapter))
+
+(defn- resolve-worker-capability
+  [protocol-id capability-id]
+  (if *canonical-worker?*
+    (get-in *frozen-protocol-adapters* [protocol-id :capabilities capability-id])
+    (protocols/get-capability protocol-id capability-id)))
 
 (defn- execute-scenario
   "Determine one frozen execution in a worker-owned staging directory. This
@@ -594,22 +644,15 @@
         repetition-index (get-in plan-entry [:execution/descriptor :repetition-index])
         descriptor (require-plan-match! plan-entry scenario-source scenario)
         execution-id (:execution/id plan-entry)
-        protocol (or (:protocol scenario) protocols/default-protocol-id)
+        protocol (:execution/protocol-id plan-entry)
         adapter (resolve-worker-adapter! protocol)
         output-dir (staging-execution-dir staging-root plan-entry)
         run-replay (fn []
-                     (if (= "sew-v1" protocol)
-                       (if-let [replay (protocols/get-capability protocol :runner/replay)]
-                         (replay scenario {:allow-dirty? (or chain/*allow-dirty* false)})
-                         (throw (ex-info "Sew runner replay adapter is unavailable"
-                                         {:protocol protocol
-                                          :capability :runner/replay})))
+                     (if-let [run (resolve-worker-capability protocol :runner/replay)]
+                       (run scenario {:allow-dirty? (or chain/*allow-dirty* false)})
                        (replay/replay-events
                         adapter scenario
-                        (cond-> {:allow-dirty? (or chain/*allow-dirty* false)}
-                          (= "yield-v1" protocol)
-                          (assoc :flags {:yield-dt-validation? true
-                                         :metrics-profile :yield-provider})))))
+                        {:allow-dirty? (or chain/*allow-dirty* false)})))
         raw-replay-result (if output-dir
                             (binding [evidence-config/*artifact-dir* output-dir]
                               (run-replay))
@@ -781,18 +824,9 @@
   "Map each execution id to its protocol id, loading each distinct source once.
    Used only for lane scheduling (operational), never for canonical identity."
   [plan source-by-id]
-  (let [proto-cache (atom {})
-        proto-of (fn [source]
-                   (let [ref (:input/ref source)]
-                     (or (get @proto-cache ref)
-                         (let [p (or (:protocol (load-scenario source))
-                                     protocols/default-protocol-id)]
-                           (swap! proto-cache assoc ref p)
-                           p))))]
-    (into {} (map (fn [entry]
-                    [(:execution/id entry)
-                     (proto-of (get source-by-id (:execution/id entry)))])
-                  plan))))
+  (into {} (map (fn [entry]
+                  [(:execution/id entry) (:execution/protocol-id entry)])
+                plan)))
 
 (defn- execute-entry-tasks-bounded!
   "Run pre-authorized entry tasks through the shared bounded scheduler.
@@ -1451,7 +1485,10 @@
                              {:manifest manifest-path
                               :scenario-suite (:benchmark/scenario-suite manifest)
                               :scenario-suites (:scenario-suites manifest)})))
-         initial-plan (let [plan (build-execution-plan manifest scenarios)
+         preflight (validate-and-freeze-global-prerequisites! scenarios manifest)
+         initial-plan (let [plan (build-execution-plan
+                                  manifest scenarios
+                                  (:preflight/protocol-adapters preflight))
                             plan (if research-pack
                                    (mapv #(assoc % :semantic-composition-root
                                                  (:research-pack/composition-root research-pack))
@@ -1508,7 +1545,6 @@
                                       {:benchmark-id (:benchmark/id manifest)
                                        :scenario-count (count scenarios)
                                        :execution-count (count plan)})
-         preflight (validate-and-freeze-global-prerequisites! source-by-id)
          exclusive-protocol-ids (or (:preflight/exclusive-protocols preflight) [])
          _ (report-operational-phase! :global-preflight-complete
                                       {:exclusive-protocols (vec (sort (map str exclusive-protocol-ids)))

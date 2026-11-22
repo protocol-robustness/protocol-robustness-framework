@@ -41,50 +41,21 @@
 ;; ── Registry Atom ─────────────────────────────────────────────────────────
 
 (def ^:dynamic ^:private evidence-registry-atom
-  "Thread-local evidence chain registry atom.  Bound via with-fresh-registry
-   to give each thread its own isolated registry.  All access goes through
-   swap!/reset! — atomically safe within a single thread binding.  Dynamic
-   binding does NOT auto-propagate to spawned futures/threads; callers must
-   wrap async boundaries in (binding [evidence-registry-atom ...] ...).
+  "Run-scoped evidence registry. Must be bound by with-fresh-registry or
+   with-fresh-evidence-context* before access; there is no process-wide default."
+  nil)
 
-   TODO(evidence-registry-isolation): the DEFAULT value of this dynamic var is a
-   shared atom that accumulates evidence across test namespaces running in the
-   same JVM. A failing prior test that leaks/does not restore this binding can
-   contaminate later namespaces (observed as order-dependent governance-sandwich
-   failures when an earlier suite's tests were failing). This is a pre-existing
-   test-isolation issue, independent of the governance-identity work: give the
-   registry per-test lifecycle control or explicit context injection so prior
-   test failures cannot contaminate later namespaces."
-  (atom {:artifacts []
-         :evidence-hashes []
-         :run-id nil
-         :run-label nil}))
-
-(def ^:private evidence-registry-locks
-  "Registry of locks keyed by atom identity.
-   Each evidence-registry-atom gets its own lock, allowing parallel tests
-   with separate atoms to proceed concurrently without blocking each other."
-  (atom {}))
-
-(defn- registry-lock
-  "Get or create a lock for the given registry atom.
-   Locks are stored in evidence-registry-locks map keyed by atom identity.
-   Atomic swap! with the creation fn prevents a TOCTOU race where two threads
-   both see nil, create separate locks, and defeat locking-based synchronization."
-  [reg-atom]
-  (let [id (System/identityHashCode reg-atom)]
-    (get (swap! evidence-registry-locks
-                (fn [m]
-                  (if (contains? m id)
-                    m
-                    (assoc m id (Object.)))))
-         id)))
+(defn- current-registry!
+  []
+  (or evidence-registry-atom
+      (throw (ex-info "Evidence operation requires an execution-scoped registry context"
+                      {:reason :missing-evidence-registry-context}))))
 
 (defn reset-registry!
   "Clear the registry atom for a new run.
    Optional: run-id and run-label for identification."
   [& {:keys [run-id run-label]}]
-  (reset! evidence-registry-atom
+  (reset! (current-registry!)
           {:artifacts []
            :evidence-hashes []
            :run-id run-id
@@ -114,12 +85,26 @@
     (binding [evidence-registry-atom fresh]
       (f))))
 
+(defn new-evidence-registry-context
+  "Allocate an isolated registry context for a long-lived execution owner."
+  []
+  (atom {:artifacts [] :evidence-hashes [] :run-id nil :run-label nil}))
+
+(defn with-evidence-registry-context*
+  "Run f with the explicitly supplied execution registry bound."
+  [registry-context f]
+  (when-not (instance? clojure.lang.IAtom registry-context)
+    (throw (ex-info "Evidence registry context must be an atom"
+                    {:reason :invalid-evidence-registry-context})))
+  (binding [evidence-registry-atom registry-context]
+    (f)))
+
 (defn registry-snapshot
   "Return a snapshot of the current bound evidence registry atom.
    Useful for capturing scenario-local registry state inside
    with-fresh-registry blocks before the binding exits."
   []
-  @evidence-registry-atom)
+  @(current-registry!))
 
 ;; ── Run-Level Scenario Evidence Accumulator ──────────────────────────────
 ;; Collects scenario-local registry/cursor snapshots from with-fresh-registry
@@ -167,7 +152,7 @@
     (let [reg (:registry snap)]
       (doseq [artifact (:artifacts reg)
               :when (:evidence-hash artifact)]
-        (swap! evidence-registry-atom
+        (swap! (current-registry!)
                (fn [r]
                  (let [existing (some #(when-let [eh (:evidence-hash %)]
                                          (hc/intent-hash= eh (:evidence-hash artifact)))
@@ -177,7 +162,7 @@
                      (-> r
                          (update :artifacts conj artifact)
                          (update :evidence-hashes conj (:evidence-hash artifact))))))))))
-  (count (filter :evidence-hash (:artifacts @evidence-registry-atom))))
+  (count (filter :evidence-hash (:artifacts @(current-registry!)))))
 
 ;; ── Chain Cursor ──────────────────────────────────────────────────────────
 
@@ -503,7 +488,7 @@
 (defn registry-status
   "Return summary info from the current registry state: count, run-id."
   []
-  (let [r @evidence-registry-atom]
+  (let [r @(current-registry!)]
     {:evidence-count (count (:artifacts r))
      :run-id (:run-id r)
      :run-label (:run-label r)
@@ -581,28 +566,26 @@
    Logs a warning when a duplicate evidence hash is detected.
    Logs a warning when evidence has no hash — the record will not be registered.
 
-   Uses a per-atom lock, allowing parallel tests with separate atoms to proceed
-   concurrently without blocking each other."
+   Synchronizes compound read/update work directly on the bound registry atom."
   [evidence]
-  (let [lock (registry-lock evidence-registry-atom)]
-    (locking lock
-      (let [eh (:evidence-hash evidence)]
-        (if (and eh (string? eh))
-          (let [reg @evidence-registry-atom]
-            (if (some #(hc/intent-hash= eh (:evidence-hash %)) (:artifacts reg))
-              (log/debug! :evidence-register-duplicate-hash
-                          {:evidence-hash eh
-                           :evidence-type (:evidence/type evidence)
-                           :artifact-kind (:artifact-kind evidence)})
-              (swap! evidence-registry-atom
-                     (fn [r]
-                       (-> r
-                           (update :artifacts conj (evidence->artifact-entry evidence))
-                           (update :evidence-hashes conj eh))))))
-          (log/warn! :evidence-register-missing-hash
-                     {:evidence-type (:evidence/type evidence)
-                      :artifact-kind (:artifact-kind evidence)}))
-        eh))))
+  (locking (current-registry!)
+    (let [eh (:evidence-hash evidence)]
+      (if (and eh (string? eh))
+        (let [reg @(current-registry!)]
+          (if (some #(hc/intent-hash= eh (:evidence-hash %)) (:artifacts reg))
+            (log/debug! :evidence-register-duplicate-hash
+                        {:evidence-hash eh
+                         :evidence-type (:evidence/type evidence)
+                         :artifact-kind (:artifact-kind evidence)})
+            (swap! (current-registry!)
+                   (fn [r]
+                     (-> r
+                         (update :artifacts conj (evidence->artifact-entry evidence))
+                         (update :evidence-hashes conj eh))))))
+        (log/warn! :evidence-register-missing-hash
+                   {:evidence-type (:evidence/type evidence)
+                    :artifact-kind (:artifact-kind evidence)}))
+      eh)))
 
 ;; ── Registry Builder ──────────────────────────────────────────────────────
 
@@ -637,7 +620,7 @@
    field, then appended — matching the pattern used by sign-manifest for
    artifact-registry-sha."
   [& {:keys [run-id] :or {run-id "unknown"}}]
-  (let [reg @evidence-registry-atom
+  (let [reg @(current-registry!)
         artifacts (:artifacts reg)
         base {:schema-version (evcfg/schema :evidence-registry)
               :contract-version (evcfg/contract-version)
@@ -762,7 +745,7 @@
          deduplication is the caller's responsibility."
   [entry]
   (when entry
-    (swap! evidence-registry-atom update :artifacts conj entry))
+    (swap! (current-registry!) update :artifacts conj entry))
   nil)
 
 ;; ── Chain Cursor Finalization ───────────────────────────────────────────────
@@ -854,7 +837,7 @@
                           :cursor/signer private-key-path
                           :cursor/signed-at (now-iso)}))
               artifact (merge {:schema/version "chain-cursor-final.v1"
-                               :run/id (or run-id (get-in @evidence-registry-atom [:run-id]) "unknown")}
+                               :run/id (or run-id (get-in @(current-registry!) [:run-id]) "unknown")}
                               cursor-data
                               (when source
                                 {:source/hash (:source/hash source)

@@ -3,7 +3,6 @@
    Knows nothing about phases or simulation logic."
   (:require [clojure.string :as str]
             [clojure.tools.cli :refer [parse-opts]]
-            [resolver-sim.protocols.registry :as preg]
             [resolver-sim.config.paths :as paths]))
 
 (def cli-options
@@ -55,8 +54,7 @@
    [nil "--diff-traces" "Structural world diff between two replay JSON files"]
    [nil "--baseline PATH" "Baseline replay JSON (use with --diff-traces)"]
    [nil "--candidate PATH" "Candidate replay JSON (use with --diff-traces)"]
-   [nil "--protocol ID" (str "Protocol to use for --invariants (default: " preg/default-protocol-id ")")
-    :default preg/default-protocol-id]
+   [nil "--protocol ID" "Protocol adapter ID to use for --invariants (required)"]
    [nil "--port PORT" "gRPC server port (used with --serve, default: 7070)"
     :default 7070
     :parse-fn #(Integer/parseInt %)]

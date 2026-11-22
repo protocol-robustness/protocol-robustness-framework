@@ -18,7 +18,7 @@
             [resolver-sim.stochastic.rng        :as rng]))
 
 (defn- default-protocol []
-  (preg/get-protocol preg/default-protocol-id))
+  (preg/get-protocol "sew-v1"))
 
 ;; ---------------------------------------------------------------------------
 ;; Scenario generation

@@ -10,6 +10,7 @@
   :benchmark/domain          :domain/protocol-value-conservation
   :benchmark/protocol        :protocol/sew
    :benchmark/scenario-suite  :suite/sew-yield-safety-v1
+  :benchmark/protocol-adapter "sew-v1"
   :benchmark/scenario-suite-description
   "15 Sew yield integration scenarios covering AAVE partial liquidity,
    negative yield, shortfall recovery, reorg races, and governance

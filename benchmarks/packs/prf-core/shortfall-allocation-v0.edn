@@ -9,6 +9,7 @@
   :benchmark/domain          :domain/protocol-value-conservation
   :benchmark/protocol        :protocol/prf
   :benchmark/scenario-suite  :suite/sew-shortfall-allocation-v0
+  :benchmark/protocol-adapter "sew-v1"
   :benchmark/scenario-suite-description
   "Four Sew scenarios testing yield-backed shortfall with partial fill
    (S-DR-043), shortfall recovery cycle (S82), negative yield cascade

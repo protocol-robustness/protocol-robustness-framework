@@ -423,10 +423,12 @@ run_lab() {
 run_framework() {
   require_clojure || return $?
   echo "Running framework unit tests (no Sew protocol)..."
-  clojure -M:test -e "
+  clojure -M:framework-test -e "
 (require 'resolver-sim.evidence.chain
          '[clojure.test :as t]
          'resolver-sim.core-tests
+         'resolver-sim.benchmark.core-only-preflight-test
+         'resolver-sim.execution.child-test
          'resolver-sim.protocol-alignment-test
          'resolver-sim.time.context-test
          'resolver-sim.time.model-test
@@ -438,11 +440,12 @@ run_framework() {
          'resolver-sim.deferral-test
          'resolver-sim.claim-outcome-test
          'resolver-sim.grounded-amount-test
-         'resolver-sim.commands.simulation-test
          'resolver-sim.forensic.source-hash-test)
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
   (let [results (t/run-tests
                 'resolver-sim.core-tests
+                'resolver-sim.benchmark.core-only-preflight-test
+                'resolver-sim.execution.child-test
                 'resolver-sim.protocol-alignment-test
                 'resolver-sim.time.context-test
                 'resolver-sim.time.model-test
@@ -454,7 +457,6 @@ run_framework() {
                 'resolver-sim.deferral-test
                 'resolver-sim.claim-outcome-test
                 'resolver-sim.grounded-amount-test
-                'resolver-sim.commands.simulation-test
                 'resolver-sim.forensic.source-hash-test)]
               (when (pos? (+ (:error results) (:fail results)))
                 (System/exit 1))))"
@@ -623,7 +625,9 @@ run_yield() {
          'resolver-sim.yield.lineage-conservation-test
          'resolver-sim.yield.queue-policy-test
          'resolver-sim.yield.merge-policy-test)
-(binding [resolver-sim.evidence.chain/*allow-dirty* true]
+(resolver-sim.evidence.chain/with-fresh-evidence-context*
+ (fn []
+  (binding [resolver-sim.evidence.chain/*allow-dirty* true]
   (let [results (t/run-tests
                'resolver-sim.protocols.sew.yield-reorg-race-test
                'resolver-sim.protocols.sew.yield-solvency-test
@@ -641,14 +645,14 @@ run_yield() {
                'resolver-sim.yield.queue-policy-test
                'resolver-sim.yield.merge-policy-test)]
               (when (pos? (+ (:error results) (:fail results)))
-                (System/exit 1))))"
+                (System/exit 1))))))"
   return $?
 }
 
 run_invariants() {
   require_clojure || return $?
   echo "Running deterministic invariant scenarios (S01–S100)..."
-  clojure -M:with-sew -e "
+  clojure -M:with-sew:database -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.scenario-runner :as sr])
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
@@ -684,7 +688,7 @@ run_named_path_suite() {
   require_clojure || return $?
   local suite="$1"
   echo "Running registry-backed scenario path suite: $suite"
-  clojure -M:with-sew -e "
+  clojure -M:with-sew:database -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.scenario-runner :as sr])
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
@@ -753,11 +757,12 @@ run_contracts() {
 
 
   # Clojure server must expose same RPC names and snake_case↔kebab-case bridge
-  grep -q 'SimulationEngine' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "StartSession"' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "Step"' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "DestroySession"' src/resolver_sim/server/grpc.clj
-  grep -q 'snake_case' src/resolver_sim/server/grpc.clj
+  local grpc_source="extensions/sew-runner/src/resolver_sim/server/grpc.clj"
+  grep -q 'SimulationEngine' "$grpc_source"
+  grep -q 'make-method "StartSession"' "$grpc_source"
+  grep -q 'make-method "Step"' "$grpc_source"
+  grep -q 'make-method "DestroySession"' "$grpc_source"
+  grep -q 'snake_case' "$grpc_source"
 
   # Scenario naming convention sanity checks (supports legacy + canonical ids)
   python scripts/validate/validate_scenario_naming.py

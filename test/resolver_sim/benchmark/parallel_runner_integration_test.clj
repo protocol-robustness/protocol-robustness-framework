@@ -104,7 +104,7 @@
                  (with-redefs-fn {#'repo/metadata (fn [] {:repo {:commit "test" :dirty? false}})
                                   #'vcs/source-provenance clean-source-provenance
                                   #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites!
-                                  (fn [_] true)
+                                  (fn [_ _] true)
                                   #'resolver-sim.benchmark.runner/execute-scenario
                                   (partial deterministic-worker threads start-barrier)}
                    #(runner/run-benchmark (.getPath manifest-file) runner/default-adapter
@@ -172,7 +172,7 @@
         run-serial! (fn []
                       (with-redefs-fn {#'repo/metadata (fn [] {:repo {:commit "test" :dirty? false}})
                                        #'vcs/source-provenance clean-source-provenance
-                                       #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites! (fn [_] true)
+                                       #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites! (fn [_ _] true)
                                        #'resolver-sim.benchmark.runner/execute-scenario
                                        (partial deterministic-worker (atom #{}) nil)}
                         #(runner/run-benchmark (.getPath manifest-file) runner/default-adapter
@@ -200,7 +200,7 @@
             parallel (with-redefs-fn
                        {#'repo/metadata (fn [] {:repo {:commit "test" :dirty? false}})
                         #'vcs/source-provenance clean-source-provenance
-                        #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites! (fn [_] true)
+                        #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites! (fn [_ _] true)
                         #'resolver-sim.benchmark.runner/execute-scenario controlled-worker}
                        #(runner/run-benchmark (.getPath manifest-file) runner/default-adapter
                                               {:scenario-output-dir reverse-output

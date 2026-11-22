@@ -95,7 +95,7 @@
   [& args]
   (let [suite-keys (mapv parse-suite-key args)
         n (count suite-keys)
-        default-id preg/default-protocol-id
+        default-id "sew-v1"
         _ (println (str "Pre-loading default protocol: " default-id "..."))
         _ (preg/get-protocol default-id)
         _ (println "Pre-loading protocol namespaces...")

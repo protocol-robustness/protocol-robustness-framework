@@ -78,21 +78,24 @@
 
 (defn- sorted-topological
   "Topological sort of claim definitions by :depends-on.
-   Returns node IDs in order with leaves (no deps) first.
+   Returns node IDs in dependency-first order.
    Uses Kahn's algorithm. Throws on cycle detection."
   [definitions]
   (let [_ids (set (keep :id definitions))
         raw-deps (fn [id]
                    (vec (or (:depends-on (some #(when (= id (:id %)) %) definitions)) [])))
         graph (into {} (map (fn [{:keys [id]}] [id (raw-deps id)]) definitions))
-        in-degree (fn [g]
-                    (reduce-kv (fn [acc node deps]
-                                 (reduce #(update %1 %2 (fnil inc 0)) (assoc acc node 0) deps))
-                               {} g))
-        deps (in-degree graph)
+        missing (->> graph (mapcat (fn [[_ deps]] (remove (set (keys graph)) deps))) distinct vec)
+        _ (when (seq missing)
+            (throw (ex-info "Unknown dependency in claim definitions"
+                            {:missing-dependencies missing})))
+        dependants (reduce-kv (fn [acc node deps]
+                                (reduce #(update %1 %2 (fnil conj []) node) acc deps))
+                              (zipmap (keys graph) (repeat [])) graph)
+        remaining (into {} (map (fn [[node deps]] [node (count deps)]) graph))
         queue (into clojure.lang.PersistentQueue/EMPTY
-                    (filter #(zero? (get deps %)) (keys graph)))]
-    (loop [q queue, deps deps, sorted []]
+                    (filter #(zero? (get remaining %)) (keys graph)))]
+    (loop [q queue, remaining remaining, sorted []]
       (if (empty? q)
         (if (= (count sorted) (count definitions))
           sorted
@@ -101,18 +104,18 @@
                            :sorted sorted})))
         (let [node (peek q)
               q (pop q)
-              neighbors (get graph node [])
-              {:keys [q deps]}
-              (reduce (fn [acc dep]
-                        (let [new-val (dec (get (:deps acc) dep 0))]
+              neighbors (get dependants node [])
+              {:keys [q remaining]}
+              (reduce (fn [acc dependant]
+                        (let [new-val (dec (get (:remaining acc) dependant 0))]
                           (if (zero? new-val)
                             (-> acc
-                                (update :q conj dep)
-                                (assoc-in [:deps dep] new-val))
-                            (assoc-in acc [:deps dep] new-val))))
-                      {:q q :deps deps}
+                                (update :q conj dependant)
+                                (assoc-in [:remaining dependant] new-val))
+                            (assoc-in acc [:remaining dependant] new-val))))
+                      {:q q :remaining remaining}
                       neighbors)]
-          (recur q deps (conj sorted node)))))))
+          (recur q remaining (conj sorted node)))))))
 
 (defn enrich-claim-definitions
   "Given a vector of claim definitions with :canonical-hash computed,
@@ -146,6 +149,26 @@
 (defn- attach-registry-hash
   [intent registry]
   (assoc registry :registry-hash (canonical-entry-hash intent registry)))
+
+(defn build-claim-definition-registry
+  "Construct the immutable claim snapshot in one operation: hash raw entries,
+   enrich dependency identities, validate the complete graph, then publish it."
+  [definitions]
+  (let [ids (mapv :id definitions)
+        duplicate-ids (->> ids frequencies (keep (fn [[id n]] (when (< 1 n) id))) vec)
+        required #{:id :version :category :description :inputs :evaluation :outputs}
+        malformed (->> definitions
+                       (keep (fn [entry]
+                               (let [missing (remove #(contains? entry %) required)]
+                                 (when (seq missing) {:id (:id entry) :missing (vec missing)}))))
+                       vec)
+        _ (when (or (seq duplicate-ids) (seq malformed))
+            (throw (ex-info "Claim-definition registry construction received invalid entries"
+                            {:duplicate-ids duplicate-ids :malformed-entries malformed})))
+        hashed (mapv (partial attach-hash :claim-definition :canonical-hash) definitions)
+        enriched (enrich-claim-definitions hashed)]
+    {:registry-version registry-version
+     :claim-definitions enriched}))
 
 (declare validate-execution-registry-entries)
 
@@ -407,172 +430,194 @@
    {:registry-version registry-version
     :projection-definitions projection-definitions}))
 
-(def claim-definitions
-  "Passive CLAIM_DEFINITION_REGISTRY_SPEC_V1 entries.
-   Each entry has :canonical-hash (structural identity) and :concept-hash
-   (transitive concept identity including resolved dependency hashes)."
-  (enrich-claim-definitions
-   (mapv (partial attach-hash :claim-definition :canonical-hash)
-         [{:id :projection-deterministic
-           :version entry-version
-           :category :invariant
-           :description "Projection output is deterministic for the same source input and definition."
-           :inputs [:projection-definition :source-input :projection-artifact]
-           :evaluation {:type :recompute-and-compare
-                        :expected :same-projection-hash}
-           :outputs [:passed? :expected-hash :actual-hash]}
-          {:id :projection-canonical-safe
-           :version entry-version
-           :category :safety
-           :description "Projection output contains only canonical hash-safe values."
-           :inputs [:projection-artifact]
-           :evaluation {:type :canonical-value-validation
-                        :validator :resolver-sim.hash.canonical/validate-canonical-value!}
-           :outputs [:passed? :violations]}
-          {:id :registry-entry-hash-valid
-           :version entry-version
-           :category :audit
-           :description "Registry entry self hash matches its registered canonical projection."
-           :inputs [:registry-entry]
-           :evaluation {:type :hash-recompute
-                        :expected :entry-self-hash}
-           :outputs [:passed? :expected-hash :actual-hash]}
-          {:id :pro-rata/allocation-complete
-           :version entry-version
-           :category :invariant
-           :description "Every eligible participant has a corresponding allocation row."
-           :inputs [:projection-artifact :allocation-result]
-           :evaluation {:type :set-coverage
-                        :expected :eligible-participants-covered}
-           :outputs [:passed? :missing-participants :extra-participants]}
-          {:id :pro-rata/non-negative
-           :version entry-version
-           :category :invariant
-           :description "Allocation, unmet, weight, and cap values are never negative."
-           :inputs [:allocation-result]
-           :evaluation {:type :numeric-predicate
-                        :predicate :all-values-non-negative}
-           :outputs [:passed? :violations]}
-          {:id :pro-rata/conservation
-           :version entry-version
-           :category :invariant
-           :description "Requested amount equals allocated plus unmet plus remainder."
-           :inputs [:allocation-result]
-           :evaluation {:type :arithmetic-equality
-                        :left :total-requested
-                        :right [:total-allocated :total-unmet :remainder]}
-           :outputs [:passed? :difference]}
-          {:id :pro-rata/quota-bounded
-           :version entry-version
-           :category :invariant
-           :description "Rounding behavior is bounded by the registered allocation policy."
-           :inputs [:projection-artifact :allocation-result]
-           :evaluation {:type :policy-check
-                        :policy :floor-with-largest-remainder}
-           :outputs [:passed? :violations]}
-          {:id :pro-rata/permutation-invariant
-           :version entry-version
-           :category :invariant
-           :description "Allocation result is invariant under permutation of input items (multi-set equality)."
-           :inputs [:allocation-input :allocation-result]
-           :evaluation {:type :permutation-test
-                        :policy :multi-set-equality}
-           :outputs [:passed? :violations]}
-          {:id :pro-rata-fairness
-           :version entry-version
-           :category :invariant
-           :description "Exact pro-rata allocations require cross-product equality. Quantized largest-remainder allocations instead require bounded quota error and the declared deterministic remainder/tie-break ordering."
-           :inputs [:projection-artifact :allocation-result]
-           :evaluation {:type :policy-check
-                        :policy :exact-or-quantized-pro-rata-fairness}
-           :outputs [:holds? :violations]}
-          {:id :pro-rata/partial-fill-fairness
-           :version entry-version
-           :category :invariant
-           :description "Pro-rata fairness over partial-fill decisions: exact allocations use cross-product equality; largest-remainder allocations use bounded exact quota error and deterministic remainder ordering."
-           :inputs [:evidence-nodes]
-           :evaluation {:type :policy-check
-                        :policy :exact-or-quantized-pro-rata-fairness}
-           :outputs [:holds? :violations]}
-          {:id :pro-rata/cap-respecting
-           :version entry-version
-           :category :invariant
-           :description "Every persisted allocation row is bounded by its effective cap and requested amount."
-           :inputs [:pro-rata-allocation-result]
-           :evaluation {:type :policy-check :policy :pro-rata/cap-respecting}
-           :outputs [:holds? :violations]}
-          {:id :pro-rata/canonical-remainder-assignment
-           :version entry-version
-           :category :invariant
-           :description "Largest-remainder awards follow the persisted canonical rank witness."
-           :inputs [:pro-rata-allocation-result]
-           :evaluation {:type :policy-check :policy :pro-rata/canonical-remainder-assignment}
-           :outputs [:holds? :result :reason :violations]}
-          {:id :pro-rata/projection-diff
-           :version entry-version
-           :category :safety
-           :description "Every value that required flattening for canonical hashing is explicitly recorded in :projection/flattened-fields with its path, original type, value, and applied contract."
-           :inputs [:projection-artifact]
-           :evaluation {:type :metadata-completeness
-                        :required-keys [:path :type :value :contract]}
-           :outputs [:holds? :violations]}
-          {:id :pro-rata/non-negative-allocation
-           :version entry-version
-           :category :invariant
-           :description "Allocation, unmet, paid, owed, basis, and cap values in the allocation result are never negative."
-           :inputs [:allocation-result]
-           :evaluation {:type :code-reference
-                        :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
-           :outputs [:holds? :violations]}
-          {:id :pro-rata/allocation-not-above-request
-           :version entry-version
-           :category :invariant
-           :description "No allocation exceeds its corresponding requested amount (paid ≤ owed)."
-           :inputs [:allocation-result]
-           :evaluation {:type :code-reference
-                        :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
-           :outputs [:holds? :violations]}
-          {:id :pro-rata/integer-domain
-           :version entry-version
-           :category :safety
-           :description "Numeric allocation fields are integers (no floating-point or fractional values in standard integer fields: :owed/:paid/:unmet/:cap/:basis-amount)."
-           :inputs [:allocation-result]
-           :evaluation {:type :code-reference
-                        :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
-           :outputs [:holds? :violations]}
-          {:id :pro-rata/residual-accounting
-           :version entry-version
-           :category :invariant
-           :description "Allocated total plus per-row unmet amounts plus unallocated residual equals the available (slash-obligation) amount."
-           :inputs [:allocation-result]
-           :evaluation {:type :code-reference
-                        :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
-           :outputs [:holds? :violations]}
-          {:id :pro-rata/full-fill-consistency
-           :version entry-version
-           :category :invariant
-           :description "If any allocation is partially filled (allocated < owed), then unmet must be positive for that allocation, and the aggregate unmet must equal the sum of per-row unmet amounts."
-           :inputs [:allocation-result]
-           :evaluation {:type :code-reference
-                        :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
-           :outputs [:holds? :violations]}
-           ;; Protocol-specific claim definitions are registered dynamically
-           ;; by protocol implementation namespaces via register-claim-definitions!.
-           ;; See protocols_src/resolver_sim/evidence/forensic_claims.clj for
-           ;; the Sew forensic-grade claims (registry-hash-verifies,
-           ;; registry-hash-signed, cursor-verifies, tsa-token-verified,
-           ;; evidence-chain-reconciled, forensic-grade).
-           ;;
-           ;; IMPORTANT: register-forensic-claims! must be called AFTER this
-           ;; namespace is fully loaded but BEFORE any concurrent test execution
-           ;; or multi-epoch simulation. The claim-definitions var is NOT
-           ;; ^:dynamic because it is a static registry; forensic claims are
-           ;; added via alter-var-root and are shared across all concurrent runs.
-          ])))
-
 (def claim-definition-registry
-  {:registry-version registry-version
-   :claim-definitions claim-definitions})
+  (build-claim-definition-registry
+   [{:id :projection-deterministic
+     :version entry-version
+     :category :invariant
+     :description "Projection output is deterministic for the same source input and definition."
+     :inputs [:projection-definition :source-input :projection-artifact]
+     :evaluation {:type :recompute-and-compare
+                  :expected :same-projection-hash}
+     :outputs [:passed? :expected-hash :actual-hash]}
+    {:id :projection-canonical-safe
+     :version entry-version
+     :category :safety
+     :description "Projection output contains only canonical hash-safe values."
+     :inputs [:projection-artifact]
+     :evaluation {:type :canonical-value-validation
+                  :validator :resolver-sim.hash.canonical/validate-canonical-value!}
+     :outputs [:passed? :violations]}
+    {:id :registry-entry-hash-valid
+     :version entry-version
+     :category :audit
+     :description "Registry entry self hash matches its registered canonical projection."
+     :inputs [:registry-entry]
+     :evaluation {:type :hash-recompute
+                  :expected :entry-self-hash}
+     :outputs [:passed? :expected-hash :actual-hash]}
+    {:id :pro-rata/allocation-complete
+     :version entry-version
+     :category :invariant
+     :description "Every eligible participant has a corresponding allocation row."
+     :inputs [:projection-artifact :allocation-result]
+     :evaluation {:type :set-coverage
+                  :expected :eligible-participants-covered}
+     :outputs [:passed? :missing-participants :extra-participants]}
+    {:id :pro-rata/non-negative
+     :version entry-version
+     :category :invariant
+     :description "Allocation, unmet, weight, and cap values are never negative."
+     :inputs [:allocation-result]
+     :evaluation {:type :numeric-predicate
+                  :predicate :all-values-non-negative}
+     :outputs [:passed? :violations]}
+    {:id :pro-rata/conservation
+     :version entry-version
+     :category :invariant
+     :description "Requested amount equals allocated plus unmet plus remainder."
+     :inputs [:allocation-result]
+     :evaluation {:type :arithmetic-equality
+                  :left :total-requested
+                  :right [:total-allocated :total-unmet :remainder]}
+     :outputs [:passed? :difference]}
+    {:id :pro-rata/quota-bounded
+     :version entry-version
+     :category :invariant
+     :description "Rounding behavior is bounded by the registered allocation policy."
+     :inputs [:projection-artifact :allocation-result]
+     :evaluation {:type :policy-check
+                  :policy :floor-with-largest-remainder}
+     :outputs [:passed? :violations]}
+    {:id :pro-rata/permutation-invariant
+     :version entry-version
+     :category :invariant
+     :description "Allocation result is invariant under permutation of input items (multi-set equality)."
+     :inputs [:allocation-input :allocation-result]
+     :evaluation {:type :permutation-test
+                  :policy :multi-set-equality}
+     :outputs [:passed? :violations]}
+    {:id :pro-rata-fairness
+     :version entry-version
+     :category :invariant
+     :description "Exact pro-rata allocations require cross-product equality. Quantized largest-remainder allocations instead require bounded quota error and the declared deterministic remainder/tie-break ordering."
+     :inputs [:projection-artifact :allocation-result]
+     :evaluation {:type :policy-check
+                  :policy :exact-or-quantized-pro-rata-fairness}
+     :outputs [:holds? :violations]}
+    {:id :pro-rata/partial-fill-fairness
+     :version entry-version
+     :category :invariant
+     :description "Pro-rata fairness over partial-fill decisions: exact allocations use cross-product equality; largest-remainder allocations use bounded exact quota error and deterministic remainder ordering."
+     :inputs [:evidence-nodes]
+     :evaluation {:type :policy-check
+                  :policy :exact-or-quantized-pro-rata-fairness}
+     :outputs [:holds? :violations]}
+    {:id :pro-rata/cap-respecting
+     :version entry-version
+     :category :invariant
+     :description "Every persisted allocation row is bounded by its effective cap and requested amount."
+     :inputs [:pro-rata-allocation-result]
+     :evaluation {:type :policy-check :policy :pro-rata/cap-respecting}
+     :outputs [:holds? :violations]}
+    {:id :pro-rata/canonical-remainder-assignment
+     :version entry-version
+     :category :invariant
+     :description "Largest-remainder awards follow the persisted canonical rank witness."
+     :inputs [:pro-rata-allocation-result]
+     :evaluation {:type :policy-check :policy :pro-rata/canonical-remainder-assignment}
+     :outputs [:holds? :result :reason :violations]}
+    {:id :pro-rata/projection-diff
+     :version entry-version
+     :category :safety
+     :description "Every value that required flattening for canonical hashing is explicitly recorded in :projection/flattened-fields with its path, original type, value, and applied contract."
+     :inputs [:projection-artifact]
+     :evaluation {:type :metadata-completeness
+                  :required-keys [:path :type :value :contract]}
+     :outputs [:holds? :violations]}
+    {:id :pro-rata/non-negative-allocation
+     :version entry-version
+     :category :invariant
+     :description "Allocation, unmet, paid, owed, basis, and cap values in the allocation result are never negative."
+     :inputs [:allocation-result]
+     :evaluation {:type :code-reference
+                  :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
+     :outputs [:holds? :violations]}
+    {:id :pro-rata/allocation-not-above-request
+     :version entry-version
+     :category :invariant
+     :description "No allocation exceeds its corresponding requested amount (paid ≤ owed)."
+     :inputs [:allocation-result]
+     :evaluation {:type :code-reference
+                  :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
+     :outputs [:holds? :violations]}
+    {:id :pro-rata/integer-domain
+     :version entry-version
+     :category :safety
+     :description "Numeric allocation fields are integers (no floating-point or fractional values in standard integer fields: :owed/:paid/:unmet/:cap/:basis-amount)."
+     :inputs [:allocation-result]
+     :evaluation {:type :code-reference
+                  :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
+     :outputs [:holds? :violations]}
+    {:id :pro-rata/residual-accounting
+     :version entry-version
+     :category :invariant
+     :description "Allocated total plus per-row unmet amounts plus unallocated residual equals the available (slash-obligation) amount."
+     :inputs [:allocation-result]
+     :evaluation {:type :code-reference
+                  :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
+     :outputs [:holds? :violations]}
+    {:id :pro-rata/full-fill-consistency
+     :version entry-version
+     :category :invariant
+     :description "If any allocation is partially filled (allocated < owed), then unmet must be positive for that allocation, and the aggregate unmet must equal the sum of per-row unmet amounts."
+     :inputs [:allocation-result]
+     :evaluation {:type :code-reference
+                  :entry 'resolver-sim.pro_rata.claims/evaluate-claim}
+     :outputs [:holds? :violations]}
+          ;; Sew forensic claims are passive definitions in the single core
+          ;; registry. They contain no implementation imports; the optional
+          ;; Sew runner supplies the referenced executable capabilities.
+    {:id :registry-hash-verifies :version 1 :category :audit
+     :scope {:protocols #{:sew}}
+     :description "Evidence registry hash is consistent with its content."
+     :inputs [:evidence-registry]
+     :evaluation {:type :code-reference :entry 'resolver-sim.evidence.chain/verify-registry-hash}
+     :outputs [:passed? :computed-hash :recorded-hash]}
+    {:id :registry-hash-signed :version 1 :category :audit
+     :scope {:protocols #{:sew}}
+     :description "Evidence registry hash is signed by a known Ed25519 signer."
+     :inputs [:evidence-registry :signature-map]
+     :evaluation {:type :code-reference :entry 'resolver-sim.evidence.chain/verify-registry-signature}
+     :outputs [:passed? :hash :signer]}
+    {:id :cursor-verifies :version 1 :category :audit
+     :scope {:protocols #{:sew}}
+     :description "Chain cursor content hash matches its signed forensic snapshot."
+     :inputs [:chain-cursor]
+     :evaluation {:type :code-reference :entry 'resolver-sim.evidence.chain/verify-cursor-signature}
+     :outputs [:passed? :hash :cursor-seq]}
+    {:id :tsa-token-verified :version 1 :category :audit
+     :scope {:protocols #{:sew}}
+     :description "TSA response validates against the registry hash."
+     :inputs [:registry-hash :tsa-response :tsa-url]
+     :evaluation {:type :code-reference :entry 'resolver-sim.evidence.timestamping/verify-tsa-token}
+     :outputs [:passed? :tsa-url :timestamp]}
+    {:id :evidence-chain-reconciled :version 1 :category :audit
+     :scope {:protocols #{:sew}}
+     :description "Evidence files on disk, registry, and chain cursor are consistent."
+     :inputs [:artifact-dir]
+     :evaluation {:type :code-reference :entry 'resolver-sim.evidence.chain/reconcile-evidence!}
+     :outputs [:passed? :disk-count :registry-count :cursor-seq :max-disk-seq]}
+    {:id :forensic-grade :version 2 :category :composite
+     :scope {:protocols #{:sew}}
+     :description "All five forensic-grade acceptance criteria pass."
+     :inputs [:evidence-registry :signature-map :chain-cursor :tsa-response :artifact-dir]
+     :evaluation {:type :code-reference :entry 'resolver-sim.evidence.chain/forensic-status}
+     :depends-on [:registry-hash-verifies :registry-hash-signed :cursor-verifies
+                  :tsa-token-verified :evidence-chain-reconciled]
+     :outputs [:passed? :criteria :failures]}]))
+
+(def claim-definitions (:claim-definitions claim-definition-registry))
 
 (def attestors
   "Passive ATTESTOR_REGISTRY_SPEC_V1 entries."
@@ -591,17 +636,17 @@
           :version entry-version
           :type :ci-runner
           :display-name "CI validation runner"
-          :status :active
+          :status :candidate
           :verification {:type :public-key
                          :algorithm :ed25519
                          :key-id "ci-validation-placeholder"
                          :public-key "ci-validation-placeholder-public-key"}
           :delegates [{:id :ci-validation-signing-key
-                       :status :active}]
+                       :status :candidate}]
           :key-history [{:key-id "ci-validation-v0"
                          :status :retired}
                         {:key-id "ci-validation-placeholder"
-                         :status :active}]
+                         :status :candidate}]
           :metadata {:intended-use #{:validation :attestation}}}]))
 
 (def attestor-registry
@@ -893,12 +938,7 @@
                   Used by both :runner/local-bb and :runner/local-clojure."
     :entry 'resolver-sim.io.scenario-runner/run-and-report}])
 
-(defn- namespace-resource-path
-  [ns-sym]
-  (str (-> (name ns-sym)
-           (str/replace "." "/")
-           (str/replace "-" "_"))
-       ".clj"))
+(declare startup-safe-optional-namespaces namespace-resource-path)
 
 (defn- resolve-entry-point
   ([entry]
@@ -917,19 +957,28 @@
          :startup-safe
          (let [ns-sym (symbol (namespace entry))
                var-sym (symbol (name entry))
-               loaded (find-ns ns-sym)
-               resolved (when loaded (ns-resolve ns-sym var-sym))
-               resource-exists? (boolean (io/resource (namespace-resource-path ns-sym)))]
-           (or resolved
-               (when resource-exists? entry)))
+               loaded (find-ns ns-sym)]
+           (if loaded
+             (or (ns-resolve ns-sym var-sym)
+                 (when (or (contains? startup-safe-optional-namespaces ns-sym)
+                           (io/resource (namespace-resource-path ns-sym)))
+                   ;; A namespace loaded by another test or application
+                   ;; component must not turn passive startup validation into
+                   ;; eager var-level validation.
+                   entry))
+             (when (or (contains? startup-safe-optional-namespaces ns-sym)
+                       (io/resource (namespace-resource-path ns-sym)))
+               ;; Do not load optional components during passive startup.
+               entry)))
 
          (let [ns-sym (symbol (namespace entry))
                var-sym (symbol (name entry))
                loaded (find-ns ns-sym)
-               resolved (when loaded (ns-resolve ns-sym var-sym))
-               resource-exists? (boolean (io/resource (namespace-resource-path ns-sym)))]
+               resolved (when loaded (ns-resolve ns-sym var-sym))]
            (or resolved
-               (when resource-exists? entry))))
+               (when (or (contains? startup-safe-optional-namespaces ns-sym)
+                         (io/resource (namespace-resource-path ns-sym)))
+                 entry))))
        (catch Throwable _
          nil)))))
 
@@ -947,6 +996,16 @@
               (some #(visit % (conj stack node) (conj seen node))
                     (get graph node))))]
     (visit node [] #{})))
+
+(def ^:private startup-safe-optional-namespaces
+  #{'resolver-sim.core.phases})
+
+(defn- namespace-resource-path
+  [ns-sym]
+  (str (-> (str ns-sym)
+           (str/replace "." "/")
+           (str/replace "-" "_"))
+       ".clj"))
 
 (def ^:private known-claim-evaluation-types
   #{:recompute-and-compare
@@ -978,10 +1037,11 @@
                                                :entry-validation-mode *entry-validation-mode*))
   ([registry-name entries & {:keys [entry-validation-mode]
                              :or {entry-validation-mode *entry-validation-mode*}}]
-   (let [ids (set (keep :id entries))
+   (let [dependency-id (fn [dep] (if (map? dep) (:claim-id dep) dep))
+         ids (set (keep :id entries))
          graph (into {}
                      (map (fn [{:keys [id depends-on]}]
-                            [id (vec (or depends-on []))])
+                            [id (mapv dependency-id (or depends-on []))])
                           entries))]
      (vec
       (concat
@@ -1020,11 +1080,11 @@
                                               :id id
                                               :depends-on depends-on}))
 
-                                (some #(not (contains? ids %)) (or depends-on []))
+                                (some #(not (contains? ids (dependency-id %))) (or depends-on []))
                                 (conj (error :entry/unknown-dependencies
                                              {:registry registry-name
                                               :id id
-                                              :unknown-dependencies (vec (filter #(not (contains? ids %)) (or depends-on [])))})))
+                                              :unknown-dependencies (vec (filter #(not (contains? ids (dependency-id %))) (or depends-on [])))})))
                        errors (if (= :code-reference evaluation-type)
                                 (cond-> errors
                                   (not (symbol? evaluation-entry))
@@ -1571,7 +1631,13 @@
 (defn- validate-entry-hash
   [{:keys [hash-intent hash-key registry-name]} entry]
   (when-let [expected (get entry hash-key)]
-    (let [actual (canonical-entry-hash hash-intent entry)]
+    (let [hash-entry (if (= registry-name :claim-definition-registry)
+                       (cond-> (dissoc entry :concept-hash)
+                         (seq (:depends-on entry))
+                         (update :depends-on #(mapv (fn [dep]
+                                                      (if (map? dep) (:claim-id dep) dep)) %)))
+                       entry)
+          actual (canonical-entry-hash hash-intent hash-entry)]
       (when (not= expected actual)
         (error :entry/hash-mismatch
                {:registry registry-name
@@ -1724,7 +1790,6 @@
                            {:results (:results result)
                             :errors (:errors result)})))
          (hc/validate-registry!)
-         (emit-startup-evidence! result)
          nil)))))
 
 (def validate-passive-registries!

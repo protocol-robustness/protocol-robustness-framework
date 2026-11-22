@@ -37,7 +37,8 @@
         (is (= (count paths) (suites/suite-path-count suite-key)))
         (is (every? #(some? (rp/resolve-path %)) paths)
             (str "missing paths: " (->> paths (remove #(some? (rp/resolve-path %))) vec pr-str)))
-        (is (contains? (clojure.core/set (preg/known-protocol-ids)) (:protocol-id definition)))
+        (is (some? (preg/get-protocol (:protocol-id definition)))
+            "suite protocol adapters resolve through the optional protocol registry")
         (is (str/ends-with? (:description metadata) ".")
             "descriptions should read like sentences")))))
 

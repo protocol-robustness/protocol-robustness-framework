@@ -18,17 +18,12 @@
   (:require [resolver-sim.protocols.protocol        :as proto]
             [resolver-sim.protocols.registry        :as preg]
             [resolver-sim.contract-model.replay     :as replay]
+            [resolver-sim.evidence.chain            :as evidence]
             [resolver-sim.world.authority           :as auth]))
 
 ;; ---------------------------------------------------------------------------
 ;; Protocol registry
 ;; ---------------------------------------------------------------------------
-
-(def ^:private protocol-registry
-  "Map of protocol-id string -> Protocol instance.
-   Sourced from the central protocol registry."
-  (into {} (map (fn [pid] [pid (preg/get-protocol pid)])
-                (preg/known-protocol-ids))))
 
 ;; ---------------------------------------------------------------------------
 ;; Session store
@@ -85,13 +80,13 @@
 
 (defn create-session!
   ([session-id agents protocol-params initial-block-time]
-   (create-session! session-id agents protocol-params initial-block-time preg/default-protocol-id))
+   {:ok false :error :protocol-required})
   ([session-id agents protocol-params initial-block-time protocol-id]
-   (let [pid        (or protocol-id preg/default-protocol-id)
-         protocol   (get protocol-registry pid)]
+   (let [pid protocol-id
+         protocol (when (string? pid) (preg/get-protocol pid))]
      (if-not protocol
        {:ok false :error :unknown-protocol :detail {:protocol-id pid
-                                                    :known (keys protocol-registry)}}
+                                                    :known (vec (preg/known-protocol-ids))}}
        (let [agent-list (normalise-agents agents)
              params     (normalise-params protocol-params)
              validation (replay/validate-agents agent-list)]
@@ -101,6 +96,7 @@
                  world0  (proto/init-world protocol {:initial-block-time initial-block-time})
                  session {:world-holder (auth/atomic-world-holder world0)
                           :context       context
+                          :evidence-registry (evidence/new-evidence-registry-context)
                           :protocol      protocol}
                  [old _] (swap-vals! sessions (fn [s]
                                                 (if (contains? s session-id)
@@ -119,13 +115,15 @@
             context (:context session)
             proto   (:protocol session)
             evt     (keywordize event)
-            result  (auth/cas-step!
-                     holder
-                     (fn [world]
-                       (let [step (replay/process-step proto context world evt)]
-                         {:ok (:ok? step)
-                          :world (:world step)
-                          :step step})))]
+            result  (evidence/with-evidence-registry-context*
+                      (:evidence-registry session)
+                      #(auth/cas-step!
+                        holder
+                        (fn [world]
+                          (let [step (replay/process-step proto context world evt)]
+                            {:ok (:ok? step)
+                             :world (:world step)
+                             :step step}))))]
         (case (:status result)
           :committed  {:ok true :step (:step result) :revision (:revision result)}
           :no-op      {:ok true :step (:step result) :revision (:revision result)

@@ -14,6 +14,7 @@
  :benchmark/domain          :domain/protocol-value-conservation
  :benchmark/protocol        :protocol/prf
  :benchmark/scenario-suite  :suite/prf-redistribution-fairness-v0
+ :benchmark/protocol-adapter "sew-v1"
  :benchmark/scenario-suite-description
  "Eight scenarios testing redistribution fairness across three dimensions:
   cross-level cascade (surplus flows between priority levels), inter-temporal

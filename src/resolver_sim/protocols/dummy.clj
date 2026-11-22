@@ -71,7 +71,14 @@
                       (into {}))})
 
   (advisory [_ _world _request-type _context]
-    {:not-supported true}))
+    {:not-supported true})
+
+  proto/WorkerShareability
+  (shareable-worker-adapter? [_] true)
+
+  proto/BenchmarkRunnerCapabilities
+  (required-benchmark-capabilities [_] #{})
+  (benchmark-identity-config [_] {}))
 
 ;; ---------------------------------------------------------------------------
 ;; Shared singleton

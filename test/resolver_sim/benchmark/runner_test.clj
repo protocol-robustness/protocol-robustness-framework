@@ -5,6 +5,7 @@
             [resolver-sim.io.input-source :as input-source]
             [resolver-sim.benchmark.adapter :as adapter]
             [resolver-sim.hash.canonical :as hc]
+            [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.benchmark.repo :as repo]
             [resolver-sim.vcs :as vcs]
             [resolver-sim.benchmark.signing :as signing]
@@ -12,6 +13,7 @@
             [resolver-sim.protocols.sew :as sew]
             [resolver-sim.protocols.sew.invariants :as sew-inv]
             [resolver-sim.protocols.registry :as protocols]
+            [resolver-sim.protocols.protocol :as protocol-api]
             [resolver-sim.scenario.suites :as suites]
             [resolver-sim.commands.run-benchmark :as command]
             [resolver-sim.benchmark.claims :as claims]
@@ -21,6 +23,111 @@
             [clojure.string :as str]))
 
 (declare temp-dir!)
+
+(deftest preflight-resolves-only-selected-protocols
+  (let [dir (temp-dir!)
+        scenario-file (java.io.File. dir "core-only.edn")
+        _ (spit scenario-file "{:protocol \"dummy\"}")
+        source (input-source/source (.getPath scenario-file))]
+    (try
+      (with-redefs [protocols/known-protocol-namespaces
+                    (fn [] (throw (AssertionError. "must not preload every protocol")))]
+        (let [preflight (#'runner/validate-and-freeze-global-prerequisites!
+                         [source] {:benchmark/id :benchmark/core-only-test})]
+          (is (= ["dummy"] (:preflight/protocol-ids preflight)))
+          (is (= #{"dummy"} (set (keys (:preflight/protocol-adapters preflight)))))
+          (is (some? (get-in preflight [:preflight/protocol-adapters "dummy" :adapter])))))
+      (finally
+        (.delete scenario-file)
+        (.delete dir)))))
+
+(deftest preflight-freezes-selected-capabilities-for-workers
+  (let [dir (temp-dir!)
+        scenario-file (java.io.File. dir "sew.edn")
+        _ (spit scenario-file "{:protocol \"sew-v1\"}")
+        source (input-source/source (.getPath scenario-file))
+        preflight (#'runner/validate-and-freeze-global-prerequisites!
+                   [source] {:benchmark/id :benchmark/sew-test
+                             :benchmark/protocol-adapter "sew-v1"})
+        frozen (:preflight/protocol-adapters preflight)
+        planned (get-in frozen ["sew-v1" :capabilities :runner/replay])
+        original (protocols/get-capability "sew-v1" :runner/replay)
+        replacement (fn [& _] :mutated)]
+    (try
+      (is (identical? planned original))
+      (protocols/register-capability! "sew-v1" :runner/replay replacement)
+      (let [bindings {(ns-resolve 'resolver-sim.benchmark.runner '*frozen-protocol-adapters*) frozen
+                      (ns-resolve 'resolver-sim.benchmark.runner '*canonical-worker?*) true}]
+        (is (identical? planned
+                        (with-bindings bindings
+                          (#'runner/resolve-worker-capability "sew-v1" :runner/replay)))))
+      (finally
+        (protocols/register-capability! "sew-v1" :runner/replay original)
+        (.delete scenario-file)
+        (.delete dir)))))
+
+(deftest preflight-fails-closed-on-a-missing-required-capability
+  (let [dir (temp-dir!)
+        scenario-file (java.io.File. dir "selected.edn")
+        _ (spit scenario-file "{:protocol \"missing-capability-test\"}")
+        source (input-source/source (.getPath scenario-file))
+        adapter (reify protocol-api/BenchmarkRunnerCapabilities
+                  (required-benchmark-capabilities [_] #{:runner/replay})
+                  (benchmark-identity-config [_] {}))]
+    (try
+      (with-redefs [protocols/get-protocol (fn [_] adapter)
+                    protocols/get-capability (fn [_ _] nil)]
+        (is (= :missing-frozen-protocol-capability
+               (try
+                 (#'runner/validate-and-freeze-global-prerequisites!
+                  [source] {:benchmark/id :benchmark/missing-capability-test})
+                 nil
+                 (catch clojure.lang.ExceptionInfo e
+                   (:reason (ex-data e)))))))
+      (finally
+        (.delete scenario-file)
+        (.delete dir)))))
+
+(deftest execution-identity-includes-the-selected-adapter-configuration
+  (let [dir (temp-dir!)
+        scenario-file (java.io.File. dir "identity.edn")
+        _ (spit scenario-file "{:scenario-id \"identity\" :protocol \"dummy\"}")
+        source (input-source/source (.getPath scenario-file))
+        benchmark {:benchmark/id :benchmark/identity}
+        plain (first (runner/build-execution-plan benchmark [source]
+                                                  {"dummy" {:identity-config {}}}))
+        configured (first (runner/build-execution-plan benchmark [source]
+                                                       {"dummy" {:identity-config {:mode :strict}}}))]
+    (try
+      (is (not= (:execution/id plain) (:execution/id configured)))
+      (is (= "dummy" (:execution/protocol-id configured)))
+      (finally
+        (.delete scenario-file)
+        (.delete dir)))))
+
+(deftest adapter-owned-identity-config-preserves-historical-protocol-config-hashes
+  (let [dir (temp-dir!)
+        scenario-file (java.io.File. dir "identity.edn")
+        _ (spit scenario-file "{:scenario-id \"identity\"}")
+        source (input-source/source (.getPath scenario-file))
+        scenario {:scenario-id "identity"}
+        legacy-hash (fn [protocol flags]
+                      (hash-ref/sha256-ref
+                       (hc/domain-hash "BENCHMARK_EXECUTION_PROTOCOL_CONFIG_V1"
+                                       {:protocol protocol :flags flags})))]
+    (try
+      (is (= (legacy-hash "sew-v1" {})
+             (:protocol-config-hash
+              (execution-identity/descriptor source scenario 0 "sew-v1" {}))))
+      (is (= (legacy-hash "yield-v1" {:yield-dt-validation? true
+                                      :metrics-profile :yield-provider})
+             (:protocol-config-hash
+              (execution-identity/descriptor
+               source scenario 0 "yield-v1"
+               {:yield-dt-validation? true :metrics-profile :yield-provider}))))
+      (finally
+        (.delete scenario-file)
+        (.delete dir)))))
 
 (def ^:private deterministic-executable-artifact-root
   "sha256:1111111111111111111111111111111111111111111111111111111111111111")
@@ -796,7 +903,7 @@
       (with-redefs [protocols/get-protocol (fn [_] (swap! calls inc) ::registry-adapter)]
         (is (= adapter
                (with-bindings {#'runner/*canonical-worker?* true
-                               #'runner/*frozen-protocol-adapters* {"dummy" adapter}}
+                               #'runner/*frozen-protocol-adapters* {"dummy" {:adapter adapter}}}
                  (#'runner/resolve-worker-adapter! "dummy"))))
         (is (zero? @calls))
         (is (thrown-with-msg? clojure.lang.ExceptionInfo #"missing-frozen-protocol-adapter|unavailable"

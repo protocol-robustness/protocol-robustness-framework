@@ -2,7 +2,7 @@
   "Integration tests for the migrated pro-rata slash evidence claims path.
    Claims are now produced through claims.engine/evaluate-claims with explicit
    evidence-node references, not through raw allocation-input tunneling."
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [resolver-sim.claims.engine :as claims-engine]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.node :as node]
@@ -10,6 +10,8 @@
             [resolver-sim.protocols.sew.economics :as sew-economics]
             [resolver-sim.protocols.sew.types :as sew-types]
             [resolver-sim.yield.pro-rata-claims :as pro-rata-claims]))
+
+(use-fixtures :each (fn [f] (chain/with-fresh-registry (f))))
 
 ;; ── Test fixtures ──────────────────────────────────────────────────────
 
