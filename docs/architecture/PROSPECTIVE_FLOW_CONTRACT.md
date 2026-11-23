@@ -1,22 +1,64 @@
-# Prospective Party-Cancellation Flow — Contract Draft v2 (DESIGN ONLY)
+# Prospective Cancellation — Shared Transition Contract
 
-Status: design draft — reviewed; approve-as-design-draft recorded after the
-dependency-DAG, stale-permit, cross-surface atomicity, wall-clock, and
-scope-validation clarifications.
-Implementation: none
+Status: reference implementation in progress. The shared boundary supports an
+in-memory store and a deployment-keyed filesystem store with process locks,
+atomic replacement, file and directory fsync, and restart recovery. Production
+world-store integration and external-chain atomicity are not implemented.
+Implementation:
+`src/resolver_sim/canonical_transition.clj` (canonical identity,
+fence/commit/replay/receipt boundary, independent receipt reconstruction,
+in-memory reference store, and durable filesystem store),
+`packages/sew-protocol-model/src/resolver_sim/cancellation/prospective.clj`
+(signed party intent and permit, ordinary SEW lifecycle adapter), and
+`src/resolver_sim/allocation/certified_cancellation.clj` (signed 2-of-3
+certified allocation decision, pre-randomness cancellation, and a competing
+allocation-progress transition through the same world slot). Both adapters
+support a shared deployment world store when given the same store and key.
+They remain reference adapters: the filesystem store recovers committed state
+and receipts after process restart, but does not replace the application's
+authoritative world store or guarantee atomicity with external chain effects.
 Normative roots: none
 
 Blocked by:
 
-1. irreversible-state reconciliation with simulation-side regimes (GAP-F
-   blocker 5);
-2. implementation of the shared atomic transition seam (§4 invariant) —
-   prerequisite, NOT an existing guarantee;
-3. DEPLOYMENT-identity binding for intents — `:protocol/id` alone does not
-   exclude cross-deployment replay (see Binding table).
+1. integration of this boundary with the authoritative production world store
+   and atomic effect publication;
+2. validation that a supplied deployment root is the active deployment's
+   authoritative identity;
+3. integration with the primary SEW and allocation orchestrators.
 
 The GAP-F choice stands decided: additive prospective path; retrospective
 artifacts untouched.
+
+## Shared transition boundary and V1 scope
+
+The reusable contract is operation-specific authority followed by one shared
+fenced transition, committed state/effects, and a verifiable receipt. The
+boundary binds deployment, stable resource contention key, operation/replay
+identity, profile root, authority root, predecessor root, fence version,
+successor root, and effects root. It serializes every profile against the
+deployment's shared world slot; a profile cannot obtain a separate lock by
+changing its lifecycle version.
+
+The first two consumers are ordinary sender/recipient SEW cancellation and
+certified pre-randomness allocation cancellation. Ordinary cancellation uses
+the existing SEW lifecycle operations and can record agreement without ending
+escrow. Certified cancellation requires its own signed 2-of-3 panel certificate
+and is open only in `:allocation-committed`; allocation progress uses the same
+resource fence, and `:randomness-requested` closes cancellation. Disputed
+escrow timeout, force-authorisation cancellation, protected-capital
+cancellation, reservation expiry, and command-lineage termination remain
+separate profiles or compositions. They do not inherit either authority rule.
+
+The memory reference store commits state and effects in one atom update. The
+filesystem store serializes processes with an OS file lock and publishes the
+complete state and receipt journal through one atomic replacement; exact
+replay works after reopening. Neither adapter commits effects to an external
+chain. The application's production store must implement the same
+compare-and-transition contract and ensure chain effects are enforced by the
+executing contract. Independent verifiers
+must reconstruct the successor and effects roots from the authoritative
+predecessor, profile derivation, and authority evidence.
 
 ## 0. Reuse decisions per primitive
 
@@ -24,8 +66,8 @@ artifacts untouched.
 | --- | --- | --- |
 | Party-command structure & identity | ADAPT | Intent generalizes the envelope under NEW domain tag `SEW_PARTY_CANCELLATION_INTENT_V1`. |
 | signed-external-decision | REUSE verbatim | `sign-envelope`/`verify-envelope`, trust-policy keys/roles/statuses. |
-| `cfa/cancellation-conflict-key` | REUSE verbatim | `{target/id lifecycle/profile-id lifecycle/profile-version}` — serialized on by every stage. |
-| Cancellation window & lifecycle-head | REUSE + REGISTER PROFILE | Fail-closed classification; SEW escrow profile pending blocker 1. |
+| Stable contention key | SHARE | Deployment root plus target id; lifecycle profile and version are policy identity, never separate locks. |
+| Cancellation window & lifecycle-head | REUSE + REGISTER PROFILE | Ordinary SEW, probabilistic-allocation, and disputed-timeout profiles are implemented; timeout remains a separate authority profile. |
 | Authority-policy & key identities | REUSE | Rooted `sew-party-cancellation-policy.v1`; ed25519 roles. |
 | Refund / terminal-effect builders | REUSE kinds, DEFER kernel | Single kernel call site stays M6. |
 | Receipt primitives | ADAPT pattern later | `applied-effect-receipt.v1` recompute-valid pattern; CC3 idempotency model. |
@@ -190,11 +232,27 @@ registration of results is insufficient — reservation, lifecycle head/version,
 transition publication, and terminal outcome must bind atomically (one
 transaction, one CAS state, or a store-issued fence mandatory at commit).
 
-**Implementation status: this seam is an IMPLEMENTATION PREREQUISITE, not an
-existing guarantee.** Nothing in the current repository serializes the two
-surfaces; `resubmission/store` is the cited PATTERN only. Until the seam
-exists, cross-surface coordination is a specified requirement, not a property
-of running code.
+**Implementation status:** the reference adapters serialize transitions
+through `canonical-transition` when they share a deployment-keyed world store.
+The filesystem store durably publishes state, transition, and receipt records.
+SEW now has explicit `apply-action` routes named
+`execute-party-cancellation` and `execute-disputed-timeout-cancellation`; they
+require `:execution-mode :authoritative` and a trusted
+`:cancellation/execution` context containing the active deployment root, shared
+store, and profile trust configuration. A replay caller supplies that context
+through the trusted `:cancellation/execution` replay option; scenario files
+cannot set it. `prospective/durable-execution-context` pins the supplied active
+deployment root and initializes the deployment-keyed store from the runner's
+genesis world. The runner limits such a run to one serial scenario and permits
+only the two fenced cancellation actions; scenario bindings are rejected
+because they would mutate the canonical head outside the store. The routes
+compare the supplied world with the current store head before execution and
+return the committed transition and receipt. Replay-local clock and step
+advances are reconciled to the canonical store head; economic-state changes
+outside that head are rejected. The timeout profile still requires its signed
+block-time observation to match protocol time already committed in that head.
+Legacy cancellation actions fail closed in authoritative mode. External
+effects remain subject to enforcement by the executing contract.
 
 Reservation transitions (atomic over `(conflict-key → slot)`):
 
@@ -254,11 +312,22 @@ here and unneeded here.
 
 ## 8. Non-goals
 
-No namespaces, domain tags, schemas, or mutations; V1 artifacts byte-stable;
-CC3 retains cancel-and-terminate exclusively.
+Retrospective V1 artifacts remain byte-stable; CC3 retains
+cancel-and-terminate exclusively. This prospective path does not define a
+universal cancellation artifact or merge timeout, force-authorisation,
+reservation-abort, or protected-capital authority rules.
 
 ## 9. Remaining open items
 
-1. Irreversible-state list reconciliation (blocker 1).
-2. Store substrate implementing the §4 seam for escrows.
-3. Expected-version source at intent-signing time.
+1. Make every competing SEW and allocation mutation participate in the same
+   authoritative store orchestration, including permit reservation and durable
+   recovery; the explicit cancellation routes alone do not fence unrelated
+   lifecycle actions.
+2. Supply the active deployment root and version source from trusted runtime
+   configuration at intent/certificate issuance, rather than accepting them
+   from caller-selected context.
+3. Enforce external effects at the executing contract. The local filesystem
+   store cannot atomically commit chain effects.
+4. Qualify cross-profile races including timeout, exact replay, stale permits,
+   irreversible cutpoints, crash recovery, and independent receipt
+   reconstruction.
