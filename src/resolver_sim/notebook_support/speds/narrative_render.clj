@@ -6,6 +6,7 @@
    in the model. A claim with :claim/basis :not-measured renders explicitly
    as NOT MEASURED — it is never dressed up as a passed check."
   (:require [resolver-sim.notebook-support.speds.tokens :as tokens]
+            [resolver-sim.evidence.investigation-view :as investigation-view]
             [clojure.string :as str]))
 
 (defn- palette [k] (get tokens/palette k))
@@ -194,3 +195,86 @@
          " · git: " (or (:provenance/git-sha provenance) "UNSET")
          " · trace: " (:provenance/trace-file provenance)
          " · basis tag: OBS=observed  DERIVED=deterministically derived  NOT MEASURED=unavailable")]])
+
+(defn- investigation-value [value]
+  (cond
+    (nil? value) "NOT PROVIDED"
+    (keyword? value) (-> value name (str/replace "-" " ") str/upper-case)
+    (string? value) value
+    :else (pr-str value)))
+
+(defn- investigation-row [label value]
+  [:div {:style {:display "grid" :gridTemplateColumns "180px 1fr" :gap "10px"
+                 :padding "4px 0" :borderBottom "1px dashed rgba(0,77,89,0.4)"}}
+   [:span {:style {:color "#7ADDDC" :fontSize "12px" :fontWeight 700}} label]
+   [:span {:style {:color "#fff" :fontSize "12px" :overflowWrap "anywhere"}}
+    (investigation-value value)]])
+
+(defn- selected-investigation-data [source keys]
+  (when (map? source)
+    (not-empty (select-keys source keys))))
+
+(defn render-investigation-view
+  "Render the existing PRF investigation projection without changing its
+   claim or verification status. Invalid projections show issues only; a
+   structurally valid projection remains explicitly unqualified until its
+   domain sources are resolved and independently checked."
+  [projection-result]
+  (let [view (:projection/view projection-result)
+        valid? (and (true? (:projection/valid? projection-result))
+                    (= :read-only (:projection/authority projection-result))
+                    (= investigation-view/schema (:view/schema view))
+                    (= :read-only (:view/authority view)))
+        artifacts (or (:view/artifacts view) [])
+        verifications (or (:view/verification view) [])
+        snapshots (or (:view/current-world view) [])
+        finding (:view/finding view)
+        claim (:view/research-claim view)
+        research-context-validation (:view/research-context-validation view)
+        operation (:view/operation view)
+        reproduction (:view/reproduction view)]
+    [:div {:style {:border "1px solid #004D59" :background "#020617"
+                   :padding "24px" :maxWidth "900px"
+                   :fontFamily (get tokens/typography :font/sans)}}
+     [:h2 {:style {:margin "0 0 8px" :color "#fff" :fontSize "20px"}}
+      "PRF INVESTIGATION"]
+     [:p {:style {:color (if valid? "#FF9800" (palette :sys/alert))
+                  :fontFamily "JetBrains Mono" :fontSize "11px"}}
+      (if valid?
+        (str "STRUCTURE VALID · " (investigation-value (:view/schema view))
+             " · READ-ONLY · NOT QUALIFIED")
+        (str "INVALID PROJECTION · "
+             (investigation-value (:projection/issues projection-result))))]
+     (when valid?
+       [:div
+        (investigation-row "Subject" (get-in view [:view/subject :subject/kind]))
+        (investigation-row "Subject root" (get-in view [:view/subject :subject/root]))
+        (investigation-row "Finding" (selected-investigation-data
+                                      finding [:finding/id :finding/reason
+                                               :finding/classification :finding/status]))
+        (investigation-row "Research claim" (selected-investigation-data
+                                             claim [:research-claim/proposition-id
+                                                    :research-claim/status]))
+        (investigation-row "Research context check"
+                           (select-keys research-context-validation
+                                        [:status :scope :verification-root :source-roots
+                                         :errors :limitations]))
+        (investigation-row "Operation" (selected-investigation-data
+                                        operation [:operation/kind :operation/status]))
+        (investigation-row "Source validation" (:view/source-validation view))
+        (investigation-row "Evidence authentication" (:view/evidence-authentication view))
+        (investigation-row "Verification reports"
+                           (mapv #(select-keys % [:verification/validator-id :verification/status
+                                                  :verification/achieved-scope]) verifications))
+        (investigation-row "Evidence references"
+                           (mapv #(select-keys % [:artifact/root :artifact/availability
+                                                  :artifact/declared-trust-class
+                                                  :artifact/source-check]) artifacts))
+        (investigation-row "Current-world snapshots"
+                           (mapv #(select-keys % [:snapshot/root :snapshot/observed-at
+                                                  :snapshot/availability
+                                                  :snapshot/declared-trust-class]) snapshots))
+        (investigation-row "Reproduction" (selected-investigation-data
+                                           reproduction [:reproduction/status :reproduction/command
+                                                         :reproduction/result-root]))
+        (investigation-row "Limitations" (:view/limitations view))])]))

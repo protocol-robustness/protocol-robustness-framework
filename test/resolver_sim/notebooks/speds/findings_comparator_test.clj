@@ -1,7 +1,12 @@
 (ns resolver-sim.notebooks.speds.findings-comparator-test
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [resolver-sim.notebook-support.speds.findings :as findings]))
+            [resolver-sim.evidence.config]
+            [resolver-sim.definitions.registry]
+            [resolver-sim.notebook-support.speds.config]
+            [resolver-sim.notebook-support.speds.findings :as findings]
+            [resolver-sim.notebook-support.speds.issues :as issues]
+            [resolver-sim.io.atomic-file]))
 
 (def ^:private sample-artifacts
   {:summary {:run-id "RUN-TEST"
@@ -53,6 +58,68 @@
         _f26   (finding-by-id bundle "S26_forking-strategist-l1-reversal")]
     (is (string? (get-in bundle [:provenance :definitions/hash])))
     (is (string? (get-in bundle [:provenance :definitions/hash])))))
+
+(deftest findings-input-identity-binds-source-and-interpretation-inputs
+  (let [bundle (findings/generate-findings-bundle sample-artifacts)
+        identity (get-in bundle [:provenance :input-identity])]
+    (is (string? identity))
+    (is (findings/cached-findings-current? bundle sample-artifacts))
+    (is (not (findings/cached-findings-current?
+              bundle (assoc-in sample-artifacts [:coverage :scenarios 1 :title] "Changed source"))))
+    (is (not (findings/cached-findings-current?
+              bundle sample-artifacts {:strategy :matched-by-purpose :enabled? true})))
+    (is (not (findings/cached-findings-current?
+              (update bundle :provenance dissoc :input-identity) sample-artifacts)))
+    (is (not= identity
+              (findings/findings-input-identity
+               (assoc sample-artifacts :all-traces [{:scenario-id "S26" :events []}]))))
+    (is (not= identity
+              (with-redefs [resolver-sim.evidence.config/confidence-policy
+                            (constantly {:policy-version "changed"})]
+                (findings/findings-input-identity sample-artifacts))))
+    (is (not= identity
+              (with-redefs [resolver-sim.definitions.registry/definitions-canonical-edn
+                            (constantly "changed definitions")]
+                (findings/findings-input-identity sample-artifacts))))
+    (is (not= identity
+              (with-redefs [resolver-sim.notebook-support.speds.config/profile
+                            (delay {:protocol-label "changed profile"})]
+                (findings/findings-input-identity sample-artifacts))))))
+
+(deftest invalid-speds-bundles-fail-before-publication
+  (let [findings-write? (atom false)
+        issues-write? (atom false)]
+    (with-redefs-fn {#'findings/generate-findings-bundle (constantly {:schema_version "invalid"})
+                     #'issues/generate-issues-bundle (constantly {:schema_version "invalid"})
+                     #'resolver-sim.io.atomic-file/write-text!
+                     (fn [& _] (reset! findings-write? true))}
+      #(is (thrown? Exception (findings/save-findings! {}))))
+    (with-redefs-fn {#'issues/generate-issues-bundle (constantly {:schema_version "invalid"})
+                     #'resolver-sim.io.atomic-file/write-text!
+                     (fn [& _] (reset! issues-write? true))}
+      #(is (thrown? Exception (issues/save-issues! {}))))
+    (is (false? @findings-write?))
+    (is (false? @issues-write?))))
+
+(deftest invalid-nested-speds-records-fail-before-publication
+  (let [findings-write? (atom false)
+        issues-write? (atom false)
+        findings-bundle (assoc (findings/generate-findings-bundle sample-artifacts)
+                               :findings [{:finding_id "F-1"
+                                           :evidence_refs [{:artifact "trace"}]}])
+        issues-bundle (assoc (issues/generate-issues-bundle sample-artifacts)
+                             :issues [{:issue/id "I-1"
+                                       :evidence/refs [{:artifact "trace"}]}])]
+    (with-redefs-fn {#'findings/generate-findings-bundle (constantly findings-bundle)
+                     #'resolver-sim.io.atomic-file/write-text!
+                     (fn [& _] (reset! findings-write? true))}
+      #(is (thrown? Exception (findings/save-findings! {}))))
+    (with-redefs-fn {#'issues/generate-issues-bundle (constantly issues-bundle)
+                     #'resolver-sim.io.atomic-file/write-text!
+                     (fn [& _] (reset! issues-write? true))}
+      #(is (thrown? Exception (issues/save-issues! {}))))
+    (is (false? @findings-write?))
+    (is (false? @issues-write?))))
 
 (deftest invariant-severity-fallback
   (let [artifacts (assoc-in sample-artifacts

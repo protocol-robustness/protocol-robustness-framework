@@ -11,6 +11,8 @@
             [resolver-sim.pro-rata-contract.contract :as portable-contract]
             [resolver-sim.evidence.node :as node]
             [resolver-sim.benchmark.signing :as signing]
+            [resolver-sim.evidence.forensic-graph :as forensic]
+            [resolver-sim.evidence.investigation-view :as investigation-view]
             [resolver-sim.hash.reference :as reference]
             [resolver-sim.hash.canonical :as canonical])
   (:import [java.nio.file Files]))
@@ -128,6 +130,85 @@
     (is (= [#:claim{:alpha 19N :bravo 26N :charlie 19N :delta 11N}
             #:claim{:alpha 19N :bravo 36N :charlie 27N :delta 15N}]
            (mapv row-allocations independent)))))
+
+(deftest shortfall-pilot-claim-projects-through-generic-investigation-view
+  (let [f (fixture)
+        context (:context f)
+        output (:analysis-output context)
+        verification (analysis/verify-output context)
+        claim (analysis/derive-claim output verification (:incentive-model context))
+        replayed-comparison (pilot/execute-comparison (candidate-inputs))
+        replayed-context (pilot/build-context (:metadata f) replayed-comparison)
+        replayed-output (:analysis-output replayed-context)
+        replayed-verification (analysis/verify-output replayed-context)
+        replayed-claim (analysis/derive-claim replayed-output replayed-verification
+                                              (:incentive-model replayed-context))
+        result (:research-claim/result claim)
+        roots (->> (concat [(:research-claim/root claim)
+                            (get-in context [:research-command :command/hash])
+                            (get-in context [:incentive-model :incentive-model/root])
+                            (get-in context [:deviation-domain :deviation-domain/root])
+                            (get-in context [:research-assignment :research-assignment/hash])
+                            (get-in context [:outcome-manifest :benchmark-outcome/hash])
+                            (:research-analysis-output/root output)
+                            (:analysis-output/command-root output)
+                            (:analysis-output/model-root output)
+                            (:analysis-output/domain-root output)
+                            (:analysis-output/assignment-root output)
+                            (:analysis-output/outcome-root output)
+                            (:analysis-output/closure-root output)
+                            (:analysis-output/evidence-root output)
+                            (:research-claim/subject-root claim)
+                            (:research-claim/model-root claim)
+                            (:research-claim/domain-root claim)
+                            (:research-claim/evidence-root claim)
+                            (:research-claim/verification-root claim)]
+                           (map result [:result/descriptor-root :result/case-root
+                                        :result/witness-root :result/root]))
+                   (remove nil?) distinct vec)
+        artifacts (mapv (fn [artifact-root]
+                          {:artifact/kind :research-source
+                           :artifact/root artifact-root
+                           :artifact/availability :available
+                           :artifact/declared-trust-class :locally-consistent})
+                        roots)
+        subject {:subject/kind :research/shortfall-replay
+                 :subject/root (:research-claim/subject-root claim)}
+        evidence-node (forensic/build-forensic-evidence-node
+                       {:subject subject :role :observed :visibility :commitment-only
+                        :causal-parent-roots [(:research-claim/evidence-root claim)]})
+        report {:verification/report-root (:research-claim/verification-root claim)
+                :verification/validator-id :research/analysis-verifier
+                :verification/status :passed
+                :verification/source-roots (vec (sort (distinct
+                                                       [(:research-claim/analysis-output-root claim)
+                                                        (:research-claim/model-root claim)
+                                                        (:research-claim/domain-root claim)
+                                                        (:research-claim/evidence-root claim)])))
+                :verification/achieved-scope ["research-analysis output binding"]
+                :verification/limitations ["method-specific arithmetic is validated separately"]}
+        request {:subject subject :research-claim claim :research-context context :artifacts artifacts
+                 :verification [report] :graph {:adapter-id :research/shortfall-pilot
+                                                :adapter-version 1 :nodes [evidence-node]
+                                                :artifact-roots roots}
+                 :causality [] :limitations ["Synthetic/local PRF pilot evidence; no public-chain claim."]}
+        projection (investigation-view/build-investigation-view request)]
+    (is (analysis/verification-valid? verification output))
+    (is (= (get-in context [:analysis-output :analysis-output/evidence-root])
+           (:artifact/root replayed-comparison)))
+    (is (= claim replayed-claim)
+        "fresh reconstruction of the pinned pilot inputs yields the same canonical claim")
+    (is (:projection/valid? projection) (pr-str projection))
+    (is (= :counterexample-found
+           (get-in projection [:projection/view :view/research-claim :research-claim/status])))
+    (is (= (:incentive-model/root (:incentive-model context))
+           (get-in projection [:projection/view :view/research-claim :research-claim/model-root])))
+    (is (= :not-performed (get-in projection [:projection/view :view/evidence-authentication])))
+    (is (= :passed (get-in projection [:projection/view :view/research-context-validation :status])))
+    (let [tampered (assoc-in request [:research-context :analysis-output :analysis-output/result :result/value] 99)
+          rejected (investigation-view/build-investigation-view tampered)]
+      (is (= :failed (get-in rejected [:projection/view :view/research-context-validation :status]))
+          "tampered context is reported as failed by the existing domain verifier"))))
 
 (deftest network-adapter-preserves-pilot-profile-identities
   (let [f (fixture)

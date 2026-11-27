@@ -10,6 +10,18 @@
 
 ## Unreleased
 
+- Added a read-only `prf.investigation-view.v1` projection over existing PRF
+  evidence and verification references. It preserves missing/conflicting
+  sources, supports rejected attempts without accepted frames, and creates no
+  finding, evidence, or authority identity. `prf-dev dx inspect` renders an
+  explicitly supplied projection request or a local dispute-review package as
+  EDN or JSON, with failed references and graph checks reflected in its exit
+  status.
+
+- SPEDS findings now carry a canonical identity for their source artifacts and
+  interpretation inputs; the story view regenerates findings when persisted
+  output is missing that identity or no longer matches current inputs.
+
 - Canonical concept bundles, mappings, and registry inputs now resolve from the pinned `prf-extensions` package instead of the in-tree concept files.
 
 - Added registered privacy stage-output, policy-resolution, and snapshot-query commands; their output is status-only or caller-relative and does not authorize operations or claim complete storage/deletion evidence.

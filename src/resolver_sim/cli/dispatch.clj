@@ -32,6 +32,7 @@
    :forensic-reproduce 'resolver-sim.commands.forensic/reproduce
    :dispute-review-new 'resolver-sim.commands.dispute-review/new-review
    :dispute-review-verify 'resolver-sim.commands.dispute-review/verify-review
+   :dx-inspect 'resolver-sim.commands.dx/inspect
    :simulation-simplified 'resolver-sim.commands.simulation/simplified
    :protocol-pro-rata-derive-operation 'resolver-sim.commands.protocol-pro-rata/derive-operation
    :protocol-pro-rata-check-admission 'resolver-sim.commands.protocol-pro-rata/check-admission
@@ -150,7 +151,7 @@
   ;; Keep its advertised command surface aligned with the actual source/dependency
   ;; closure in scripts/build.clj.
   #{:backstop :backstop-fast :check-ownership :commands-validate :fmt-check
-    :forensic-reproduce :forensic-run :forensic-validate :forensic-verify
+    :dx-inspect :forensic-reproduce :forensic-run :forensic-validate :forensic-verify
     :lint :validate})
 
 (def ^:private sew-unavailable-command-ids
@@ -357,7 +358,7 @@
                                (map #(first (str/split % #"=" 2)) args)))
         option-keys (into {} (map (fn [name] [(keyword (subs name 2)) name]) specified))
         opts (reduce-kv (fn [m k v]
-                          (if-let [name (get option-keys k)]
+                          (if (contains? option-keys k)
                             (assoc m k (or (caller-path v) v)) m))
                         opts opts)]
     (if (= :compare (:command/id (registry/get-command

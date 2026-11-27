@@ -2,6 +2,21 @@
 
  :commands
  [
+  {:command/id :dx-inspect
+   :command/path ["dx" "inspect"]
+   :command/title "Inspect a PRF investigation"
+   :command/category :evidence
+   :command/surface :prf
+   :command/backstop-tier :manual
+   :command/jar-availability :native
+   :command/runtime :jvm
+   :command/options [{:name "--input" :type :string :doc "EDN investigation projection request"}
+                     {:name "--review" :type :string :doc "Local dispute-review package directory (checked read-only)"}
+                     {:name "--json" :type :flag :doc "Emit machine-readable JSON"}]
+   :command/outputs []
+   :command/positional-args {:min 0 :max 0}
+   :command/description "Specify exactly one of --input or --review. Inspect source-bound references through a read-only derived view; external authentication is not inferred."}
+
   {:command/id :dispute-review-new
    :command/path ["dispute-review" "new"]
    :command/title "Create a PRF dispute review"
