@@ -377,6 +377,14 @@
 
    :trace-export
    {:extra-paths [:paths/protocols-src]
+    :extra-deps {org.protocol-robustness/prf-sew-reference-validation
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-reference-validation"}
+                 org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "resolver-sim.protocols.sew.io.trace-export"]}
 
    :conformance-validate
