@@ -22,7 +22,9 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -97,6 +99,73 @@ def parse_edn_entries(path: Path) -> list[dict[str, Any]]:
 
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _clojure_string(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+
+
+def _scenario_argument(repo_root: Path, scenario: str) -> str | None:
+    if scenario.startswith("classpath:"):
+        return "resource:" + scenario[len("classpath:"):]
+    if scenario.startswith(("resource:", "file:")):
+        return scenario
+    path = (repo_root / scenario).resolve()
+    return str(path) if path.is_file() else None
+
+
+def generate_missing_sources(repo_root: Path, entries: list[dict[str, Any]], temp_root: Path
+                             ) -> tuple[dict[str, Path], dict[str, str]]:
+    """Regenerate absent scenario sources in a temp directory through the pinned trace-export alias."""
+    pending: list[tuple[str, str, Path]] = []
+    errors: dict[str, str] = {}
+    for index, entry in enumerate(entries, 1):
+        source = entry.get("source")
+        scenario = entry.get("scenario")
+        if not source or not scenario or (repo_root / source).resolve().is_file():
+            continue
+        argument = _scenario_argument(repo_root, scenario)
+        entry_id = entry.get("id", f"entry-{index}")
+        if argument is None:
+            errors[entry_id] = f"scenario source is not available: {scenario}"
+            continue
+        output = temp_root / f"{index:03d}-{entry_id}.json"
+        pending.append((entry_id, argument, output))
+
+    if not pending:
+        return {}, errors
+
+    pairs = "[" + " ".join(f"[{_clojure_string(argument)} {_clojure_string(str(output))}]"
+                              for _, argument, output in pending) + "]"
+    expression = (
+        "(do (let [run (requiring-resolve (symbol \"resolver-sim.protocols.sew.io.trace-export\" \"-main\")) "
+        f"pairs {pairs}] "
+        "(doseq [[scenario output] pairs] "
+        "(try (run scenario output) "
+        "(catch Throwable error (println (str \"TRACE_SOURCE_FAILED|\" output \"|\" (.getMessage error)))))) "
+        "(shutdown-agents))"
+    )
+    try:
+        result = subprocess.run(
+            ["clojure", "-Sdeps", "{:aliases {:trace-export {:main-opts []}}}",
+             "-M:trace-export", "-e", expression],
+            cwd=repo_root, capture_output=True, text=True, timeout=300, check=False,
+        )
+        output_text = result.stdout + result.stderr
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        output_text = str(exc)
+        result = None
+
+    generated: dict[str, Path] = {}
+    for entry_id, _argument, output in pending:
+        if output.is_file():
+            generated[entry_id] = output
+        else:
+            errors[entry_id] = f"scenario source generation failed: {output_text[-600:]}"
+    if result is not None and result.returncode and not generated:
+        for entry_id, _argument, _output in pending:
+            errors.setdefault(entry_id, f"scenario source generation failed: {output_text[-600:]}")
+    return generated, errors
 
 
 def without_root_fields(value: Any, fields: set[str]) -> Any:
@@ -182,6 +251,10 @@ def main() -> None:
         sys.exit(1)
 
     entries = parse_edn_entries(manifest_path)
+    generated_temp = tempfile.TemporaryDirectory(prefix="trace-solidity-verify-")
+    generated_sources, generation_errors = generate_missing_sources(
+        repo_root, entries, Path(generated_temp.name)
+    )
 
     print(f"Clojure repo: {repo_root}")
     print(f"Sew repo:     {sew_repo}")
@@ -208,6 +281,9 @@ def main() -> None:
         entry_id = entry.get("id", f"entry-{total}")
         source = entry.get("source")
         scenario = entry.get("scenario")
+        source_path = (repo_root / source).resolve() if source else None
+        if entry_id in generated_sources:
+            source_path = generated_sources[entry_id]
         dest = entry.get("destination")
         cdrs_ver = entry.get("cdrs-version")
         source_sha_manifest = entry.get("source-sha256")
@@ -230,38 +306,36 @@ def main() -> None:
             entry_ok = False
 
         # 2. Source exists
-        if source is None:
-            issues.append("missing :source")
-            entry_ok = False
-        else:
-            source_path = (repo_root / source).resolve()
-            if not source_path.exists():
-                if scenario:
-                    issues.append(f"source not found (can be regenerated from: {scenario})")
-                else:
-                    issues.append(f"source not found: {source}")
-                entry_ok = False
+        if source_path is None or not source_path.is_file():
+            if record_status != "qualified" and scenario:
+                unqualified += 1
+                issues.append(generation_errors.get(
+                    entry_id, f"historical source unavailable; current equivalence remains unqualified ({scenario})"
+                ))
             else:
-                # 3. Current source hash is kept separately when the manifest's
-                # :source-sha256 is a historical fixture hash.
-                if current_source_sha:
-                    actual = sha256_file(source_path)
-                    if actual != current_source_sha:
-                        issues.append(
-                            f"current source SHA-256 mismatch:\n"
-                            f"    manifest current-source-sha256: {current_source_sha}\n"
-                            f"    actual:   {actual}"
-                        )
-                        entry_ok = False
-                elif source_sha_manifest:
-                    actual = sha256_file(source_path)
-                    if actual != source_sha_manifest:
-                        issues.append(
-                            f"source SHA-256 mismatch:\n"
-                            f"    manifest: {source_sha_manifest}\n"
-                            f"    actual:   {actual}"
-                        )
-                        entry_ok = False
+                issues.append(generation_errors.get(entry_id, f"source not found: {source or '(missing :source)'}"))
+                entry_ok = False
+        else:
+            # 3. Verify the recorded source identity. Missing local source files
+            # are regenerated from the pinned scenario resource above.
+            if current_source_sha:
+                actual = sha256_file(source_path)
+                if actual != current_source_sha:
+                    issues.append(
+                        f"current source SHA-256 mismatch:\n"
+                        f"    manifest current-source-sha256: {current_source_sha}\n"
+                        f"    actual:   {actual}"
+                    )
+                    entry_ok = False
+            elif source_sha_manifest:
+                actual = sha256_file(source_path)
+                if actual != source_sha_manifest:
+                    issues.append(
+                        f"source SHA-256 mismatch:\n"
+                        f"    manifest: {source_sha_manifest}\n"
+                        f"    actual:   {actual}"
+                    )
+                    entry_ok = False
 
         # 4. Destination exists
         if dest is None:
@@ -275,10 +349,9 @@ def main() -> None:
 
         # 5. Validate the recorded source/fixture relationship. Historical
         # entries are not silently promoted to current equivalence.
-        if source and dest:
-            source_path = (repo_root / source).resolve()
+        if source and dest and source_path is not None and source_path.is_file():
             dest_path = (sew_repo / dest).resolve()
-            if source_path.exists() and dest_path.exists():
+            if dest_path.exists():
                 src_sha = sha256_file(source_path)
                 dst_sha = sha256_file(dest_path)
                 if not source_sha_manifest:
@@ -352,6 +425,9 @@ def main() -> None:
                 else:
                     issues.append(f"missing or unsupported :record-status: {record_status!r}")
                     entry_ok = False
+        elif record_status == "qualified":
+            issues.append("qualified trace source could not be resolved")
+            entry_ok = False
 
         # 6. Fixture declares a supported (cdrs_version, schema_version) combo
         if dest:
