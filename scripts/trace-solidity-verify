@@ -143,7 +143,7 @@ def generate_missing_sources(repo_root: Path, entries: list[dict[str, Any]], tem
         "(doseq [[scenario output] pairs] "
         "(try (run scenario output) "
         "(catch Throwable error (println (str \"TRACE_SOURCE_FAILED|\" output \"|\" (.getMessage error)))))) "
-        "(shutdown-agents))"
+        "(shutdown-agents)))"
     )
     try:
         result = subprocess.run(
