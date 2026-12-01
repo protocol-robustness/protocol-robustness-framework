@@ -6,7 +6,20 @@ cd "$repo_root"
 
 clojure -Srepro -M:test -e "(require 'clojure.test 'resolver-sim.extensions.package-boundary-test) (let [r (clojure.test/run-tests 'resolver-sim.extensions.package-boundary-test)] (when (pos? (+ (:fail r) (:error r))) (System/exit 1)))"
 
-(cd packages/sew-protocol-model && clojure -Srepro -M:test -m resolver-sim.protocols.sew.package-test-runner)
+# Resolve the pinned Sew model checkout from the root test classpath. The PRF
+# path retains test fixtures only; its runtime sources live in the external
+# package, whose in-tree-test alias adds the yield fixture and economics package.
+model_src="$(clojure -Srepro -Spath -M:test | tr ':' '\n' | awk '/\/packages\/sew-protocol-model\/src$/ && !found { print; found = 1 }')"
+if [[ -z "$model_src" ]]; then
+  echo "could not resolve the pinned Sew model package from the root test classpath" >&2
+  exit 1
+fi
+model_root="${model_src%/src}"
+if [[ ! -f "$model_root/deps.edn" ]]; then
+  echo "resolved Sew model package has no deps.edn: $model_root" >&2
+  exit 1
+fi
+(cd "$model_root" && clojure -Srepro -M:sew-pro-rata-economics:in-tree-test -m resolver-sim.protocols.sew.package-test-runner)
 
 (cd extensions/sew-yield-integration && clojure -Srepro -M:test)
 

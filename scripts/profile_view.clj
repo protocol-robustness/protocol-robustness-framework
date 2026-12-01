@@ -1,11 +1,12 @@
 #!/usr/bin/env bb
 (ns profile-view
-  "Generate and verify constrained profile workspaces from `profiles/*.edn`.
+  "Generate and verify constrained profile workspaces from local or package manifests.
 
    Clojure files are linked individually after following declared entry
    namespaces and their resolver-sim requires. This preserves namespace paths
    without exposing a broad ancestor directory. Other profile material is
-   always declared explicitly in the component manifest."
+   always declared explicitly in the component manifest. Package manifests are
+   read from META-INF/prf/profile-bundle.edn resources on BABASHKA_CLASSPATH."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.edn :as edn]
@@ -15,35 +16,114 @@
 
 (def repo-root (fs/path (System/getProperty "user.dir")))
 (def profiles-dir (fs/path repo-root "profiles"))
-(def source-roots ["yield_runtime_src" "src" "packages/sew-protocol-model/src"
-                   "extensions/sew-yield-integration/src"
-                   "extensions/sew-pro-rata-economics/src" "extensions/sew-analysis/src"
+(def source-roots ["yield_runtime_src" "src" 
                    "extensions/sew-pro-rata-test-vectors/src"
-                   "extensions/sew-pro-rata-slashing/src"
-                   "extensions/sew-financial-lifecycle/src"
-                   "extensions/sew-bounty-route/src" "extensions/sew-bounty/src"
-                   "extensions/sew-pro-rata-application/src"
-                   "extensions/sew-research-models/src"
-                   "extensions/sew-research/src"
-                   "extensions/sew-runner/src"
+                   
+                   
+                   
                    "protocols_src"
-                   "pro-rata/contract-source" "extensions/sew-core-profile-adapter/src"])
+                   "pro-rata/contract-source"])
+
+(def profile-bundle-resource "META-INF/prf/profile-bundle.edn")
+(declare read-edn)
+
+(defn package-classpath-roots []
+  (let [classpath (System/getenv "BABASHKA_CLASSPATH")]
+    (if (str/blank? classpath)
+      []
+      (->> (str/split classpath (re-pattern (java.util.regex.Pattern/quote
+                                             java.io.File/pathSeparator)))
+           (map fs/path)
+           (filter fs/directory?)
+           (map #(.toRealPath % (make-array java.nio.file.LinkOption 0)))
+           (remove #(.startsWith ^java.nio.file.Path % (.toRealPath repo-root
+                                                        (make-array java.nio.file.LinkOption 0))))
+           distinct
+           vec))))
+
+(defn package-source-revision [path]
+  (last (filter #(re-matches #"[0-9a-f]{40}" %)
+                (str/split (str path) #"/"))))
+
+(defn package-profile-bundles []
+  (->> (package-classpath-roots)
+       (keep (fn [root]
+               (let [path (fs/path root profile-bundle-resource)]
+                 (when (fs/exists? path)
+                   (let [bundle (read-edn path)]
+                     (when-not (and (map? bundle)
+                                    (:bundle/package bundle)
+                                    (map? (:components bundle))
+                                    (vector? (:profiles bundle))
+                                    (every? #(and (map? %)
+                                                  (:profile/id %)
+                                                  (string? (:profile/name %))
+                                                  (vector? (:profile/components %)))
+                                            (:profiles bundle)))
+                       (throw (ex-info "Invalid package profile bundle"
+                                       {:path (str path)})))
+                     (let [revision (package-source-revision root)]
+                       (when-not revision
+                         (throw (ex-info "Package profiles require an immutable Git dependency classpath"
+                                         {:package (:bundle/package bundle)
+                                          :source-root (str root)})))
+                       (assoc bundle :bundle/source-revision revision)))))))
+       vec))
+
+(defn package-source-roots []
+  (->> (package-classpath-roots)
+       (filter #(or (fs/directory? (fs/path % "resolver_sim"))
+                    (fs/directory? (fs/path % "prf"))))
+       vec))
+
+(defn- source-roots-for-view []
+  (concat (map #(str "external-source-roots/" %)
+               (range (count (package-source-roots))))
+          source-roots))
 
 (defn read-edn [path] (edn/read-string (slurp (str path))))
 (defn profile-files [] (fs/glob profiles-dir "*.edn"))
 
+(defn components-by-id []
+  (let [local (:components (read-edn (fs/path profiles-dir "components.edn")))]
+    (reduce (fn [components bundle]
+              (doseq [[id component] (:components bundle)]
+                (when-not (and (= :package-classpath (:component/source-kind component))
+                               (seq (:component/entry-namespaces component))
+                               (vector? (:component/owned-namespaces component)))
+                  (throw (ex-info "Invalid package component declaration"
+                                  {:package (:bundle/package bundle)
+                                   :component id}))))
+              (merge components (:components bundle)))
+            local
+            (package-profile-bundles))))
+
 (defn profiles-by-id []
-  (into {}
-        (keep (fn [path]
-                (let [profile (read-edn path)]
-                  (when (:profile/id profile) [(:profile/id profile) profile]))))
-        (profile-files)))
+  (let [local (into {}
+                    (keep (fn [path]
+                            (let [profile (read-edn path)]
+                              (when (:profile/id profile) [(:profile/id profile) profile]))))
+                    (profile-files))]
+    (reduce (fn [profiles bundle]
+              (reduce (fn [profiles profile]
+                        (when-not (:profile/id profile)
+                          (throw (ex-info "Package profile is missing :profile/id"
+                                          {:profile profile})))
+                        (assoc profiles (:profile/id profile) profile))
+                      profiles
+                      (:profiles bundle)))
+            local
+            (package-profile-bundles))))
 
 (defn profile-by-name [name]
-  (let [path (fs/path profiles-dir (str name ".edn"))]
-    (when-not (fs/exists? path)
-      (throw (ex-info "Unknown profile" {:profile name :path (str path)})))
-    (read-edn path)))
+  (or (some (fn [[id profile]]
+              (when (or (= name (:profile/name profile))
+                        (= name (clojure.core/name id)))
+                profile))
+            (profiles-by-id))
+      (let [path (fs/path profiles-dir (str name ".edn"))]
+        (when (fs/exists? path) (read-edn path)))
+      (throw (ex-info "Unknown profile" {:profile name}))))
 
 (defn merge-profile
   ([profiles profile] (merge-profile profiles profile #{}))
@@ -100,9 +180,38 @@
 (defn source-file [ns-sym]
   (let [relative (ns->relative-path ns-sym)]
     (some (fn [root]
-            (let [path (fs/path repo-root root relative)]
+            (let [path (fs/path root relative)]
               (when (fs/exists? path) path)))
-          source-roots)))
+          (concat (package-source-roots)
+                  (map #(fs/path repo-root %) source-roots)))))
+
+(defn package-source-index [source]
+  (let [source (.toRealPath (fs/path source)
+                            (make-array java.nio.file.LinkOption 0))]
+    (first (keep-indexed (fn [index root]
+                           (when (.startsWith source root) index))
+                         (package-source-roots)))))
+
+(defn source-display-path [source]
+  (let [source (.toAbsolutePath (fs/path source))
+        root (.toAbsolutePath (fs/path repo-root))]
+    (if (.startsWith source root)
+      (str (.relativize root source))
+      (if-let [index (package-source-index source)]
+        (let [package-root (nth (package-source-roots) index)]
+          (str "package/" index "/" (.relativize package-root source)))
+        (throw (ex-info "Profile source is outside declared source roots"
+                        {:source (str source)}))))))
+
+(defn require-pinned-package-sources! [sources]
+  (doseq [source sources
+          :let [index (package-source-index source)]
+          :when (and index
+                     (nil? (package-source-revision
+                            (nth (package-source-roots) index))))]
+    (throw (ex-info "Profile source package is not resolved from an immutable Git revision"
+                    {:source (source-display-path source)})))
+  sources)
 
 (defn required-namespaces [path]
   (let [source (slurp (str path))]
@@ -134,15 +243,30 @@
   (fs/create-dirs path))
 
 (def forbidden-source-roots #{".profile-view" "target" "results"})
+(declare symlink! symlink-at!)
 
 (defn safe-source! [source]
   (let [source (.toRealPath (fs/path source) (make-array java.nio.file.LinkOption 0))
-        relative (.normalize (.relativize repo-root source))
-        first-segment (first (str/split (str relative) #"/"))]
-    (when (or (.startsWith relative "..") (contains? forbidden-source-roots first-segment))
-      (throw (ex-info "Profile source is outside the allowed repository material"
-                      {:source (str source) :relative (str relative)})))
+        root (.toRealPath repo-root (make-array java.nio.file.LinkOption 0))
+        local? (.startsWith source root)
+        package? (some #(.startsWith source %) (package-classpath-roots))
+        relative (when local? (.normalize (.relativize root source)))
+        first-segment (when relative (first (str/split (str relative) #"/")))]
+    (when (or (not (or local? package?))
+              (and local? (or (.startsWith relative "..")
+                              (contains? forbidden-source-roots first-segment))))
+      (throw (ex-info "Profile source is outside the allowed repository or package roots"
+                      {:source (str source) :relative (some-> relative str)})))
     source))
+
+(defn symlink-source! [view-root source]
+  (if-let [index (package-source-index source)]
+    (let [root (nth (package-source-roots) index)
+          real-source (.toRealPath (fs/path source) (make-array java.nio.file.LinkOption 0))
+          relative (str (.relativize root real-source))]
+      (symlink-at! view-root source
+                   (str "external-source-roots/" index "/" relative)))
+    (symlink! view-root source)))
 
 (defn symlink! [view-root source]
   (let [source (safe-source! source)
@@ -241,6 +365,25 @@
     (java.nio.file.Files/createSymbolicLink target source
                                             (make-array java.nio.file.attribute.FileAttribute 0))))
 
+(defn package-material-source [relative]
+  (when (or (str/blank? relative)
+            (.isAbsolute (java.nio.file.Paths/get relative (make-array String 0)))
+            (some #{"." ".." ""} (str/split relative #"/")))
+    (throw (ex-info "Package material path must be normalized and relative"
+                    {:path relative})))
+  (let [matches (->> (package-classpath-roots)
+                     (map #(fs/path % relative))
+                     (filter fs/exists?)
+                     vec)]
+    (when-not (= 1 (count matches))
+      (throw (ex-info "Package material must resolve uniquely on the package classpath"
+                      {:path relative :matches (mapv str matches)})))
+    (first matches)))
+
+(defn symlink-package-material! [view-root {:keys [path view-path]}]
+  (let [source (package-material-source path)]
+    (symlink-at! view-root source (or view-path (str "resources/" path)))))
+
 (defn runtime-profile [profile]
   (when-let [runtime (:profile/runtime profile)]
     (let [request-path (fs/path repo-root ".profile-view" "runtime-request.edn")
@@ -266,23 +409,9 @@
   (let [base (read-edn (fs/path repo-root "deps.edn"))]
     (spit (str (fs/path view-root "deps.edn"))
           (pr-str (assoc (select-keys base [:mvn/repos :deps])
-                         :paths ["src" "yield_runtime_src" "packages/sew-protocol-model/src"
-                                 "extensions/sew-yield-integration/src"
-                                 "extensions/sew-pro-rata-economics/src" "extensions/sew-analysis/src"
-                                 "extensions/sew-pro-rata-test-vectors/src"
-                                 "extensions/sew-pro-rata-slashing/src"
-                                 "extensions/sew-financial-lifecycle/src"
-                                 "extensions/sew-bounty-route/src" "extensions/sew-bounty/src"
-                                 "extensions/sew-pro-rata-application/src"
-                                 "extensions/sew-research-models/src"
-                                 "extensions/sew-research/src"
-                                 "extensions/sew-runner/src"
-                                 "protocols_src"
-                                 "pro-rata/contract-source" "extensions/sew-core-profile-adapter/src"
-                                 "resources"]
+                         :paths (vec (concat (source-roots-for-view) ["resources"]))
                          :aliases {:profile/check
                                    {:extra-paths ["test" "packages/sew-protocol-model/test"
-                                                  "extensions/sew-pro-rata-economics/test"
                                                   "extensions/sew-analysis/test"
                                                   "extensions/sew-pro-rata-slashing/test"
                                                   "extensions/sew-financial-lifecycle/test"
@@ -307,8 +436,7 @@
 (defn resolved-profile [name]
   (let [profiles (profiles-by-id)
         profile (merge-profile profiles (profile-by-name name))
-        manifest (read-edn (fs/path profiles-dir "components.edn"))
-        components (:components manifest)
+        components (components-by-id)
         selected (component-closure components (:profile/components profile))]
     {:profile profile
      :components (select-keys components selected)
@@ -320,7 +448,7 @@
         origins (mapcat (fn [[component-id component]]
                           (map (fn [entry] [component-id entry])
                                (:component/entry-namespaces component))) components)
-        all-components (:components (read-edn (fs/path profiles-dir "components.edn")))]
+        all-components (components-by-id)]
     (loop [pending (mapv (fn [[owner ns]] {:owner owner :path [ns]}) origins)
            seen #{}
            crossings #{}]
@@ -346,15 +474,16 @@
 (defn closure-report [name]
   (let [{:keys [components component-ids]} (resolved-profile name)
         owned (set (mapcat :component/owned-namespaces (vals components)))
-        resolved (clojure-closure (mapcat :component/entry-namespaces (vals components)))
+        resolved (require-pinned-package-sources!
+                  (clojure-closure (mapcat :component/entry-namespaces (vals components))))
         groups (frequencies
-                (map #(str/join "/" (take 3 (str/split (str (.relativize repo-root %)) #"/")))
+                (map #(str/join "/" (take 3 (str/split (source-display-path %) #"/")))
                      resolved))]
     {:profile name
      :component-ids component-ids
      :owned-namespaces (vec (sort owned))
      :owned-namespace-count (count owned)
-     :transitive-source-files (vec (sort (map #(str (.relativize repo-root %)) resolved)))
+     :transitive-source-files (vec (sort (map source-display-path resolved)))
      :transitive-source-file-count (count resolved)
      :namespace-groups groups}))
 
@@ -384,24 +513,29 @@
 (defn generate! [name]
   (let [{:keys [profile components component-ids] :as resolved} (resolved-profile name)
         view-root (fs/path repo-root ".profile-view" name)
-        source-files (sort-by str (clojure-closure (mapcat :component/entry-namespaces (vals components))))
+        source-files (sort-by str
+                              (require-pinned-package-sources!
+                               (clojure-closure
+                                (mapcat :component/entry-namespaces (vals components)))))
         materials (sort-by :path (mapcat :component/material (vals components)))
         runtime-profile (runtime-profile profile)]
     (clear-directory! view-root)
-    (doseq [source source-files] (symlink! view-root source))
+    (doseq [source source-files] (symlink-source! view-root source))
     (symlink-local-dependencies! view-root)
     (doseq [{:keys [path kind repository] :as material} materials]
       (when-not (keyword? kind)
         (throw (ex-info "Profile material requires a kind" {:material material})))
       (if repository
         (symlink-external-material! view-root material)
+        (if (:package-resource? material)
+          (symlink-package-material! view-root material)
         (let [source (fs/path repo-root path)]
           (when-not (fs/exists? source)
             (throw (ex-info "Declared profile material is missing" {:path path})))
           (cond
             (:view-path material) (symlink-at! view-root source (:view-path material))
             (fs/directory? source) (symlink-directory-files! view-root source)
-            :else (symlink! view-root source)))))
+            :else (symlink! view-root source))))))
     (generated-deps view-root)
     (when runtime-profile
       (spit (str (fs/path view-root "runtime-options.edn")) (pr-str runtime-profile)))
@@ -409,7 +543,13 @@
           (pr-str (assoc resolved
                          :profile/generator :profile-view.v1
                          :profile/view-path (str ".profile-view/" name)
-                         :profile/resolved-source-files (mapv #(str (.relativize repo-root %)) source-files)
+                         :profile/package-bundles
+                         (mapv #(select-keys % [:bundle/package :bundle/source-revision])
+                               (package-profile-bundles))
+                         :profile/package-source-revisions
+                         (mapv package-source-revision (package-source-roots))
+                         :profile/resolved-source-files (mapv source-display-path source-files)
+                         :profile/package-source-root-count (count (package-source-roots))
                          :profile/resolved-material materials
                          :profile/runtime-profile runtime-profile
                          :profile/source-file-count (count source-files))))
@@ -418,11 +558,13 @@
 
 (defn namespace-present? [view-root ns-sym]
   (some #(fs/exists? (fs/path view-root % (ns->relative-path ns-sym)))
-        source-roots))
+        (source-roots-for-view)))
 
 (defn- check-sew-pro-rata-economics! [view-root integration-selected?]
   (let [expression
-        (str "(require '[resolver-sim.protocols.sew.economics :as economics])"
+        (str (when integration-selected?
+               "(require 'resolver-sim.protocols.sew.pro-rata.economics-extension)")
+             "(require '[resolver-sim.protocols.sew.economics :as economics])"
              "(let [input {:slash-amount 10"
              "             :liable-parties [{:id :resolver-a"
              "                               :slashable-stake 10"
@@ -456,7 +598,7 @@
 (defn check! [name]
   (let [view-root (generate! name)
         {:keys [components]} (resolved-profile name)
-        all-components (:components (read-edn (fs/path profiles-dir "components.edn")))
+        all-components (components-by-id)
         expected (set (mapcat :component/entry-namespaces (vals components)))
         owned (into {} (map (juxt key #(set (:component/owned-namespaces (val %)))) all-components))
         selected-ids (set (keys components))

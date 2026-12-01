@@ -1,8 +1,5 @@
 (ns resolver-sim.evidence.forensic-graph-test
   (:require [clojure.test :refer [deftest is]]
-            [clojure.data.json :as json]
-            [clojure.java.io :as io]
-            [clojure.string :as str]
             [resolver-sim.evidence.forensic-graph :as forensic]
             [resolver-sim.evidence.graph-producer :as producer]))
 
@@ -207,67 +204,3 @@
               (get-in production [:graph :errors])))
     (is (some #(= :forensic/required-evidence-missing (:error %))
               (get-in production [:graph :errors])))))
-(deftest sew-simulator-trace-is-a-portability-fixture-not-chain-evidence
-  (let [trace-path "suites/sew-domain-reference-v1/expected/traces/sew-002-pending-settlement-expiry.trace.json"
-        sidecar-path (str/replace trace-path ".trace.json" ".trace.sha256")
-        bytes (java.nio.file.Files/readAllBytes (.toPath (io/file trace-path)))
-        digest (apply str (map #(format "%02x" (bit-and (int %) 0xff))
-                               (.digest (java.security.MessageDigest/getInstance "SHA-256") bytes)))
-        pinned "203acbb6695bf68979862d6616ce4be09b95ca62ba517bc52f96ed10e254ba6d"
-        trace (json/read-str (String. bytes "UTF-8"))
-        sidecar (str/trim (slurp sidecar-path))
-        trace-root (str "sha256:" digest)
-        subject {:subject/root trace-root :subject/kind :sew/simulator-trace}
-        first-node (evidence subject :declared :causal-parent-roots [])
-        steps (get trace "steps")
-        step-nodes (second
-                    (reduce (fn [[parent-hash nodes] step]
-                              (let [cutpoint-kind (keyword
-                                                   (str "sew-step-" (get step "seq") "-"
-                                                        (-> (get step "event_type")
-                                                            str/lower-case
-                                                            (str/replace #"[^a-z0-9]+" "-"))))
-                                    entry (evidence subject :declared
-                                                    :parent-nodes [parent-hash]
-                                                    :causal-parent-roots [trace-root]
-                                                    :actor {:actor/root trace-root
-                                                            :actor/role :system}
-                                                    :cutpoint {:cutpoint/root trace-root
-                                                               :cutpoint/kind cutpoint-kind})]
-                                [(:node-hash entry) (conj nodes entry)]))
-                            [(:node-hash first-node) []]
-                            steps))
-        gap-node (evidence subject :declared
-                           :parent-nodes [(-> step-nodes last :node-hash)]
-                           :causal-parent-roots [trace-root]
-                           :gap {:gap/status :not-verifiable
-                                 :gap/reason :simulator-only-no-chain-observation})
-        nodes (into [first-node] (conj step-nodes gap-node))
-        production (producer/produce
-                    {:adapter-id :sew/reference-trace
-                     :adapter-version 1
-                     :artifact-roots [trace-root]
-                     :nodes nodes})]
-    (is (= pinned digest))
-    (is (= pinned sidecar))
-    (is (= 6 (count steps)))
-    (is (:valid? (get-in production [:graph])))
-    (is (= (+ 2 (count steps)) (get-in production [:graph :summary :node-count])))
-    (is (= :sew/reference-trace (:adapter/id production)))
-    (is (every? #(= :sew/simulator-trace
-                    (get-in % [:extensions :forensic/subject :subject/kind]))
-                (:nodes production)))
-    (is (= (set (map #(keyword
-                       (str "sew-step-" (get % "seq") "-"
-                            (-> (get % "event_type")
-                                str/lower-case
-                                (str/replace #"[^a-z0-9]+" "-"))))
-                     steps))
-           (set (keep #(get-in % [:extensions :forensic/cutpoint :cutpoint/kind])
-                      (:nodes production))))
-        "Cutpoints identify the ordered source trace steps.")
-    (is (= :not-verifiable
-           (->> (:nodes production)
-                (keep #(get-in % [:extensions :forensic/gap :gap/status]))
-                first))
-        "The graph does not promote simulator steps to chain observations.")))

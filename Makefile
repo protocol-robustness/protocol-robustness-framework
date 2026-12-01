@@ -114,30 +114,35 @@ refresh-reference-validation-v1:
 
 .PHONY: sew-domain-reference-v1
 sew-domain-reference-v1:
-	./suites/sew-domain-reference-v1/scripts/run.sh
+	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
+	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/run.sh
 
 .PHONY: verify-sew-domain-reference-v1
 verify-sew-domain-reference-v1:
-	./suites/sew-domain-reference-v1/scripts/verify.sh
+	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
+	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/verify.sh
 
 .PHONY: clean-sew-domain-reference-v1
 clean-sew-domain-reference-v1:
-	./suites/sew-domain-reference-v1/scripts/clean.sh
+	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
+	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/clean.sh
 
 .PHONY: report-sew-domain-reference-v1
 report-sew-domain-reference-v1:
-	./suites/sew-domain-reference-v1/scripts/generate-report.sh
+	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
+	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/generate-report.sh
 
 .PHONY: sew-domain-reference-v1-check
 sew-domain-reference-v1-check:
-	$(MAKE) clean-sew-domain-reference-v1
-	$(MAKE) sew-domain-reference-v1
-	$(MAKE) verify-sew-domain-reference-v1
-	$(MAKE) report-sew-domain-reference-v1
+	$(MAKE) clean-sew-domain-reference-v1 SEW_MODEL_EXTENSIONS_ROOT="$(SEW_MODEL_EXTENSIONS_ROOT)"
+	$(MAKE) sew-domain-reference-v1 SEW_MODEL_EXTENSIONS_ROOT="$(SEW_MODEL_EXTENSIONS_ROOT)"
+	$(MAKE) verify-sew-domain-reference-v1 SEW_MODEL_EXTENSIONS_ROOT="$(SEW_MODEL_EXTENSIONS_ROOT)"
+	$(MAKE) report-sew-domain-reference-v1 SEW_MODEL_EXTENSIONS_ROOT="$(SEW_MODEL_EXTENSIONS_ROOT)"
 
 .PHONY: refresh-sew-domain-reference-v1
 refresh-sew-domain-reference-v1:
-	clojure -M:reference-validation --suite-root suites/sew-domain-reference-v1 --protocol sew --refresh-expected
+	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
+	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/run.sh --refresh-expected
 
 .PHONY: yield-reference-v1
 yield-reference-v1:

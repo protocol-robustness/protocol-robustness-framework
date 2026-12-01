@@ -1,8 +1,6 @@
 (ns resolver-sim.test-vectors.pro-rata-test
   (:require [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
-            [resolver-sim.protocols.sew.pro-rata.economics :as sew-economics]
-            [resolver-sim.protocols.sew.test-vectors.slash-allocation :as sew-slash]
             [resolver-sim.test-vectors.pro-rata :as sut]
             [resolver-sim.yield.partial-fill :as partial-fill]))
 
@@ -17,10 +15,6 @@
 (defn- liquidity-vector?
   [v]
   (= "liquidity-fulfillment" (:domain v)))
-
-(defn- slash-vector?
-  [v]
-  (= "slash-allocation" (:domain v)))
 
 (defn- assert-liquidity-invariants
   [v]
@@ -38,27 +32,6 @@
         (is (<= 0 fulfilled claim))
         (is (<= 0 unmet))))))
 
-(defn- assert-slash-invariants
-  [v]
-  (let [out (:expected-output v)
-        total-obligation (parse-amount (:total-obligation out))
-        total-debited (parse-amount (:total-debited out))
-        total-unmet (parse-amount (:total-unmet out))
-        remainder (parse-amount (:remainder out))]
-    (is (= total-obligation (+ total-debited total-unmet remainder)))
-    (doseq [party (:liability-per-party out)]
-      (let [weight (parse-amount (:weight party))
-            debited (parse-amount (:debited party))
-            unmet (parse-amount (:unmet party))
-            cap (:cap party)]
-        (is (<= 0 debited))
-        (is (<= 0 unmet))
-        (when cap
-          (is (<= debited (parse-amount cap))))
-        (when (zero? weight)
-          (is (zero? debited))
-          (is (zero? unmet)))))))
-
 (deftest emitters-are-pure-wrappers-around-current-implementations
   (testing "liquidity vector expected output reflects calculate-fulfillment-pro-rata"
     (let [spec {:vector-id "wrapper-liquidity"
@@ -69,20 +42,6 @@
                         {:mode :pro-rata :rounding-policy :largest-remainder})
           expected (partial-fill/calculate-fulfillment-pro-rata 500 (:requested spec) policy)
           emitted (sut/emit-liquidity-fulfillment-vector spec)]
-      (is (= expected (get-in emitted [:expected-output :reference-output])))))
-  (testing "slash vector expected output reflects calculate-sew-slash-allocation"
-    (let [spec {:vector-id "wrapper-slash"
-                :description "wrapper check"
-                :slash-obligation 400
-                :liable-parties [{:id :alice :slashable-stake 1000 :available-slashable 1000}
-                                 {:id :bob :slashable-stake 500 :available-slashable 60}
-                                 {:id :carol :slashable-stake 500 :available-slashable 500}]}
-          expected (sew-economics/calculate-sew-slash-allocation
-                    {:slash-obligation 400
-                     :liable-parties (:liable-parties spec)
-                     :basis :slashable-stake
-                     :cap-field :available-slashable})
-          emitted (sew-slash/emit-slash-allocation-vector spec)]
       (is (= expected (get-in emitted [:expected-output :reference-output]))))))
 
 (deftest emitted-vectors-have-schema-and-satisfy-invariants
@@ -93,17 +52,9 @@
       (is (seq (:canonical-input-hash v)))
       (is (seq (:canonical-expected-output-hash v)))
       (is (seq (:full-vector-hash v)))
-      (cond
-        (liquidity-vector? v)
-        (do (is (= sut/liquidity-schema-version (:schema-version v)))
-            (assert-liquidity-invariants v))
-
-        (slash-vector? v)
-        (do (is (= sew-slash/slash-schema-version (:schema-version v)))
-            (assert-slash-invariants v))
-
-        :else
-        (is false (str "unknown vector domain " (:domain v)))))))
+      (is (liquidity-vector? v))
+      (is (= sut/liquidity-schema-version (:schema-version v)))
+      (assert-liquidity-invariants v))))
 
 (deftest deterministic-json-and-hashes
   (let [v (first (sut/golden-vectors))

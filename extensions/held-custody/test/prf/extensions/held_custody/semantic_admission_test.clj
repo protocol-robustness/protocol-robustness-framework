@@ -218,8 +218,6 @@
 
 ;; ── architecture / reachability gate ────────────────────────────────────────
 
-(def ^:private sew-root "packages/sew-protocol-model/src/resolver_sim/protocols/sew")
-
 (def ^:private low-level-call-re
   "A raw low-level held-ingress call: (acct/add-held ... or (accounting/add-held ...
    (optionally namespace-qualified before the alias)."
@@ -236,25 +234,23 @@
   #{"held_mutation_admission.clj" "accounting.clj"})
 
 (defn- repo-root
-  "Walk up from the CWD to the PRF root containing the canonical Sew model
-   source, so the gate works from package and repository directories."
+  "Locate the Sew model source directory from the selected package classpath."
   []
-  (loop [dir (io/file (System/getProperty "user.dir"))]
-    (if (and dir (.isDirectory dir) (.isDirectory (io/file dir sew-root)))
-      (.getCanonicalPath dir)
-      (when-let [parent (.getParentFile dir)]
-        (recur parent)))))
+  (some-> (io/resource "resolver_sim/protocols/sew/held_mutation_admission.clj")
+          io/file
+          .getParentFile
+          .getCanonicalPath))
 
 (defn- raw-add-held-callers
   "The set of Sew source files that call the low-level add-held primitive directly."
   [root]
-  (let [all-sew (->> (io/file (str root "/" sew-root))
+  (let [all-sew (->> (io/file root)
                      (.listFiles)
                      (filter #(.isFile %))
                      (map #(.getName %))
                      (filter #(str/ends-with? % ".clj")))]
     (set (for [f all-sew
-               :let [text (slurp (str root "/" sew-root "/" f))]
+               :let [text (slurp (io/file root f))]
                :when (re-seq low-level-call-re text)]
            f))))
 

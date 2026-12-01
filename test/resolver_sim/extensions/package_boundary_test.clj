@@ -11,10 +11,7 @@
     :source "extensions/force-authorisation/src"}
    {:id :held-custody
     :root "extensions/held-custody"
-    :source "extensions/held-custody/src"}
-   {:id :sew-pro-rata-economics
-    :root "extensions/sew-pro-rata-economics"
-    :source "extensions/sew-pro-rata-economics/src"}])
+    :source "extensions/held-custody/src"}])
 
 (def ^:private public-core-api
   #{'resolver-sim.extensions.api.v1

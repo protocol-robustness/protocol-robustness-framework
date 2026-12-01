@@ -47,7 +47,6 @@
   []
   (let [dirs ["scenarios" "scenarios/edn"
               "suites/reference-validation-v1/scenarios"
-              "suites/sew-domain-reference-v1/scenarios"
               "suites/dispute-resolution-v2/scenarios"
               "suites/yield-reference-v1/scenarios"]
         by-id (atom {})]
@@ -72,7 +71,6 @@
 
 (defn load-suite-manifests []
   (let [paths ["suites/reference-validation-v1/manifest.edn"
-               "suites/sew-domain-reference-v1/manifest.edn"
                "suites/dispute-resolution-v2/manifest.edn"
                "suites/yield-reference-v1/manifest.edn"]]
     (reduce (fn [acc mpath]

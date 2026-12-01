@@ -14,13 +14,10 @@
 
   Exit code is non-zero if any namespace fails to load. A short reason string
   (first line of the exception) is printed per failure."
-  (:require [clojure.edn :as edn]
-            [clojure.java.io :as io]
-            [clojure.string :as str]
-            [clojure.tools.namespace.find :as find]))
+  (:require [clojure.string :as str]
+            [scripts.source-inventory :as source-inventory]))
 
-(def ^:private default-roots
-  ["src" "yield_runtime_src" "packages/sew-protocol-model/src" "extensions/sew-pro-rata-economics/src" "extensions/sew-analysis/src" "extensions/sew-pro-rata-slashing/src" "extensions/sew-financial-lifecycle/src" "extensions/sew-bounty-route/src" "extensions/sew-bounty/src" "extensions/sew-pro-rata-application/src" "extensions/sew-runner/src" "protocols_src"])
+(def ^:private default-roots source-inventory/default-roots)
 
 (defn- root-set [args]
   (let [args (or args [])]
@@ -32,24 +29,12 @@
 (defn- test-namespace? [ns-sym]
   (some #{"test"} (clojure.string/split (str ns-sym) #"\.")))
 
-(defn- file->ns [root ^java.io.File file]
-  (let [root-path (.getCanonicalPath (io/file root))
-        fpath     (.getCanonicalPath file)
-        rel       (subs fpath (inc (count root-path)))]
-    (-> (str/replace rel #"\.clj$" "")
-        (str/replace "/" ".")
-        (str/replace "_" "-")
-        symbol)))
-
 (defn- source-files [roots]
-  (for [root roots
-        file (find/find-clojure-sources-in-dir (io/file root))
-        :when (not (some #{"test"} (str/split (str (.getPath file)) #"/")))]
-    [root file]))
+  (source-inventory/source-pairs roots))
 
 (defn- find-and-require-all! [roots]
   (let [pairs (source-files roots)
-        nss   (map (fn [[r f]] (file->ns r f)) pairs)]
+        nss   (map (fn [[root file]] (source-inventory/file->ns root file)) pairs)]
     (println (str "check:load -- found " (count nss) " namespaces across "
                   (str/join ", " roots)))
     (letfn [(attempt [ns-sym]

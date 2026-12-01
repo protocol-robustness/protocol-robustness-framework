@@ -6,7 +6,7 @@
             [resolver-sim.protocols.sew.yield-extension]
             [resolver-sim.protocols.registry :as registry]
             [resolver-sim.time.context :as time-context]
-            [prf.extensions.sew-core-profile-adapter.adapter :as core]))
+            [prf.extensions.sew-core-model.adapter :as core]))
 
 (def solidity-vectors
   (edn/read-string (slurp (io/resource "prf/extensions/sew_core_profile_adapter/solidity_vectors.edn"))))

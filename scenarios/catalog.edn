@@ -2840,10 +2840,10 @@
              :id "s56-same-block-dual-resolution-order-invariant",
              :files
              [{:path
-               "scenarios/edn/S56_same-block-dual-resolution-order-invariant.edn",
+               "classpath:scenarios/edn/S56_same-block-dual-resolution-order-invariant.edn",
                :format :edn}
               {:path
-               "scenarios/edn/S56_same-block-dual-resolution-order-invariant.edn",
+               "classpath:scenarios/edn/S56_same-block-dual-resolution-order-invariant.edn",
                :format :edn}
               {:path
                "data/fixtures/scenarios/S56_same-block-dual-resolution-order-invariant.json",
@@ -2865,10 +2865,10 @@
              :id "s57-pending-settlement-expiry-boundary-1s",
              :files
              [{:path
-               "scenarios/edn/S57_pending-settlement-expiry-boundary-1s.edn",
+               "classpath:scenarios/edn/S57_pending-settlement-expiry-boundary-1s.edn",
                :format :edn}
               {:path
-               "scenarios/edn/S57_pending-settlement-expiry-boundary-1s.edn",
+               "classpath:scenarios/edn/S57_pending-settlement-expiry-boundary-1s.edn",
                :format :edn}
               {:path
                "data/fixtures/scenarios/S57_pending-settlement-expiry-boundary-1s.json",
@@ -2890,10 +2890,10 @@
              :id "s58-escalation-after-terminal-hard-reject",
              :files
              [{:path
-               "scenarios/edn/S58_escalation-after-terminal-hard-reject.edn",
+               "classpath:scenarios/edn/S58_escalation-after-terminal-hard-reject.edn",
                :format :edn}
               {:path
-               "scenarios/edn/S58_escalation-after-terminal-hard-reject.edn",
+               "classpath:scenarios/edn/S58_escalation-after-terminal-hard-reject.edn",
                :format :edn}
               {:path
                "data/fixtures/scenarios/S58_escalation-after-terminal-hard-reject.json",
@@ -3140,10 +3140,10 @@
              :id "s64-force-refund-then-illegal-release-attempt",
              :files
              [{:path
-               "scenarios/edn/S64_force-refund-then-illegal-release-attempt.edn",
+               "classpath:scenarios/edn/S64_force-refund-then-illegal-release-attempt.edn",
                :format :edn}
               {:path
-               "scenarios/edn/S64_force-refund-then-illegal-release-attempt.edn",
+               "classpath:scenarios/edn/S64_force-refund-then-illegal-release-attempt.edn",
                :format :edn}
               {:path
                "data/fixtures/scenarios/S64_force-refund-then-illegal-release-attempt.json",
@@ -3182,10 +3182,10 @@
              "s65-escalation-supersedes-old-pending-then-old-path-attempt",
              :files
              [{:path
-               "scenarios/edn/S65_escalation-supersedes-old-pending-then-old-path-attempt.edn",
+               "classpath:scenarios/edn/S65_escalation-supersedes-old-pending-then-old-path-attempt.edn",
                :format :edn}
               {:path
-               "scenarios/edn/S65_escalation-supersedes-old-pending-then-old-path-attempt.edn",
+               "classpath:scenarios/edn/S65_escalation-supersedes-old-pending-then-old-path-attempt.edn",
                :format :edn}
               {:path
                "data/fixtures/scenarios/S65_escalation-supersedes-old-pending-then-old-path-attempt.json",
