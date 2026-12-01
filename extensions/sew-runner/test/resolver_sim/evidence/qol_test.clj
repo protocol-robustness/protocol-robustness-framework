@@ -203,7 +203,7 @@
 
 (deftest static-coverage-finds-missing-evidence
   (let [report (coverage/check-evidence-coverage
-                "packages/sew-protocol-model/src/resolver_sim/protocols/sew/resolution.clj"
+                (io/resource "resolver_sim/protocols/sew/resolution.clj")
                 :allowed-missing #{'rotate-dispute-resolver
                                    'cleanup-orphaned-slashes
                                    'update-unavailability
@@ -218,7 +218,7 @@
 
 (deftest static-coverage-allows-missing
   (let [report (coverage/check-evidence-coverage
-                "packages/sew-protocol-model/src/resolver_sim/protocols/sew/registry.clj"
+                (io/resource "resolver_sim/protocols/sew/registry.clj")
                 :allowed-missing #{'get-stake 'get-resolver-yield-profile
                                    'resolver-in-escrow?})]
     (is (number? (:total-fns report)))
@@ -226,12 +226,30 @@
         "Predicate functions are warnings, not CI failures")))
 
 (deftest static-coverage-directory-scan
-  (let [reports (coverage/check-directory-coverage
-                 "packages/sew-protocol-model/src/resolver_sim/protocols/sew/")]
-    (is (seq reports))
-    (is (some #(.endsWith (:file %) "resolution.clj") reports))
-    (is (some #(.endsWith (:file %) "registry.clj") reports))
-    (is (some #(.endsWith (:file %) "lifecycle.clj") reports))))
+  ;; Sew sources are supplied by the external package and may be loaded from a
+  ;; jar, where classloader directory URLs are not portable. Materialize the
+  ;; three contract files before exercising the directory scanner.
+  (let [root (io/file (System/getProperty "java.io.tmpdir")
+                      (str "qol-source-scan-" (java.util.UUID/randomUUID)))
+        relative-paths ["resolver_sim/protocols/sew/resolution.clj"
+                        "resolver_sim/protocols/sew/registry.clj"
+                        "resolver_sim/protocols/sew/lifecycle.clj"]]
+    (try
+      (doseq [relative-path relative-paths
+              :let [resource (io/resource relative-path)
+                    target (io/file root relative-path)]]
+        (is resource (str "Expected Sew package source resource " relative-path))
+        (.mkdirs (.getParentFile target))
+        (with-open [source (io/input-stream resource)]
+          (io/copy source target)))
+      (let [reports (coverage/check-directory-coverage root)]
+        (is (= 3 (count reports)))
+        (is (some #(.endsWith (:file %) "resolution.clj") reports))
+        (is (some #(.endsWith (:file %) "registry.clj") reports))
+        (is (some #(.endsWith (:file %) "lifecycle.clj") reports)))
+      (finally
+        (doseq [f (reverse (file-seq root))]
+          (.delete f))))))
 
 ;; ── Write Verification ──────────────────────────────────────────────────
 

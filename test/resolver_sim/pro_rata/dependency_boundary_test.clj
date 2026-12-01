@@ -11,7 +11,8 @@
    result/root projection, and EVM projection must stay free of protocol,
    runner, research, application, and generic-economics-allocator dependencies,
    and `resolver-sim.economics.payoffs` must never depend on pro-rata."
-  (:require [clojure.string :as str]
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is]]))
 
 (def ^:private pro-rata-core-namespaces
@@ -101,12 +102,12 @@
                          "(defn- allocate-shared-withdrawal-rows"
                          "(defn- make-evidence")
         sew-slash
-        (function-source "extensions/sew-pro-rata-economics/src/resolver_sim/protocols/sew/pro_rata/economics.clj"
+        (function-source (io/resource "resolver_sim/protocols/sew/pro_rata/economics.clj")
                          "(defn calculate-sew-slash-allocation"
                          "(defn build-sew-slash-projection-artifact")]
     (is (str/includes? shared-withdrawal "pro-rata/allocate"))
     (is (not (str/includes? shared-withdrawal "payoffs/allocate-pro-rata")))
-    (is (or (str/includes? sew-slash "pro-rata/allocate")
-            (str/includes? sew-slash "pro-rata.allocation/allocate")
-            (str/includes? sew-slash "pro-rata-api/allocate")))
+    (is (or (str/includes? sew-slash "pro-rata-api/allocate")
+            (str/includes? sew-slash "pro-rata/allocate")
+            (str/includes? sew-slash "pro-rata.allocation/allocate")))
     (is (not (str/includes? sew-slash "payoffs/allocate-pro-rata")))))

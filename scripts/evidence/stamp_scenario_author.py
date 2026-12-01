@@ -4,28 +4,12 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 AUTHOR = "@grifma"
-SCENARIO_DIR = ROOT / "extensions" / "sew-runner" / "src" / "resolver_sim" / "protocols" / "sew" / "invariant_scenarios"
 TRACE_DIR = ROOT / "data" / "fixtures" / "traces"
 SCENARIOS_JSON = ROOT / "scenarios"
-
-
-def stamp_clj_file(path: Path) -> bool:
-    text = path.read_text()
-    if ":scenario-author" in text:
-        return False
-    new_text, n = re.subn(
-        r'(:schema-version\s+"[^"]+")',
-        rf'\1\n   :scenario-author "{AUTHOR}"',
-        text,
-    )
-    if n:
-        path.write_text(new_text)
-    return n > 0
 
 
 def stamp_trace_json(path: Path) -> bool:
@@ -62,11 +46,11 @@ def stamp_scenarios_json(path: Path) -> bool:
 
 
 def main() -> None:
-    clj = sum(stamp_clj_file(p) for p in SCENARIO_DIR.glob("*.clj"))
-    clj += 1 if stamp_clj_file(ROOT / "extensions/sew-runner/src/resolver_sim/protocols/sew/invariant_scenarios.clj") else 0
+    # Sew scenario source now lives in the Sew package; this PRF-side helper
+    # stamps only local trace and scenario evidence.
     traces = sum(stamp_trace_json(p) for p in TRACE_DIR.rglob("*.trace.json"))
     scenarios = sum(stamp_scenarios_json(p) for p in SCENARIOS_JSON.glob("*.json"))
-    print(f"Stamped {clj} clj files, {traces} traces, {scenarios} scenario JSON files")
+    print(f"Stamped {traces} traces, {scenarios} scenario JSON files")
 
 
 if __name__ == "__main__":

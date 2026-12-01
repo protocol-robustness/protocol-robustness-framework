@@ -21,29 +21,8 @@
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [clojure.tools.namespace.find :as find]))
-
-(def ^:private default-roots
-  ["src" "yield_runtime_src" "packages/sew-protocol-model/src" "extensions/sew-pro-rata-economics/src" "extensions/sew-analysis/src" "extensions/sew-pro-rata-slashing/src" "extensions/sew-financial-lifecycle/src" "extensions/sew-bounty-route/src" "extensions/sew-bounty/src" "extensions/sew-pro-rata-application/src" "extensions/sew-runner/src" "protocols_src"])
+            [scripts.source-inventory :as source-inventory]))
 (def ^:private golden-path "checks/ns-defs.edn")
-
-(defn- test-file? [file]
-  (some #{"test"} (str/split (str (.getPath file)) #"/")))
-
-(defn- source-pairs [roots]
-  (for [root roots
-        file (find/find-clojure-sources-in-dir (io/file root))
-        :when (not (test-file? file))]
-    [root file]))
-
-(defn- file->ns [root ^java.io.File file]
-  (let [root-path (.getCanonicalPath (io/file root))
-        fpath     (.getCanonicalPath file)
-        rel       (subs fpath (inc (count root-path)))]
-    (-> (str/replace rel #"\.clj$" "")
-        (str/replace "/" ".")
-        (str/replace "_" "-")
-        symbol)))
 
 (defn- read-forms [^java.io.File file]
   (try
@@ -68,10 +47,11 @@
        (sort)))
 
 (defn- build-inventory [roots]
-  (let [pairs (source-pairs roots)]
+  (let [pairs (source-inventory/source-pairs roots)]
     (into (sorted-map)
           (map (fn [[root file]]
-                 [(str (file->ns root file)) (collect-defs (read-forms file))]))
+                 [(str (source-inventory/file->ns root file))
+                  (collect-defs (read-forms file))]))
           pairs)))
 
 (defn- write-golden! [inventory]
@@ -95,7 +75,9 @@
 (defn- -main [& args]
   (let [args  (or args [])
         i     (.indexOf (vec args) "--roots")
-        roots (if (neg? i) default-roots (vec (drop (inc i) args)))]
+        roots (if (neg? i)
+                source-inventory/default-roots
+                (vec (drop (inc i) args)))]
     (if (some #{"--generate"} args)
       (do (write-golden! (build-inventory roots))
           (println (str "check:defs -- wrote " golden-path)))

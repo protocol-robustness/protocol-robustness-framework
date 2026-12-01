@@ -8,12 +8,22 @@ on:
       - main
       - master
 
+env:
+  SEW_MODEL_EXTENSIONS_REF: 5028057fd3aee761714fea85c9784bd567a892f5
+
 jobs:
   sew-domain-reference-v1:
-    name: Verify sew domain reference pinned outcomes
+    name: Verify Sew package reference suite at the pinned revision
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Checkout pinned Sew package
+        uses: actions/checkout@v4
+        with:
+          repository: Sew-Protocol/prf-sew-model-extensions
+          ref: ${{ env.SEW_MODEL_EXTENSIONS_REF }}
+          path: sew-model-extensions
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -39,28 +49,25 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('deps.edn') }}
+          key: ${{ runner.os }}-maven-${{ hashFiles('sew-model-extensions/extensions/sew-reference-validation/deps.edn') }}
           restore-keys: ${{ runner.os }}-maven-
 
       - name: Clean previous artifacts
-        run: rm -rf suites/sew-domain-reference-v1/actual
+        run: rm -rf sew-model-extensions/qualification/sew-domain-reference-v1/actual
 
       - name: Run Sew domain reference suite
-        run: make sew-domain-reference-v1
+        run: cd sew-model-extensions && qualification/sew-domain-reference-v1/scripts/run.sh
 
       - name: Verify Sew domain reference outputs
-        run: |
-          echo "Checking actual/ exists..."
-          ls -la suites/sew-domain-reference-v1/actual/ || true
-          echo "Running verify..."
-          ./suites/sew-domain-reference-v1/scripts/verify.sh
+        run: cd sew-model-extensions && qualification/sew-domain-reference-v1/scripts/verify.sh
+
       - name: Publish validation summary to step summary
         if: always()
         run: |
           python3 scripts/ci/emit-step-summary.py \
             --label "Sew Domain Reference Suite v1" \
-            --summary suites/sew-domain-reference-v1/actual/summary.json \
-            --file suites/sew-domain-reference-v1/actual/ \
+            --summary sew-model-extensions/qualification/sew-domain-reference-v1/actual/summary.json \
+            --file sew-model-extensions/qualification/sew-domain-reference-v1/actual/ \
             --gating || true
 
       - name: Upload Sew domain reference artifacts
@@ -68,4 +75,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sew-domain-reference-artifacts
-          path: suites/sew-domain-reference-v1/actual/
+          path: sew-model-extensions/qualification/sew-domain-reference-v1/actual/

@@ -39,6 +39,17 @@
             (recur (.read in buffer))))))
     (format "%064x" (java.math.BigInteger. 1 (.digest digest)))))
 
+(defn- sew-package-source-dirs [basis]
+  ;; Sew implementation roots are supplied by immutable Git dependencies. Copy
+  ;; those source/resource roots into the Sew source archive instead of
+  ;; silently producing a runner archive with the extracted code omitted.
+  (->> (:classpath-roots basis)
+       (filter string?)
+       (filter #(str/includes? % "/prf-sew-"))
+       (filter #(.isDirectory (java.io.File. %)))
+       distinct
+       vec))
+
 (defn- write-distribution-provenance! [jar-file variant main-class]
   (let [jar (io/file jar-file)
         target (io/file (str jar-file ".provenance.json"))
@@ -168,6 +179,14 @@ core-deps-str (pr-str
                                prf/pro-rata-allocation {:git/url "https://github.com/protocol-robustness/prf-pro-rata-allocation.git"
                                                         :git/sha "cf38de1ea4ef03654ee3de8bead56c32ef078b10"
                                                         :deps/root "clj"}
+                               org.protocol-robustness/prf-sew-prf-runtime
+                               {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                                :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                                :deps/root "extensions/sew-prf-runtime"}
+                               org.protocol-robustness/prf-sew-runner
+                               {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                                :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                                :deps/root "extensions/sew-runner"}
                                org.clojure/tools.logging {:mvn/version "1.2.4"}
                                org.slf4j/slf4j-api {:mvn/version "1.7.36"}
                                org.slf4j/slf4j-simple {:mvn/version "1.7.36"}
@@ -183,16 +202,9 @@ core-deps-str (pr-str
                                org.postgresql/postgresql {:mvn/version "42.7.2"}
                                metosin/malli {:mvn/version "0.17.0"}}
                        :paths ["src" "yield_runtime_src" "pro-rata/contract-source"
-                               "packages/sew-protocol-model/src"
-                               "extensions/sew-yield-integration/src"
-                               "extensions/sew-pro-rata-economics/src" "extensions/sew-analysis/src"
                                "extensions/sew-pro-rata-test-vectors/src"
-                               "extensions/sew-pro-rata-slashing/src" "extensions/sew-financial-lifecycle/src"
-                               "extensions/sew-bounty-route/src" "extensions/sew-bounty/src" "extensions/sew-pro-rata-application/src"
-                               "extensions/sew-research-models/src"
-                               "extensions/sew-research/src"
-                               "extensions/sew-runner/src"
-                               "protocols_src" "resources"]})
+                               "extensions/sew-runner/resources"
+                               "protocols_src" "resources" "scenarios"]})
         deps-str (if (or is-prf is-prf-runnable) core-deps-str sew-deps-str)
         deps-path (str (System/getProperty "java.io.tmpdir")
                        "/prf-build-deps-" (System/nanoTime) ".edn")
@@ -201,17 +213,11 @@ core-deps-str (pr-str
         src-dirs (cond
                            is-prf [".profile-view/framework"]
                            is-prf-runnable ["src" "yield_runtime_src" "pro-rata/contract-source" "resources" "scenarios"]
-                           :else ["src" "yield_runtime_src" "pro-rata/contract-source"
-                                  "packages/sew-protocol-model/src"
-                                  "extensions/sew-yield-integration/src"
-                                  "extensions/sew-pro-rata-economics/src" "extensions/sew-analysis/src"
-                                  "extensions/sew-pro-rata-test-vectors/src"
-                                  "extensions/sew-pro-rata-slashing/src" "extensions/sew-financial-lifecycle/src"
-                                  "extensions/sew-bounty-route/src" "extensions/sew-bounty/src" "extensions/sew-pro-rata-application/src"
-                                  "extensions/sew-research-models/src"
-                                  "extensions/sew-research/src"
-                                  "extensions/sew-runner/src"
-                                  "protocols_src" "resources" "scenarios"])
+                           :else (vec (concat ["src" "yield_runtime_src" "pro-rata/contract-source"
+                                               "extensions/sew-pro-rata-test-vectors/src"
+                                               "extensions/sew-runner/resources"
+                                               "protocols_src" "resources" "scenarios"]
+                                              (sew-package-source-dirs basis))))
         class-dir (str (System/getProperty "java.io.tmpdir")
                        "/prf-build-" (System/nanoTime))
         jar-file (cond is-prf "target/prf.jar"
@@ -364,15 +370,10 @@ core-deps-str (pr-str
         class-dir "target/classes"]
     (.mkdirs (java.io.File. class-dir))
     (println "\n=== AOT compile Sew protocol sources ===")
-    (doseq [src-dir ["packages/sew-protocol-model/src"
-                     "extensions/sew-yield-integration/src"
-                     "extensions/sew-pro-rata-economics/src" "extensions/sew-analysis/src"
-                     "extensions/sew-pro-rata-test-vectors/src"
-                     "extensions/sew-pro-rata-slashing/src" "extensions/sew-financial-lifecycle/src"
-                     "extensions/sew-bounty-route/src" "extensions/sew-bounty/src" "extensions/sew-pro-rata-application/src"
-                     "extensions/sew-research-models/src"
-                     "extensions/sew-research/src"
-                     "extensions/sew-runner/src" "protocols_src" "src" "yield_runtime_src"]]
+    (doseq [src-dir (concat ["extensions/sew-pro-rata-test-vectors/src"
+                             "extensions/sew-runner/resources"
+                             "protocols_src" "src" "yield_runtime_src"]
+                            (sew-package-source-dirs basis))]
       (let [d (java.io.File. src-dir)]
         (when (.exists d)
           (try

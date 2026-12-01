@@ -321,8 +321,6 @@ run_unit() {
     resolver-sim.sim.multi-epoch-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
-    resolver-sim.protocols.sew.slashing-test \
-    resolver-sim.protocols.sew.phase-k-test \
     resolver-sim.protocols.sew.phase-m-test \
     resolver-sim.sim.waterfall-test \
     resolver-sim.io.scenario-fixture-parity-test \
@@ -463,6 +461,22 @@ run_framework() {
   return $?
 }
 
+run_sew_extracted_package_tests() {
+  require_clojure || return $?
+  local classpath slashing_src economics_src
+  classpath=$(clojure -Spath -M:test:with-sew) || return $?
+  slashing_src=$(printf '%s' "$classpath" | tr ':' '\n' | rg '/extensions/sew-pro-rata-slashing/src$' | head -1)
+  economics_src=$(printf '%s' "$classpath" | tr ':' '\n' | rg '/extensions/sew-pro-rata-economics/src$' | head -1)
+  if [ -z "$slashing_src" ] || [ -z "$economics_src" ]; then
+    echo "Could not resolve extracted Sew package roots from the test classpath" >&2
+    return 1
+  fi
+  echo "Running extracted Sew slashing package tests..."
+  (cd "${slashing_src%/src}" && clojure -M:test) || return $?
+  echo "Running extracted Sew pro-rata economics package tests..."
+  (cd "${economics_src%/src}" && clojure -M:test -e "(require 'clojure.test 'resolver-sim.protocols.sew.pro-rata.economics-adapter-test) (let [r (clojure.test/run-tests 'resolver-sim.protocols.sew.pro-rata.economics-adapter-test)] (when (pos? (+ (:fail r) (:error r))) (System/exit 1)))")
+}
+
 run_sew() {
   require_clojure || return $?
   echo "Running Sew protocol unit tests..."
@@ -474,8 +488,6 @@ run_sew() {
          'resolver-sim.protocols.sew.forking-strategist-expectations-test
          'resolver-sim.scenario.expectations-test
          'resolver-sim.scenario.equilibrium-test
-         'resolver-sim.protocols.sew.slashing-test
-         'resolver-sim.protocols.sew.phase-k-test
          'resolver-sim.protocols.sew.phase-m-test
          'resolver-sim.contract-model.replay-batch-sew-test
          'resolver-sim.contract-model.replay-batch-appeal-test
@@ -526,8 +538,7 @@ run_sew() {
          'resolver-sim.properties.invariants-test
          'resolver-sim.definitions.registry-test
          'resolver-sim.evidence.registry-test
-         'resolver-sim.evidence.qol-test
-         'resolver-sim.protocols.sew.evidence.slashing-test)
+         'resolver-sim.evidence.qol-test)
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
   (let [results (t/run-tests
                 'resolver-sim.core-tests
@@ -535,9 +546,6 @@ run_sew() {
                 'resolver-sim.protocols.sew.forking-strategist-expectations-test
                 'resolver-sim.scenario.expectations-test
                 'resolver-sim.scenario.equilibrium-test
-                'resolver-sim.protocols.sew.slashing-test
-                'resolver-sim.protocols.sew.evidence.slashing-test
-                'resolver-sim.protocols.sew.phase-k-test
                 'resolver-sim.protocols.sew.phase-m-test
                 'resolver-sim.contract-model.replay-batch-sew-test
                 'resolver-sim.contract-model.replay-batch-appeal-test
@@ -589,7 +597,9 @@ run_sew() {
                 'resolver-sim.evidence.registry-test)]
               (when (pos? (+ (:error results) (:fail results)))
                 (System/exit 1))))"
-  return $?
+  local test_status=$?
+  [ "$test_status" -eq 0 ] || return "$test_status"
+  run_sew_extracted_package_tests
 }
 
 run_yield() {

@@ -42,28 +42,12 @@
     :paths/test          ["test"]
     :paths/scripts       ["scripts"]
     :paths/protocols-src ["protocols_src"]
-    :paths/sew-protocol-model ["packages/sew-protocol-model/src"
-                               "packages/sew-protocol-model/resources"
-                               "packages/sew-protocol-model/test"]
-    :paths/protocols     ["packages/sew-protocol-model/src"
-                          "packages/sew-protocol-model/resources"
-                          "extensions/sew-yield-integration/src"
-                          "extensions/sew-pro-rata-economics/src"
-                          "extensions/sew-pro-rata-test-vectors/src"
-                          "extensions/sew-analysis/src"
-                          "extensions/sew-pro-rata-slashing/src"
-                          "extensions/sew-financial-lifecycle/src"
-                          "extensions/sew-bounty-route/src"
-                          "extensions/sew-bounty/src"
-                          "extensions/sew-pro-rata-application/src"
-                          "extensions/sew-research-models/src"
-                          "extensions/sew-research/src"
-                          "extensions/sew-runner/src"
+    :paths/sew-protocol-model ["packages/sew-protocol-model/test"]
+    :paths/protocols     ["extensions/sew-pro-rata-test-vectors/src"
                           "extensions/sew-runner/resources"
                           "protocols_src"
                           "packages/sew-protocol-model/test"
                           "extensions/sew-yield-integration/test"
-                          "extensions/sew-pro-rata-economics/test"
                           "extensions/sew-pro-rata-test-vectors/test"
                           "extensions/sew-analysis/test"
                           "extensions/sew-pro-rata-slashing/test"
@@ -75,20 +59,7 @@
                           "extensions/sew-research/test"
                           "extensions/sew-runner/test"
                           "protocols_src/test"]
-    :paths/protocols-runtime ["packages/sew-protocol-model/src"
-                              "packages/sew-protocol-model/resources"
-                              "extensions/sew-yield-integration/src"
-                              "extensions/sew-pro-rata-economics/src"
-                              "extensions/sew-analysis/src"
-                              "extensions/sew-pro-rata-slashing/src"
-                              "extensions/sew-financial-lifecycle/src"
-                              "extensions/sew-bounty-route/src"
-                              "extensions/sew-bounty/src"
-                              "extensions/sew-pro-rata-application/src"
-                              "extensions/sew-research-models/src"
-                              "extensions/sew-research/src"
-                              "extensions/sew-runner/src"
-                              "extensions/sew-runner/resources"
+    :paths/protocols-runtime ["extensions/sew-runner/resources"
                               "protocols_src"]
     :paths/dev           ["dev" "test"]              ;; = dev + test
      :paths/src           ["src" "yield_runtime_src"]
@@ -97,41 +68,35 @@
     :paths/held-custody-rt       ["extensions/held-custody/src"]
     :paths/force-authorisation   ["extensions/force-authorisation/src" "extensions/force-authorisation/test"]
     :paths/force-authorisation-rt ["extensions/force-authorisation/src"]
-    :paths/sew-core-profile-adapter ["extensions/sew-core-profile-adapter/src" "extensions/sew-core-profile-adapter/test"]
-    :paths/sew-core-profile-adapter-rt ["extensions/sew-core-profile-adapter/src"]
-    :paths/sew-pro-rata-economics ["extensions/sew-pro-rata-economics/src"
-                                  "extensions/sew-pro-rata-economics/test"]
-    :paths/sew-pro-rata-economics-rt ["extensions/sew-pro-rata-economics/src"]
-    :paths/sew-analysis ["extensions/sew-analysis/src" "extensions/sew-analysis/test"]
-    :paths/sew-analysis-rt ["extensions/sew-analysis/src"]
-    :paths/sew-pro-rata-slashing ["extensions/sew-pro-rata-slashing/src"
+    :paths/sew-core-profile-adapter ["extensions/sew-core-profile-adapter/test"]
+    :paths/sew-core-profile-adapter-rt []
+    :paths/sew-analysis ["extensions/sew-analysis/test"]
+    :paths/sew-analysis-rt []
+    :paths/sew-pro-rata-slashing [
                                   "extensions/sew-pro-rata-slashing/test"]
-    :paths/sew-pro-rata-slashing-rt ["extensions/sew-pro-rata-slashing/src"]
-    :paths/sew-financial-lifecycle ["extensions/sew-financial-lifecycle/src"
+    :paths/sew-pro-rata-slashing-rt []
+    :paths/sew-financial-lifecycle [
                                     "extensions/sew-financial-lifecycle/test"]
-    :paths/sew-financial-lifecycle-rt ["extensions/sew-financial-lifecycle/src"]
-    :paths/sew-bounty-route ["extensions/sew-bounty-route/src"
-                             "extensions/sew-bounty-route/test"]
-    :paths/sew-bounty-route-rt ["extensions/sew-bounty-route/src"]
-    :paths/sew-bounty ["extensions/sew-bounty/src" "extensions/sew-bounty/test"]
-    :paths/sew-bounty-rt ["extensions/sew-bounty/src"]
-    :paths/sew-pro-rata-application ["extensions/sew-pro-rata-application/src"
+    :paths/sew-financial-lifecycle-rt []
+    :paths/sew-bounty-route ["extensions/sew-bounty-route/test"]
+    :paths/sew-bounty-route-rt []
+    :paths/sew-bounty ["extensions/sew-bounty/test"]
+    :paths/sew-bounty-rt []
+    :paths/sew-pro-rata-application [
                                      "extensions/sew-pro-rata-application/test"]
-    :paths/sew-pro-rata-application-rt ["extensions/sew-pro-rata-application/src"]
-    :paths/sew-runner ["extensions/sew-runner/src" "extensions/sew-runner/test"]
-    :paths/sew-runner-rt ["extensions/sew-runner/src"]
-    :paths/sew-research-models ["extensions/sew-research-models/src"
-                                "extensions/sew-research-models/test"]
-    :paths/sew-research-models-rt ["extensions/sew-research-models/src"]
-    :paths/sew-research ["extensions/sew-research/src"
-                         "extensions/sew-research/test"]
-    :paths/sew-research-rt ["extensions/sew-research/src"]
-    :paths/all           ["src" "yield_runtime_src" "test" "packages/sew-protocol-model/src"
-                          "packages/sew-protocol-model/resources"
+    :paths/sew-pro-rata-application-rt []
+    :paths/sew-runner ["extensions/sew-runner/test" "extensions/sew-runner/resources"]
+    :paths/sew-runner-rt ["extensions/sew-runner/resources"]
+    :paths/sew-research-models ["extensions/sew-research-models/test"]
+    :paths/sew-research-models-rt []
+    :paths/sew-research ["extensions/sew-research/test"]
+    :paths/sew-research-rt []
+    :paths/all           ["src" "yield_runtime_src" "test" 
+                          
                           "packages/sew-protocol-model/test" "protocols_src" "protocols_src/test"
                           :paths/sew-financial-lifecycle :paths/sew-bounty-route :paths/sew-bounty
                           :paths/sew-pro-rata-application :paths/sew-research-models :paths/sew-research :paths/sew-runner "dev" "scripts"
-                          :paths/held-custody :paths/force-authorisation :paths/sew-pro-rata-economics :paths/sew-analysis :paths/sew-pro-rata-slashing]
+                          :paths/held-custody :paths/force-authorisation :paths/sew-analysis :paths/sew-pro-rata-slashing]
     ;; Researchers: opt-in local paths (defined in ~/.clojure/deps.edn as
     ;; :researcher/paths, e.g. {:aliases {:researcher/paths [".researcher/src"]}}).
     ;; Compose with: clojure -M:test:researcher/env  (see .researcher/ note)
@@ -148,7 +113,23 @@
 
     :test
     {:extra-paths [:paths/test :paths/scripts :paths/protocols]
-     :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}}}
+     :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}
+                  org.protocol-robustness/prf-sew-prf-runtime
+                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                   :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                   :deps/root "extensions/sew-prf-runtime"}
+                  org.protocol-robustness/prf-sew-runner
+                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                   :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                   :deps/root "extensions/sew-runner"}
+                  org.protocol-robustness/prf-sew-pro-rata-slashing
+                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                   :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                   :deps/root "extensions/sew-pro-rata-slashing"}
+                  org.protocol-robustness/prf-sew-pro-rata-economics
+                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                   :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                   :deps/root "extensions/sew-pro-rata-economics"}}}
 
     :pro-rata-contract/test
     {:replace-paths ["pro-rata/contract-source" "pro-rata/contract-tests"
@@ -156,7 +137,36 @@
      :main-opts ["-m" "resolver-sim.pro-rata-contract.test-runner"]}
 
    :with-sew
-   {:extra-paths [:paths/protocols]}
+   {:extra-paths [:paths/protocols]
+    :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}
+                org.protocol-robustness/prf-sew-runner
+                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                 :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                 :deps/root "extensions/sew-runner"}
+                org.protocol-robustness/prf-sew-pro-rata-slashing
+                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                 :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                 :deps/root "extensions/sew-pro-rata-slashing"}
+                org.protocol-robustness/prf-sew-pro-rata-economics
+                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                 :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                 :deps/root "extensions/sew-pro-rata-economics"}}}
+
+   ;; Optional external Sew packages. Set BABASHKA_CLASSPATH from this alias
+   ;; when using package-provided profile bundles, e.g.:
+   ;; BABASHKA_CLASSPATH="$(clojure -Spath -M:sew-packages)" bb profile:check sew-protocol
+   :sew-packages
+   {:extra-deps {org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}
+                org.protocol-robustness/prf-sew-runner
+                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                 :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                 :deps/root "extensions/sew-runner"}}}
 
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
@@ -191,24 +201,65 @@
 
    ;; Optional Sew Core behavior profile adapter. The runtime alias omits tests.
    :extension/sew-core-profile-adapter
-   {:extra-paths [:paths/sew-core-profile-adapter]}
+   {:extra-paths [:paths/sew-core-profile-adapter]
+    :extra-deps {org.protocol-robustness/prf-sew-core-model
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "."}}}
 
    :extension/sew-core-profile-adapter-rt
-   {:extra-paths [:paths/sew-core-profile-adapter-rt]}
+   {:extra-deps {org.protocol-robustness/prf-sew-core-model
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "."}}}
 
-   ;; Optional Sew adversarial and economic research models.
+   ;; Sew runner source is supplied by the pinned Sew-owned package; local
+   ;; paths retain only PRF integration tests and the unqualified claims data.
+   :extension/sew-runner
+   {:extra-paths [:paths/sew-runner]
+    :extra-deps {org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}}
+
+   :extension/sew-runner-rt
+   {:extra-paths [:paths/sew-runner-rt]
+    :extra-deps {org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}}
+
+   ;; Optional Sew adversarial and economic research packages. The local
+   ;; directories retain tests/manifests; production namespaces come from the
+   ;; pinned Sew repository dependency below.
    :extension/sew-research-models
-   {:extra-paths [:paths/sew-research-models]}
+   {:extra-paths [:paths/sew-research-models]
+    :extra-deps {org.protocol-robustness/prf-sew-research-models
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-research-models"}}}
 
    :extension/sew-research-models-rt
-   {:extra-paths [:paths/sew-research-models-rt]}
+   {:extra-paths [:paths/sew-research-models-rt]
+    :extra-deps {org.protocol-robustness/prf-sew-research-models
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-research-models"}}}
 
    ;; Optional Sew-specific falsification studies and analysis phases.
    :extension/sew-research
-   {:extra-paths [:paths/sew-research]}
+   {:extra-paths [:paths/sew-research]
+    :extra-deps {org.protocol-robustness/prf-sew-research
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-research"}}}
 
    :extension/sew-research-rt
-   {:extra-paths [:paths/sew-research-rt]}
+   {:extra-paths [:paths/sew-research-rt]
+    :extra-deps {org.protocol-robustness/prf-sew-research
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-research"}}}
 
    ;; flow-storm
 ;;   {:1.12-storm {:classpath-overrides {org.clojure/clojure nil}
@@ -318,6 +369,10 @@
 
    :sync-trace-fixtures
    {:extra-paths [:paths/scripts]
+    :extra-deps {org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "scripts.scenarios.sync-invariant-trace-fixtures"]}
 
    :generate-missing-traces
@@ -326,6 +381,10 @@
 
    :generate-scenario-docs
    {:extra-paths [:paths/scripts]
+    :extra-deps {org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "scripts.generate-scenario-index-docs"]}
 
    :export-s62-traces
@@ -362,29 +421,49 @@
 
    :run
    {:extra-paths [:paths/protocols-runtime]
-    :main-opts ["-m" "resolver-sim.core"]}
-
-   :cli
-   {:extra-paths [:paths/protocols-runtime]
-    :main-opts ["-m" "resolver-sim.cli.main"]}
-
-   :cli/sew
-   {:main-opts ["-m" "resolver-sim.cli.main"]
-    :extra-paths [:paths/protocols]}
-
-   :diff-traces
-   {:main-opts ["-m" "resolver-sim.io.diff-runner"]}
-
-   :trace-export
-   {:extra-paths [:paths/protocols-src]
-    :extra-deps {org.protocol-robustness/prf-sew-reference-validation
+    :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
-                  :deps/root "extensions/sew-reference-validation"}
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}
                  org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                   :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
                   :deps/root "extensions/sew-runner"}}
+    :main-opts ["-m" "resolver-sim.core"]}
+
+   :cli
+   {:extra-paths [:paths/protocols-runtime]
+    :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}
+                 org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}
+    :main-opts ["-m" "resolver-sim.cli.main"]}
+
+   :cli/sew
+   {:main-opts ["-m" "resolver-sim.cli.main"]
+    :extra-paths [:paths/protocols]
+    :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}
+                 org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}}
+
+   :diff-traces
+   {:extra-deps {org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}
+    :main-opts ["-m" "resolver-sim.io.diff-runner"]}
+
+   :trace-export
+   {:extra-paths [:paths/protocols-src]
     :main-opts ["-m" "resolver-sim.protocols.sew.io.trace-export"]}
 
    :conformance-validate
@@ -398,6 +477,14 @@
 
    :reference-validation
    {:extra-paths [:paths/protocols]
+    :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}
+                 org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "resolver-sim.sim.reference-validation"]}
 
    :sign-manifest
@@ -445,7 +532,11 @@
                  org.clojure/tools.namespace {:mvn/version "1.5.0"}
                  mvxcvi/puget                {:mvn/version "1.3.4"}
                  fipp/fipp                   {:mvn/version "0.6.27"}
-                 org.clojure/data.json       {:mvn/version "2.4.0"}}
+                 org.clojure/data.json       {:mvn/version "2.4.0"}
+                 org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}}
     :main-opts ["-m" "resolver-sim.db.explorer-seed"]}
 
    :explorer-metabase
@@ -456,7 +547,11 @@
                  org.clojure/tools.namespace {:mvn/version "1.5.0"}
                  mvxcvi/puget                {:mvn/version "1.3.4"}
                  fipp/fipp                   {:mvn/version "0.6.27"}
-                 org.clojure/data.json       {:mvn/version "2.4.0"}}
+                 org.clojure/data.json       {:mvn/version "2.4.0"}
+                 org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}}
     :main-opts ["-m" "resolver-sim.db.metabase-provision"]}
 
    ;; Intentionally not path-grouped: base-replacing runner classpath.
@@ -482,16 +577,16 @@
            buddy/buddy-core                  {:mvn/version "1.12.0-430"}
            com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
            org.postgresql/postgresql         {:mvn/version "42.7.2"}
-           metosin/malli                     {:mvn/version "0.17.0"}}
-    :paths ["src" "yield_runtime_src" "packages/sew-protocol-model/src"
-            "extensions/sew-pro-rata-economics/src" "extensions/sew-pro-rata-slashing/src"
-            "extensions/sew-financial-lifecycle/src"
-            "extensions/sew-bounty-route/src"
-            "extensions/sew-bounty/src"
-            "extensions/sew-pro-rata-application/src"
-            "extensions/sew-runner/src"
-            "extensions/sew-analysis/src"
-            "protocols_src" "resources" "scenarios"]}
+           metosin/malli                     {:mvn/version "0.17.0"}
+           org.protocol-robustness/prf-sew-prf-runtime
+           {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+            :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+            :deps/root "extensions/sew-prf-runtime"}
+           org.protocol-robustness/prf-sew-runner
+           {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+            :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+            :deps/root "extensions/sew-runner"}}
+    :paths ["src" "yield_runtime_src" "protocols_src" "resources" "scenarios"]}
 
    :speds-comparator-shadow
    {:extra-paths [:paths/scripts]
