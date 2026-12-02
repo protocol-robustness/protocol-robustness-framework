@@ -2,6 +2,6 @@
  :deps {org.clojure/clojure {:mvn/version "1.12.0"}
         org.protocol-robustness/prf-sew-research
         {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-         :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+         :git/sha "ca33a3a1ae914ec788f091734ce41e539f804374"
          :deps/root "extensions/sew-research"}}
  :aliases {:test {:extra-paths ["test"]}}}
