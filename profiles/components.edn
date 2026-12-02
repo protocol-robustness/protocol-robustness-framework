@@ -11,7 +11,10 @@
     resolver-sim.time.context
     resolver-sim.time.deadlines
     resolver-sim.protocols.protocol
-    resolver-sim.extensions.api.protocol.v1]
+    resolver-sim.extensions.api.protocol.v1
+    resolver-sim.lab.exec
+    resolver-sim.lab.http
+    resolver-sim.lab.json]
    :component/entry-namespaces
    [resolver-sim.hash.canonical
     resolver-sim.hash.reference
@@ -22,7 +25,10 @@
     resolver-sim.time.context
     resolver-sim.time.deadlines
     resolver-sim.protocols.protocol
-    resolver-sim.extensions.api.protocol.v1]
+    resolver-sim.extensions.api.protocol.v1
+    resolver-sim.lab.exec
+    resolver-sim.lab.http
+    resolver-sim.lab.json]
    :component/material
    [{:path "config" :kind :runtime-configuration}
     {:path "test/prf/extensions/api/protocol_interface_v1_test.clj"
@@ -86,12 +92,10 @@
     resolver-sim.io.scenario-runner
     resolver-sim.server.grpc
     resolver-sim.io.diff-runner
-    resolver-sim.lab.exec
+    resolver-sim.lab.api
     resolver-sim.lab.experiments.insolvency
     resolver-sim.lab.experiments.pro-rata
     resolver-sim.lab.experiments.withdrawal
-    resolver-sim.lab.http
-    resolver-sim.lab.json
     resolver-sim.lab.registry
     resolver-sim.lab.runner
     resolver-sim.lab.validation]
@@ -125,12 +129,10 @@
     resolver-sim.io.scenario-runner
     resolver-sim.server.grpc
     resolver-sim.io.diff-runner
-    resolver-sim.lab.exec
+    resolver-sim.lab.api
     resolver-sim.lab.experiments.insolvency
     resolver-sim.lab.experiments.pro-rata
     resolver-sim.lab.experiments.withdrawal
-    resolver-sim.lab.http
-    resolver-sim.lab.json
     resolver-sim.lab.registry
     resolver-sim.lab.runner
     resolver-sim.lab.validation]

@@ -229,6 +229,17 @@
                   :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
                   :deps/root "extensions/sew-runner"}}}
 
+   ;; Public Assurance Lab service composition. The HTTP transport lives in
+   ;; framework core; this pinned Sew package supplies the explicit registry,
+   ;; validator, experiment allowlist, and runner callbacks.
+   :lab
+   {:extra-paths [:paths/sew-runner-rt]
+    :extra-deps {org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :deps/root "extensions/sew-runner"}}
+    :main-opts ["-m" "resolver-sim.lab.api"]}
+
    ;; Optional Sew adversarial and economic research packages. The local
    ;; directories retain tests/manifests; production namespaces come from the
    ;; pinned Sew repository dependency below.
