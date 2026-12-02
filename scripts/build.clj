@@ -181,11 +181,11 @@ core-deps-str (pr-str
                                                         :deps/root "clj"}
                                org.protocol-robustness/prf-sew-prf-runtime
                                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                                :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                                :git/sha "416267186f5906cc877c9b5406fd95409aa51589"
                                 :deps/root "extensions/sew-prf-runtime"}
                                org.protocol-robustness/prf-sew-runner
                                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                                :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
+                                :git/sha "9f4abc881ff2bab86f4bc80152368a9c60b94271"
                                 :deps/root "extensions/sew-runner"}
                                org.clojure/tools.logging {:mvn/version "1.2.4"}
                                org.slf4j/slf4j-api {:mvn/version "1.7.36"}
