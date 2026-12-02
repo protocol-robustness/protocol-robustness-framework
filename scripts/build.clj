@@ -185,7 +185,7 @@ core-deps-str (pr-str
                                 :deps/root "extensions/sew-prf-runtime"}
                                org.protocol-robustness/prf-sew-runner
                                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                                :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                                :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                                 :deps/root "extensions/sew-runner"}
                                org.clojure/tools.logging {:mvn/version "1.2.4"}
                                org.slf4j/slf4j-api {:mvn/version "1.7.36"}

@@ -120,7 +120,7 @@
                    :deps/root "extensions/sew-prf-runtime"}
                   org.protocol-robustness/prf-sew-runner
                   {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                   :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                   :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                    :deps/root "extensions/sew-runner"}
                   org.protocol-robustness/prf-sew-pro-rata-slashing
                   {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
@@ -144,7 +144,7 @@
                   :deps/root "extensions/sew-prf-runtime"}
                 org.protocol-robustness/prf-sew-runner
                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                 :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                 :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                  :deps/root "extensions/sew-runner"}
                 org.protocol-robustness/prf-sew-pro-rata-slashing
                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
@@ -165,7 +165,7 @@
                   :deps/root "extensions/sew-prf-runtime"}
                 org.protocol-robustness/prf-sew-runner
                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                 :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                 :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                  :deps/root "extensions/sew-runner"}}}
 
    ;; Optional extracted notebook source; only notebook commands select this.
@@ -219,14 +219,14 @@
    {:extra-paths [:paths/sew-runner]
     :extra-deps {org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}}
 
    :extension/sew-runner-rt
    {:extra-paths [:paths/sew-runner-rt]
     :extra-deps {org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}}
 
    ;; Public Assurance Lab service composition. The HTTP transport lives in
@@ -236,7 +236,7 @@
    {:extra-paths [:paths/sew-runner-rt]
     :extra-deps {org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "resolver-sim.lab.api"]}
 
@@ -382,7 +382,7 @@
    {:extra-paths [:paths/scripts]
     :extra-deps {org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "scripts.scenarios.sync-invariant-trace-fixtures"]}
 
@@ -394,7 +394,7 @@
    {:extra-paths [:paths/scripts]
     :extra-deps {org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "scripts.generate-scenario-index-docs"]}
 
@@ -438,7 +438,7 @@
                   :deps/root "extensions/sew-prf-runtime"}
                  org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "resolver-sim.core"]}
 
@@ -450,7 +450,7 @@
                   :deps/root "extensions/sew-prf-runtime"}
                  org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "resolver-sim.cli.main"]}
 
@@ -463,13 +463,13 @@
                   :deps/root "extensions/sew-prf-runtime"}
                  org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}}
 
    :diff-traces
    {:extra-deps {org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "resolver-sim.io.diff-runner"]}
 
@@ -494,7 +494,7 @@
                   :deps/root "extensions/sew-prf-runtime"}
                  org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+                  :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
                   :deps/root "extensions/sew-runner"}}
     :main-opts ["-m" "resolver-sim.sim.reference-validation"]}
 
@@ -595,7 +595,7 @@
             :deps/root "extensions/sew-prf-runtime"}
            org.protocol-robustness/prf-sew-runner
            {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-            :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
+            :git/sha "12ad7ce739aaef1e09abce5e7befb5f2e9475360"
             :deps/root "extensions/sew-runner"}}
     :paths ["src" "yield_runtime_src" "protocols_src" "resources" "scenarios"]}
 
