@@ -380,6 +380,45 @@
                       {:path relative :matches (mapv str matches)})))
     (first matches)))
 
+(defn package-repository-root [^java.nio.file.Path path]
+  (loop [candidate path]
+    (cond
+      (nil? candidate) nil
+      (fs/exists? (fs/path candidate ".git")) candidate
+      :else (recur (.getParent candidate)))))
+
+(defn pinned-package-material-source [{:keys [path package-revision]}]
+  (when-not (and (string? package-revision)
+                 (re-matches #"[0-9a-f]{40}" package-revision))
+    (throw (ex-info "Package material requires an immutable repository revision"
+                    {:path path :package-revision package-revision})))
+  (when (or (str/blank? path)
+            (.isAbsolute (java.nio.file.Paths/get path (make-array String 0)))
+            (some #{"." ".." ""} (str/split path #"/")))
+    (throw (ex-info "Package material path must be normalized and relative"
+                    {:path path})))
+  (let [matches (->> (package-classpath-roots)
+                     (keep package-repository-root)
+                     distinct
+                     (filter #(= package-revision (package-source-revision %)))
+                     (map #(fs/path % path))
+                     (filter fs/exists?)
+                     vec)]
+    (when-not (= 1 (count matches))
+      (throw (ex-info "Pinned package material must resolve uniquely"
+                      {:path path :package-revision package-revision
+                       :matches (mapv str matches)})))
+    (first matches)))
+
+(defn symlink-pinned-package-material! [view-root material]
+  (let [source (pinned-package-material-source material)
+        target (fs/path view-root "external" "package" (:package-revision material)
+                        (:path material))]
+    (fs/create-dirs (fs/parent target))
+    (when (fs/exists? target) (fs/delete target))
+    (java.nio.file.Files/createSymbolicLink target source
+                                            (make-array java.nio.file.attribute.FileAttribute 0))))
+
 (defn symlink-package-material! [view-root {:keys [path view-path]}]
   (let [source (package-material-source path)]
     (symlink-at! view-root source (or view-path (str "resources/" path)))))
@@ -517,25 +556,34 @@
                               (require-pinned-package-sources!
                                (clojure-closure
                                 (mapcat :component/entry-namespaces (vals components)))))
-        materials (sort-by :path (mapcat :component/material (vals components)))
+        materials (sort-by :path
+                           (mapcat (fn [[_ component]]
+                                     (map #(cond-> %
+                                             (:component/package-revision component)
+                                             (assoc :package-revision
+                                                    (:component/package-revision component)))
+                                          (:component/material component)))
+                                   components))
         runtime-profile (runtime-profile profile)]
     (clear-directory! view-root)
     (doseq [source source-files] (symlink-source! view-root source))
     (symlink-local-dependencies! view-root)
-    (doseq [{:keys [path kind repository] :as material} materials]
+    (doseq [{:keys [path kind repository package-revision] :as material} materials]
       (when-not (keyword? kind)
         (throw (ex-info "Profile material requires a kind" {:material material})))
       (if repository
         (symlink-external-material! view-root material)
-        (if (:package-resource? material)
-          (symlink-package-material! view-root material)
-        (let [source (fs/path repo-root path)]
-          (when-not (fs/exists? source)
-            (throw (ex-info "Declared profile material is missing" {:path path})))
-          (cond
-            (:view-path material) (symlink-at! view-root source (:view-path material))
-            (fs/directory? source) (symlink-directory-files! view-root source)
-            :else (symlink! view-root source))))))
+        (cond
+          package-revision (symlink-pinned-package-material! view-root material)
+          (:package-resource? material) (symlink-package-material! view-root material)
+          :else
+          (let [source (fs/path repo-root path)]
+            (when-not (fs/exists? source)
+              (throw (ex-info "Declared profile material is missing" {:path path})))
+            (cond
+              (:view-path material) (symlink-at! view-root source (:view-path material))
+              (fs/directory? source) (symlink-directory-files! view-root source)
+              :else (symlink! view-root source))))))
     (generated-deps view-root)
     (when runtime-profile
       (spit (str (fs/path view-root "runtime-options.edn")) (pr-str runtime-profile)))

@@ -258,6 +258,7 @@
 
   :prf/sew-protocol-model-v1
   {:component/plane :protocol
+   :component/package-revision "a395e3f4849b07436b3e8dbd2ee68298383f2f6c"
    :component/requires [:prf/framework-v1
                         :prf/sew-escrow-kernel-v1]
    :component/owned-namespaces
@@ -517,6 +518,7 @@
    [{:path "extensions/sew-core-profile-adapter/deps.edn"
      :kind :package-manifest}
     {:path "packages/sew-protocol-model/deps.edn"
+     :package-revision "455e15b0f70f3582f80fc7ee97be9b8672d83859"
      :kind :package-manifest}
     {:path "extensions/sew-core-profile-adapter/test/prf/extensions/sew_core_profile_adapter/adapter_test.clj"
      :kind :test-source}
