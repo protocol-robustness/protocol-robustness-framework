@@ -27,6 +27,9 @@
             [resolver-sim.protocols.sew.snapshot :as sew-snapshot]
             [resolver-sim.protocols.sew.compat :as compat]
             [resolver-sim.protocols.sew.action-context :as actx]
+            [resolver-sim.cancellation.prospective :as prospective-cancellation]
+            [resolver-sim.cancellation.disputed-timeout :as disputed-timeout-cancellation]
+            [resolver-sim.canonical-transition :as canonical-transition]
             [resolver-sim.extensions.force-authorisation :as force-extension]
             [resolver-sim.composition.semantic :as semantic]
             [resolver-sim.time.context :as time-ctx]
@@ -49,6 +52,9 @@
 ;; ---------------------------------------------------------------------------
 
 (def ^:private max-safe-amount 922337203685477)
+
+(def ^:private authoritative-cancellation-actions
+  #{"execute-party-cancellation" "execute-disputed-timeout-cancellation"})
 
 (defn- semantic-composition [context]
   (:semantic-composition context))
@@ -144,6 +150,10 @@
    remain admitted."
   [context action]
   (cond
+    (and (:cancellation/execution context)
+         (contains? authoritative-cancellation-actions action))
+    true
+
     (composition-selected-action? context action)
     true
 
@@ -685,8 +695,16 @@
 ;; ---------------------------------------------------------------------------
 
 (defmulti apply-action
-  (fn [_ctx _world event]
-    (compat/canonical-action event)))
+  (fn [context _world event]
+    (let [action (compat/canonical-action event)]
+      (if (and (:cancellation/execution context)
+               (not (contains? authoritative-cancellation-actions action)))
+        ::cancellation-runtime-action-blocked
+        action))))
+
+(defmethod apply-action ::cancellation-runtime-action-blocked
+  [_context _world _event]
+  (t/fail :cancellation/runtime-requires-fenced-action))
 
 (defmethod apply-action "create-escrow"
   [{:keys [agent-index snapshot]} world event]
@@ -785,28 +803,124 @@
       (lc/release world (compat/wf-id event) addr sender-only-release))))
 
 (defmethod apply-action "sender-cancel"
-  [{:keys [agent-index]} world event]
-  (actx/with-resolved-actor-and-unpaused
-    agent-index world event
-    (fn [addr]
-      (let [wf-id (compat/wf-id event)
-            snap (t/get-snapshot world wf-id)
-            cs (:cancellation-strategy snap)]
-        (lc/sender-cancel world wf-id addr cs)))))
+  [{:keys [agent-index execution-mode]} world event]
+  (if (= :authoritative execution-mode)
+    (t/fail :cancellation/shared-transition-required)
+    (actx/with-resolved-actor-and-unpaused
+      agent-index world event
+      (fn [addr]
+        (let [wf-id (compat/wf-id event)
+              snap (t/get-snapshot world wf-id)
+              cs (:cancellation-strategy snap)]
+          (lc/sender-cancel world wf-id addr cs))))))
 
 (defmethod apply-action "recipient-cancel"
-  [{:keys [agent-index]} world event]
-  (actx/with-resolved-actor-and-unpaused
-    agent-index world event
-    (fn [addr]
-      (let [wf-id (compat/wf-id event)
-            snap (t/get-snapshot world wf-id)
-            cs (:cancellation-strategy snap)]
-        (lc/recipient-cancel world wf-id addr cs)))))
+  [{:keys [agent-index execution-mode]} world event]
+  (if (= :authoritative execution-mode)
+    (t/fail :cancellation/shared-transition-required)
+    (actx/with-resolved-actor-and-unpaused
+      agent-index world event
+      (fn [addr]
+        (let [wf-id (compat/wf-id event)
+              snap (t/get-snapshot world wf-id)
+              cs (:cancellation-strategy snap)]
+          (lc/recipient-cancel world wf-id addr cs))))))
 
 (defmethod apply-action "auto-cancel-disputed"
-  [_ctx world event]
-  (lc/auto-cancel-disputed-escrow world (compat/wf-id event)))
+  [{:keys [execution-mode]} world event]
+  (if (= :authoritative execution-mode)
+    (t/fail :cancellation/shared-transition-required)
+    (lc/auto-cancel-disputed-escrow world (compat/wf-id event))))
+
+(defn- authoritative-cancellation-store
+  "Validate the trusted runtime binding and ensure the caller's simulation
+   world is exactly the current canonical store head. The active deployment
+   root comes from runtime configuration, never from an event payload."
+  [context world]
+  (let [{:keys [deployment/root store store/key]} (:cancellation/execution context)
+        current (when (and root store key)
+                  (canonical-transition/current-state store key))]
+    (when-not (and (= :authoritative (:execution-mode context))
+                   (hash-ref/valid-sha256-ref? root)
+                   (= key (canonical-transition/world-store-key root))
+                   current
+                   (= (prospective-cancellation/sew-world-root world)
+                      (prospective-cancellation/sew-world-root current)))
+      (throw (ex-info "authoritative cancellation runtime is absent or stale"
+                      {:reason :cancellation/runtime-binding-invalid})))
+    (:cancellation/execution context)))
+
+(defn- authoritative-cancellation-world
+  "Return the canonical store head when the supplied replay world differs
+   only in its local clock/step. Replay timestamps are diagnostic; economic
+   state and protocol time must already match the trusted store."
+  [context world]
+  (let [{:keys [deployment/root store store/key]} (:cancellation/execution context)
+        current (when (and root store key)
+                  (canonical-transition/current-state store key))
+        replay-world (when current
+                       (cond-> (assoc world :context/time (:context/time current))
+                         (contains? current :block-time)
+                         (assoc :block-time (:block-time current))
+
+                         (not (contains? current :block-time))
+                         (dissoc :block-time)))]
+    (when-not (and (= :authoritative (:execution-mode context))
+                   (hash-ref/valid-sha256-ref? root)
+                   (= key (canonical-transition/world-store-key root))
+                   current
+                   (= (prospective-cancellation/sew-world-root replay-world)
+                      (prospective-cancellation/sew-world-root current)))
+      (throw (ex-info "authoritative cancellation runtime is absent or stale"
+                      {:reason :cancellation/runtime-binding-invalid})))
+    current))
+
+(defn- cancellation-execution-result [result]
+  (assoc (t/ok (:world result))
+         :extra {:canonical/transition (:transition result)
+                 :canonical/receipt (:receipt result)
+                 :canonical/status (:status result)}))
+
+(defmethod apply-action "execute-party-cancellation"
+  [context world event]
+  (try
+    (let [{:keys [deployment/root store store/key ordinary/policy
+                  party-trust-policy key->principal permit-trust-policy]}
+          (authoritative-cancellation-store context world)
+          params (:params event)
+          intent (:intent params)
+          permit (:permit params)
+          workflow-id (:workflow/id intent)
+          result (prospective-cancellation/execute-ordinary!
+                  {:store store :store-key key :deployment-root root
+                   :workflow-id workflow-id :intent intent :permit permit
+                   :policy policy :party-trust-policy party-trust-policy
+                   :key->principal key->principal
+                   :permit-trust-policy permit-trust-policy
+                   :replay-time-context (:cancellation/replay-time-context context)})]
+      (cancellation-execution-result result))
+    (catch clojure.lang.ExceptionInfo error
+      (assoc (t/fail (or (:reason (ex-data error))
+                         :cancellation/execution-rejected))
+             :detail (ex-data error)))))
+
+(defmethod apply-action "execute-disputed-timeout-cancellation"
+  [context world event]
+  (try
+    (let [{:keys [deployment/root store store/key timeout/source-id
+                  time-trust-policy]}
+          (authoritative-cancellation-store context world)
+          result (disputed-timeout-cancellation/execute-timeout!
+                  {:store store :store-key key :deployment-root root
+                   :evidence (get-in event [:params :evidence])
+                   :expected-source-id source-id
+                   :time-trust-policy time-trust-policy
+                   :replay-time-context (:cancellation/replay-time-context context)})]
+      (cancellation-execution-result result))
+    (catch clojure.lang.ExceptionInfo error
+      (assoc (t/fail (or (:reason (ex-data error))
+                         :cancellation/execution-rejected))
+             :detail (ex-data error)))))
 
 (defmethod apply-action "escalate-dispute"
   [{:keys [agent-index escalation-fn]} world event]
@@ -2551,7 +2665,15 @@
                           (force-extension/install (force-extension/install-governed-authority {})))})))
 
   (dispatch-action [_ context world event]
-    (let [event (resolve-scenario-bindings world event)
+    (let [replay-time-context (when (:cancellation/execution context)
+                                (time-ctx/temporal-context world))
+          head-alignment (when (:cancellation/execution context)
+                           (try
+                             {:world (authoritative-cancellation-world context world)}
+                             (catch clojure.lang.ExceptionInfo error
+                               {:error error})))
+          world (or (:world head-alignment) world)
+          event (resolve-scenario-bindings world event)
           flags (:replay-flags context {})
           require-id? (:require-event-id? flags false)
           eid (event-id event)
@@ -2560,7 +2682,11 @@
                               (seq (semantic/state-region-invalidation
                                     composition world)))
           apply! (fn [w]
-                   (let [result (apply-action context w event)]
+                   (let [action-context (if replay-time-context
+                                          (assoc context :cancellation/replay-time-context
+                                                 replay-time-context)
+                                          context)
+                         result (apply-action action-context w event)]
                      (if (:ok result)
                        (update result :world bind-scenario-result event result)
                        result)))
@@ -2579,6 +2705,16 @@
                              :detail {:capability/id :sew-core/dispatch-action}})
                           (continue w))))]
       (cond
+        (:error head-alignment)
+        {:ok false
+         :error (or (:reason (ex-data (:error head-alignment)))
+                    :cancellation/runtime-binding-invalid)
+         :detail (ex-data (:error head-alignment))}
+
+        (and (:cancellation/execution context) (seq (:bind event)))
+        {:ok false :error :cancellation/runtime-bindings-unsupported
+         :detail {:reason :cancellation/scenario-binding-would-change-canonical-head}}
+
         (not (semantic-action-permitted? context (:action event)))
         {:ok false :error :semantic-composition-action-not-permitted
          :detail {:action (:action event)

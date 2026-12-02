@@ -102,6 +102,17 @@
         _ (doseq [ns-sym (preg/known-protocol-namespaces)]
             (require ns-sym))
         _ (println "Loaded" (count (preg/known-protocol-namespaces)) "protocol namespaces.")
+        ;; Capability groups load lazily on first use. Load Sew groups used by
+        ;; the suite set before futures start so parallel suites cannot see a
+        ;; partially initialized extension namespace.
+        _ (doseq [ns-sym '[resolver-sim.protocols.sew.yield-extension
+                           resolver-sim.protocols.sew.analysis-extension
+                           resolver-sim.protocols.sew.appeal-bond-projection
+                           resolver-sim.protocols.sew.replay.appeal-bond
+                           resolver-sim.protocols.sew.replay-extension
+                           resolver-sim.protocols.sew.pro-rata.economics
+                           resolver-sim.protocols.sew.pro-rata.economics-extension]]
+            (require ns-sym))
         _ (println (str "Running " n " canonical fixture suites (single JVM, parallel)..."))
         _ (flush)
         start (System/currentTimeMillis)

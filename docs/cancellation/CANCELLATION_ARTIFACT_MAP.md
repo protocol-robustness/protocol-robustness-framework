@@ -12,24 +12,26 @@ evidence), plus clean-room counterpart
 ## Headline answers
 
 * **Timeline (traced):** there are TWO unrelated cancellation surfaces.
-  1. *Certified-decision window surface* — `assurance/canonical_force_authorisation.clj`
-     (`cancellation-window.v1`, lifecycle classification, conflict keys,
-     `:emit-terminal-cancellation-receipt` effects, contract-7 binding fields),
-     consumed in production by `allocation/round_state.clj`. This is where
-     three-member-certified cancellation decisions live.
-  2. *Party-cancellation contract layer* — `cancellation/{operation,admission,
-     ordinary-planner,party-command,party-preconditions,sew-escrow-snapshot,
-     semantic}`. **Zero production callers**: nothing outside tests constructs
-     operations or signs party commands (`grep` for `sign-envelope`,
-     `verify-command`, `:execution :status :applied` writers → tests only).
-     No orchestration wires this layer to world state.
+  1. *Certified allocation-cancellation surface* —
+     `assurance/canonical_force_authorisation.clj` supplies lifecycle binding
+     and cutpoint classification; `allocation/certified_cancellation.clj`
+     verifies a signed 2-of-3 decision and commits pre-randomness cancellation
+     through the shared transition store. The older `allocation/round_state.clj`
+     classifier remains a separate existing consumer.
+  2. *Party-cancellation surfaces* — retrospective
+     `cancellation/{operation,admission,ordinary-planner,party-command,
+     party-preconditions,sew-escrow-snapshot,semantic}` remains unchanged.
+     Prospective `cancellation/prospective.clj` now signs party intent, issues
+     permits, and commits ordinary SEW cancellation through the shared seam.
+     Both prospective adapters are exercised by integration tests; neither is
+     wired into the primary SEW runtime orchestration yet.
 * **Model disposition:** `cancellation.admission/admit` implements
   **retrospective evidence admission (model A)** — completeness requires
   `:execution :status :applied` (`operation.clj:30`) and admission verifies the
   already-applied statement (authority from an attached signed command,
   per-stage root+semantic validation, recomputation match). It must NOT be
-  described as prospective execution authorization (model B); that model is
-  proposed architecture only.
+  described as prospective execution authorization (model B). That is a
+  distinct implemented path in `cancellation/prospective.clj`.
 * **`canonical-cancellation.v1` does not exist** anywhere in this repository
   (`grep -rn "canonical-cancellation.v1"` → only a *test comment*,
   `test/resolver_sim/cancellation/role_substitution_probe.clj:275`, stating
@@ -41,12 +43,11 @@ evidence), plus clean-room counterpart
   its root is "a content-addressed, self-consistent statement only; it does
   not establish reference resolution, authority, admission, or authoritative
   commit."
-* **Dispute remediation has no contract-layer implementation at all.**
-  `grep -rn "dispute|remediat" src/resolver_sim/cancellation/
-  test/resolver_sim/cancellation/` → zero hits. Dispute/timeout/auto-cancel
-  behavior exists only on the simulation side
-  (`data/fixtures/suites/cancellation-equilibrium-validation.edn`,
-  `resolver-sim.stochastic.dispute`) — different layer, no rooted artifacts.
+* **Dispute timeout now has a distinct prospective profile.**
+  `resolver-sim.cancellation.disputed-timeout` roots a signed protocol-block
+  time observation, rejects pending settlement, and routes the existing SEW
+  refund/slash/bond operation through the shared fence. This does not add
+  certified dispute remediation or chain-level atomicity.
 * **Doc drift:** `docs/architecture/STABILITY_AFTER.md` cited
   `cancellation/operation.clj:235-248` / `effective-decision-valid?` /
   `:authorized-by-override` — none exist. Row corrected in-place (now cites
@@ -63,7 +64,14 @@ evidence), plus clean-room counterpart
 | canonical-terminal-refund.v1 | **No** | refund exists as an *effect kind*, not a schema: `:effects/kind :refund-sender` inside `sew-party-cancellation-derived-effects.v1` (`cancellation/semantic.clj:14,16`; planner `ordinary_planner.clj:18-20`) | derived-effects domain `SEW_PARTY_CANCELLATION_DERIVED_EFFECTS_V1` | effects map + root | no registry entry | effect vocabulary only; not a standalone receipt/refund artifact |
 | cancellation-operation.v1 | **Yes** | `resolver-sim.cancellation.operation` / `operation-root` (`operation.clj:34-36`) | `"cancellation-operation.v1"`; domain tag `CANCELLATION_OPERATION_V1` (`hash/canonical.clj:162`) | full statement incl. target snapshot/state-before/lifecycle-head, policy, evaluation+derived-effects, authorization, execution effects + state-after roots | **Not registered**: `results/test-artifacts/test-artifacts.json` (915 artifacts) contains zero `cancellation-operation*` entries | validated for shape/reference-syntax only; admission separately resolves/recomputes; execution status is asserted, never proven |
 | cancellation-operation-admission.v1 | **Yes** | `resolver-sim.cancellation.admission` / `admit`, `admission-root` (`admission.clj:52-165,15`) | `"cancellation-operation-admission.v1"`; dedicated string domain `CANCELLATION_OPERATION_ADMISSION_V1` (`admission.clj:13`) | authority verification (ed25519 signed party command via `party-command/verify-command`), per-stage root+semantic validation, recomputed plan match, blocking reasons | **Not registered** in test-artifacts.json; also absent from intent/schema registries under `resources/`, `schemas/`, `etc/` | decision artifact; distinguishes `:state-after-integrity` (verified when resolved) from `:state-transition-binding` (`:reason :transition/unimplemented`, `admission.clj:104`) — admission ≠ execution |
-| cancellation-commit-receipt.v1 | **No** | — | — | — | — | named in STABILITY_AFTER.md as *planned* boundary alongside commit facts |
+| sew-party-cancellation-intent.v1 | **Yes** | `resolver-sim.cancellation.prospective/sign-intent` | `SEW_PARTY_CANCELLATION_INTENT_V1` | deployment, workflow/resource, predecessor, lifecycle profile/version, policy, party/principal, effect intent, operation id, signature | def-inventory; no JSON schema | prospective signed intent executed by ordinary SEW profile adapter |
+| sew-party-cancellation-permit.v1 | **Yes** | `resolver-sim.cancellation.prospective/issue-permit` | `SEW_PARTY_CANCELLATION_PERMIT_V1` | signed intent, issuer/config, authority profile, predecessor and shared fence version | def-inventory; no JSON schema | profile-specific prospective permit; separate from retrospective admission |
+| sew-authoritative-time-observation.v1 | **Yes** | `resolver-sim.cancellation.disputed-timeout/sign-time-observation` | `SEW_AUTHORITATIVE_TIME_OBSERVATION_V1` | deployment, time source, block number/hash/timestamp, observation root and protocol-time-authority signature | def-inventory; no JSON schema | committed protocol time evidence; never uses operator wall clock |
+| sew-disputed-timeout-cancellation-evidence.v1 | **Yes** | `resolver-sim.cancellation.disputed-timeout/build-timeout-evidence` | `SEW_DISPUTED_TIMEOUT_CANCELLATION_EVIDENCE_V1` | predecessor and fence, active-dispute/pending-settlement guard, timeout basis, source observation and workflow | def-inventory; no JSON schema | distinct timeout authority profile; refund/slash/bond effects use the shared transition boundary |
+| canonical-state-transition.v1 | **Yes** | `resolver-sim.canonical-transition/commit!` | `:canonical-state-transition-v1` | deployment, stable contention key, operation/intent identity, authority/profile roots, predecessor/version, successor/effects roots | def-inventory; no JSON schema | shared transition identity; in-memory and durable filesystem stores; not a universal cancellation identity |
+| canonical-transition-receipt.v1 | **Yes** | `resolver-sim.canonical-transition/commit!` | `:canonical-transition-receipt-v1` | committed transition, resource, operation, predecessor/successor/effects roots, fence version, outcome | def-inventory; no JSON schema | exact replay receipt; independently reconstructible from profile and predecessor |
+| certified-allocation-cancellation.v1 | **Yes** | `resolver-sim.allocation.certified-cancellation/assemble-certificate` | `CERTIFIED_ALLOCATION_CANCELLATION_V1` | deployment, full cfa binding, panel policy, three signed member positions | def-inventory; no JSON schema | operation-specific 2-of-3 authority for pre-randomness allocation cancellation |
+| cancellation-commit-receipt.v1 | **No** | — | — | — | — | named in STABILITY_AFTER.md as *planned* separate receipt boundary; canonical-transition-receipt.v1 now supplies the shared reference receipt |
 | command-lineage cancel-and-terminate | **Yes (CC3, frozen)** | `resolver-sim.composition.command-lineage` (`command_lineage.clj`) | lineage-specific tags `PRF_COMMAND_LINEAGE_{COMBINATION,COMMAND,…}_V1` (file-local, deliberately outside central registry) | combination/command/concatenation chain roots | n/a (primitive, not evidence artifact) | terminal append rejects `:predecessor-terminal`; identical terminal replay idempotent (`:already-terminated`); "concatenation-chain-root … carries no semantic authority"; validity layers pairwise ≠ chain ≠ injectivity. This is interpretation A of cancel-and-terminate |
 
 Related non-identities (for M5 bookkeeping): `with-claimant-options` /
@@ -80,13 +88,15 @@ there is **no cancellation wrapper/scope construct** to bind today.
   hand-maintained contract registry. Contracts appear there only when a run
   actually emits them; hand-registering operation/admission there would be a
   category error. The authoritative homes today are:
-  - **hash-intent/domain registration** — already satisfied: `domain-tags`
-    (`hash/canonical.clj:161-166`) registers the six cancellation domains;
-    admission's string domain (`admission.clj:13`) bypasses keywords by
-    design; prefix-free tag validation guards ambiguity
+  - **hash-intent/domain registration** — satisfied for the prospective
+    intents, permits, transition, receipt, and certified-allocation artifacts
+    through `domain-tags` (`hash/canonical.clj`). Historical admission keeps
+    its existing string domain (`admission.clj:13`); prefix-free tag validation guards ambiguity
     (`hash/canonical.clj:2893+`).
   - **def-inventory** — `checks/ns-defs.edn` regenerated via
-    `bb check:defs --generate`; all eight cancellation namespaces now listed.
+    `bb check:defs --generate`; the retrospective and prospective cancellation
+    namespaces, canonical transition seam, and certified allocation adapter
+    are listed.
   - **JSON Schemas** (`schemas/*.json`) — none exist for operation/admission.
     That is the correct state while the layer is library-only and unwired;
     schema registration belongs with first real emission/export (M7-era), not
@@ -122,28 +132,29 @@ inequality:
 1. **GAP-A (registry):** RESOLVED for now — ownership established (run-index
    vs intent registry vs def-inventory; see Registration status). Schema
    registration in `schemas/` deferred until first real artifact emission.
-2. **GAP-B (transition):** `:state-transition-binding` remains
+2. **GAP-B (retrospective binding):** admission's `:state-transition-binding` remains
    `:reason :transition/unimplemented` (`admission.clj:104`,
-   probe test `check1-state-transition-binding-reports-unimplemented`). No
-   verified cancellation transition exists yet. [M6 — deferred pending
-   timeline/architecture decision]
-3. **GAP-C (dispute remediation):** no rooted dispute preconditions, timeout,
-   or governance-authorized remediation path. Ordinary path already refuses
-   disputed state structurally (`sew_escrow_snapshot.clj:22-23`
-   `:snapshot/not-pending`; pinned by `dispute_separation_test.clj`, and now
-   additionally at admission level by `admission_transplant_test.clj`
-   controls), so the two cases cannot silently merge today — but the
-   remediation side of the boundary simply does not exist yet. [M2]
+   probe test `check1-state-transition-binding-reports-unimplemented`). That
+   is intentionally retrospective and non-blocking. A separate prospective
+   shared transition is implemented and tested; production-store orchestration
+   remains open.
+3. **GAP-C (dispute remediation):** timeout cancellation has a rooted protocol-
+   time profile and focused tests. Certified dispute remediation and
+   contract-enforced timeout settlement remain unimplemented. Ordinary party
+   cancellation still rejects disputed state; timeout authority cannot satisfy
+   the ordinary party-consent profile.
 4. **GAP-D (doc drift):** RESOLVED — STABILITY_AFTER.md classification row
    corrected with live citations; statement-boundary prose verified accurate.
 5. **GAP-E (consumer guard):** prior to `statement_boundary.clj`, nothing
    stopped a consumer from treating a generically-valid composition-sequence
    vector (purpose `:canonical-cancellation/action`) as a cancellation action.
    Closed as a tested defensive utility at the consumer layer; generic V1
-   untouched; no current production consumer exists to integrate into.
-6. **GAP-F (wiring/timeline):** RESOLVED-BY-DECISION — see
-   `docs/architecture/SURFACE_B_TIMELINE_DECISION.md` (Choice 2: additive
-   prospective flow; existing retrospective artifacts keep stable meanings;
-   cross-surface coordination with Surface A specified as mandatory
-   prerequisites). Implementation remains deferred; Surface B stays unwired
-   until the prospective flow exists.
+   untouched; this remains a defensive utility, separate from execution.
+6. **GAP-F (wiring/timeline):** decision and first reference consumers are
+   implemented — see `docs/architecture/SURFACE_B_TIMELINE_DECISION.md`
+   (Choice 2: additive prospective flow; retrospective artifacts retain stable
+   meanings; ordinary and certified allocation consumers share one fence).
+   Explicit SEW `apply-action` routes now call party and disputed-timeout
+   adapters in authoritative mode. Full orchestration of all competing SEW
+   mutations, trusted active-deployment configuration, and external effect
+   enforcement remain open.

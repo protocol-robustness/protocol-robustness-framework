@@ -388,6 +388,20 @@
         syms (map symbol namespaces)
         frozen (vec syms)
         n (count frozen)
+        ;; Sew's optional extension groups are loaded lazily by capability
+        ;; lookup. Initialize the groups used by concurrent generator tests
+        ;; before workers start, so another worker cannot observe a namespace
+        ;; while its vars are still being defined.
+        _ (doseq [extension-ns '[resolver-sim.protocols.sew.yield-extension
+                                 resolver-sim.protocols.sew.analysis-extension
+                                 resolver-sim.protocols.sew.appeal-bond-projection
+                                 resolver-sim.protocols.sew.replay.appeal-bond
+                                 resolver-sim.protocols.sew.replay-extension
+                                 resolver-sim.protocols.sew.pro-rata.economics
+                                 resolver-sim.protocols.sew.pro-rata.economics-extension]]
+            (try
+              (require extension-ns)
+              (catch java.io.FileNotFoundException _ nil)))
         _ (doseq [s syms] (require s))
         run-id (or (System/getenv "PARALLEL_TEST_RUN_ID")
                    (str (System/currentTimeMillis) "-" (java.util.UUID/randomUUID)))

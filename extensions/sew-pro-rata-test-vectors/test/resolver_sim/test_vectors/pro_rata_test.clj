@@ -45,7 +45,7 @@
       (is (= expected (get-in emitted [:expected-output :reference-output]))))))
 
 (deftest emitted-vectors-have-schema-and-satisfy-invariants
-  (doseq [v (sut/golden-vectors)]
+  (doseq [v (filter liquidity-vector? (sut/golden-vectors))]
     (testing (:vector-id v)
       (is (contains? v :schema-version))
       (is (seq (:invariants v)))

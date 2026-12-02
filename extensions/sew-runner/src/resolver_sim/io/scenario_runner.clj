@@ -209,9 +209,10 @@
     (validate-scenario-metadata! metadata* (:scenario-id scenario))))
 
 (defn- replay-fn-for-protocol
-  [protocol-id]
+  [protocol-id run-options]
   (let [protocol-id (or protocol-id sew/protocol-id)
-        protocol    (preg/get-protocol protocol-id)]
+        protocol    (preg/get-protocol protocol-id)
+        cancellation-execution (:cancellation/execution run-options)]
     (when-not protocol
       (throw (ex-info "Unknown scenario protocol"
                       {:protocol protocol-id
@@ -221,7 +222,9 @@
                                  :skip-finalize (not *finalize-evidence?*)}
                           (= "yield-v1" protocol-id)
                           (assoc :flags {:yield-dt-validation? true
-                                         :metrics-profile :yield-provider}))]
+                                         :metrics-profile :yield-provider})
+                          cancellation-execution
+                          (assoc :cancellation/execution cancellation-execution))]
         (if (= "sew-v1" protocol-id)
           ((requiring-resolve 'resolver-sim.protocols.sew/replay-with-sew-protocol) scenario replay-opts)
           (replay/replay-with-protocol protocol scenario replay-opts))))))
@@ -349,6 +352,15 @@
 (defn- execute-path-run-request
   [{:scenario-run/keys [request]} opts]
   (let [entries (:entries request)]
+    (when (and (:cancellation/execution opts)
+               (or (:parallel? opts)
+                   (not= 1 (count entries))
+                   (not= #{"sew-v1"} (set (map :protocol entries)))))
+      (throw (ex-info "authoritative cancellation replay requires one serial scenario"
+                      {:reason :cancellation/replay-scope-invalid
+                       :entry-count (count entries)
+                       :protocols (vec (distinct (map :protocol entries)))
+                       :parallel? (boolean (:parallel? opts))})))
     (when-not (:parallel? opts)
       (doseq [{:keys [name protocol]} entries]
         (log-event :info :scenario-start :scenario-name name :protocol protocol)))
@@ -356,8 +368,8 @@
      {:entries   entries
       :replay-fn (fn [scenario]
                    ((replay-fn-for-protocol (or (:protocol scenario)
-                                                (:protocol/default-id request)
-                                                sew/protocol-id))
+                                                (:protocol/default-id request))
+                                            opts)
                     scenario))}
      (merge {:normalize? false :suite-id (:suite/key request)} opts))))
 
@@ -435,8 +447,8 @@
                             :suite-id (:suite-id summary*)}}
        run-sensitivity (assoc :sensitivity/run-level run-sensitivity))}))
 
-(defn- sew-replay-fn []
-  (replay-fn-for-protocol "sew-v1"))
+(defn- sew-replay-fn [run-options]
+  (replay-fn-for-protocol "sew-v1" run-options))
 
 (defn- default-report-opts [opts]
   (merge {:outline-printer (fn [name result]
@@ -506,7 +518,7 @@
                               (sew-registry-scenarios))]
                 (runner/run-collection
                  {:entries entries
-                  :replay-fn (sew-replay-fn)
+                  :replay-fn (sew-replay-fn opts)
                   :type-meta-fn sew-scenario-type}
                  (merge {:suite-id (or suite-id :sew-invariants)} opts))))
    "yield-v1" (fn [opts]
@@ -522,6 +534,10 @@
   ([opts]
    (let [protocol-id (or (:protocol opts) sew/protocol-id)
          runner (get registry-suite-runners protocol-id)]
+     (when (:cancellation/execution opts)
+       (throw (ex-info "authoritative cancellation context is limited to one named scenario"
+                       {:reason :cancellation/replay-scope-invalid
+                        :entrypoint :run-registry-suite})))
      (if runner
        (runner opts)
        (throw (ex-info "No registry suite runner for protocol"

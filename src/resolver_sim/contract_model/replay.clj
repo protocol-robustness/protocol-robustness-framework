@@ -169,10 +169,14 @@
                                                       evcapture/*capture-event-evidence!*)]
         (let [agents (:agents scenario)
               p-params (get scenario :protocol-params {})
-              context (-> (proto/build-execution-context protocol agents p-params)
-                          (assoc :replay-flags flags
-                                 :replay/requirements (set (or (:replay/requirements scenario)
-                                                               (:replay/requirements p-params)))))
+              context (cond-> (-> (proto/build-execution-context protocol agents p-params)
+                                  (assoc :replay-flags flags
+                                         :replay/requirements (set (or (:replay/requirements scenario)
+                                                                       (:replay/requirements p-params)))))
+                        ;; This value is supplied by the trusted replay caller,
+                        ;; never read from scenario or protocol parameters.
+                        (:cancellation/execution opts)
+                        (assoc :cancellation/execution (:cancellation/execution opts)))
               agent-index (:agent-index context)
               scenario-id (:scenario-id scenario)
               run-id (or (:run-id opts) (:run-id scenario) (str scenario-id "-run"))
@@ -200,6 +204,19 @@
                             ;; the legacy contract-model.replay.yield fix).
                            (assoc :run/id run-id
                                   :execution/id (str run-id "-execution"))))
+              runtime-context (if-let [initialize-store
+                                       (get-in context [:cancellation/execution
+                                                        :store/initialize])]
+                                 (do
+                                   (when-not (fn? initialize-store)
+                                     (throw (ex-info "cancellation store initializer must be callable"
+                                                     {:reason :cancellation/store-initializer-invalid})))
+                                   (assoc context :cancellation/execution
+                                          (initialize-store world0)))
+                                 context)
+              replay-world (or (get-in runtime-context
+                                       [:cancellation/execution :world/current])
+                               world0)
               events (sort-by :seq (:events scenario))
               expected-errors-set (set (map expected-error-key (:expected-errors scenario [])))
               strict-expected-errors? (boolean (:strict-expected-errors? scenario false))
@@ -214,7 +231,7 @@
                        :scenario scenario
                        :run-id run-id
                        :replay-flags flags}
-              run-loop #(execution/run-simulation-loop protocol context scenario-id events world0 [] (metrics/zero-metrics protocol (:metrics-profile flags)) options)
+              run-loop #(execution/run-simulation-loop protocol runtime-context scenario-id events replay-world [] (metrics/zero-metrics protocol (:metrics-profile flags)) options)
               ;; Risk-event isolation: always run under a fresh risk context so
               ;; that :fail-on-short-circuits and the per-step loop check read only
               ;; events from this run, never stale events left in the shared atom
