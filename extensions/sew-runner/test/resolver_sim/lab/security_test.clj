@@ -76,7 +76,10 @@
 (deftest subprocess-argv-is-fixed-and-namespaced
   ;; The runner subprocess command is built only from fixed parts plus a
   ;; server-generated request path; visitor data never appears in argv.
-  (let [argv (exec/runner-argv "/tmp/lab-runs/LAB-x/request.json" "LAB-x" "/tmp/lab-runs/LAB-x/request.json.result.json")]
+  (let [argv (exec/runner-argv 'resolver-sim.lab.runner
+                              "/tmp/lab-runs/LAB-x/request.json"
+                              "LAB-x"
+                              "/tmp/lab-runs/LAB-x/request.json.result.json")]
     (is (= "java" (first argv)))
     (is (str/includes? (str argv) "resolver-sim.lab.runner"))
     (is (str/includes? (str argv) "/tmp/lab-runs/LAB-x/request.json"))

@@ -21,7 +21,8 @@
     {:run-id id
      :future (future
                (exec/run-experiment! request id
-                                     {:runs-dir runs-dir
+                                     {:runner-main 'resolver-sim.lab.runner
+                                      :runs-dir runs-dir
                                       :timeout-ms 120000}))}))
 
 (def ^:private withdrawal-fcfs
@@ -89,7 +90,8 @@
         ;; destroyed mid-run.
         killed-future (future
                         (exec/run-experiment! withdrawal-fcfs killer
-                                              {:runs-dir runs-dir
+                                              {:runner-main 'resolver-sim.lab.runner
+                                               :runs-dir runs-dir
                                                :timeout-ms 1}))
         ;; A healthy run starts while the other is being killed.
         healthy (run-async insolvency)
@@ -102,6 +104,7 @@
     ;; The service remains usable afterwards.
     (let [followup (exec/run-experiment! withdrawal-fcfs
                                          (runner/generate-run-id)
-                                         {:runs-dir runs-dir
+                                         {:runner-main 'resolver-sim.lab.runner
+                                          :runs-dir runs-dir
                                           :timeout-ms 120000})]
       (is (= "completed" (str (:lab-run/status followup)))))))

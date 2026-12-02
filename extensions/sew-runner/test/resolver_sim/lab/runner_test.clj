@@ -53,7 +53,8 @@
   (doseq [req requests]
     (testing (str "subprocess " (:experiment req))
       (let [result (exec/run-experiment! req (runner/generate-run-id)
-                                         {:runs-dir "/tmp/lab-test-runs"
+                                         {:runner-main 'resolver-sim.lab.runner
+                                          :runs-dir "/tmp/lab-test-runs"
                                           :timeout-ms 120000})]
         ;; The wire format is JSON: statuses are strings, not keywords.
         (is (= "completed" (str (:lab-run/status result))))
