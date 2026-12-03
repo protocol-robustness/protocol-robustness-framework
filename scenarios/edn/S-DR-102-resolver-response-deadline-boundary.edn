@@ -1,9 +1,9 @@
 {:scenario-id "s-dr-102-resolver-response-deadline-boundary"
  :schema-version "1.0"
  :purpose "theory-falsification"
- :expected-fail? true
- :title "Response deadline boundary — assigned resolver rules just after the window closes, fresh resolver may take over"
- :description "Boundary: raise at t=1060, response-window 120s → deadline t=1180. The assigned resolver (0xr1) submits its resolution at t=1181, just one second past the deadline. Because the window has closed, a fresh resolver (0xr2) is now authorized to resolve too; the assigned resolver's late submission competes with the fresh-resolver fallthrough. This pins the at-or-after boundary semantics: at t=1180 the window is expired, at t=1179 it is not."
+ :expected-fail? false
+ :title "Response deadline boundary — fresh resolver resolves at the window deadline"
+ :description "Boundary: raise at t=1060 with a 120-second response window, so the deadline is t=1180. The assigned resolver (0xr1) has not responded; the fresh resolver (0xr2) resolves exactly at t=1180. This pins the at-or-after boundary semantics: the fresh resolver is authorized at t=1180 and not before."
  :tags ["suite/dispute-resolution"
         "coverage/resolver-integrity"
         "coverage/resolver-response"

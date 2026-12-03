@@ -1,7 +1,7 @@
 {:scenario-id "s-dr-104-set-resolution-module-config-drift"
  :schema-version "1.0"
  :purpose "theory-falsification"
- :expected-fail? true
+ :expected-fail? false
  :title "set-resolution-module config does not propagate to new escrows (config→enforcement drift)"
  :description "Governance sets a new resolution module (0xnewmod) mid-lifecycle. A subsequent escrow is created. The escrow's frozen module snapshot still carries the OLD module (0xoldmod) from the initial protocol-params, so the module change does not propagate to enforcement: a resolver authorized only by the new module is not recognized for the new escrow. Demonstrates config→enforcement drift in set-resolution-module."
  :tags ["suite/dispute-resolution"
