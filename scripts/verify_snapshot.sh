@@ -46,12 +46,8 @@ NS="${*:-resolver-sim.yield.liquid-lending-v2-test
       resolver-sim.yield.pro-rata-accounting-test
       resolver-sim.yield.lineage-conservation-test
       resolver-sim.yield.deferred-class-test
-      resolver-sim.protocols.sew.accounting-test
-      resolver-sim.protocols.sew.lifecycle-test
       resolver-sim.protocols.sew.replay-test
-      resolver-sim.protocols.sew.resolver-yield-accrual-test
-      resolver-sim.protocols.sew.yield.finalize-parity-test
-      resolver-sim.protocols.sew.yield-solvency-test}"
+      resolver-sim.protocols.sew.resolver-yield-accrual-test}"
 
 BEFORE="$(source-root "$ROOT")"
 

@@ -21,7 +21,13 @@ if [[ ! -f "$model_root/deps.edn" ]]; then
 fi
 (cd "$model_root" && clojure -Srepro -M:sew-pro-rata-economics:in-tree-test -m resolver-sim.protocols.sew.package-test-runner)
 
-(cd extensions/sew-yield-integration && clojure -Srepro -M:test)
+yield_classpath="$(cd extensions/sew-yield-integration && clojure -Srepro -Spath -M:test)"
+yield_src="$(printf '%s' "$yield_classpath" | tr ':' '\n' | awk '/\/extensions\/sew-yield-integration\/src$/ && !found { print; found = 1 }')"
+if [[ -z "$yield_src" ]]; then
+  echo "could not resolve the pinned Sew yield integration package" >&2
+  exit 1
+fi
+(cd "${yield_src%/src}" && clojure -Srepro -M:test)
 
 (cd extensions/sew-core-profile-adapter && clojure -Srepro -M:test -e "(require 'clojure.test 'prf.extensions.sew-core-profile-adapter.adapter-test) (let [r (clojure.test/run-tests 'prf.extensions.sew-core-profile-adapter.adapter-test)] (when (pos? (+ (:fail r) (:error r))) (System/exit 1)))")
 

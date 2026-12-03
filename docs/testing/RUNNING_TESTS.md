@@ -21,7 +21,7 @@ For a focused edit-loop gate, run:
 `fast` runs `unit`, `generators`, `contracts`, `invariants`, `suites`, and
 `reference-validation`. Use individual targets below when narrowing a failure.
 
-The Sew model package suite is run from its pinned external checkout by `./scripts/test.sh extension-packages` (also included in `bb test`). `./scripts/test.sh sew` covers PRF-side Sew integration tests and the extracted slashing and economics adapters. The model package tests are owned and maintained in `sew-model-extensions`, not mirrored in this tree.
+The Sew model and yield-integration package suites are run from their pinned external checkouts by `./scripts/test.sh extension-packages` (also included in `bb test`). `./scripts/test.sh sew` covers PRF-side Sew integration tests and the pinned yield, slashing, and economics packages. Those package tests are owned and maintained in `sew-model-extensions`, not mirrored in this tree.
 
 ### Run comprehensive suite with full reporting
 

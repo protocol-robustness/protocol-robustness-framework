@@ -45,7 +45,6 @@
     :paths/protocols     ["extensions/sew-pro-rata-test-vectors/src"
                           "extensions/sew-runner/resources"
                           "protocols_src"
-                          "extensions/sew-yield-integration/test"
                           "extensions/sew-pro-rata-test-vectors/test"
                           "extensions/sew-analysis/test"
                           "extensions/sew-pro-rata-slashing/test"

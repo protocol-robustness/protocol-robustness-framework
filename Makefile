@@ -255,9 +255,6 @@ SEW_UNIT_NS := \
 	resolver-sim.protocols.sew.temporal-boundary-test \
 	resolver-sim.protocols.sew.temporal-generator-test \
 	resolver-sim.protocols.sew.trace-export-idempotency-test \
-	resolver-sim.protocols.sew.yield.failure-test \
-	resolver-sim.protocols.sew.yield.finalize-parity-test \
-	resolver-sim.protocols.sew.yield.policy-test \
 	resolver-sim.assurance.force-authorisation-portability-test \
 	resolver-sim.benchmark.game-theory-validation-test \
 	resolver-sim.benchmark.sew-pre-application-test \

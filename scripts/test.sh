@@ -460,9 +460,23 @@ run_framework() {
   return $?
 }
 
+run_sew_yield_package_tests() {
+  require_clojure || return $?
+  local yield_src yield_classpath
+  yield_classpath="$(cd extensions/sew-yield-integration && clojure -Srepro -Spath -M:test)" || return $?
+  yield_src="$(printf '%s' "$yield_classpath" | tr ':' '\n' | awk '/\/extensions\/sew-yield-integration\/src$/ && !found { print; found = 1 }')"
+  if [ -z "$yield_src" ]; then
+    echo "Could not resolve the pinned Sew yield integration package" >&2
+    return 1
+  fi
+  echo "Running pinned Sew yield integration package tests..."
+  (cd "${yield_src%/src}" && clojure -Srepro -M:test)
+}
+
 run_sew_extracted_package_tests() {
   require_clojure || return $?
   local classpath slashing_src economics_src
+  run_sew_yield_package_tests || return $?
   classpath=$(clojure -Spath -M:test:with-sew) || return $?
   slashing_src=$(printf '%s' "$classpath" | tr ':' '\n' | rg '/extensions/sew-pro-rata-slashing/src$' | head -1)
   economics_src=$(printf '%s' "$classpath" | tr ':' '\n' | rg '/extensions/sew-pro-rata-economics/src$' | head -1)
@@ -495,9 +509,6 @@ run_sew() {
          'resolver-sim.protocols.sew.governance-gates-test
                 'resolver-sim.protocols.sew.governance-identity-test
          'resolver-sim.protocols.sew.governance-identity-test
-         'resolver-sim.protocols.sew.yield.failure-test
-         'resolver-sim.protocols.sew.yield.policy-test
-         'resolver-sim.protocols.sew.yield.finalize-parity-test
          'resolver-sim.protocols.sew.resolver-yield-accrual-test
          'resolver-sim.protocols.sew.invariant-runner-test
          'resolver-sim.protocols.sew.funds-ledger-projection-test
@@ -536,9 +547,6 @@ run_sew() {
                 'resolver-sim.protocols.sew.resolution-test
                 'resolver-sim.protocols.sew.integration-test
                 'resolver-sim.protocols.sew.governance-gates-test
-                'resolver-sim.protocols.sew.yield.failure-test
-                'resolver-sim.protocols.sew.yield.policy-test
-                'resolver-sim.protocols.sew.yield.finalize-parity-test
                 'resolver-sim.protocols.sew.resolver-yield-accrual-test
                 'resolver-sim.protocols.sew.invariant-runner-test
                 'resolver-sim.protocols.sew.funds-ledger-projection-test
@@ -577,9 +585,6 @@ run_yield() {
   clojure -M:test:with-sew -e "
 (require 'resolver-sim.evidence.chain
          '[clojure.test :as t]
-         'resolver-sim.protocols.sew.yield.failure-test
-         'resolver-sim.protocols.sew.yield.policy-test
-         'resolver-sim.protocols.sew.yield.finalize-parity-test
          'resolver-sim.protocols.sew.resolver-yield-accrual-test
          'resolver-sim.scenario.yield-expectations-test
          'resolver-sim.scenario.yield-scenario-lint-test
@@ -592,9 +597,6 @@ run_yield() {
          'resolver-sim.yield.merge-policy-test)
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
   (let [results (t/run-tests
-               'resolver-sim.protocols.sew.yield.failure-test
-               'resolver-sim.protocols.sew.yield.policy-test
-               'resolver-sim.protocols.sew.yield.finalize-parity-test
                'resolver-sim.protocols.sew.resolver-yield-accrual-test
                'resolver-sim.scenario.yield-expectations-test
                'resolver-sim.scenario.yield-scenario-lint-test
@@ -607,7 +609,9 @@ run_yield() {
                'resolver-sim.yield.merge-policy-test)]
               (when (pos? (+ (:error results) (:fail results)))
                 (System/exit 1))))"
-  return $?
+  local test_status=$?
+  [ "$test_status" -eq 0 ] || return "$test_status"
+  run_sew_yield_package_tests
 }
 
 run_invariants() {

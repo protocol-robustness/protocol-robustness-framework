@@ -1505,7 +1505,6 @@ sign
         ;; committed ordering for high-risk aliases
         (let [expected {:test        ["test" "scripts" "extensions/sew-pro-rata-test-vectors/src"
                                       "extensions/sew-runner/resources" "protocols_src"
-                                      "extensions/sew-yield-integration/test"
                                       "extensions/sew-pro-rata-test-vectors/test" "extensions/sew-analysis/test"
                                       "extensions/sew-pro-rata-slashing/test"
                                       "extensions/sew-financial-lifecycle/test"
@@ -1517,7 +1516,6 @@ sign
                         :cli         ["extensions/sew-runner/resources" "protocols_src"]
                         :with-sew    ["extensions/sew-pro-rata-test-vectors/src"
                                       "extensions/sew-runner/resources" "protocols_src"
-                                      "extensions/sew-yield-integration/test"
                                       "extensions/sew-pro-rata-test-vectors/test" "extensions/sew-analysis/test"
                                       "extensions/sew-pro-rata-slashing/test"
                                       "extensions/sew-financial-lifecycle/test"
