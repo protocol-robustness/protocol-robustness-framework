@@ -675,7 +675,7 @@ run_dispute_resolution() {
   fi
 
   # CI Gate: coverage gates
-  python3 scripts/validate/coverage_gates.py --artifact-dir "$ARTIFACT_DIR" --max-unhit-transitions "$MAX_UNHIT_TRANSITIONS" || return $?
+  run_transition_coverage_gate || return $?
 
   return $dr_exit
 }
@@ -967,6 +967,10 @@ run_comparison_lint() {
 run_coverage_gates() {
   require_clojure || return $?
   echo "Running transition/guard coverage report + gates..."
+  run_transition_coverage_gate
+}
+
+run_transition_coverage_gate() {
 mkdir -p "$ARTIFACT_DIR"
 
 # Provenance stamp (schema test-provenance.v2): records which VCS revision(s)

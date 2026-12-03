@@ -10,6 +10,10 @@
 
 ## Unreleased
 
+- Fixed the focused dispute-resolution test target to generate the transition
+  coverage artifact before validating coverage gates, matching the shared
+  coverage target's setup.
+
 - Corrected the expected-outcome metadata for the dispute-resolution benchmark's
   economic deterrence, response-deadline, and resolution-module drift scenarios.
   Scenario 102's description now matches its exact-deadline fresh-resolver event.
