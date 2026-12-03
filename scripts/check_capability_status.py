@@ -27,6 +27,10 @@ def main() -> int:
         domain = data.get("domain")
         if data.get("schema_version") != 1 or not isinstance(domain, str):
             errors.append(f"{path.relative_to(ROOT)}: expected schema_version 1 and domain")
+        elif path.stem != domain:
+            errors.append(
+                f"{path.relative_to(ROOT)}: filename must match domain {domain!r}"
+            )
         elif domain in domains:
             errors.append(f"{path.relative_to(ROOT)}: duplicate domain {domain!r}")
         else:

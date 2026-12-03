@@ -3605,7 +3605,7 @@ runtime mechanism selection or a mechanism registry.
   and exact risk projection without changing existing admission v1 roots.
 # Unreleased
 
-- Clarify documentation indexes and architecture guides that historical capability matrices and production assessments are snapshots; mark cancellation research gates as proposals and remove an unsupported mainnet readiness claim from the test-suite guide.
+- Clarify documentation indexes and architecture guides that historical capability matrices and production assessments are snapshots; mark cancellation research gates as proposals, remove an unsupported mainnet readiness claim, and enforce domain-matched inventory filenames.
 
 - Added state-addressed yield transition assurance, binding exact yield
   before/after state, event identity, and the policy-before effective-policy root.
