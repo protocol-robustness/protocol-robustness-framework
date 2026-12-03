@@ -30,6 +30,18 @@
     (is (= :shortfall (get-in world' [:yield/risk :mod :USDC :liquidity-mode])))
     (is (= 0.8 (get-in world' [:yield/risk :mod :USDC :shortfall :available-ratio])))))
 
+(deftest explicit-available-liquidity-mode-recovers-shortfall
+  (let [world {:yield/risk {:mod {:USDC {:liquidity-mode :shortfall
+                                         :failure-modes #{:partial-liquidity :negative-yield}
+                                         :shortfall {:available-ratio 0.5}}}}}
+        recovered (risk/apply-market-shock world :mod "USDC"
+                                           {:liquidity-mode "available"})
+        risk-state (get-in recovered [:yield/risk :mod :USDC])]
+    (is (= :available (:liquidity-mode risk-state)))
+    (is (= 1.0 (get-in risk-state [:shortfall :available-ratio])))
+    (is (not (contains? (:failure-modes risk-state) :partial-liquidity)))
+    (is (contains? (:failure-modes risk-state) :negative-yield))))
+
 (deftest accrual-loss-annotation
   (let [world {:yield/risk {:mod {:USDC {:failure-modes #{:negative-yield}}}}
                :yield/rates {:mod {:USDC -0.05}}
