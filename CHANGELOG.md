@@ -10,6 +10,13 @@
 
 ## Unreleased
 
+- Corrected the expected-outcome metadata for the dispute-resolution benchmark's
+  economic deterrence, response-deadline, and resolution-module drift scenarios.
+  Scenario 102's description now matches its exact-deadline fresh-resolver event.
+  The scenarios execute successfully while their attack claims are evaluated
+  separately; the prior expected-failure flags incorrectly made passing replays
+  count as benchmark failures.
+
 - Canonical concept bundles, mappings, and registry inputs now resolve from the pinned `prf-extensions` package instead of the in-tree concept files.
 
 - Added registered privacy stage-output, policy-resolution, and snapshot-query commands; their output is status-only or caller-relative and does not authorize operations or claim complete storage/deletion evidence.
