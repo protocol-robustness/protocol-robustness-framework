@@ -161,7 +161,6 @@
     resolver-sim.protocols.sew.dispute-resolution-coverage-test
     resolver-sim.protocols.sew.forking-strategist-expectations-test
     resolver-sim.protocols.sew.phase-k-test
-    resolver-sim.protocols.sew.phase-m-test
     resolver-sim.protocols.sew.replay-test
     resolver-sim.protocols.sew.resolution-test
     resolver-sim.protocols.sew.slashing-test

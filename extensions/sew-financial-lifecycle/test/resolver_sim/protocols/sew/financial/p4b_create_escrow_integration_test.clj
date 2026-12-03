@@ -15,7 +15,7 @@
    the effect-realization invariant (declared ⊆ observed), S1→S2 stale-permit
    protection, and deny ⇒ no mutation."
   (:require [clojure.test :refer [deftest is testing]]
-            [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]
+            [resolver-sim.protocols.sew.prf-snapshot-fixtures :as snap-fix]
             [resolver-sim.protocols.sew.types :as t]
             [resolver-sim.protocols.sew.lifecycle :as lc]        ; protocol escrow lifecycle (create-escrow)
             [resolver-sim.protocols.sew.financial.solvency :as solv]

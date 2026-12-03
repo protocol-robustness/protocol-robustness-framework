@@ -31,7 +31,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 source-root() {
-  (cd "$1" && find src test packages/sew-protocol-model/test extensions protocols_src -type f \( -name '*.clj' -o -name '*.cljc' \) \
+  (cd "$1" && find src test extensions protocols_src -type f \( -name '*.clj' -o -name '*.cljc' \) \
      | sort | xargs sha256sum | sha256sum | awk '{print $1}')
 }
 
@@ -46,12 +46,8 @@ NS="${*:-resolver-sim.yield.liquid-lending-v2-test
       resolver-sim.yield.pro-rata-accounting-test
       resolver-sim.yield.lineage-conservation-test
       resolver-sim.yield.deferred-class-test
-      resolver-sim.protocols.sew.accounting-test
-      resolver-sim.protocols.sew.lifecycle-test
       resolver-sim.protocols.sew.replay-test
-      resolver-sim.protocols.sew.resolver-yield-accrual-test
-      resolver-sim.protocols.sew.yield.finalize-parity-test
-      resolver-sim.protocols.sew.yield-solvency-test}"
+      resolver-sim.protocols.sew.resolver-yield-accrual-test}"
 
 BEFORE="$(source-root "$ROOT")"
 

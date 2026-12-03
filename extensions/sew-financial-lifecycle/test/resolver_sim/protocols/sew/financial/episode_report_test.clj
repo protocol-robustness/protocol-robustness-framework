@@ -10,7 +10,7 @@
    :risk-increasing}) is DENIED while the episode is :impaired (no mutation)
    and LEGITIMATELY EXECUTED while healthy."
   (:require [clojure.test :refer [deftest is testing]]
-            [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]
+            [resolver-sim.protocols.sew.prf-snapshot-fixtures :as snap-fix]
             [resolver-sim.protocols.sew.types :as t]
             [resolver-sim.protocols.sew.lifecycle :as lc]
             [resolver-sim.protocols.sew.financial.solvency :as solv]

@@ -18,7 +18,6 @@ DEFAULT_SOURCE_ROOTS = [
     "src",
     "yield_runtime_src",
     "protocols_src",
-    "packages/sew-protocol-model/test",
     "extensions",
 ]
 

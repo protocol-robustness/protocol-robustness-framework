@@ -8,13 +8,13 @@
      - Invariant enforcement (solvency = not <=, terminal irreversibility)
      - Edge cases: time regression, unknown agent, overflow guard, duplicate seq
      - Escalation flows: full chain (0→1→2), mid-pending escalation, adversarial rejections"
-  (:require [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]
-            [clojure.test :refer [deftest is testing]]
+  (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.contract-model.replay    :as replay]
             [resolver-sim.db.temporal              :as temporal]
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.protocols.sew            :as sew]
             [resolver-sim.protocols.sew.invariants :as inv]
+            [resolver-sim.protocols.sew.snapshot :as snap]
             [resolver-sim.protocols.sew.types     :as t]
             [resolver-sim.protocols.sew.resolution :as res]
             [resolver-sim.testing.scenario-builder :as sb]
@@ -131,7 +131,7 @@
   ;; step-level guard independently)
   (let [world0  (t/empty-world 2000)
         context {:agent-index {"alice" alice "resolver" resolver}
-                 :snapshot    (snap-fix/escrow-snapshot {:escrow-fee-bps 50})}
+                 :snapshot    (snap/make-escrow-snapshot {:escrow-fee-bps 50})}
         event   {:seq 0 :time 999 :agent "alice" :action "set-paused" :params {:paused? true}}
         result  (replay/process-step sew/protocol context world0 event)]
     (testing "rejected, not halted"
@@ -391,7 +391,7 @@
   ;; at the scenario level but IS here (we're testing process-step directly)
   (let [world0  (t/empty-world 1000)
         context {:agent-index {"alice" alice}
-                 :snapshot    (snap-fix/escrow-snapshot {:escrow-fee-bps 50})}
+                 :snapshot    (snap/make-escrow-snapshot {:escrow-fee-bps 50})}
         event   {:seq 0 :time 1000 :agent "nobody" :action "create_escrow"
                  :params {:token "0xUSDC" :to "0xBob" :amount 5000}}
         result  (replay/process-step sew/protocol context world0 event)]

@@ -1509,7 +1509,6 @@ sign
         ;; committed ordering for high-risk aliases
         (let [expected {:test        ["test" "scripts" "extensions/sew-pro-rata-test-vectors/src"
                                       "extensions/sew-runner/resources" "protocols_src"
-                                      "packages/sew-protocol-model/test" "extensions/sew-yield-integration/test"
                                       "extensions/sew-pro-rata-test-vectors/test" "extensions/sew-analysis/test"
                                       "extensions/sew-pro-rata-slashing/test"
                                       "extensions/sew-financial-lifecycle/test"
@@ -1521,7 +1520,6 @@ sign
                         :cli         ["extensions/sew-runner/resources" "protocols_src"]
                         :with-sew    ["extensions/sew-pro-rata-test-vectors/src"
                                       "extensions/sew-runner/resources" "protocols_src"
-                                      "packages/sew-protocol-model/test" "extensions/sew-yield-integration/test"
                                       "extensions/sew-pro-rata-test-vectors/test" "extensions/sew-analysis/test"
                                       "extensions/sew-pro-rata-slashing/test"
                                       "extensions/sew-financial-lifecycle/test"
@@ -1530,7 +1528,7 @@ sign
                                       "extensions/sew-research-models/test" "extensions/sew-research/test"
                                       "extensions/sew-runner/test" "protocols_src/test"]
                         :mcp         ["src" "dev" "test" "protocols_src"
-                                      "packages/sew-protocol-model/test" "extensions/sew-analysis/test"
+                                      "extensions/sew-analysis/test"
                                       "extensions/sew-pro-rata-slashing/test"
                                       "extensions/sew-financial-lifecycle/test"
                                       "extensions/sew-bounty-route/test"

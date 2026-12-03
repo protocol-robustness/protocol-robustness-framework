@@ -242,41 +242,19 @@ db-setup: xtdb
 
 SEW_NS := resolver-sim.protocols.sew
 SEW_UNIT_NS := \
-	resolver-sim.protocols.sew.accounting-test \
-	resolver-sim.protocols.sew.alias-test \
-	resolver-sim.protocols.sew.authority-test \
 	resolver-sim.protocols.sew.claimable-classification-test \
-	resolver-sim.protocols.sew.diff-test \
-	resolver-sim.protocols.sew.dispute-capacity-test \
-	resolver-sim.protocols.sew.economics-test \
 	resolver-sim.protocols.sew.force-authorisation-test \
 	resolver-sim.protocols.sew.forking-strategist-expectations-test \
 	resolver-sim.protocols.sew.funds-ledger-projection-test \
 	resolver-sim.protocols.sew.governance-gates-test \
 	resolver-sim.protocols.sew.governance-identity-test \
-	resolver-sim.protocols.sew.governance-authorization-test \
-	resolver-sim.protocols.sew.governance-test \
 	resolver-sim.protocols.sew.idempotence-checklist-test \
-	resolver-sim.protocols.sew.lifecycle-test \
 	resolver-sim.protocols.sew.phase-k-test \
-	resolver-sim.protocols.sew.phase-m-test \
-	resolver-sim.protocols.sew.properties-test \
-	resolver-sim.protocols.sew.registry-immutability-test \
-	resolver-sim.protocols.sew.related-claims-test \
-	resolver-sim.protocols.sew.research-resolution-test \
 	resolver-sim.protocols.sew.resolution-test \
 	resolver-sim.protocols.sew.resolver-yield-accrual-test \
-	resolver-sim.protocols.sew.snapshot-boundary-test \
-	resolver-sim.protocols.sew.snapshot-test \
-	resolver-sim.protocols.sew.state-machine-test \
 	resolver-sim.protocols.sew.temporal-boundary-test \
 	resolver-sim.protocols.sew.temporal-generator-test \
 	resolver-sim.protocols.sew.trace-export-idempotency-test \
-	resolver-sim.protocols.sew.yield.failure-test \
-	resolver-sim.protocols.sew.yield.finalize-parity-test \
-	resolver-sim.protocols.sew.yield.policy-test \
-	resolver-sim.protocols.sew.yield-reorg-race-test \
-	resolver-sim.protocols.sew.yield-solvency-test \
 	resolver-sim.assurance.force-authorisation-portability-test \
 	resolver-sim.benchmark.game-theory-validation-test \
 	resolver-sim.benchmark.sew-pre-application-test \

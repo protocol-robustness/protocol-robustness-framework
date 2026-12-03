@@ -1,6 +1,6 @@
 (ns resolver-sim.protocols.sew.resolution-test
   "Tests for contract_model/resolution.clj."
-  (:require [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]
+  (:require [resolver-sim.protocols.sew.prf-snapshot-fixtures :as snap-fix]
             [clojure.test :refer [deftest is testing]]
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.protocols.sew.types :as t]
