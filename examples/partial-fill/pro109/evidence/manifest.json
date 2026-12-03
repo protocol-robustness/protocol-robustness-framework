@@ -1,0 +1,30 @@
+{
+  "schema": "prf-evm.partial-fill-v3-parallel-claims-manifest.v1",
+  "sourceRevision": "157cd0e6b8dca873a20c150b3148e66c47d80d08",
+  "sourceTest": {
+    "path": "test/PartialFillV3Controlled.t.sol",
+    "sha256": "3a9432d34242b1028be152470d5187c9adce305ab47d5ec79294fc136e6b980b"
+  },
+  "foundry": {
+    "version": "1.5.1-v1.5.1",
+    "commit": "b0a9dd9ceda36f63e2326ce530c10e6916f4b8a2"
+  },
+  "files": [
+    {
+      "path": "qualification.log",
+      "sha256": "c8751c6decde66af1671a9bc68dc503a6413a40b87f4fec30cc5edd5202a417a"
+    },
+    {
+      "path": "qualification-result.json",
+      "sha256": "7cf8feecf9a1c825f19e396e38a1af773c4f057ebb397070c74bd1a045334c20"
+    },
+    {
+      "path": "accounting-journal.json",
+      "sha256": "4ead101d317309c5d2deeeb07f8438334fcf2eb1839d5163224958119e0e3323"
+    },
+    {
+      "path": "full-stage2-qualification.log",
+      "sha256": "a26bd058dd046907a9c0ec0de579f22b2d2adde244f05266da7f0b0ab1ce4c9c"
+    }
+  ]
+}

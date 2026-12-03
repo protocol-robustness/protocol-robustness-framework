@@ -139,6 +139,24 @@
        (remove nil?)
        vec))
 
+(defn validate-finding-evidence-refs
+  "Checks that every finding evidence reference identifies an artifact and path."
+  [findings]
+  (->> (or findings [])
+       (map-indexed
+        (fn [finding-index finding]
+          (->> (or (:evidence_refs finding) [])
+               (map-indexed
+                (fn [ref-index ref]
+                  (when (or (nil? (:artifact ref)) (nil? (:path ref)))
+                    {:finding-index finding-index
+                     :ref-index ref-index
+                     :issue :invalid-finding-evidence-ref
+                     :ref ref})))
+               (remove nil?))))
+       (mapcat identity)
+       vec))
+
 (defn run-speds-consistency-checks
   "Runs all lightweight consistency checks.
    opts keys:

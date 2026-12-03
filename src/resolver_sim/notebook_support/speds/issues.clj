@@ -2,6 +2,7 @@
   "Issue-contract generation for SPEDS.
    Converts trial artifacts into deterministic issue bundles used by story rendering."
   (:require [clojure.data.json :as json]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [malli.core :as m]
             [malli.error :as me]
@@ -11,6 +12,7 @@
             [resolver-sim.notebook-support.common :as common]
             [resolver-sim.notebook-support.speds.data :as data]
             [resolver-sim.notebook-support.speds.findings :as findings]
+            [resolver-sim.notebook-support.speds.validation :as validation]
             [resolver-sim.notebook-support.speds.config :as config]))
 
 (def issues-path (evcfg/artifact-path :speds-issues))
@@ -141,7 +143,14 @@
   (if-let [errors (m/explain issues-bundle-schema bundle)]
     (let [message (str "Issues bundle schema validation failed: " (me/humanize errors))]
       (throw (ex-info message {:schema "speds-issues-v1" :errors errors})))
-    bundle))
+    (let [issue-errors (validation/validate-issue-schema (:issues bundle))
+          reference-errors (validation/validate-issue-evidence-refs (:issues bundle))]
+      (when (or (seq issue-errors) (seq reference-errors))
+        (throw (ex-info "Issues bundle contains invalid issues or evidence references"
+                        {:schema "speds-issues-v1"
+                         :issue-errors issue-errors
+                         :reference-errors reference-errors})))
+      bundle)))
 
 (defn save-issues!
   "Validate and atomically publish the SPEDS issues bundle."
@@ -195,7 +204,7 @@
   ([artifacts opts]
    (let [report (generate-comparator-shadow-report artifacts opts)]
      (.mkdirs (java.io.File. (evcfg/artifact-dir)))
-     (with-open [w (clojure.java.io/writer comparator-shadow-path)]
+     (with-open [w (io/writer comparator-shadow-path)]
        (json/write report w :indent true))
      report)))
 

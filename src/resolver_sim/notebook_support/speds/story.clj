@@ -331,8 +331,11 @@
    opts: {:issues-path string :limit n}"
   ([artifacts] (generate-issue-gallery artifacts {}))
   ([artifacts {:keys [limit] :or {limit 3}}]
-   (let [findings-bundle (or (findings/load-findings)
-                             (findings/generate-findings-bundle artifacts))
+   (let [artifacts (findings/prepare-findings-artifacts artifacts)
+         cached-findings (findings/load-findings)
+         findings-bundle (if (findings/cached-findings-current? cached-findings artifacts)
+                           cached-findings
+                           (findings/generate-findings-bundle artifacts))
          finding-list (take limit (sort-by (juxt (comp - :priority :story) :scenario_id)
                                            (or (:findings findings-bundle) [])))]
      [:div {:style {:display "grid" :gap "30px"}}

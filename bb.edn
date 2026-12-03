@@ -1,5 +1,9 @@
 {:tasks
-{profile:describe
+{research:pro109:verify
+  {:doc "Verify the bounded PRO-109 partial-fill invariant corpus in a fresh process and emit a read-only investigation result."
+   :task (apply clojure "-M" "-m" "resolver-sim.research.pro109-partial-fill" *command-line-args*)}
+
+ profile:describe
   {:doc "Print the resolved component closure for a named profile. Usage: bb profile:describe <profile-name>"
    :task (apply shell "bb" "scripts/profile_view.clj" "describe" *command-line-args*)}
 

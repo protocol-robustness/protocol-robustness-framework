@@ -10,10 +10,13 @@
             [resolver-sim.definitions.registry :as defs]
             [resolver-sim.notebook-support.speds.data :as data]
             [resolver-sim.notebook-support.speds.semantics :as sem]
+            [resolver-sim.notebook-support.speds.validation :as validation]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.evidence.confidence :as confidence]
             [resolver-sim.scenario.outcome-semantics :as ose]
             [resolver-sim.hash.canonical :as hc]
+            [resolver-sim.hash.reference :as hash-ref]
+            [resolver-sim.conformance.canonical :as canonical-json]
             [resolver-sim.notebook-support.speds.config :as config]))
 
 (def findings-path
@@ -26,6 +29,56 @@
 (def default-comparator-config
   {:strategy :nearest-baseline-by-id
    :enabled? true})
+
+(def ^:private findings-input-domain "SPEDS_FINDINGS_INPUTS_V1")
+
+(def ^:private findings-source-inputs
+  [[:summary "test-summary"]
+   [:coverage "coverage"]
+   [:all-traces "traces"]
+   [:golden-reports "golden-reports"]])
+
+(defn- source-content-root [value]
+  (when (some? value)
+    (hash-ref/sha256-ref (canonical-json/root value))))
+
+(defn prepare-findings-artifacts
+  "Resolve optional trace and golden-report inputs once for identity and projection."
+  [artifacts]
+  (-> (or artifacts {})
+      (update :all-traces #(or % (data/load-all-traces)))
+      (update :golden-reports #(or % (data/load-all-golden-reports)))))
+
+(defn findings-input-identity
+  "Return the canonical identity for every source and interpretation input that
+   can affect a SPEDS findings projection. Missing values remain explicit."
+  ([artifacts] (findings-input-identity artifacts default-comparator-config))
+  ([artifacts comparator-config]
+   (let [artifacts (prepare-findings-artifacts artifacts)
+         sources (mapv (fn [[key artifact]]
+                         (let [value (get artifacts key)]
+                           {:artifact artifact
+                            :availability (if (some? value) :present :absent)
+                            :content-root (source-content-root value)}))
+                       findings-source-inputs)
+         interpretation {:projection "speds.findings.v1"
+                         :producer (evcfg/producer :speds-findings)
+                         :profile-root (source-content-root @config/profile)
+                         :definitions-root (source-content-root (defs/definitions-canonical-edn))
+                         :confidence-policy-root (source-content-root (or (evcfg/confidence-policy) {}))
+                         :comparator-root (source-content-root comparator-config)}]
+     (hash-ref/sha256-ref (hc/domain-hash findings-input-domain
+                                          {:sources sources
+                                           :interpretation interpretation})))))
+
+(defn cached-findings-current?
+  "True only when a persisted bundle identifies the exact current inputs."
+  ([bundle artifacts]
+   (cached-findings-current? bundle artifacts default-comparator-config))
+  ([bundle artifacts comparator-config]
+   (and (= "speds.findings.v1" (:schema_version bundle))
+        (= (findings-input-identity artifacts comparator-config)
+           (get-in bundle [:provenance :input-identity])))))
 
 (defn- purpose->kind [purpose]
   (sem/purpose->kind purpose))
@@ -417,7 +470,8 @@
 (defn generate-findings-bundle
   ([artifacts] (generate-findings-bundle artifacts {:comparator-config default-comparator-config}))
   ([artifacts {:keys [comparator-config] :or {comparator-config default-comparator-config}}]
-   (let [scenarios (or (get-in artifacts [:coverage :scenarios]) [])
+   (let [artifacts (prepare-findings-artifacts artifacts)
+         scenarios (or (get-in artifacts [:coverage :scenarios]) [])
          summary (:summary artifacts)
          canon (data/canonical-summary summary)
          findings (->> scenarios
@@ -447,8 +501,16 @@
                             :headline "No negative findings detected in this validation run"
                             :caveat "Absence of findings is not proof of absence."}]
                           [])
-      :provenance {:source_artifacts [{:kind "summary" :path (:test-summary config/artifact-paths) :digest nil}
-                                      {:kind "coverage" :path (:coverage config/artifact-paths) :digest nil}]
+      :provenance {:input-identity (findings-input-identity artifacts comparator-config)
+                   :source_artifacts (mapv (fn [[key artifact path]]
+                                             {:kind artifact
+                                              :path path
+                                              :availability (if (some? (get artifacts key)) "present" "absent")
+                                              :digest (source-content-root (get artifacts key))})
+                                           [[:summary "test-summary" (:test-summary config/artifact-paths)]
+                                            [:coverage "coverage" (:coverage config/artifact-paths)]
+                                            [:all-traces "traces" (:traces-dir config/artifact-paths)]
+                                            [:golden-reports "golden-reports" (:golden-dir config/artifact-paths)]])
                    :definitions/hash (defs/definitions-hash)
                    :claim_map_path (str (evcfg/artifact-dir) "/claim-map.json")}})))
 
@@ -484,7 +546,14 @@
   (if-let [errors (m/explain findings-bundle-schema bundle)]
     (let [message (str "Findings bundle schema validation failed: " (me/humanize errors))]
       (throw (ex-info message {:schema "speds.findings.v1" :errors errors})))
-    bundle))
+    (let [finding-errors (validation/validate-finding-schema (:findings bundle))
+          reference-errors (validation/validate-finding-evidence-refs (:findings bundle))]
+      (when (or (seq finding-errors) (seq reference-errors))
+        (throw (ex-info "Findings bundle contains invalid findings or evidence references"
+                        {:schema "speds.findings.v1"
+                         :finding-errors finding-errors
+                         :reference-errors reference-errors})))
+      bundle)))
 
 (defn save-findings!
   ([] (save-findings! (data/load-run-artifacts)))
