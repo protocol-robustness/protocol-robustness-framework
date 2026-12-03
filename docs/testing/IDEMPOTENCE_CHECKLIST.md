@@ -2,6 +2,11 @@
 
 This checklist tracks operations that should be idempotent (or replay-idempotent), current status, and hardening plan.
 
+This is focused regression evidence for idempotence contracts, not a domain-wide
+capability or production-readiness record. Use [`../status/sew-dispute.json`](../status/sew-dispute.json)
+for the current machine-checkable capability status; this checklist retains the
+operation-level scenarios and test references.
+
 ## Two idempotence models
 
 Do not conflate these — they solve different problems:
