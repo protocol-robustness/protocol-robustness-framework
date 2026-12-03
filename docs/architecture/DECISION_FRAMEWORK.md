@@ -9,6 +9,8 @@
 > useful. The specific timeline estimates, "currently 55%", and "2 weeks" figures
 > are planning-era estimates and should not be read as current status.
 > For current phase coverage see `docs/SYSTEM_OVERVIEW.md` and `docs/ROBUSTNESS_FRAMEWORK.md`.
+> Stakeholder talking points and deployment recommendations below are historical
+> planning material, not a current readiness assessment or deployment approval.
 
 ## What You Have (Validated at 99%+)
 

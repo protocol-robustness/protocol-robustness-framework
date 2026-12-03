@@ -217,26 +217,15 @@ If a test fails:
 
 4. **Check if a specific phase is broken** by running the phase directly.
 
-## Mainnet Readiness Assessment
+## Production readiness
 
-**Current Status**: ✅ **READY FOR MAINNET**
-
-- ✅ All 24 tests passing
-- ✅ 147,500+ trials validated
-- ✅ 8 simulation phases complete
-- ✅ 5/5 expert recommendations addressed
-- ✅ 99%+ confidence level maintained
-
-**Critical Path to Launch**:
-1. Week 1-2: Implement resolver freezing + 6-month lockup (blocks mainnet)
-2. Week 2-3: Deploy fraud detection oracle (not blocking)
-3. Week 3-4: Final validation + governance vote + mainnet deployment
-
-See `MAINNET_READINESS_FINAL.md` for executive summary and go/no-go decision.
+This test matrix documents repository test commands and scope. Passing it does
+not establish mainnet or production readiness. This guide does not contain a
+current release go/no-go decision; the legacy readiness assessment and its
+linked executive brief are no longer maintained here.
 
 ## Documentation Index
 
-- `MAINNET_READINESS_FINAL.md` - Executive summary and decision brief
 - `EXPERT_ASSESSMENT_REPORT.md` - Original gap analysis (all gaps closed)
 - `PHASE_L_FINDINGS.md` - Waterfall cascade stress test results
 - `PHASE_M_FINDINGS.md` - Governance response time impact analysis

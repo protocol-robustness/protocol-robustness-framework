@@ -1,5 +1,9 @@
 # Cancellation Game-Theory Gap Checklist
 
+> Research checklist snapshot. Its completion marks and notes record the
+> assessment when maintained; they are not the current machine-checkable
+> capability status for the Sew domain.
+
 ## Purpose
 
 This checklist defines the work needed to upgrade cancellation analysis from

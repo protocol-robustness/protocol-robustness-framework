@@ -1,5 +1,9 @@
 # Cancellation Shipping Gate Criteria
 
+> Proposed research gates and status snapshot. These criteria are not a current
+> release gate or proof of CI enforcement; use the machine-checkable domain
+> inventory for current capability status.
+
 ## Purpose
 
 Define measurable thresholds that must be met before cancellation analysis can be
