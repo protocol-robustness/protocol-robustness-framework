@@ -171,7 +171,7 @@
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}}
+                                :git/sha "a4257a4bad9a5a853a9296dd9dd884baf4be2692"}}}
 
    ;; Corruption guard: load-all / def-inventory integrity checks.
    :check
