@@ -10,7 +10,9 @@ entry records a canonical hash (via `hash-with-intent` with intent
 surface. The manifest self-entry covers the entire manifest with
 `:stability/hash` fields removed recursively, plus the checker
 implementation files. Run `bb stability:check` to verify which surfaces have
-changed since their last recorded checkpoint.
+changed since their last recorded checkpoint. The following is initial example
+output from the 2026-06-27 checkpoint; the current surface count comes from
+`STABILITY_MANIFEST.edn`.
 
 ```
 $ bb stability:check

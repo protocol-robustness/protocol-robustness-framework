@@ -105,7 +105,7 @@ Primary project framing and status live in the root `../README.md`.
 | `forensic/BUNDLE_WORKFLOW.md` | Run, verify, export, and reproduce command reference |
 | `forensic/FORENSIC_PREFLIGHT_SPEC_V1.md` | Preflight validation for forensic runs |
 | `forensic/FORENSIC_HARDENING.md` | Production hardening and configuration |
-| `forensic/PRODUCTION_READINESS.md` | Production readiness checklist |
+| `forensic/PRODUCTION_READINESS.md` | Historical production readiness assessment |
 | `forensic/PRODUCTION_GAPS.md` | Identified production gaps |
 | `forensic/RUNNER_CONSENSUS_SPEC_V1.md` | Multi-runner consensus protocol |
 | `forensic/RUNNER_IDENTITY_SPEC_V1.md` | Runner identity and attestation |

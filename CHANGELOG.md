@@ -10,6 +10,10 @@
 
 ## Unreleased
 
+- Clarified that `docs/status/*.json` is the current domain capability-status
+  register, marked the older overview as a historical snapshot, and corrected
+  links that pointed current users to historical forensic assessments.
+
 - Corrected the concepts reporting documentation: `enrich-report` is used in
   benchmark output to add stakeholder summaries, support limits, and risk
   annotations; it is no longer described as a stub.

@@ -26,4 +26,4 @@ Generated bundles belong outside the repository, normally under `~/prf-runs/<run
 
 ## Non-claims
 
-This workflow does not, by itself, provide a hermetic build, dependency lockfile, mandatory container isolation, enforced network sandbox, external key management, or independent chain of custody. See `TRUST_MODEL.md` and `PRODUCTION_READINESS.md` for the current limitations.
+This workflow does not, by itself, provide a hermetic build, dependency lockfile, mandatory container isolation, enforced network sandbox, external key management, or independent chain of custody. See `TRUST_MODEL.md` for enforced-versus-recorded limits and [`../status/forensic.json`](../status/forensic.json) for machine-checkable current capability status. Validate inventories with `python3 scripts/check_capability_status.py`. `PRODUCTION_READINESS.md` is a historical assessment, not a current status record.

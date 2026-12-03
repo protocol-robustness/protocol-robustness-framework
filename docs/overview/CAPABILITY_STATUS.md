@@ -1,6 +1,6 @@
 # Capability and Coverage Status
 
-**Status date:** 2026-07-13. This is a navigation summary, not an assurance claim. A passing scenario or benchmark demonstrates only its declared workload and claim set.
+**Historical navigation snapshot:** 2026-07-13. This is not a current status register or assurance claim. Current domain-specific capability status is recorded in [`docs/status/*.json`](../status/) and validated with `python3 scripts/check_capability_status.py`. A passing scenario or benchmark demonstrates only its declared workload and claim set.
 
 Capability status describes framework mechanisms and reference implementations;
 it does not supply an adopter's protocol policy or complete assurance case. See
