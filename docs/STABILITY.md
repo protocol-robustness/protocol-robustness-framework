@@ -14,6 +14,11 @@ changed since their last recorded checkpoint. The following is initial example
 output from the 2026-06-27 checkpoint; the current surface count comes from
 `STABILITY_MANIFEST.edn`.
 
+`STABILITY_MANIFEST.edn` is authoritative for the currently tracked stability
+surface IDs, levels, and source files. The policy and category lists below
+explain how stability is handled; they are not a second complete status
+inventory.
+
 ```
 $ bb stability:check
 

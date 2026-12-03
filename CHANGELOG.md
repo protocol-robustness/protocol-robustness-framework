@@ -3605,7 +3605,7 @@ runtime mechanism selection or a mechanism registry.
   and exact risk projection without changing existing admission v1 roots.
 # Unreleased
 
-- Clarify documentation indexes and architecture guides that historical capability matrices and production assessments are snapshots; centralize visual capability status, mark cancellation gates and SPEDS planning as snapshots, remove an unsupported mainnet readiness claim, and validate inventory filenames and absence evidence.
+- Clarify documentation indexes and architecture guides that historical capability matrices and production assessments are snapshots; centralize visual capability status, make the stability manifest authoritative, mark cancellation gates and SPEDS planning as snapshots, remove an unsupported mainnet readiness claim, and validate inventory filenames and absence evidence.
 
 - Added state-addressed yield transition assurance, binding exact yield
   before/after state, event identity, and the policy-before effective-policy root.
