@@ -566,17 +566,20 @@
                   :evidence/chain-hash-scheme chain/chain-hash-scheme
                   :evidence/chain-seq 1
                   :evidence/chain-prev-hash nil
-                  :evidence/chain-self-hash h1)
+                  :evidence/chain-self-hash
+                  (chain/chain-link-hash h1 1 nil))
         a2 (assoc a2 :evidence/hash h2
                   :evidence/chain-hash-scheme chain/chain-hash-scheme
                   :evidence/chain-seq 2
-                  :evidence/chain-prev-hash h1
-                  :evidence/chain-self-hash h2)
+                  :evidence/chain-prev-hash (:evidence/chain-self-hash a1)
+                  :evidence/chain-self-hash
+                  (chain/chain-link-hash h2 2 (:evidence/chain-self-hash a1)))
         a3 (assoc a3 :evidence/hash h3
                   :evidence/chain-hash-scheme chain/chain-hash-scheme
                   :evidence/chain-seq 3
-                  :evidence/chain-prev-hash h2
-                  :evidence/chain-self-hash h3)]
+                  :evidence/chain-prev-hash (:evidence/chain-self-hash a2)
+                  :evidence/chain-self-hash
+                  (chain/chain-link-hash h3 3 (:evidence/chain-self-hash a2)))]
     (doseq [m [a1 a2 a3]]
       (spit (io/file dir (str "ev-" (:evidence/hash m) ".json"))
             (json/write-str m {:key-fn evidence/qualified-key :indent true})))

@@ -1,5 +1,6 @@
 (ns resolver-sim.publish.verify-test
   (:require [clojure.test :refer [deftest is]]
+            [clojure.edn :as edn]
             [clojure.java.io :as io]
             [resolver-sim.commands.publish :as pubcmd]
             [resolver-sim.publish-client :as pc]
@@ -58,6 +59,52 @@
                                                     {:trusted-keys []})]
                  (is (false? (:valid? res)))
                  (is (= :publication-missing (:reason res)))))))
+
+(deftest verify-rejects-reader-evaluation-without-executing-it
+  (with-dirs (fn [stage target]
+               (let [marker (io/file (.getParentFile stage) "reader-executed")
+                     pub (io/file target verify/publication-file)]
+                 (.mkdirs target)
+                 (spit pub (str "#=(spit " (pr-str (.getAbsolutePath marker)) " \"owned\")"))
+                 (let [res (verify/verify-publication target {:trusted-keys []})]
+                   (is (false? (:valid? res)))
+                   (is (= :malformed-certificate (:reason res)))
+                   (is (false? (.exists marker))))))))
+
+(deftest verify-rejects-open-certificate-schema-and-malformed-data
+  (with-dirs (fn [stage target]
+               (let [kp (fx/keypair)
+                     _ (write-file stage "summary.json" "{}")
+                     _ (pc/publish! {:stage (.getAbsolutePath stage)
+                                     :target (.getAbsolutePath target)
+                                     :run-id "run-closed-schema"
+                                     :command ["prf" "publish" "check"]
+                                     :runner (fake-authority-runner kp)
+                                     :trust-policy (fx/trust-policy kp :artifact-publisher :active)})
+                     pub (io/file target verify/publication-file)
+                     cert (edn/read-string (slurp pub))]
+                 (spit pub (pr-str (assoc cert :unrecognized true)))
+                 (let [res (verify/verify-publication target
+                                                      (fx/trust-policy kp :artifact-publisher :active))]
+                   (is (false? (:valid? res)))
+                   (is (= :malformed-certificate (:reason res))))
+                 (spit pub "{")
+                 (is (= :malformed-certificate
+                        (:reason (verify/verify-publication target
+                                                            (fx/trust-policy kp :artifact-publisher :active)))))))))
+
+(deftest verify-rejects-oversized-and-overdeep-certificates
+  (with-dirs (fn [_stage target]
+               (.mkdirs target)
+               (let [pub (io/file target verify/publication-file)
+                     oversized (apply str (repeat 262145 " "))
+                     overdeep (str (apply str (repeat 65 "{")) "}" (apply str (repeat 64 "}")))]
+                 (spit pub oversized)
+                 (is (= :malformed-certificate
+                        (:reason (verify/verify-publication target {:trusted-keys []}))))
+                 (spit pub overdeep)
+                 (is (= :malformed-certificate
+                        (:reason (verify/verify-publication target {:trusted-keys []}))))))))
 
 (deftest verify-rejects-unsigned-in-process-bundle
   ;; An in-process promotion that never consulted the publisher must fail:

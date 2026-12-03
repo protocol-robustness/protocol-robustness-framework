@@ -65,6 +65,45 @@
       (is (= :warning (:status warn)))
       (is (= :failed (:status err))))))
 
+(deftest qualification-rejects-the-empty-legacy-accumulator
+  (let [result (sut/qualify-validation-root
+                (sut/finalize-root sut/empty-root)
+                {:required-check-ids #{:required/check}
+                 :expected-run-id "run-1"
+                 :expected-source-id "source-1"})]
+    (is (false? (:qualified? result)))
+    (is (some #{:no-checks-executed} (:errors result)))))
+
+(deftest qualification-requires-exact-checks-counts-and-bindings
+  (let [root {:validation/root-version "validation-root.v1"
+              :status :passed
+              :error-keys #{}
+              :warning-keys #{}
+              :errors []
+              :warnings []
+              :checks [{:check/id :required/check :status :passed}]
+              :metrics {:checks 1 :passed 1 :failed 0 :warnings 0}
+              :extra {:run-id "run-1" :source-id "source-1"}}
+        opts {:required-check-ids #{:required/check}
+              :expected-run-id "run-1"
+              :expected-source-id "source-1"}]
+    (is (true? (:qualified? (sut/qualify-validation-root root opts))))
+    (is (some #{:required-check-set-mismatch}
+              (:errors (sut/qualify-validation-root
+                        (update root :checks conj {:check/id :unexpected/check :status :passed}) opts))))
+    (is (some #{:run-id-mismatch}
+              (:errors (sut/qualify-validation-root root (assoc opts :expected-run-id "stale")))))
+    (is (some #{:source-id-mismatch}
+              (:errors (sut/qualify-validation-root root (assoc opts :expected-source-id "other")))))
+    (is (some #{:passed-count-mismatch}
+              (:errors (sut/qualify-validation-root
+                        (assoc-in root [:metrics :passed] 0) opts))))
+    (is (some #{:invalid-metrics}
+              (:errors (sut/qualify-validation-root
+                        (assoc-in root [:metrics :passed] nil) opts))))
+    (is (some #{:expected-source-binding-missing}
+              (:errors (sut/qualify-validation-root root (dissoc opts :expected-source-id)))))))
+
 ;; ── status-precedence ────────────────────────────────────────────────────────
 
 (deftest test-status-precedence-order
