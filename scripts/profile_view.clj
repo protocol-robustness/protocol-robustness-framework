@@ -411,7 +411,7 @@
           (pr-str (assoc (select-keys base [:mvn/repos :deps])
                          :paths (vec (concat (source-roots-for-view) ["resources"]))
                          :aliases {:profile/check
-                                   {:extra-paths ["test" "packages/sew-protocol-model/test"
+                                   {:extra-paths ["test"
                                                   "extensions/sew-analysis/test"
                                                   "extensions/sew-pro-rata-slashing/test"
                                                   "extensions/sew-financial-lifecycle/test"

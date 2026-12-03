@@ -81,39 +81,22 @@
 ;; ── Fast unit test namespaces (pure domain logic, no evidence assertions) ───
 
 (def unit-test-namespaces
-  '[resolver-sim.protocols.sew.accounting-test
-    resolver-sim.protocols.sew.alias-test
-    resolver-sim.protocols.sew.authority-test
-    resolver-sim.protocols.sew.claimable-classification-test
-    resolver-sim.protocols.sew.diff-test
+  '[resolver-sim.protocols.sew.claimable-classification-test
     ;; Runner-owned tests moved from the root test tree. Keep them in the
     ;; canonical manifest so extraction does not silently drop CI coverage.
     resolver-sim.commands.invariants-run-test
     resolver-sim.definitions.runner-execution-registry-test
     resolver-sim.evidence.qol-test
     resolver-sim.io.diff-test
-    resolver-sim.protocols.sew.dispute-capacity-test
-    resolver-sim.protocols.sew.economics-test
     resolver-sim.protocols.sew.pro-rata.economics-adapter-test
     resolver-sim.protocols.sew.force-authorisation-test
-    resolver-sim.protocols.sew.held-custody-test-env-test
-    resolver-sim.protocols.sew.terminal-state-snapshot-test
     resolver-sim.protocols.sew.authorised-effect-correlation-test
-    resolver-sim.protocols.sew.terminal-reservation-test
     resolver-sim.protocols.sew.forking-strategist-expectations-test
     resolver-sim.protocols.sew.funds-ledger-projection-test
     resolver-sim.protocols.sew.governance-gates-test
     resolver-sim.protocols.sew.governance-identity-test
-    resolver-sim.protocols.sew.governance-authorization-test
-    resolver-sim.protocols.sew.governance-test
     resolver-sim.protocols.sew.idempotence-checklist-test
-    resolver-sim.protocols.sew.lifecycle-test
     resolver-sim.protocols.sew.phase-k-test
-    resolver-sim.protocols.sew.phase-m-test
-    resolver-sim.protocols.sew.properties-test
-    resolver-sim.protocols.sew.registry-immutability-test
-    resolver-sim.protocols.sew.related-claims-test
-    resolver-sim.protocols.sew.research-resolution-test
     resolver-sim.delegation-test
     resolver-sim.protocols.sew.research-models.ring-batch-test
     resolver-sim.research.sew.adversarial.liveness-participation-test
@@ -121,17 +104,12 @@
     resolver-sim.sim.phase-e-evidence-integrity-test
     resolver-sim.protocols.sew.resolution-test
     resolver-sim.protocols.sew.resolver-yield-accrual-test
-    resolver-sim.protocols.sew.snapshot-boundary-test
-    resolver-sim.protocols.sew.snapshot-test
-    resolver-sim.protocols.sew.state-machine-test
     resolver-sim.protocols.sew.temporal-boundary-test
     resolver-sim.protocols.sew.temporal-generator-test
     resolver-sim.protocols.sew.trace-export-idempotency-test
     resolver-sim.protocols.sew.yield.failure-test
     resolver-sim.protocols.sew.yield.finalize-parity-test
     resolver-sim.protocols.sew.yield.policy-test
-    resolver-sim.protocols.sew.yield-reorg-race-test
-    resolver-sim.protocols.sew.yield-solvency-test
     resolver-sim.assurance.force-authorisation-portability-test
     resolver-sim.assurance.parameter-attribution-test
     resolver-sim.assurance.authorised-effect-correlation-test
@@ -178,22 +156,13 @@
     resolver-sim.sim.fixtures-mc-batch-test
     resolver-sim.sim.fixtures-runner-test
     resolver-sim.sim.reference-validation-evidence-test
-    resolver-sim.protocols.sew.adversarial-test
     resolver-sim.protocols.sew.dispute-resolution-coverage-test
     resolver-sim.protocols.sew.evidence.slashing-test
-    resolver-sim.protocols.sew.financial.finality-hardening-test
-    resolver-sim.protocols.sew.financial.finality-test
-    resolver-sim.protocols.sew.financial.loss-test
-    resolver-sim.protocols.sew.financial.solvency-test
     resolver-sim.protocols.sew.integration-test
-    resolver-sim.protocols.sew.invariant-registry-test
     resolver-sim.protocols.sew.invariant-runner-test
-    resolver-sim.protocols.sew.invariants.solvency-test
-    resolver-sim.protocols.sew.invariants.temporal-test
     resolver-sim.protocols.sew.replay-bridge-test
     resolver-sim.protocols.sew.replay-dedupe-policy-test
     resolver-sim.protocols.sew.replay-event-id-scenario-test
-    resolver-sim.protocols.sew.replay-idempotency-test
     resolver-sim.protocols.sew.replay-test
     resolver-sim.protocols.sew.require-event-id-test
     resolver-sim.protocols.sew.runner-parity-test])
@@ -209,15 +178,11 @@
 ;; if any HARD-hazard namespace is absent here — so this is self-consistent by
 ;; construction.
 ;;
-;; EMPIRICALLY CONFIRMED NECESSARY (2026-08-04): an experiment ran the full
-;; 50-namespace manifest in isolated-parallel with this set disabled
-;; (SEW_TEST_EXCLUSIONS=none, results/soak/noexcl, seeds 7/11) and appeared
-;; clean; a full S/F/P soak (8 parallel runs, results/soak/20260804T200047Z)
-;; then failed the isolated-parallel internal-consistency check because
-;; accounting-test failed non-deterministically (2-7 failures across 4/8 runs
-;; in settlement-* evidence/reconciliation tests) when it overlapped other
-;; namespaces.  The 2-run smoke was insufficient; the 8-run soak is the gate.
-;; Do NOT weaken the underlying test coupling without first fixing it.
+;; Historical parallel-soak evidence: while accounting-test was in the PRF
+;; namespace pool, an 8-run isolated-parallel soak found non-deterministic
+;; failures in settlement evidence/reconciliation tests when it overlapped
+;; other namespaces. The model package suite now runs from its own pinned
+;; package checkout, so that package test is not part of this PRF runner.
 ;;
 ;; Escape hatch for experimentation only: SEW_TEST_EXCLUSIONS=none or an
 ;; explicit ns vector.  Not for production use.
@@ -230,12 +195,7 @@
    Each entry was tested for removal (full isolated-parallel soak,
    results/soak/20260804T200047Z) and the soak FAILED — exclusions are
    required for a stable fingerprint."
-  '{resolver-sim.protocols.sew.accounting-test
-    {:reason "with-redefs on capture-event-evidence! (static fn); ORDER/STATE coupling"
-     :kind :with-redefs-static
-     :evidence "FAILED 8-run parallel soak: non-deterministic 2-7 failures in settlement-* tests across 4/8 runs"
-     :remediation "fix evidence/reconciliation test state isolation before removal"}
-    resolver-sim.protocols.sew.force-authorisation-test
+  '{    resolver-sim.protocols.sew.force-authorisation-test
     {:reason "with-redefs on researcher-fa/verify-decision-signatures (static, global)"
      :kind :with-redefs-static
      :evidence "removal experiment failed the 8-run soak"

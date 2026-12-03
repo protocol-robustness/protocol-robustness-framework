@@ -7,8 +7,8 @@ cd "$repo_root"
 clojure -Srepro -M:test -e "(require 'clojure.test 'resolver-sim.extensions.package-boundary-test) (let [r (clojure.test/run-tests 'resolver-sim.extensions.package-boundary-test)] (when (pos? (+ (:fail r) (:error r))) (System/exit 1)))"
 
 # Resolve the pinned Sew model checkout from the root test classpath. The PRF
-# path retains test fixtures only; its runtime sources live in the external
-# package, whose in-tree-test alias adds the yield fixture and economics package.
+# runtime sources and tests live in the external package. Its in-tree-test alias
+# adds the local yield fixture and economics package needed by the test runner.
 model_src="$(clojure -Srepro -Spath -M:test | tr ':' '\n' | awk '/\/packages\/sew-protocol-model\/src$/ && !found { print; found = 1 }')"
 if [[ -z "$model_src" ]]; then
   echo "could not resolve the pinned Sew model package from the root test classpath" >&2

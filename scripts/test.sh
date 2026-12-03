@@ -321,7 +321,6 @@ run_unit() {
     resolver-sim.sim.multi-epoch-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
-    resolver-sim.protocols.sew.phase-m-test \
     resolver-sim.sim.waterfall-test \
     resolver-sim.io.scenario-fixture-parity-test \
     resolver-sim.io.scenario-runner-test \
@@ -488,44 +487,29 @@ run_sew() {
          'resolver-sim.protocols.sew.forking-strategist-expectations-test
          'resolver-sim.scenario.expectations-test
          'resolver-sim.scenario.equilibrium-test
-         'resolver-sim.protocols.sew.phase-m-test
          'resolver-sim.contract-model.replay-batch-sew-test
          'resolver-sim.contract-model.replay-batch-appeal-test
          'resolver-sim.contract-model.replay-batch-slash-domain-test
-         'resolver-sim.protocols.sew.lifecycle-test
          'resolver-sim.protocols.sew.resolution-test
-         'resolver-sim.protocols.sew.state-machine-test
-         'resolver-sim.protocols.sew.governance-test
          'resolver-sim.protocols.sew.integration-test
-         'resolver-sim.protocols.sew.accounting-test
          'resolver-sim.protocols.sew.governance-gates-test
                 'resolver-sim.protocols.sew.governance-identity-test
          'resolver-sim.protocols.sew.governance-identity-test
-         'resolver-sim.protocols.sew.yield-reorg-race-test
-         'resolver-sim.protocols.sew.yield-solvency-test
          'resolver-sim.protocols.sew.yield.failure-test
          'resolver-sim.protocols.sew.yield.policy-test
          'resolver-sim.protocols.sew.yield.finalize-parity-test
          'resolver-sim.protocols.sew.resolver-yield-accrual-test
-         'resolver-sim.protocols.sew.invariant-registry-test
          'resolver-sim.protocols.sew.invariant-runner-test
-         'resolver-sim.protocols.sew.dispute-capacity-test
          'resolver-sim.protocols.sew.funds-ledger-projection-test
-         'resolver-sim.protocols.sew.snapshot-test
-         'resolver-sim.protocols.sew.snapshot-boundary-test
          'resolver-sim.protocols.sew.claimable-classification-test
          'resolver-sim.protocols.sew.replay-bridge-test
          'resolver-sim.protocols.sew.replay-dedupe-policy-test
          'resolver-sim.protocols.sew.replay-event-id-scenario-test
-         'resolver-sim.protocols.sew.replay-idempotency-test
          'resolver-sim.protocols.sew.require-event-id-test
          'resolver-sim.protocols.sew.temporal-boundary-test
          'resolver-sim.protocols.sew.temporal-generator-test
          'resolver-sim.protocols.sew.trace-export-idempotency-test
-         'resolver-sim.protocols.sew.authority-test
          'resolver-sim.protocols.sew.idempotence-checklist-test
-         'resolver-sim.protocols.sew.invariants.solvency-test
-         'resolver-sim.protocols.sew.invariants.temporal-test
          'resolver-sim.scenario.subgame-counterfactual-test
          'resolver-sim.scenario.yield-expectations-test
          'resolver-sim.scenario.yield-scenario-lint-test
@@ -546,42 +530,27 @@ run_sew() {
                 'resolver-sim.protocols.sew.forking-strategist-expectations-test
                 'resolver-sim.scenario.expectations-test
                 'resolver-sim.scenario.equilibrium-test
-                'resolver-sim.protocols.sew.phase-m-test
                 'resolver-sim.contract-model.replay-batch-sew-test
                 'resolver-sim.contract-model.replay-batch-appeal-test
                 'resolver-sim.contract-model.replay-batch-slash-domain-test
-                'resolver-sim.protocols.sew.lifecycle-test
                 'resolver-sim.protocols.sew.resolution-test
-                'resolver-sim.protocols.sew.state-machine-test
-                'resolver-sim.protocols.sew.governance-test
                 'resolver-sim.protocols.sew.integration-test
-                'resolver-sim.protocols.sew.accounting-test
                 'resolver-sim.protocols.sew.governance-gates-test
-                'resolver-sim.protocols.sew.yield-reorg-race-test
-                'resolver-sim.protocols.sew.yield-solvency-test
                 'resolver-sim.protocols.sew.yield.failure-test
                 'resolver-sim.protocols.sew.yield.policy-test
                 'resolver-sim.protocols.sew.yield.finalize-parity-test
                 'resolver-sim.protocols.sew.resolver-yield-accrual-test
-                'resolver-sim.protocols.sew.invariant-registry-test
                 'resolver-sim.protocols.sew.invariant-runner-test
-                'resolver-sim.protocols.sew.dispute-capacity-test
                 'resolver-sim.protocols.sew.funds-ledger-projection-test
-                'resolver-sim.protocols.sew.snapshot-test
-                'resolver-sim.protocols.sew.snapshot-boundary-test
                 'resolver-sim.protocols.sew.claimable-classification-test
                 'resolver-sim.protocols.sew.replay-bridge-test
                 'resolver-sim.protocols.sew.replay-dedupe-policy-test
                 'resolver-sim.protocols.sew.replay-event-id-scenario-test
-                'resolver-sim.protocols.sew.replay-idempotency-test
                 'resolver-sim.protocols.sew.require-event-id-test
                 'resolver-sim.protocols.sew.temporal-boundary-test
                 'resolver-sim.protocols.sew.temporal-generator-test
                 'resolver-sim.protocols.sew.trace-export-idempotency-test
-                'resolver-sim.protocols.sew.authority-test
                 'resolver-sim.protocols.sew.idempotence-checklist-test
-                'resolver-sim.protocols.sew.invariants.solvency-test
-                'resolver-sim.protocols.sew.invariants.temporal-test
                 'resolver-sim.scenario.subgame-counterfactual-test
                 'resolver-sim.scenario.yield-expectations-test
                 'resolver-sim.scenario.yield-scenario-lint-test
@@ -608,8 +577,6 @@ run_yield() {
   clojure -M:test:with-sew -e "
 (require 'resolver-sim.evidence.chain
          '[clojure.test :as t]
-         'resolver-sim.protocols.sew.yield-reorg-race-test
-         'resolver-sim.protocols.sew.yield-solvency-test
          'resolver-sim.protocols.sew.yield.failure-test
          'resolver-sim.protocols.sew.yield.policy-test
          'resolver-sim.protocols.sew.yield.finalize-parity-test
@@ -625,8 +592,6 @@ run_yield() {
          'resolver-sim.yield.merge-policy-test)
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
   (let [results (t/run-tests
-               'resolver-sim.protocols.sew.yield-reorg-race-test
-               'resolver-sim.protocols.sew.yield-solvency-test
                'resolver-sim.protocols.sew.yield.failure-test
                'resolver-sim.protocols.sew.yield.policy-test
                'resolver-sim.protocols.sew.yield.finalize-parity-test

@@ -42,11 +42,9 @@
     :paths/test          ["test"]
     :paths/scripts       ["scripts"]
     :paths/protocols-src ["protocols_src"]
-    :paths/sew-protocol-model ["packages/sew-protocol-model/test"]
     :paths/protocols     ["extensions/sew-pro-rata-test-vectors/src"
                           "extensions/sew-runner/resources"
                           "protocols_src"
-                          "packages/sew-protocol-model/test"
                           "extensions/sew-yield-integration/test"
                           "extensions/sew-pro-rata-test-vectors/test"
                           "extensions/sew-analysis/test"
@@ -93,7 +91,7 @@
     :paths/sew-research-rt []
     :paths/all           ["src" "yield_runtime_src" "test" 
                           
-                          "packages/sew-protocol-model/test" "protocols_src" "protocols_src/test"
+                          "protocols_src" "protocols_src/test"
                           :paths/sew-financial-lifecycle :paths/sew-bounty-route :paths/sew-bounty
                           :paths/sew-pro-rata-application :paths/sew-research-models :paths/sew-research :paths/sew-runner "dev" "scripts"
                           :paths/held-custody :paths/force-authorisation :paths/sew-analysis :paths/sew-pro-rata-slashing]
