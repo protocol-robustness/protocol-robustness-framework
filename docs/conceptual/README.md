@@ -36,7 +36,7 @@ layer that makes simulation results explainable to stakeholders.
 | `docs/conceptual/scenario-annotation-guide.md` | How to annotate scenarios |
 | `docs/conceptual/sensitivity-provenance-chain.md` | Cryptographic verification of sensitivity classification provenance |
 | `src/resolver_sim/concepts/registry.clj` | Registry loading + validation |
-| `src/resolver_sim/concepts/reporting.clj` | Concept-aware report shape (stub) |
+| `src/resolver_sim/concepts/reporting.clj` | Concept-aware benchmark summaries, support limits, and risk annotations |
 
 ## Current Concepts
 

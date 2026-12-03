@@ -1,12 +1,9 @@
 (ns resolver-sim.concepts.reporting
-  "Concept-aware report enrichment.
+  "Concept-aware report enrichment for benchmark output.
 
-   Phase 1 stub: defines the shape of concept-enriched report sections
-   without modifying any existing report or runner code.
-
-   When integrated, `enrich-report` will inject concept metadata into
-   simulation/benchmark output so that stakeholder-facing summaries
-   are available alongside protocol-level results.
+   `enrich-report` formats concept definitions into stakeholder-facing
+   summaries, explicit support limits, and risk annotations. It enriches
+   reports without changing protocol outcomes.
 
    Related: resolver-sim.concepts.registry provides the concept data
    that this namespace formats into report sections."

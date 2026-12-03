@@ -10,6 +10,10 @@
 
 ## Unreleased
 
+- Corrected the concepts reporting documentation: `enrich-report` is used in
+  benchmark output to add stakeholder summaries, support limits, and risk
+  annotations; it is no longer described as a stub.
+
 - Fixed the focused dispute-resolution test target to generate the transition
   coverage artifact before validating coverage gates, matching the shared
   coverage target's setup.
