@@ -111,7 +111,7 @@
         expected {[:prf :native] 84
                   [:dev :native] 1
                   [:community :native] 9
-                  [:researcher :native] 3
+                  [:researcher :native] 21
                   [:bb :external] 9
                   [:bb :none] 12}]
     (testing "every declared command appears exactly once"
