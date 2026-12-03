@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "domain": "forensic",
+  "capabilities": [
+    {
+      "id": "rfc3161_timestamp_anchoring",
+      "status": "implemented",
+      "summary": "Optional RFC 3161 anchoring is supported by the forensic runner and bundle verifier.",
+      "evidence": [
+        {"path": "scripts/forensic/run.py", "contains": "--tsa-url"},
+        {"path": "test/forensic_python/test_anchor.py", "contains": "RFC 3161"},
+        {"path": "test/forensic_python/test_verify.py", "contains": "rfc3161"}
+      ],
+      "limits": "Requires a reachable TSA configured by --tsa-url or PRF_TSA_URL; this does not imply public-chain anchoring."
+    }
+  ]
+}

@@ -1,7 +1,12 @@
-# Production Readiness Assessment
+# Historical Production Readiness Assessment
 
-Current state of the forensic runner system against production requirements.
-Identifies gaps, stubbed features, and priorities for closing.
+> Historical assessment; its readiness tables and action list are not current
+> status records. Current forensic capability status is maintained in
+> [`../status/forensic.json`](../status/forensic.json) and checked with
+> `python3 scripts/check_capability_status.py`.
+
+This assessment records an earlier view of the forensic runner against
+production requirements. Preserve it as historical planning context.
 
 ## Legend
 

@@ -1,7 +1,11 @@
-# Production Forensic-Grade Gaps
+# Historical Production Forensic-Grade Gap Notes
 
-Current implementation status against requirements for a forensic evidence
-runner that could produce externally-reliable output.
+> Historical planning notes. This document is not maintained as a current
+> implementation-status record. Current forensic capability status is recorded
+> in [`../status/forensic.json`](../status/forensic.json) and checked with
+> `python3 scripts/check_capability_status.py`.
+
+Original gap assessment against requirements for a forensic evidence runner.
 
 ## Legend
 
@@ -63,7 +67,7 @@ runner that could produce externally-reliable output.
 | Requirement | Status | Notes |
 |---|---|---|
 | Bundle timestamp (wall clock) | ✅ | ISO-8601 in bundle root |
-| RFC 3161 timestamp token | ❌ | No TSA integration |
+| RFC 3161 timestamp token | ✅ | Current status and source evidence: [`forensic.json`](../status/forensic.json) |
 | IPFS/IPLD content-addressed publication | ❌ | — |
 | L1 anchoring (event log entry) | ❌ | — |
 | Nostr relay publication | ❌ | — |
@@ -100,7 +104,7 @@ runner that could produce externally-reliable output.
 | EDN semantic parsing | ✅ | Phase B: Clojure-side EDN reader extracts node-hash, execution-id, result-status, parent-hashes; DAG edges computed from parent references |
 | Evidence DAG manifest hash in bundle root | ✅ | `evidence-dag/hash` field in `run-bundle-root.json` — SHA-256 of `evidence-dag-inventory.json` |
 | Execution root hash | ✅ | `execution/node-hash` in `run-bundle-root.json` — bridged from Clojure bundle root's execution node hash |
-| RFC 3161 timestamp anchoring | ✅ | `--tsa-url` CLI + `PRF_TSA_URL` env var; `ts/*tsa-url*` bound in `scenario_runner.clj`; TSA sidecars copied to `anchors/`; `verify.py` validates |
+| RFC 3161 timestamp anchoring | ✅ | Current status and source evidence: [`forensic.json`](../status/forensic.json) |
 
 ## Run Request & Reproducibility
 
@@ -146,10 +150,9 @@ runner that could produce externally-reliable output.
 
 ### Remaining after this round
 
-4. **RFC 3161 timestamp anchoring** — Requires TSA client integration.
-5. **IPFS/IPLD publication** — Requires IPFS node or pinning service.
-6. **Multi-runner quorum** — Requires multi-runner orchestration.
-7. **Signed chain-of-custody log** — Requires per-run signing key.
-8. **Execution DAG semantic parsing** — Phase B Clojure-side work.
-9. **Seccomp / capability dropping** — OS-level hardening.
-10. **Diff between runs** — Comparison tool.
+4. **IPFS/IPLD publication** — Requires IPFS node or pinning service.
+5. **Multi-runner quorum** — Requires multi-runner orchestration.
+6. **Signed chain-of-custody log** — Requires per-run signing key.
+7. **Execution DAG semantic parsing** — Phase B Clojure-side work.
+8. **Seccomp / capability dropping** — OS-level hardening.
+9. **Diff between runs** — Comparison tool.

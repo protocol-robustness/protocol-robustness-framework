@@ -24,6 +24,7 @@ Primary project framing and status live in the root `../README.md`.
 | CLI and Babashka task reference | `reference/usage.md` |
 | Machine-readable schema catalog | `../schemas/README.md` |
 | Capability and coverage status | `overview/CAPABILITY_STATUS.md` |
+| Machine-checkable current capability status by domain | `status/*.json` (validate with `python3 scripts/check_capability_status.py`) |
 | Local services and persistence | `operations/LOCAL_SERVICES.md` |
 | Entry-point execution and assurance capabilities | `operations/ENTRY_POINT_CAPABILITY_MATRIX.md` |
 | Generated-document workflow | `reference/GENERATED_DOCUMENTS.md` |

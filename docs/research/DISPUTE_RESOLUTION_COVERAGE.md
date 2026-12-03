@@ -1,5 +1,9 @@
 # Dispute Resolution Coverage Map
 
+> Historical research snapshot (last updated 2026-06-19). Its status tables and
+> gap statements are not current implementation records. Current evidence
+> deadline status is in [`../status/sew-dispute.json`](../status/sew-dispute.json).
+
 **Audience:** First-time researcher. No prior codebase knowledge assumed.
 
 **Last updated:** 2026-06-19
@@ -72,19 +76,18 @@ Tests how the protocol behaves when evidence quality varies.
 | S-DR-010 | missing-evidence | `submit-evidence` with no hash; record accepted | ✅ |
 | S-DR-011 | contradictory-evidence | Multiple `submit-evidence` calls with different hashes | ✅ |
 | S-DR-056 | evidence-non-disputed-rejected | `submit-evidence` on pending (non-disputed) escrow rejected | ✅ |
-| S-DR-012 | late-evidence-rejected | Submit after resolution deadline | ❌ *See gap |
-| S-DR-013 | evidence-at-deadline | Submit exactly at the deadline boundary | ❌ *See gap |
+| S-DR-012 | late-evidence-rejected | Submit after resolution deadline | Uncovered at review date; since resolved — see current inventory |
+| S-DR-013 | evidence-at-deadline | Submit exactly at the deadline boundary | Uncovered at review date; since resolved — see current inventory |
 
 **Invariant expectations:**
 - `:evidence-updated` flag set on workflow after submission
 - Evidence hashes recorded on world state
 
-**Coverage gaps:**
-- Model has no evidence deadline concept. `submit-evidence` is accepted
-  anytime while `:disputed`. To test deadline enforcement, add an
-  `evidence-window-duration` protocol param and guard.
-- World-before/world-after hashes are not yet linked to evidence records in
-  targeted evidence. See `:world-hash-linkage` gap.
+**Historical coverage gaps (at the 2026-06-19 review date):**
+- The model then had no evidence deadline concept. The deadline guard and its
+  scenarios have since been implemented; see current [`sew-dispute.json`](../status/sew-dispute.json).
+- World-before/world-after hashes were not then exposed through the evidence
+  summary. That gap has since been resolved, as recorded in the coverage report.
 
 ### 2.3 Strategic disputants — `:coverage/strategic`
 
@@ -170,7 +173,7 @@ Invariants below supplement the world-level invariants in
 | `:dispute-resolved-once` | A dispute cannot be resolved twice | Structural (state machine: `:disputed` → terminal is absorbing) |
 | `:no-appeal-before-ruling` | Appeal requires a prior resolution | `:no-resolution-to-appeal` guard on escalation |
 | `:no-finality-before-appeal-window` | Settlement blocked while window open | `:appeal-window-not-expired` guard on `execute_pending_settlement` |
-| `:evidence-after-deadline-rejected` | Evidence rejected after deadline | **NOT ENFORCED** — no deadline concept in model |
+| `:evidence-after-deadline-rejected` | Evidence rejected after deadline | **Resolved since this review** — current status and implementation evidence: [`sew-dispute.json`](../status/sew-dispute.json) |
 | `:duplicate-dispute-rejected` | Cannot dispute an already-disputed escrow | State machine (`:pending` → `:disputed` only) |
 
 ### 3.2 Evidence linkage invariants
@@ -211,7 +214,7 @@ Financial finality must remain blocked while:
 - Appeal window is open
 - Slash appeal is pending
 - Yield recovery is pending
-- Required evidence decision is unresolved (gap: no evidence deadline)
+- A required evidence decision is unresolved
 
 Once finality is reached, duplicate claims must fail.
 
@@ -236,7 +239,7 @@ Once finality is reached, duplicate claims must fail.
 
 | Coverage area | Gap | Impact | Mitigation |
 |---------------|-----|--------|------------|
-| Evidence | No evidence deadline | Cannot test late-evidence rejection | Add `evidence-window-duration` param |
+| Evidence | Deadline enforcement missing at review date | Could not test late-evidence rejection then; since resolved (see current inventory) | Historical gap; deadline guard and scenarios implemented |
 | Evidence | ~~World-hash linkage not in researcher artifact~~ | ✅ RESOLVED — `evidence-summary.json` now surfaces `world/before-hash` and `world/after-hash` for every evidence record | `evidence-summary.json` emitted by `evidence.summary/write-evidence-summary!` |
 | Evidence | ~~`world-before-hash` / `world-after-hash` not populated in targeted evidence~~ | ✅ RESOLVED — world hashes captured at `capture-event-evidence!` level via `:world-before` / `:world-after` opts | Verifiable in `evidence-summary.json` `world/before-hash` and `world/after-hash` fields |
 | Strategic | No expected-value model for appeal decisions | Cannot test EV-rational vs irrational appeal | Future: game-theoretic EV module |

@@ -1,5 +1,9 @@
 # Dispute State & Resolution Module Coverage Review
 
+> Historical research snapshot (2026-06-19). Its remaining-gap list predates
+> implemented deadline guards. Consult [`../status/sew-dispute.json`](../status/sew-dispute.json)
+> for the current evidence-deadline status.
+
 **Audience:** First-time researcher. No prior codebase knowledge assumed.
 
 **Date:** 2026-06-19
@@ -291,8 +295,9 @@ params.
 | S-DR-064 | slash-appeal lifecycle (propose→appeal→rejected→executed) | ✅ |
 | S-DR-070 | empty-string custom-resolver rejected at creation | ✅ + lifecycle guard |
 
-### Remaining gaps in DISPUTE_RESOLUTION_COVERAGE.md
+### Remaining gaps in DISPUTE_RESOLUTION_COVERAGE.md at review date
 
-- `:evidence-deadline` — no evidence-window-duration param (coverage gap)
+- `:evidence-deadline` was open as of 2026-06-19 and has since been resolved;
+  see the current [`sew-dispute.json`](../status/sew-dispute.json) inventory.
 - `:resolver-response-deadline` — no resolver-response-window param
 - `:expected-value-appeal` — no game-theoretic EV model

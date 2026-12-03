@@ -85,8 +85,8 @@
                                     "S-DR-106-prorata-slash-allocation-zero-weight"]}})
 
 (def coverage-gaps
-  "Known research gaps that cannot yet be tested because the model lacks
-   a necessary concept.  These are TODO stubs, not silences."
+  "Research gaps and their implementation resolutions, retained for coverage
+   traceability. Check each entry's :status before treating it as open."
   [{:coverage :evidence
     :gap :world-hash-linkage
     :status :resolved
