@@ -7,6 +7,7 @@
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.evidence.node :as node]
+            [resolver-sim.definitions.runner-execution-registry]
             [resolver-sim.hash.canonical :as hc]))
 
 (defn- reorder-map
