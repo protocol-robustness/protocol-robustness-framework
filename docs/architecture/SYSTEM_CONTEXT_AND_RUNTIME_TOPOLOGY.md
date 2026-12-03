@@ -194,4 +194,5 @@ Clerk is an optional presentation surface. It consumes report-ready data and gen
 - `docs/reference/usage.md` — commands and local entry points.
 - `docs/reference/build.md` — jar variants and portable builds.
 - `docs/operations/LOCAL_SERVICES.md` — local XTDB and forensic operational guidance.
-- `docs/overview/CAPABILITY_STATUS.md` — implementation, evidence, and parity limitations.
+- `docs/status/*.json` — machine-checkable current capability status by domain.
+- `docs/overview/CAPABILITY_STATUS.md` — historical implementation, evidence, and parity snapshot.

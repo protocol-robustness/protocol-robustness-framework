@@ -3605,6 +3605,8 @@ runtime mechanism selection or a mechanism registry.
   and exact risk projection without changing existing admission v1 roots.
 # Unreleased
 
+- Clarify documentation indexes and architecture guides that historical capability matrices and production assessments are snapshots; mark the cancellation research status report as historical and distinguish proposed shipping gates from current status.
+
 - Added state-addressed yield transition assurance, binding exact yield
   before/after state, event identity, and the policy-before effective-policy root.
 - Added optional `TransitionAssurance` adapter capability and replay requirement

@@ -23,7 +23,7 @@ Primary project framing and status live in the root `../README.md`.
 | Review public assurance documentation | `../CONTRIBUTING.md` (Public assurance documentation checklist) |
 | CLI and Babashka task reference | `reference/usage.md` |
 | Machine-readable schema catalog | `../schemas/README.md` |
-| Capability and coverage status | `overview/CAPABILITY_STATUS.md` |
+| Historical capability and coverage overview | `overview/CAPABILITY_STATUS.md` |
 | Machine-checkable current capability status by domain | `status/*.json` (validate with `python3 scripts/check_capability_status.py`) |
 | Local services and persistence | `operations/LOCAL_SERVICES.md` |
 | Entry-point execution and assurance capabilities | `operations/ENTRY_POINT_CAPABILITY_MATRIX.md` |
@@ -106,7 +106,7 @@ Primary project framing and status live in the root `../README.md`.
 | `forensic/FORENSIC_PREFLIGHT_SPEC_V1.md` | Preflight validation for forensic runs |
 | `forensic/FORENSIC_HARDENING.md` | Production hardening and configuration |
 | `forensic/PRODUCTION_READINESS.md` | Historical production readiness assessment |
-| `forensic/PRODUCTION_GAPS.md` | Identified production gaps |
+| `forensic/PRODUCTION_GAPS.md` | Historical production gap notes |
 | `forensic/RUNNER_CONSENSUS_SPEC_V1.md` | Multi-runner consensus protocol |
 | `forensic/RUNNER_IDENTITY_SPEC_V1.md` | Runner identity and attestation |
 | `forensic/RUNNER_MAILBOX_SPEC_V1.md` | Runner mailbox protocol |
@@ -205,7 +205,7 @@ Primary project framing and status live in the root `../README.md`.
 | `overview/REUSABLE_COMPONENTS.md` | Adapter/harness/fixture reuse guide |
 | `overview/OUTCOME_MODEL.md` | Cross-protocol outcome model and migration plan |
 | `overview/USE_OF_FUNDS.md` | Use-of-funds accounting contract |
-| `overview/CAPABILITY_STATUS.md` | Current capability, coverage, parity, and limitation matrix |
+| `overview/CAPABILITY_STATUS.md` | Historical capability, coverage, parity, and limitation snapshot |
 | `overview/SEMANTIC_VOCAB.md` | Semantic vocabulary registry |
 | `overview/SEMANTIC_REGISTRY.edn` | Semantic registry EDN data |
 | `yield/YIELD_INVARIANTS.md` | Yield-general invariant catalog |

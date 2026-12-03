@@ -45,4 +45,5 @@ Before relying on forensic output operationally, read:
 - `docs/forensic/PRODUCTION_GAPS.md`
 - `docs/forensic/FORENSIC_HARDENING.md`
 
-Those documents describe readiness limits; they are not replaced by this local-development guide.
+Those documents are historical assessments. For current forensic capability
+status, use `docs/status/forensic.json` and `docs/forensic/TRUST_MODEL.md`.

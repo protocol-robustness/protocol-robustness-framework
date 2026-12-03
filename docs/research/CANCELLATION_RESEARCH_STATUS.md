@@ -1,4 +1,11 @@
-# Cancellation Research: Current Status and Gaps
+# Cancellation Research: Historical Status Snapshot
+
+> Historical research snapshot. The verification notes and open gaps below
+> describe the state when this report was written; they are not a current
+> implementation-status record. Current machine-checkable capability inventories
+> live under `docs/status/`. The cancellation shipping gates in
+> `docs/testing/CANCELLATION_SHIPPING_GATES.md` are proposed criteria and are not
+> evidence that those gates are enforced in CI.
 
 ## Summary
 

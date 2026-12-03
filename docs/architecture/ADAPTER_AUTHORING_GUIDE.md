@@ -134,5 +134,6 @@ The Sew adapter is the main worked example of how to implement the framework int
 
 Before considering an adapter evidence-ready, document its protocol status,
 scenario coverage, and any Solidity mapping limitations in the capability and
-parity documentation. See `docs/overview/CAPABILITY_STATUS.md` and
-`docs/architecture/protocol-parity.md`.
+parity documentation. Current machine-checkable status lives in
+`docs/status/*.json`; `docs/overview/CAPABILITY_STATUS.md` is a historical
+snapshot. See also `docs/architecture/protocol-parity.md`.
