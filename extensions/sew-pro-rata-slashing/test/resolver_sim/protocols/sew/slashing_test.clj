@@ -1,5 +1,5 @@
 (ns resolver-sim.protocols.sew.slashing-test
-  (:require [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]
+  (:require [resolver-sim.protocols.sew.prf-snapshot-fixtures :as snap-fix]
             [clojure.test :refer [deftest is testing]]
             [resolver-sim.protocols.sew :as sew]
             [resolver-sim.protocols.sew.types      :as t]

@@ -12,7 +12,7 @@
             [resolver-sim.protocols.sew.lifecycle :as lc]
             [resolver-sim.protocols.sew.resolution :as res]
             [resolver-sim.protocols.sew.accounting :as acct]
-             [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]
+             [resolver-sim.protocols.sew.prf-snapshot-fixtures :as snap-fix]
              [resolver-sim.run.bundle-root :as br]
              [resolver-sim.time.context :as time-ctx]
              [resolver-sim.hash.canonical :as hc]

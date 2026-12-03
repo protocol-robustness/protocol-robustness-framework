@@ -5,7 +5,7 @@
             [resolver-sim.protocols.sew :as sew]
             [resolver-sim.protocols.sew.types :as t]
             [resolver-sim.protocols.sew.lifecycle :as lc]
-            [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]
+            [resolver-sim.protocols.sew.prf-snapshot-fixtures :as snap-fix]
             [resolver-sim.extensions.force-authorisation :as force-extension]
             [resolver-sim.testing.scenario-builder :as sb]))
 

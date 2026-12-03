@@ -6,7 +6,7 @@
             [resolver-sim.protocols.sew.pro-rata.evidence]
             [resolver-sim.time.context :as time-ctx]
             [resolver-sim.protocols.sew.types :as t]
-            [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]))
+            [resolver-sim.protocols.sew.prf-snapshot-fixtures :as snap-fix]))
 
 (defn- slash-id-for
   [world workflow-id kind level]

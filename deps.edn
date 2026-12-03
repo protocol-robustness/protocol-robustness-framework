@@ -126,7 +126,11 @@
                   org.protocol-robustness/prf-sew-pro-rata-economics
                   {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                    :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
-                   :deps/root "extensions/sew-pro-rata-economics"}}}
+                   :deps/root "extensions/sew-pro-rata-economics"}
+                  org.protocol-robustness/prf-sew-yield-integration
+                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                   :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                   :deps/root "extensions/sew-yield-integration"}}}
 
     :pro-rata-contract/test
     {:replace-paths ["pro-rata/contract-source" "pro-rata/contract-tests"
@@ -150,7 +154,11 @@
                 org.protocol-robustness/prf-sew-pro-rata-economics
                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
-                 :deps/root "extensions/sew-pro-rata-economics"}}}
+                 :deps/root "extensions/sew-pro-rata-economics"}
+                org.protocol-robustness/prf-sew-yield-integration
+                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                 :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                 :deps/root "extensions/sew-yield-integration"}}}
 
    ;; Optional external Sew packages. Set BABASHKA_CLASSPATH from this alias
    ;; when using package-provided profile bundles, e.g.:
@@ -163,7 +171,11 @@
                 org.protocol-robustness/prf-sew-runner
                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                  :git/sha "5028057fd3aee761714fea85c9784bd567a892f5"
-                 :deps/root "extensions/sew-runner"}}}
+                 :deps/root "extensions/sew-runner"}
+                org.protocol-robustness/prf-sew-yield-integration
+                {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                 :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                 :deps/root "extensions/sew-yield-integration"}}}
 
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
