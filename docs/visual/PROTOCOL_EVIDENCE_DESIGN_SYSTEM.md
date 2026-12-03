@@ -31,21 +31,10 @@ SPEDS is the foundational visual language for the Sew Protocol. It is designed t
 
 ### Implementation Status
 
-| Primitive | Design Spec | Code | Notes |
-|-----------|------------|------|-------|
-| P1 V-ACT | Actor Node | `speds.core/v-act` | ✅ Implemented |
-| P2 V-FLO | Flow Line | `speds.core/v-flo` | ✅ Implemented |
-| P3 V-TIM | Escalation Timeline | — | ❌ Not implemented (see #19) |
-| P4 V-ATK | Attack Overlay | — | ❌ Not implemented (see #19) |
-| P5 V-INV | Invariant Badge | `speds.core/v-inv` | ✅ Implemented |
-| P6 V-CON | Confidence Indicator | — | ❌ Not implemented (see #19) |
-| P7 V-RES | Response Marker | `speds.core/v-res` | ✅ Implemented |
-| P8 V-RPY | Replay Badge | `speds.core/v-rpy` | ✅ Implemented |
-| Frame | Evidence Container | `speds.core/v-frame` | ✅ Implemented |
-| Carousel | Layout Engine | `speds.core/render-carousel` | ✅ Implemented |
-
-> Missing primitives (V-TIM, V-ATK, V-CON) are tracked as deferred feature work.
-> Current notebooks use only the implemented primitives.
+Current machine-checkable status for SPEDS primitives and related visual
+concepts lives in [`../status/visual.json`](../status/visual.json). This
+document defines the target design; proposed or missing items in the inventory
+are not implemented. Current notebooks use the implemented primitives only.
 
 ---
 

@@ -20,6 +20,9 @@ python3 scripts/check_capability_status.py
 Each inventory uses schema version 1, a unique domain identifier, and a
 non-empty `capabilities` array. Every capability has a unique `id`, one of
 `implemented`, `partial`, `missing`, `proposed`, or `out_of_scope` as its
-`status`, and evidence references containing a repository path and a marker
-that the validator checks for in that file. Keep summaries and limits concise;
-they explain what the status means and where its boundaries are.
+`status`, and evidence references containing a repository path and exactly one
+marker: `contains` proves a required source string is present, while
+`not_contains` proves an implementation symbol is absent from the referenced
+source file. Use absence checks for bounded implementation claims, not as proof
+that no equivalent implementation exists elsewhere. Keep summaries and limits
+concise; they explain what the status means and where its boundaries are.

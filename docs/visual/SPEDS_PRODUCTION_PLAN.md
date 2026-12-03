@@ -1,6 +1,12 @@
 # SPEDS Production-Readiness Plan
 
-## Current State
+> Historical planning snapshot. Its counts, bug list, and priority estimates are
+> not current status records. Current implementation status for SPEDS and related
+> visual concepts is maintained in [`../status/visual.json`](../status/visual.json).
+
+## Snapshot when authored
+
+The following figures record the state when this plan was written.
 
 **10 source namespaces** (1,778 lines), **2 test files** (7 tests), **17 notebooks**, **3 scripts**.
 

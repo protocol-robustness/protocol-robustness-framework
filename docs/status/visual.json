@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "domain": "visual",
+  "capabilities": [
+    {
+      "id": "actor_node",
+      "status": "implemented",
+      "summary": "The SPEDS actor-node primitive is implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "contains": "(defn v-act"}
+      ],
+      "limits": "This primitive does not establish the complete VENS or public validation experience."
+    },
+    {
+      "id": "flow_line",
+      "status": "implemented",
+      "summary": "The SPEDS flow-line primitive is implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "contains": "(defn v-flo"}
+      ]
+    },
+    {
+      "id": "invariant_marker",
+      "status": "implemented",
+      "summary": "The SPEDS invariant marker is implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "contains": "(defn v-inv"}
+      ]
+    },
+    {
+      "id": "response_marker",
+      "status": "implemented",
+      "summary": "The SPEDS protocol response marker is implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "contains": "(defn v-res"}
+      ]
+    },
+    {
+      "id": "replay_badge",
+      "status": "implemented",
+      "summary": "The SPEDS replay badge is implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "contains": "(defn v-rpy"}
+      ]
+    },
+    {
+      "id": "evidence_frame",
+      "status": "implemented",
+      "summary": "The SPEDS evidence frame container is implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "contains": "(defn v-frame"}
+      ]
+    },
+    {
+      "id": "render_carousel",
+      "status": "implemented",
+      "summary": "The SPEDS carousel renderer is implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "contains": "(defn render-carousel"}
+      ]
+    },
+    {
+      "id": "escalation_timeline",
+      "status": "missing",
+      "summary": "The specified SPEDS escalation timeline primitive is not implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "not_contains": "(defn v-tim"}
+      ],
+      "limits": "The design specification exists; no matching SPEDS primitive is listed in the current implementation record."
+    },
+    {
+      "id": "attack_overlay",
+      "status": "missing",
+      "summary": "The specified SPEDS attack overlay primitive is not implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "not_contains": "(defn v-atk"}
+      ],
+      "limits": "The design specification exists; no matching SPEDS primitive is listed in the current implementation record."
+    },
+    {
+      "id": "confidence_indicator",
+      "status": "missing",
+      "summary": "The specified SPEDS confidence indicator primitive is not implemented.",
+      "evidence": [
+        {"path": "src/resolver_sim/notebook_support/speds/core.clj", "not_contains": "(defn v-con"}
+      ],
+      "limits": "The design specification exists; no matching SPEDS primitive is listed in the current implementation record."
+    },
+    {
+      "id": "research_card_system",
+      "status": "proposed",
+      "summary": "The research-card-specific anatomy and layouts remain a design proposal.",
+      "evidence": [
+        {"path": "docs/visual/RESEARCH_CARD_SYSTEM.md", "contains": "> **Design proposal:**"},
+        {"path": "src/resolver_sim/notebook_support/speds/story.clj", "not_contains": "defn render-research-card"}
+      ],
+      "limits": "The shared V-FRAME primitive does not implement the card-specific system."
+    },
+    {
+      "id": "visual_evidence_narrative",
+      "status": "proposed",
+      "summary": "VENS-specific narrative concepts remain a design proposal.",
+      "evidence": [
+        {"path": "docs/visual/VISUAL_EVIDENCE_NARRATIVE.md", "contains": "> **Design proposal:**"},
+        {"path": "src/resolver_sim/notebook_support/speds/story.clj", "not_contains": "defn render-visual-evidence-narrative"}
+      ],
+      "limits": "Existing SPEDS primitives do not implement the VENS-specific concepts."
+    },
+    {
+      "id": "public_validation_experience",
+      "status": "proposed",
+      "summary": "The public landing page and guided validation experience remain a design proposal.",
+      "evidence": [
+        {"path": "docs/visual/PUBLIC_VALIDATION_EXPERIENCE.md", "contains": "> **Design proposal:**"},
+        {"path": "src/resolver_sim/notebook_support/speds/story.clj", "not_contains": "defn public-validation-experience"}
+      ],
+      "limits": "Existing notebooks and story rendering do not implement the described public experience."
+    },
+    {
+      "id": "evidence_share_composer",
+      "status": "proposed",
+      "summary": "The automated evidence-share layout and publication workflow remain a design proposal.",
+      "evidence": [
+        {"path": "docs/visual/EVIDENCE_SHARE_COMPOSER.md", "contains": "> **Design proposal:**"},
+        {"path": "src/resolver_sim/notebook_support/speds/story.clj", "not_contains": "defn compose-evidence-share"}
+      ],
+      "limits": "Existing story and findings tools do not implement the proposed auto-layout and publication workflow."
+    },
+    {
+      "id": "evidence_motion_system",
+      "status": "proposed",
+      "summary": "The motion and animation layer remains a design proposal.",
+      "evidence": [
+        {"path": "docs/visual/EVIDENCE_MOTION_SYSTEM.md", "contains": "> **Design proposal:**"},
+        {"path": "src/resolver_sim/notebook_support/speds/story.clj", "not_contains": "defn animate-evidence"}
+      ],
+      "limits": "Static SPEDS primitives do not implement the proposed motion layer."
+    }
+  ]
+}

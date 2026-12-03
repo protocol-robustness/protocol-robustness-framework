@@ -56,8 +56,18 @@ def main() -> int:
                 target = ROOT / rel if isinstance(rel, str) else ROOT / "__invalid__"
                 if not target.is_file():
                     errors.append(f"{path.relative_to(ROOT)}: {cap_id!r} evidence path missing: {rel}")
-                elif not isinstance(ref.get("contains"), str) or ref["contains"] not in target.read_text(errors="replace"):
+                    continue
+                source = target.read_text(errors="replace")
+                contains = ref.get("contains")
+                not_contains = ref.get("not_contains")
+                if isinstance(contains, str) == isinstance(not_contains, str):
+                    errors.append(
+                        f"{path.relative_to(ROOT)}: {cap_id!r} evidence must use exactly one of contains or not_contains"
+                    )
+                elif isinstance(contains, str) and contains not in source:
                     errors.append(f"{path.relative_to(ROOT)}: {cap_id!r} evidence marker missing in {rel}")
+                elif isinstance(not_contains, str) and not_contains in source:
+                    errors.append(f"{path.relative_to(ROOT)}: {cap_id!r} absence marker found in {rel}")
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
