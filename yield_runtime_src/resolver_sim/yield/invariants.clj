@@ -1414,11 +1414,22 @@
 (defn position-custody-need
   [world pos]
   (let [risk (get-in world [:yield/risk (:module/id pos) (:token pos)] {})
+        failure-modes (risk/normalize-failure-modes (:failure-modes risk))
+        partial-liquidity? (contains? failure-modes :partial-liquidity)
+        shortfall (:shortfall risk {})
+        available-yield-ratio (double (or (:yield-available-ratio shortfall)
+                                          (:available-ratio shortfall)
+                                          1.0))
         mtm? (or (= :mark-to-market (risk/effective-loss-mode risk))
                  (neg? (:unrealized-yield pos 0)))]
     (if mtm?
       (max 0 (+ (:principal pos 0) (:unrealized-yield pos 0) (:realized-yield pos 0)))
-      (+ (:principal pos 0) (:realized-yield pos 0)))))
+      (+ (:principal pos 0)
+         (:realized-yield pos 0)
+         (if partial-liquidity?
+           (long (Math/floor (* (max 0 (:unrealized-yield pos 0))
+                                available-yield-ratio)))
+           0)))))
 
 (defn check-yield-exposure
   [world live-position-pred held-balance-fn]

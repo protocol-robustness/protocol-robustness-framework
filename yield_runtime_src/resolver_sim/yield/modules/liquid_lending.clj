@@ -13,6 +13,7 @@
             [resolver-sim.yield.exact-math :as m]
             [resolver-sim.yield.accounting :as acct]
             [resolver-sim.yield.market-state :as market-state]
+            [resolver-sim.yield.risk :as risk]
             [resolver-sim.execution.context :as execution]
             [resolver-sim.execution.parallel :as parallel]
             [resolver-sim.util.attribution :as attr]
@@ -306,7 +307,8 @@
 (defn- position-custody-base
   "Resolve the liquidity base a withdrawal may draw on for one position:
    the escrow's own custody when the enclosing world tracks it (Sew), else the
-   aggregate token pool. Used to compute `recoverable = base × available-ratio`."
+   aggregate token pool. Withdrawals apply available-ratio to requested gross
+   value, capped by this custody base."
   [world token owner-id]
   (or (escrow-custody-base world token owner-id)
       (source-liquidity-balance world token)
@@ -542,12 +544,35 @@
                       world-after-accrue module-id token now)
               available-ratio (:available-ratio market 1.0)
               shortfall-model (:shortfall-model market)
-              recoverable (long (* base-recoverable available-ratio))
               gross-amount (+ (:principal position-after-accrue 0)
                               (:unrealized-yield position-after-accrue 0))
+              risk-state (or (get-in world-after-accrue [:yield/risk module-id token])
+                             (get-in world-after-accrue [:yield/risk module-id (name token)])
+                             {})
+              failure-modes (risk/normalize-failure-modes (:failure-modes risk-state))
+              shortfall-config (:shortfall risk-state {})
+              partial-liquidity? (contains? failure-modes :partial-liquidity)
+              yield-ratio (double (or (:yield-available-ratio shortfall-config)
+                                      (:available-ratio shortfall-config)
+                                      available-ratio))
+              principal-ratio (double (or (:principal-available-ratio shortfall-config)
+                                          (if partial-liquidity? 1.0 available-ratio)))
+              requested-recoverable (if partial-liquidity?
+                                      (+ (* (:principal position-after-accrue 0)
+                                            principal-ratio)
+                                         (* (:unrealized-yield position-after-accrue 0)
+                                            yield-ratio))
+                                      (* gross-amount available-ratio))
+              recoverable (long (min base-recoverable requested-recoverable))
+              settlement-policy (cond-> partial-fill/default-partial-fill-policy
+                                  partial-liquidity?
+                                  (assoc :unrealized-yield-treatment :claimable
+                                         :fill-order [:principal :realized-yield
+                                                      :unrealized-yield :deferred-yield]))
               settlement (partial-fill/calculate-fulfillment
                           (max 0 recoverable)
-                          position-after-accrue)
+                          position-after-accrue
+                          settlement-policy)
               decision-artifact
               (when (partial-fill/partial-fill? settlement)
                 (partial-fill/decision-artifact
@@ -570,12 +595,12 @@
                                            :liquidity-shortfall)
                       recoverable? (:recoverable shortfall-model true)
                       extra-deferred (if (and recoverable?
+                                              (not partial-liquidity?)
                                               (pos? unrealized))
                                        unrealized
                                        0)]
                   {:reason shortfall-reason
-                   :basis-amount (+ adjusted-basis
-                                    (if (pos? unrealized) unrealized 0))
+                   :basis-amount (+ adjusted-basis extra-deferred)
                     ;; The negative-unrealized term folded into :basis-amount at
                     ;; settlement. The position's own :unrealized-yield is zeroed
                     ;; on settle, so invariants must read this recorded fold rather
