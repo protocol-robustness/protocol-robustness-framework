@@ -56,6 +56,42 @@
     (is (= :attestation-record (:object/kind (first (:bundle/objects bundle)))))
     (is (= (:attestation/id a) (:object/hash (first (:bundle/objects bundle)))))))
 
+(deftest on-disk-attestation-integrity-uses-the-registered-object-projection
+  (let [tmp-dir (str (System/getProperty "java.io.tmpdir") "/ab-object-integrity-"
+                     (java.util.UUID/randomUUID))
+        a (build-a :signed-at "2025-01-01T00:00:00Z"
+                   :metadata {:run-local "excluded-by-attestation-projection"})
+        registry registries/attestor-registry
+        bundle (ab/build-attestation-bundle
+                {:attestations [a]
+                 :registries {:attestors registry
+                              :claim-definitions registries/claim-definition-registry
+                              :hash-intents hc/hash-intents}
+                 :sensitivity-report {:decision :allowed :report-hash "sha256:object-integrity"}
+                 :options {:bundle-dir tmp-dir}})]
+    (try
+      (ab/write-attestation-bundle! bundle
+                                    {:attestations [a]
+                                     :attestors registry
+                                     :claim-definitions registries/claim-definition-registry
+                                     :hash-intents hc/hash-intents}
+                                    tmp-dir)
+      (let [read-back (ab/read-attestation-bundle tmp-dir)
+            result (ab/verify-attestation-bundle read-back
+                                                 {:trusted-attestor-registry-hashes
+                                                  #{(str "sha256:"
+                                                         (get-in bundle [:bundle/registries :attestors :registry/hash]))}})
+            object-check (some #(when (= :object-integrity-valid (:check/id %)) %) (:checks result))
+            attestation-check (some #(when (= :attestation-integrity-valid (:check/id %)) %) (:checks result))]
+        (is (= :pass (:check/status object-check))
+            "persisted attestation content must be rehashed with its attestation-record intent")
+        (is (= :pass (:check/status attestation-check))
+            "a nonempty set of valid attestation integrity checks must not be downgraded to warning")
+        (is (= :pass (get-in object-check [:objects 0 :check/status])))
+        (is (= :pass (get-in attestation-check [:attestations 0 :check/status]))))
+      (finally
+        (io/delete-file (io/file tmp-dir) true)))))
+
 (deftest bundle-includes-registries
   (let [a (build-a)
         bundle (ab/build-attestation-bundle

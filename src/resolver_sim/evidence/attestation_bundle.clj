@@ -344,9 +344,15 @@
                                 :else
                                 (try
                                   (let [content (edn/read-string (slurp file))
-                                        computed (if (= :claim-result (:object/kind obj))
-                                                   (claim-result-hash content)
-                                                   (compute-object-hash content))]
+                                    computed (case (:object/kind obj)
+                                               :claim-result (claim-result-hash content)
+                                               ;; Attestation objects have their own registered projection:
+                                               ;; self-id, signature and metadata are excluded. Using the
+                                               ;; generic evidence-record intent here makes every persisted
+                                               ;; signed attestation disagree with its :attestation/id.
+                                               :attestation-record
+                                               (hc/hash-with-intent {:hash/intent :attestation-record} content)
+                                               (compute-object-hash content))]
                                     (if (= computed recorded-hash)
                                       {:object/hash recorded-hash :check/status :pass}
                                       {:object/hash recorded-hash :check/status :fail
@@ -392,7 +398,7 @@
                                  :reason (.getMessage e)})))))
                       att-objects)
         has-fail? (some #(= :fail (:check/status %)) results)
-        all-warning? (every? #(#{:warning :pass} (:check/status %)) results)]
+        all-warning? (or (empty? results) (some #(= :warning (:check/status %)) results))]
     {:check/id :attestation-integrity-valid
      :check/status (cond has-fail? :fail
                          all-warning? :warning
