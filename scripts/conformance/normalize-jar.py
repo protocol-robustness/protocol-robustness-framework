@@ -13,7 +13,9 @@ def main():
         raise SystemExit("usage: normalize-jar.py JAR")
 
     jar_path = Path(sys.argv[1])
-    epoch = int(os.environ["SOURCE_DATE_EPOCH"])
+    epoch = int(os.environ.get(
+        "SOURCE_DATE_EPOCH", str(int(datetime.now(timezone.utc).timestamp()))
+    ))
     timestamp = datetime.fromtimestamp(epoch, timezone.utc)
     # ZIP's DOS date fields support years 1980 through 2107.
     year = min(2107, max(1980, timestamp.year))

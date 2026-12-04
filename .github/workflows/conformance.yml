@@ -55,9 +55,7 @@ jobs:
         run: cargo build --locked --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --release -p allocation-kernel
 
       - name: Build pinned PRF sewer JAR
-        run: |
-          clojure -T:build uberjar :variant sew
-          python3 scripts/conformance/normalize-jar.py target/prf-runner-sew-0.1.0-uber.jar
+        run: clojure -T:build uberjar :variant sew
 
       - name: PRF JAR content root + vector-set root verification
         run: |

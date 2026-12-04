@@ -74,6 +74,12 @@
     (println "  Wrote distribution provenance:" (.getName target))
     value))
 
+(defn- normalize-sew-jar! [jar-file]
+  (let [result (shell/sh "python3" "scripts/conformance/normalize-jar.py" jar-file)]
+    (when-not (zero? (:exit result))
+      (throw (ex-info "Sew JAR normalization failed"
+                      {:jar jar-file :exit (:exit result) :err (:err result)})))))
+
 (defn- corpus-entry-files [entry]
   (let [paths (:paths entry)
         files (:files entry)
@@ -344,7 +350,8 @@ core-deps-str (pr-str
                  :main main-sym})))))
 
     (when is-sew
-          (validate-built-sew-jar! uber-file))
+      (normalize-sew-jar! uber-file)
+      (validate-built-sew-jar! uber-file))
 
         (let [actual-main (if is-sew 'clojure.main main-cls)]
           (doseq [file (cond is-prf [jar-file]
