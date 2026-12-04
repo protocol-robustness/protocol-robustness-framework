@@ -1,8 +1,8 @@
 {
   "artifact_filename": "prf-runner-sew-0.1.0-uber.jar",
   "artifact_variant": "sew",
-  "prf_source_commit": "db8d8aaf740be39c678ec41d26a8a5af4e420d5b",
-  "prf_source_commit_short": "db8d8aaf",
+  "prf_source_commit": "8b4ea276cee3395e95598f8aae3b155b60d104f9",
+  "prf_source_commit_short": "8b4ea276",
   "allocation_kernel_version": "allocation-kernel.v1",
   "certificate_assertions_projection_version": "CERTIFICATE_ASSERTIONS_V2",
   "canonical_abi_version": "CANONICAL_HASH_SPEC_V1_BINARY_ENCODING_ABI",
@@ -13,6 +13,6 @@
   "main_class": "clojure.main",
   "invocation": "java -cp <jar> clojure.main -m resolver-sim.cli.main <command>",
   "lock_schema": "prf-allocation-artifact-lock.v4",
-  "artifact_content_root": "658fb84b691b685fdb538e478d0ae3fcd8e8aad1b80b473a12ce9ce7580da00a",
-  "artifact_content_root_hex": "0x658fb84b691b685fdb538e478d0ae3fcd8e8aad1b80b473a12ce9ce7580da00a"
+  "artifact_content_root": "c291eb56788cd51faf1dc610c0b892f1e7de02d99990c3305a3056deee057e40",
+  "artifact_content_root_hex": "0xc291eb56788cd51faf1dc610c0b892f1e7de02d99990c3305a3056deee057e40"
 }
