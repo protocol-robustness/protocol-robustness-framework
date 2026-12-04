@@ -34,6 +34,11 @@
     (throw (ex-info "Unsafe Sew release corpus path" {:path path})))
   path)
 
+(defn- remove-git-metadata! [root]
+  (doseq [file (reverse (file-seq (io/file root)))
+          :when (= ".git" (.getName ^java.io.File file))]
+    (b/delete {:path (.getPath ^java.io.File file)})))
+
 (defn- sha256-file [file]
   (let [digest (java.security.MessageDigest/getInstance "SHA-256")]
     (with-open [in (io/input-stream file)]
@@ -90,6 +95,8 @@
           (throw (ex-info "Declared Sew release corpus directory is missing" {:root root})))
         (for [file (file-seq directory)
               :when (and (.isFile file)
+                         (not (str/starts-with? (str file)
+                                                "suites/reference-validation-v1/actual/"))
                          (let [name (.getName file)]
                            (or (filenames name)
                                (some #(.endsWith name ^String %) extensions))))]
@@ -267,6 +274,11 @@ core-deps-str (pr-str
           (.mkdirs (java.io.File. class-dir extra-dir))
           (b/copy-dir {:src-dirs [extra-dir]
                        :target-dir (str class-dir "/" extra-dir)}))))
+
+    ;; A Git worktree's administrative pointer is not a distribution resource.
+    ;; Remove it before creating the uberjar so its path cannot leak into or
+    ;; vary the published artifact.
+    (remove-git-metadata! class-dir)
 
     ;; The Sew archive packages an explicit, publishable runtime corpus. This
     ;; intentionally excludes source-tree miscellany such as notebooks, docs,

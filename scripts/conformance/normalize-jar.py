@@ -25,6 +25,8 @@ def main():
         normalized_path, "w", compression=ZIP_DEFLATED, compresslevel=9
     ) as target:
         for original in sorted(source.infolist(), key=lambda entry: entry.filename):
+            if original.filename == ".git" or original.filename.startswith(".git/"):
+                continue
             info = ZipInfo(original.filename, date_time=zip_time)
             info.compress_type = original.compress_type
             info.external_attr = original.external_attr
