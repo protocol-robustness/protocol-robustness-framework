@@ -50,17 +50,19 @@ jobs:
         run: cargo build --locked --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --release -p allocation-kernel
 
       - name: Build pinned PRF sewer JAR
-        run: clojure -T:build uberjar :variant sew
-
-      - name: PRF JAR SHA-256 + vector-set root verification
         run: |
-          echo "Verifying PRF JAR SHA-256..."
+          clojure -T:build uberjar :variant sew
+          python3 scripts/conformance/normalize-jar.py target/prf-runner-sew-0.1.0-uber.jar
+
+      - name: PRF JAR content root + vector-set root verification
+        run: |
+          echo "Verifying PRF JAR content root..."
           python3 -c "
-          import json, hashlib
+          import json, subprocess
           lock = json.load(open('prf-runner/artifact-lock.json'))
-          actual = hashlib.sha256(open('target/prf-runner-sew-0.1.0-uber.jar', 'rb').read()).hexdigest()
-          assert actual == lock['artifact_sha256'], f'JAR hash mismatch: expected {lock[\"artifact_sha256\"]}, got {actual}'
-          print(f'  JAR SHA-256 verified: {actual}')
+          actual = subprocess.check_output(['python3', 'scripts/conformance/artifact-content-root.py', 'target/prf-runner-sew-0.1.0-uber.jar'], text=True).strip()
+          assert actual == lock['artifact_content_root'], f'JAR content root mismatch: expected {lock[\"artifact_content_root\"]}, got {actual}'
+          print(f'  JAR content root verified: {actual}')
           "
           echo "Verifying vector-set root..."
           ./scripts/conformance/vector-set-root.sh | python3 -c "

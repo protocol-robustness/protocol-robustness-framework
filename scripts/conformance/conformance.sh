@@ -2,7 +2,7 @@
 # PRF-versus-native-Rust conformance gate for the allocation kernel.
 #
 # Flow:
-#   1. Verify the pinned PRF JAR SHA-256 against artifact-lock.json.
+#   1. Verify the pinned PRF JAR entry-content root against artifact-lock.json.
 #   2. Generate conformance vectors through the PRF JAR (allocation vectors).
 #   3. Validate the vector JSON shape.
 #   4. Run the native Rust kernel for every vector.
@@ -26,14 +26,15 @@ if [[ ! -x "$KERNEL_BIN" ]]; then
   exit 4
 fi
 
-# 1. Verify pinned JAR SHA-256.
-expected_sha="$(python3 -c "import json;print(json.load(open('$LOCK'))['artifact_sha256'])")"
-actual_sha="$(sha256sum "$PRF_JAR" | cut -d' ' -f1)"
-if [[ "$expected_sha" != "$actual_sha" ]]; then
-  echo "conformance: PRF JAR SHA-256 mismatch: expected $expected_sha, got $actual_sha" >&2
+# 1. Verify the JAR entry content against the artifact lock. ZIP metadata and
+# compression choices may differ between supported build environments.
+expected_root="$(python3 -c "import json;print(json.load(open('$LOCK'))['artifact_content_root'])")"
+actual_root="$(python3 "$DEMO_ROOT/scripts/conformance/artifact-content-root.py" "$PRF_JAR")"
+if [[ "$expected_root" != "$actual_root" ]]; then
+  echo "conformance: PRF JAR content root mismatch: expected $expected_root, got $actual_root" >&2
   exit 3
 fi
-echo "PRF JAR SHA-256 verified."
+echo "PRF JAR content root verified: $actual_root"
 
 # 2. Generate vectors through the PRF JAR.
 VECTORS="$(mktemp)"
