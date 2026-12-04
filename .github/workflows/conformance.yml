@@ -89,6 +89,14 @@ jobs:
         with:
           version: stable
 
+      - name: Prepare pinned PRF EVM checkout
+        uses: actions/checkout@v4
+        with:
+          repository: protocol-robustness/prf-evm
+          ref: 6cf687d76aa3df87a7f8d092a09686cc3591c311
+          path: .deps/prf-evm
+          submodules: recursive
+
       - name: Forge build + mock verifier tests
         working-directory: examples/assured-operations/pro-rata-conformance
         run: forge build && forge test --match-path test/ProRataConformance.t.sol

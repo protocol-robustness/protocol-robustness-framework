@@ -7,12 +7,12 @@ solc = "0.8.33"
 optimizer = true
 optimizer_runs = 200
 via_ir = true
-allow_paths = ["../", "../../../../../prf-evm"]
+allow_paths = ["../", "../../../.deps/prf-evm"]
 fs_permissions = [{ access = "read-write", path = "artifacts" }]
 
 # This conformance fixture composes the neighboring, existing PRF EVM checkout.
 remappings = [
     "ao-prototype/=../",
-    "prf-evm/=../../../../../prf-evm/",
-    "@openzeppelin/contracts/=../../../../../prf-evm/lib/openzeppelin-contracts/contracts/"
+    "prf-evm/=../../../.deps/prf-evm/",
+    "@openzeppelin/contracts/=../../../.deps/prf-evm/lib/openzeppelin-contracts/contracts/"
 ]
