@@ -54,15 +54,15 @@ verify_completion_hashes() {
 
 if [ ! -f "$PRF_LIBRARY_JAR_PATH" ]; then
   echo "Building framework library JAR..."
-  (cd "$PROJECT_DIR" && clojure -T:build uberjar :variant prf)
+  (cd "$PROJECT_DIR" && clojure -Srepro -T:build uberjar :variant prf)
 fi
 if [ ! -f "$PRF_RUNNABLE_JAR_PATH" ]; then
   echo "Building runnable framework JAR..."
-  (cd "$PROJECT_DIR" && clojure -T:build uberjar :variant prf-runnable)
+  (cd "$PROJECT_DIR" && clojure -Srepro -T:build uberjar :variant prf-runnable)
 fi
 if [ ! -f "$SEW_JAR_PATH" ]; then
   echo "Building Sew uberjar..."
-  (cd "$PROJECT_DIR" && clojure -T:build uberjar :variant sew)
+  (cd "$PROJECT_DIR" && clojure -Srepro -T:build uberjar :variant sew)
 fi
 
 mkdir -p "$CWD_DIR"

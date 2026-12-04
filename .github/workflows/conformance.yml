@@ -21,7 +21,7 @@ jobs:
       - name: Install Clojure CLI
         uses: DeLaGuardo/setup-clojure@12.5
         with:
-          cli: 1.11.1.1435
+          cli: 1.12.5.1654
 
       - name: Install protobuf compiler
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
@@ -55,7 +55,7 @@ jobs:
         run: cargo build --locked --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --release -p allocation-kernel
 
       - name: Build pinned PRF sewer JAR
-        run: clojure -T:build uberjar :variant sew
+        run: clojure -Srepro -T:build uberjar :variant sew
 
       - name: PRF JAR content root + vector-set root verification
         run: |
