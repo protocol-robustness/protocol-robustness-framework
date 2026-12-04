@@ -29,6 +29,11 @@ jobs:
           ./scripts/setup-prf-coprocessor.sh
           echo "PRF_COPROCESSOR_ROOT=$(./scripts/resolve-prf-coprocessor.sh)" >> "$GITHUB_ENV"
 
+      - name: Set deterministic distribution timestamp
+        run: |
+          source_commit="$(python3 -c "import json; print(json.load(open('prf-runner/artifact-lock.json'))['prf_source_commit'])")"
+          echo "SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$source_commit")" >> "$GITHUB_ENV"
+
       - name: Rust fmt check
         run: cargo fmt --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --all -- --check
 

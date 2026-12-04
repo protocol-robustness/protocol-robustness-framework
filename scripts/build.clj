@@ -22,6 +22,11 @@
 
 (def ^:private sew-corpus-spec "resources/prf/sew-release-corpus.edn")
 
+(defn- distribution-built-at []
+  (if-let [source-date-epoch (System/getenv "SOURCE_DATE_EPOCH")]
+    (str (java.time.Instant/ofEpochSecond (Long/parseLong source-date-epoch)))
+    (str (java.time.Instant/now))))
+
 (defn- safe-relative-path! [path]
   (when (or (str/blank? path)
             (.isAbsolute (io/file path))
@@ -276,7 +281,7 @@ core-deps-str (pr-str
     (.mkdirs (java.io.File. (str class-dir "/META-INF")))
     (spit (str class-dir "/META-INF/prf-runner.edn")
           (pr-str {:variant vname :main main-cls :version version :source-only true
-                   :built-at (str (java.time.Instant/now))}))
+                   :built-at (distribution-built-at)}))
 
     ;; PRF variant: AOT compile the unified CLI bootstrapper (no protocol deps),
     ;; then build standalone uberjar with Main-Class pointing at it.
