@@ -10,4 +10,8 @@
 (defn ppr-str
   "Serialize value to a pretty-printed EDN string (multi-line, indented)."
   [value]
-  (with-out-str (pp/pprint value)))
+  ;; pprint's proxy writer can be loaded through a different class loader in
+  ;; packaged uberjars. Its implicit flush-on-newline then casts the proxy to
+  ;; a second copy of PrettyFlush and fails. A returned string needs no flush.
+  (binding [*flush-on-newline* false]
+    (with-out-str (pp/pprint value))))
