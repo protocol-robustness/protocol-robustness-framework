@@ -50,6 +50,7 @@ ordered = sorted(vectors, key=lambda v: v['vector_id'])
 h = hashlib.sha256()
 for v in ordered:
     h.update(v['vector_id'].encode('utf-8')); h.update(b'\x00')
+    h.update(json.dumps(v['input'], sort_keys=True, separators=(',', ':')).encode('utf-8')); h.update(b'\x00')
     h.update(json.dumps(v['expected'], sort_keys=True, separators=(',', ':')).encode('utf-8')); h.update(b'\x00')
 print(h.hexdigest())
 ")"

@@ -46,6 +46,12 @@
   (let [ids (mapv :vector_id (vectors/all-vectors))]
     (is (= (count ids) (count (distinct ids))))))
 
+(deftest all-vectors-carry-committed-roots
+  (doseq [{:keys [vector_id input]} (vectors/all-vectors)]
+    (is (or (map? (get input "committed"))
+            (empty? (get input "outcomes")))
+        vector_id)))
+
 (deftest vector-suite-matrix-is-stable
   "Pin the full 23-vector table: vector id -> expected status -> classification.
    Vectors 7 and 8 intentionally share outcome-not-exact-capacity, so 11
