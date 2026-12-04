@@ -57,6 +57,18 @@
                                                      :fulfilled-amount 600 :basis-amount 1000}}}}]
       (is (inv/holds? :yield/value-conservation world)))))
 
+(deftest value-conservation-uses-pre-settlement-value-when-recorded
+  (testing "deferred yield remains bounded by value recorded before position yield is cleared"
+    (let [world {:yield/positions {"u1" {:module/id :m :token :t :status :unwinding
+                                         :principal 10000 :realized-yield 0 :unrealized-yield 0
+                                         :shortfall {:deferred-amount 10500 :haircut-amount 0
+                                                     :fulfilled-amount 0 :basis-amount 10500
+                                                     :settlement-value 10500}}}}]
+      (is (inv/holds? :yield/value-conservation world))
+      (is (not (inv/holds? :yield/value-conservation
+                           (assoc-in world [:yield/positions "u1" :shortfall :settlement-value]
+                                     10499)))))))
+
 (deftest value-conservation-fails-on-excessive-shortfall
   (testing "value-conservation fails when deferred + haircut exceeds principal + unrealized"
     (let [world {:yield/positions {"u1" {:module/id :m :token :t :status :unwinding

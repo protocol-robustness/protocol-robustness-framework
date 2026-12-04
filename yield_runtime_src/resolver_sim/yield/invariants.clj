@@ -113,16 +113,17 @@
 
 (defn check-value-conservation
   "Conservation invariant: shortfall components are non-negative and
-   deferred-amount (when present) does not exceed the position expected
-   residual value (principal + unrealized-yield).
+   deferred-amount (when present) does not exceed the position's value at
+   shortfall crystallization. Settled positions record that pre-settlement
+   value as :settlement-value because their unrealized yield is cleared.
 
    This is a simplified check until the full principal/yield split
    accounting (Phase 3) is complete — at which point this invariant
    will verify: total-value = claimable + deferred + loss.
 
    For now, verifies: deferred-amount + haircut-amount >= 0
-   and (deferred-amount + haircut-amount) <= principal + unrealized-yield
-   when shortfall exists."
+   and (deferred-amount + haircut-amount) <= the recorded settlement value
+   (or principal + unrealized-yield for older shortfall records)."
   [world]
   (let [holds? (every? (fn [pos]
                          (let [principal (long (:principal pos 0))
@@ -130,10 +131,13 @@
                                sf (:shortfall pos)
                                deferred  (long (or (:deferred-amount sf) 0))
                                haircut   (long (or (:haircut-amount sf) 0))
-                               fulfilled (long (or (:fulfilled-amount sf) 0))]
+                               fulfilled (long (or (:fulfilled-amount sf) 0))
+                               value-bound (if (and sf (number? (:settlement-value sf)))
+                                             (long (:settlement-value sf))
+                                             (+ principal (max 0 unrealized)))]
                            (and (>= deferred 0) (>= haircut 0) (>= fulfilled 0)
                                 (if sf
-                                  (<= (+ deferred haircut) (+ principal (max 0 unrealized)))
+                                  (<= (+ deferred haircut) value-bound)
                                   true))))
                        (vals (:yield/positions world {})))]
     {:holds? holds? :violations [] :checks {:value-conservation-valid (if holds? :pass :fail)}}))
