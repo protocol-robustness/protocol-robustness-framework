@@ -10,4 +10,10 @@
 (defn ppr-str
   "Serialize value to a pretty-printed EDN string (multi-line, indented)."
   [value]
-  (with-out-str (pp/pprint value)))
+  ;; pprint's proxy writer can be loaded through a different class loader in
+  ;; packaged uberjars. Its PrettyFlush cast then fails; compact EDN remains a
+  ;; safe, readable fallback for these metadata and evidence files.
+  (try
+    (with-out-str (pp/pprint value))
+    (catch ClassCastException _
+      (str (pr-str value) "\n"))))

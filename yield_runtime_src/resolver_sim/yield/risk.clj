@@ -46,6 +46,19 @@
              (fn [existing]
                (into (normalize-failure-modes existing) (normalize-failure-modes modes)))))
 
+(defn- set-liquidity-mode
+  "Set liquidity mode and treat an explicit :available mode as recovery."
+  [world path mode]
+  (let [mode (if (keyword? mode) mode (keyword (name mode)))
+        world (assoc-in world (conj path :liquidity-mode) mode)]
+    (if (= mode :available)
+      (-> world
+          (assoc-in (conj path :shortfall :available-ratio) 1.0)
+          (update-in (conj path :failure-modes)
+                     (fn [modes]
+                       (disj (normalize-failure-modes modes) :partial-liquidity))))
+      world)))
+
 (defn apply-shock
   "Apply one market-shock descriptor to yield risk state.
 
@@ -65,8 +78,7 @@
       (assoc-in world [:yield/rates module-id tok] (double (:value shock)))
 
       :liquidity-mode
-      (assoc-in world (conj path :liquidity-mode)
-                (keyword (:mode shock)))
+      (set-liquidity-mode world path (:mode shock))
 
       :loss-mode
       (assoc-in world (conj path :loss-mode)
@@ -112,7 +124,7 @@
         {:keys [liquidity-mode loss-mode failure-modes apy shortfall]} params]
     (-> world'
         (cond-> apy (assoc-in [:yield/rates module-id tok] (double apy))
-                liquidity-mode (assoc-in [:yield/risk module-id tok :liquidity-mode] (keyword liquidity-mode))
+                liquidity-mode (set-liquidity-mode (risk-path module-id tok) liquidity-mode)
                 loss-mode (assoc-in [:yield/risk module-id tok :loss-mode] (keyword loss-mode))
                 failure-modes (assoc-in [:yield/risk module-id tok :failure-modes] (normalize-failure-modes failure-modes))
                 shortfall (assoc-in [:yield/risk module-id tok :shortfall] shortfall))

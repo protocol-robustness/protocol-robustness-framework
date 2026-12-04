@@ -22,12 +22,22 @@
 
 (def ^:private sew-corpus-spec "resources/prf/sew-release-corpus.edn")
 
+(defn- distribution-built-at []
+  (if-let [source-date-epoch (System/getenv "SOURCE_DATE_EPOCH")]
+    (str (java.time.Instant/ofEpochSecond (Long/parseLong source-date-epoch)))
+    (str (java.time.Instant/now))))
+
 (defn- safe-relative-path! [path]
   (when (or (str/blank? path)
             (.isAbsolute (io/file path))
             (some #{".."} (str/split path #"[\\\\/]+")))
     (throw (ex-info "Unsafe Sew release corpus path" {:path path})))
   path)
+
+(defn- remove-git-metadata! [root]
+  (doseq [file (reverse (file-seq (io/file root)))
+          :when (= ".git" (.getName ^java.io.File file))]
+    (b/delete {:path (.getPath ^java.io.File file)})))
 
 (defn- sha256-file [file]
   (let [digest (java.security.MessageDigest/getInstance "SHA-256")]
@@ -64,6 +74,12 @@
     (println "  Wrote distribution provenance:" (.getName target))
     value))
 
+(defn- normalize-sew-jar! [jar-file]
+  (let [result (shell/sh "python3" "scripts/conformance/normalize-jar.py" jar-file)]
+    (when-not (zero? (:exit result))
+      (throw (ex-info "Sew JAR normalization failed"
+                      {:jar jar-file :exit (:exit result) :err (:err result)})))))
+
 (defn- corpus-entry-files [entry]
   (let [paths (:paths entry)
         files (:files entry)
@@ -85,6 +101,8 @@
           (throw (ex-info "Declared Sew release corpus directory is missing" {:root root})))
         (for [file (file-seq directory)
               :when (and (.isFile file)
+                         (not (str/starts-with? (str file)
+                                                "suites/reference-validation-v1/actual/"))
                          (let [name (.getName file)]
                            (or (filenames name)
                                (some #(.endsWith name ^String %) extensions))))]
@@ -263,6 +281,11 @@ core-deps-str (pr-str
           (b/copy-dir {:src-dirs [extra-dir]
                        :target-dir (str class-dir "/" extra-dir)}))))
 
+    ;; A Git worktree's administrative pointer is not a distribution resource.
+    ;; Remove it before creating the uberjar so its path cannot leak into or
+    ;; vary the published artifact.
+    (remove-git-metadata! class-dir)
+
     ;; The Sew archive packages an explicit, publishable runtime corpus. This
     ;; intentionally excludes source-tree miscellany such as notebooks, docs,
     ;; archived benchmarks, local configs, and unlisted data roots.
@@ -276,7 +299,7 @@ core-deps-str (pr-str
     (.mkdirs (java.io.File. (str class-dir "/META-INF")))
     (spit (str class-dir "/META-INF/prf-runner.edn")
           (pr-str {:variant vname :main main-cls :version version :source-only true
-                   :built-at (str (java.time.Instant/now))}))
+                   :built-at (distribution-built-at)}))
 
     ;; PRF variant: AOT compile the unified CLI bootstrapper (no protocol deps),
     ;; then build standalone uberjar with Main-Class pointing at it.
@@ -327,7 +350,8 @@ core-deps-str (pr-str
                  :main main-sym})))))
 
     (when is-sew
-          (validate-built-sew-jar! uber-file))
+      (normalize-sew-jar! uber-file)
+      (validate-built-sew-jar! uber-file))
 
         (let [actual-main (if is-sew 'clojure.main main-cls)]
           (doseq [file (cond is-prf [jar-file]

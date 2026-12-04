@@ -185,12 +185,20 @@
 (defn partial-yield-shortfall?
   "True when shortfall stress applied only to the yield leg (partial-liquidity).
 
-   Identified by basis-amount strictly below position principal."
+   Older records identify this shape with a yield-only basis below principal.
+   Current fulfillment records may instead carry the full principal-plus-yield
+   basis; in that form, a fully fulfilled principal and deferred remainder mean
+   principal is liquid and only yield is short."
   [position shortfall]
   (and position shortfall
        (let [basis (long (or (:basis-amount shortfall) 0))
-             principal (long (or (:principal position) 0))]
-         (and (pos? principal) (< basis principal)))))
+             principal (long (or (:principal position) 0))
+             fulfilled (long (or (:fulfilled-amount shortfall) 0))
+             deferred (long (or (:deferred-amount shortfall) 0))]
+         (and (pos? principal)
+              (or (< basis principal)
+                  (and (pos? deferred)
+                       (>= fulfilled principal)))))))
 
 (defn apply-liquidity-stress-for-withdraw
   "Apply liquidity stress at withdrawal.
