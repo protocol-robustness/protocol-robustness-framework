@@ -90,8 +90,8 @@ jobs:
           version: stable
 
       - name: Forge build + mock verifier tests
-        working-directory: contracts/allocation
-        run: forge build && forge test
+        working-directory: examples/assured-operations/pro-rata-conformance
+        run: forge build && forge test --match-path test/ProRataConformance.t.sol
 
       - name: Conformance gate (PRF result == native Rust result)
         run: ./scripts/conformance/conformance.sh
