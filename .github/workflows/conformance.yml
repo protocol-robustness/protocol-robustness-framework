@@ -18,10 +18,17 @@ jobs:
         with:
           components: rustfmt, clippy
 
-      - name: Install Clojure CLI
-        uses: DeLaGuardo/setup-clojure@12.5
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
-          cli: 1.12.5.1654
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Clojure CLI
+        run: |
+          curl -fsSL https://download.clojure.org/install/linux-install-1.12.5.1654.sh -o /tmp/install-clojure.sh
+          chmod +x /tmp/install-clojure.sh
+          sudo /tmp/install-clojure.sh
 
       - name: Install protobuf compiler
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
