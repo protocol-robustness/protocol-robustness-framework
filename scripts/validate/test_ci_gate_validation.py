@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -37,6 +38,10 @@ class CiGateValidationTest(unittest.TestCase):
 
     def test_malformed_json_fails(self):
         self.path.write_text("{", encoding="utf-8")
+        self.assertFalse(validate_root(self.path, {"core"}, "run-42")[0])
+
+    def test_empty_body_fails(self):
+        self.path.write_text("", encoding="utf-8")
         self.assertFalse(validate_root(self.path, {"core"}, "run-42")[0])
 
     def test_empty_and_unknown_status_fail(self):
@@ -107,6 +112,26 @@ class CiGateValidationTest(unittest.TestCase):
         ], check=True, capture_output=True, text=True)
         result = validate_root(output_dir / "validation-root.json", {"core"}, "run-42")
         self.assertFalse(result[0])
+
+    def test_public_test_sh_propagates_validation_root_failure(self):
+        bin_dir = Path(self.tmp.name) / "bin"
+        artifact_dir = Path(self.tmp.name) / "artifacts"
+        bin_dir.mkdir()
+        artifact_dir.mkdir()
+        clojure = bin_dir / "clojure"
+        clojure.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        clojure.chmod(0o755)
+        env = dict(os.environ)
+        env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+        env["PRF_ARTIFACT_DIR"] = str(artifact_dir)
+
+        result = subprocess.run(
+            ["bash", "scripts/test.sh", "dispute-resolution"],
+            env=env, capture_output=True, text=True, timeout=30,
+        )
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("CI Gate:", result.stdout)
+        self.assertIn("status is not passed: 'inconclusive'", result.stdout)
 
 
 if __name__ == "__main__":
