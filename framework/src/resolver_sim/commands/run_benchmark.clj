@@ -9,11 +9,19 @@
             [resolver-sim.benchmark.cli :as benchmark-cli]
             [resolver-sim.benchmark.hardening :as hardening]
             [resolver-sim.benchmark.claim-registry :as claim-registry]
+            [resolver-sim.benchmark.manifest :as benchmark-manifest]
 
             [resolver-sim.benchmark.research-pack :as research-pack]
 
             [resolver-sim.hash.canonical :as canonical]
             [resolver-sim.hash.reference :as hash-ref]
+            [resolver-sim.manifest.adapters :as manifest-adapters]
+            [resolver-sim.manifest.application-binding :as manifest-app-binding]
+            [resolver-sim.manifest.resolution :as manifest-resolution]
+            [resolver-sim.extensions.manifest :as extension-manifest]
+            [resolver-sim.research.composition :as research-composition]
+            [resolver-sim.use-cases.application :as use-case-application]
+            [resolver-sim.use-cases.registry :as use-cases]
             [resolver-sim.commands.benchmark-conclusion :as conclusion]
             [resolver-sim.commands.benchmark-inventory :as inventory]
             [resolver-sim.commands.benchmark-orchestration :as orchestration]
@@ -40,6 +48,236 @@
 
 (declare sha-ref)
 (declare claim-registry-input)
+
+(defn manifest-binding
+  "Validate resolved PRF manifest roots and optional application identity for
+   inclusion in canonical benchmark run provenance. The two-argument form
+   records caller-supplied roots only; application roots require an exact
+   artifact-closure resolution."
+  ([manifest-root composition-root]
+   (manifest-binding manifest-root composition-root :caller-supplied-roots-only))
+  ([manifest-root composition-root verification-status]
+   (manifest-binding manifest-root composition-root verification-status nil))
+  ([manifest-root composition-root verification-status application-root]
+   (manifest-binding manifest-root composition-root verification-status application-root
+                     (when application-root :identity-roots-only)))
+  ([manifest-root composition-root verification-status application-root application-evidence-status]
+   (when (or manifest-root composition-root application-root)
+     (when-not (and (hash-ref/valid-sha256-ref? manifest-root)
+                    (hash-ref/valid-sha256-ref? composition-root)
+                    (contains? #{:caller-supplied-roots-only
+                                 :exact-artifact-closure}
+                               verification-status)
+                    (or (nil? application-root)
+                        (and (= :exact-artifact-closure verification-status)
+                             (hash-ref/valid-sha256-ref? application-root)
+                             (contains? #{:identity-roots-only :contents-verified}
+                                        application-evidence-status))))
+       (throw (ex-info "PRF manifest binding requires valid manifest, composition, and optional application SHA-256 roots"
+                       {:manifest/root manifest-root
+                        :resolved-composition/root composition-root
+                        :verification/status verification-status
+                        :application/root application-root
+                        :application/evidence-status application-evidence-status})))
+     (cond-> {:manifest/root manifest-root
+              :resolved-composition/root composition-root
+              :verification/status verification-status}
+       application-root (assoc :application/root application-root
+                               :application/evidence-status application-evidence-status)))))
+
+(defn resolve-manifest-binding
+  "Resolve a sealed manifest and its explicitly supplied artifacts before a
+   benchmark run. Returns only roots from the successful resolver; callers
+   cannot supply a passed status or substitute a composition root."
+  [{:keys [manifest-path use-case-registry capability-descriptors
+           composition-artifacts benchmark-manifests acceptance-policies
+           environments economic-policies research-definitions authority-policies
+           requirement-mappings application-binding application-input]}]
+  (when-not (and (string? manifest-path) (not-empty manifest-path))
+    (throw (ex-info "A PRF manifest path is required" {})))
+  (let [manifest (edn/read-string (slurp manifest-path))
+        refs (:manifest/refs manifest)
+        needs-concepts? (some #(= :concept (:ref/role %)) refs)
+        needs-evidence-policies? (some #(= :evidence-policy (:ref/role %)) refs)
+        needs-use-cases? (some #(= :use-case (:ref/role %)) refs)
+        needs-composition? (some #(= :composition (:ref/role %)) refs)
+        needs-requirement-mappings? (some #(= :requirement-mapping (:ref/role %)) refs)
+        _ (when (and needs-use-cases? (nil? use-case-registry))
+            (throw (ex-info "Use-case references require --manifest-use-case-registry" {})))
+        _ (when (and needs-composition? (nil? composition-artifacts))
+            (throw (ex-info "Composition references require --manifest-composition-artifacts" {})))
+        _ (when (and needs-requirement-mappings? (nil? requirement-mappings))
+            (throw (ex-info "Requirement-mapping references require --manifest-requirement-mappings" {})))
+        compiled (if composition-artifacts
+                   (manifest-adapters/composition-artifacts
+                    (edn/read-string (slurp composition-artifacts)))
+                   {:compositions {} :capabilities {}})
+        artifacts (merge
+                   (if (some #(= :concept-catalogue (:ref/role %)) refs)
+                     (manifest-adapters/foundation-catalogue-artifacts) {})
+                   (if needs-concepts?
+                     (manifest-adapters/foundation-concept-artifacts) {})
+                   (if needs-evidence-policies?
+                     (manifest-adapters/evidence-policy-artifacts) {})
+                   (if needs-use-cases?
+                     (manifest-adapters/use-case-artifacts use-case-registry) {})
+                   (if capability-descriptors
+                     (manifest-adapters/capability-artifacts
+                      (edn/read-string (slurp capability-descriptors))) {})
+                   (if benchmark-manifests
+                     (manifest-adapters/benchmark-artifacts
+                      (edn/read-string (slurp benchmark-manifests))) {})
+                   (if acceptance-policies
+                     (manifest-adapters/research-acceptance-artifacts
+                      (edn/read-string (slurp acceptance-policies))) {})
+                   (if environments
+                     (manifest-adapters/conformance-environment-artifacts
+                      (edn/read-string (slurp environments))) {})
+                   (if economic-policies
+                     (manifest-adapters/risk-limit-economic-policy-artifacts
+                      (edn/read-string (slurp economic-policies))) {})
+                   (if research-definitions
+                     (manifest-adapters/research-definition-artifacts
+                      (edn/read-string (slurp research-definitions))) {})
+                   (if authority-policies
+                     (manifest-adapters/local-authority-policy-artifacts
+                      (edn/read-string (slurp authority-policies))) {})
+                   (if requirement-mappings
+                     (manifest-adapters/requirement-mapping-artifacts
+                      (edn/read-string (slurp requirement-mappings))) {})
+                   (:capabilities compiled)
+                   (:compositions compiled)
+                   (:invariant-policies compiled))
+        report (manifest-resolution/resolve-manifest
+                manifest artifacts manifest-adapters/resolvers)]
+    (when-not (:valid? report)
+      (throw (ex-info "PRF manifest did not resolve for benchmark execution"
+                      {:manifest/root (:manifest/root report)
+                       :errors (:errors report)})))
+    (let [required-benchmarks (->> (:resolved-references report)
+                                   (filter #(= :benchmark (:ref/role %)))
+                                   (map #(select-keys % [:ref/id :ref/root]))
+                                   distinct vec)
+          required-outcome-policies (->> (:resolved-references report)
+                                         (filter #(= :outcome-policy (:ref/role %)))
+                                         (map #(select-keys % [:ref/id :ref/root]))
+                                         distinct vec)
+          resolved-benchmark-artifacts (filterv
+                                        #(= :benchmark (get-in % [:reference :ref/role]))
+                                        (:artifacts report))
+          benchmark-artifact (when (= 1 (count resolved-benchmark-artifacts))
+                               (:artifact (first resolved-benchmark-artifacts)))
+          benchmark-outcome-policy (:benchmark/outcome-policy benchmark-artifact)
+          benchmark-outcome-policy-root
+          (when (map? benchmark-outcome-policy)
+            (hash-ref/sha256-ref
+             (canonical/domain-hash
+              :prf-manifest-benchmark-outcome-policy-v1
+              {:benchmark-manifest/root (:benchmark-manifest/root benchmark-artifact)
+               :benchmark/outcome-policy benchmark-outcome-policy})))
+          _ (when (and (seq required-outcome-policies)
+                       (not (and (= 1 (count required-outcome-policies))
+                                 (= 1 (count required-benchmarks))
+                                 (= (:ref/id (first required-outcome-policies))
+                                    (:ref/id (first required-benchmarks)))
+                                 (= benchmark-outcome-policy-root
+                                    (:ref/root (first required-outcome-policies))))))
+              (throw (ex-info "Canonical execution supports one outcome policy bound to its exact benchmark"
+                              {:benchmarks required-benchmarks
+                               :outcome-policies required-outcome-policies})))
+          application-execution
+          (when application-input
+            (when application-binding
+              (throw (ex-info "Supply either an application binding or an application input, not both" {})))
+            (when-not (and use-case-registry capability-descriptors)
+              (throw (ex-info "Executing an application requires its use-case registry and capability descriptors" {})))
+            (let [input (edn/read-string (slurp application-input))
+                  expected-keys #{:use-case/id :application/id :case}
+                  use-case-id (:use-case/id input)
+                  loaded (use-cases/load-use-case-registry use-case-registry)
+                  definition (get (use-cases/use-case-index loaded) use-case-id)
+                  step-capability (get-in definition [:use-case/step-capabilities 0 :capability])
+                  descriptors (edn/read-string (slurp capability-descriptors))
+                  matches (filter #(= step-capability
+                                      (select-keys % [:capability/kind :capability/id :capability/version]))
+                                  descriptors)
+                  descriptor (first matches)
+                  expected-descriptor-root
+                  (hash-ref/sha256-ref
+                   (extension-manifest/capability-descriptor-root
+                    research-composition/allocation-capability))
+                  application-refs (filter #(= :use-case (:ref/role %)) refs)]
+              (when-not (and (map? input) (= expected-keys (set (keys input)))
+                             (qualified-keyword? (:application/id input))
+                             (= :research/accountable-withdrawal use-case-id)
+                             (= 1 (count application-refs))
+                             (= use-case-id (:ref/id (first application-refs)))
+                             definition (= 1 (count matches))
+                             (= expected-descriptor-root
+                                (hash-ref/sha256-ref
+                                 (extension-manifest/capability-descriptor-root descriptor)))
+                             (= #{:gross :available :restricted :claims}
+                                (set (keys (:case input))))
+                             (vector? (get-in input [:case :claims]))
+                             (every? #(= #{:owner :requested} (set (keys %)))
+                                     (get-in input [:case :claims])))
+                (throw (ex-info "Application input does not select the supported use-case and exact manifest capability"
+                                {:input/keys (when (map? input) (set (keys input)))
+                                 :use-case/id use-case-id
+                                 :manifest/use-cases (mapv :ref/id application-refs)
+                                 :matching-capability-count (count matches)})))
+              (let [execution (research-composition/build-use-case-application
+                               {:registry-path use-case-registry
+                                :use-case-id use-case-id
+                                :application-id (:application/id input)
+                                :case (:case input)
+                                :capability-descriptor descriptor})
+                    evidence (research-composition/application-execution-evidence
+                              execution (:case input))]
+                {:bundle {:application (:application execution)
+                          :invocation-bindings [(:binding execution)]}
+                 :evidence evidence})))
+          application-bundle (or (:bundle application-execution)
+                                 (when application-binding
+                                   (edn/read-string (slurp application-binding))))
+          application-result
+          (when application-bundle
+            (when-not use-case-registry
+              (throw (ex-info "Application-binding verification requires --manifest-use-case-registry" {})))
+            (manifest-app-binding/verify-binding
+             manifest report (use-cases/load-use-case-registry use-case-registry)
+             application-bundle))]
+      (when (and application-result
+                 (not= :passed (:application-binding/status application-result)))
+        (throw (ex-info "Application binding does not match the resolved PRF manifest closure"
+                        {:application-binding application-result})))
+      (when (and application-result
+                 (not= :contents-verified (:evidence/status application-result)))
+        (throw (ex-info "Canonical Manifest-bound benchmark runs require application evidence contents"
+                        {:application-binding application-result
+                         :required-evidence-status :contents-verified})))
+      {:manifest/root (:manifest/root report)
+       :resolved-composition/root (:resolved-composition/root report)
+       :application/root (:application/root application-result)
+       :application/evidence-status (:evidence/status application-result)
+       :application-binding application-bundle
+       :application-execution (:evidence application-execution)
+       :required-benchmarks (vec (sort-by (juxt (comp str :ref/id) :ref/root)
+                                          required-benchmarks))
+       :required-outcome-policies required-outcome-policies
+       :benchmark-manifest benchmark-artifact
+       :outcome-policy/root benchmark-outcome-policy-root
+       :verification/status :exact-artifact-closure})))
+
+(defn- execution-benchmark-matches-closure? [selection required-benchmarks]
+  (try
+    (let [path (benchmark-cli/resolve-benchmark-manifest selection)
+          source (resource-path/edn-read path)
+          executed (benchmark-manifest/build-manifest source)
+          identity {:ref/id (:benchmark/id executed)
+                    :ref/root (:benchmark-manifest/root executed)}]
+      (boolean (some #(= identity %) required-benchmarks)))
+    (catch Exception _ false)))
 
 (def ^:dynamic ^:private *claim-registry-path*
   "Bound during a benchmark run to the explicitly selected claim registry path
@@ -79,6 +317,9 @@
     (= path "benchmark/execution-plan.edn") "execution-plan"
     (= path "benchmark/research-pack.edn") "research-pack"
     (= path "manifest/run.json") "run-manifest"
+    (= path "manifest/application-binding.edn") "prf-application-binding"
+    (= path "manifest/application-execution.edn") "prf-application-execution"
+    (= path "manifest/resolved-benchmark.edn") "prf-resolved-benchmark"
     (= path "benchmark/evidence/evidence.edn") "benchmark-evidence"
     (= path "benchmark/assertions/conservation.json") "conservation-artifact"
     (= path "benchmark/conclusion.json") "conclusion-input"
@@ -474,17 +715,45 @@
 (defn- write-run-manifest! [context evidence]
   (let [target (io/file (str (:manifest/dir context)) "run.json")
         temp (io/file (str (.getPath target) ".tmp"))
-        value {"schema_version" "benchmark-run-manifest.v1"
-               "run" {"id" (:run/id context) "type" "benchmark"
-                      "sensitivity_profile" (name (:sensitivity/profile context))}
-               "benchmark" {"id" (str (get-in evidence [:benchmark :benchmark/id]))
-                            "manifest_source" (get-in evidence [:run/manifest :benchmark/manifest-source])}
-               "layout" {"definition" "benchmark/definition.edn"
-                         "execution_plan" "benchmark/execution-plan.edn"
-                         "index" "benchmark/index.edn"
-                         "evidence" "benchmark/evidence/evidence.edn"
-                         "summary" "benchmark/summary.json"
-                         "conclusion" "benchmark/conclusion.json"}}]
+        value (cond-> {"schema_version" "benchmark-run-manifest.v1"
+                       "run" {"id" (:run/id context) "type" "benchmark"
+                              "sensitivity_profile" (name (:sensitivity/profile context))}
+                       "benchmark" {"id" (str (get-in evidence [:benchmark :benchmark/id]))
+                                    "manifest_source" (get-in evidence [:run/manifest :benchmark/manifest-source])}
+                       "layout" (cond-> {"definition" "benchmark/definition.edn"
+                                         "execution_plan" "benchmark/execution-plan.edn"
+                                         "index" "benchmark/index.edn"
+                                         "evidence" "benchmark/evidence/evidence.edn"
+                                         "summary" "benchmark/summary.json"
+                                         "conclusion" "benchmark/conclusion.json"}
+                                  (get-in context [:prf/manifest-binding :application/root])
+                                  (assoc "application_binding" "manifest/application-binding.edn")
+                                  (get-in context [:prf/manifest-binding :application-execution])
+                                  (assoc "application_execution" "manifest/application-execution.edn")
+                                  (get-in context [:prf/manifest-binding :benchmark-manifest])
+                                  (assoc "resolved_benchmark" "manifest/resolved-benchmark.edn"))}
+                (:prf/manifest-binding context)
+                (assoc "prf_manifest_binding"
+                       (cond-> {"manifest_root" (get-in context [:prf/manifest-binding :manifest/root])
+                                "resolved_composition_root"
+                                (get-in context [:prf/manifest-binding :resolved-composition/root])
+                                "verification_status"
+                                (name (get-in context [:prf/manifest-binding :verification/status]))}
+                         (get-in context [:prf/manifest-binding :application/root])
+                         (assoc "application_root"
+                                (get-in context [:prf/manifest-binding :application/root])
+                                "application_binding_status" "passed"
+                                "application_evidence_status"
+                                (name (get-in context [:prf/manifest-binding :application/evidence-status])))
+                         (get-in context [:prf/manifest-binding :application-execution])
+                         (assoc "application_execution_root"
+                                (:execution/root
+                                 (get-in context [:prf/manifest-binding :application-execution]))
+                                "application_execution_status" "completed")
+                         (get-in context [:prf/manifest-binding :outcome-policy/root])
+                         (assoc "outcome_policy_root"
+                                (get-in context [:prf/manifest-binding
+                                                 :outcome-policy/root])))))]
     (.mkdirs (.getParentFile target))
     (spit temp (json/write-str value :indent true))
     (Files/move (.toPath temp) (.toPath target)
@@ -705,41 +974,94 @@
   [benchmark-id run-root key sensitivity-profile overrides]
   (when-let [pack (:research-pack overrides)]
     (ensure-valid-persisted-research-pack! pack {}))
-  (let [context (assoc (benchmark-run/build-run-context benchmark-id run-root ".")
-                       :sensitivity/profile sensitivity-profile
-                       :execution/parallelism (or (:execution/parallelism overrides) 1)
-                       :execution/chunk-size (or (:execution/chunk-size overrides) 1)
+  (let [binding (cond-> (manifest-binding (:prf/manifest-root overrides)
+                                          (:prf/resolved-composition-root overrides)
+                                          (or (:prf/manifest-verification-status overrides)
+                                              :caller-supplied-roots-only)
+                                          (:prf/application-root overrides)
+                                          (:prf/application-evidence-status overrides))
+                  (:prf/application-execution overrides)
+                  (assoc :application-execution (:prf/application-execution overrides))
+                  (:prf/outcome-policy-root overrides)
+                  (assoc :outcome-policy/root (:prf/outcome-policy-root overrides))
+                  (seq (:prf/required-outcome-policies overrides))
+                  (assoc :outcome-policy/reference
+                         (first (:prf/required-outcome-policies overrides)))
+                  (:prf/benchmark-manifest overrides)
+                  (assoc :benchmark-manifest (:prf/benchmark-manifest overrides)))
+        _ (when-let [application-binding (:prf/application-binding overrides)]
+            (let [application (:application application-binding)
+                  actual-root (when (map? application)
+                                (use-case-application/application-root application))
+                  expected-root (:application/root binding)
+                  expected-evidence-status (:application/evidence-status binding)]
+              (when-not (and (= expected-root actual-root)
+                             (= expected-evidence-status
+                                (:prf/application-evidence-status overrides)))
+                (throw (ex-info "Application binding changed after manifest resolution"
+                                {:expected-root expected-root :actual-root actual-root})))))
+        _ (when-let [execution (:prf/application-execution overrides)]
+            (when-not (research-composition/valid-application-execution-evidence?
+                       execution (:application (:prf/application-binding overrides))
+                       (:invocation-bindings (:prf/application-binding overrides)))
+              (throw (ex-info "Application execution evidence failed replay validation" {}))))
+        context (cond-> (assoc (benchmark-run/build-run-context
+                                (or (get-in overrides [:prf/benchmark-manifest :benchmark/id])
+                                    benchmark-id)
+                                run-root ".")
+                               :sensitivity/profile sensitivity-profile
+                               :execution/parallelism (or (:execution/parallelism overrides) 1)
+                               :execution/chunk-size (or (:execution/chunk-size overrides) 1)
                        ;; Runtime-only settings: do not add these to context files,
                        ;; plan roots, evidence, or package projections.
-                       :execution/claimant-parallelism (or (:execution/claimant-parallelism overrides) 1)
-                       :execution/claimant-parallel-threshold (or (:execution/claimant-parallel-threshold overrides)
-                                                                  (hardening/claimant-parallel-threshold))
-                       :execution/budget (:execution/budget overrides)
-                       :execution/quiescence-timeout-seconds (hardening/quiescence-timeout-seconds
-                                                              (:execution/quiescence-timeout-seconds overrides)))
+                               :execution/claimant-parallelism (or (:execution/claimant-parallelism overrides) 1)
+                               :execution/claimant-parallel-threshold (or (:execution/claimant-parallel-threshold overrides)
+                                                                          (hardening/claimant-parallel-threshold))
+                               :execution/budget (:execution/budget overrides)
+                               :execution/quiescence-timeout-seconds (hardening/quiescence-timeout-seconds
+                                                                      (:execution/quiescence-timeout-seconds overrides)))
+                  binding (assoc :prf/manifest-binding binding))
         lock (lifecycle/acquire-run-lock! (:run/root context) (:run/id context) :benchmark)
         quiescence-failed? (atom false)]
     (try
       (benchmark-run/initialize! context)
-      (let [research-pack-file (snapshot-research-pack! context (:research-pack overrides))
-            context (cond-> context research-pack-file (assoc :research-pack/file research-pack-file))
+      (when-let [application-binding (:prf/application-binding overrides)]
+        (let [target (io/file (str (:manifest/dir context)) "application-binding.edn")]
+          (io/make-parents target)
+          (spit target (pr-str application-binding))))
+      (when-let [application-execution (:prf/application-execution overrides)]
+        (let [target (io/file (str (:manifest/dir context)) "application-execution.edn")]
+          (io/make-parents target)
+          (spit target (pr-str application-execution))))
+      (let [benchmark-selection
+            (when-let [manifest (:prf/benchmark-manifest overrides)]
+              (let [target (io/file (str (:manifest/dir context)) "resolved-benchmark.edn")]
+                (io/make-parents target)
+                (spit target (pr-str manifest))
+                (.getPath target)))
+            research-pack-file (snapshot-research-pack! context (:research-pack overrides))
+            context (cond-> context
+                      research-pack-file (assoc :research-pack/file research-pack-file)
+                      benchmark-selection (assoc :benchmark/manifest-selection benchmark-selection))
             benchmark-conclusion (atom nil)
             {:keys [execution]} (orchestration/run!
                                  context
                                  (merge
                                   {:execute (fn [_]
-                                              (let [result (invoke! benchmark-id {:output (str (:benchmark/evidence-file context))
-                                                                                  :key key
-                                                                                  :scenario-output-dir (str (:benchmark/executions-dir context))
-                                                                                  :benchmark-index-path (str (:benchmark/index-file context))
-                                                                                  :execution-plan-path (str (:benchmark/plan-file context))
-                                                                                  :parallelism (:execution/parallelism context)
-                                                                                  :chunk-size (:execution/chunk-size context)
-                                                                                  :claimant-parallelism (:execution/claimant-parallelism context)
-                                                                                  :claimant-parallel-threshold (:execution/claimant-parallel-threshold context)
-                                                                                  :budget (:execution/budget context)
-                                                                                  :quiescence-timeout-seconds (:execution/quiescence-timeout-seconds context)
-                                                                                  :research-pack (:research-pack overrides)})]
+                                              (let [result (invoke! (or (:benchmark/manifest-selection context)
+                                                                        benchmark-id)
+                                                                    {:output (str (:benchmark/evidence-file context))
+                                                                     :key key
+                                                                     :scenario-output-dir (str (:benchmark/executions-dir context))
+                                                                     :benchmark-index-path (str (:benchmark/index-file context))
+                                                                     :execution-plan-path (str (:benchmark/plan-file context))
+                                                                     :parallelism (:execution/parallelism context)
+                                                                     :chunk-size (:execution/chunk-size context)
+                                                                     :claimant-parallelism (:execution/claimant-parallelism context)
+                                                                     :claimant-parallel-threshold (:execution/claimant-parallel-threshold context)
+                                                                     :budget (:execution/budget context)
+                                                                     :quiescence-timeout-seconds (:execution/quiescence-timeout-seconds context)
+                                                                     :research-pack (:research-pack overrides)})]
                                                 (when-not (:evidence result)
                                                   (throw (ex-info "Benchmark execution produced no evidence; finalization aborted"
                                                                   {:benchmark benchmark-id :exit-code (:exit-code result)})))
@@ -857,7 +1179,14 @@
     claimant work borrows spare capacity rather than multiplying threads
     unbounded."
   [{:keys [output key run-root sensitivity-profile claim-registry execution-budget
-           parallel-ceiling quiescence-timeout-seconds research-pack] :as opts}]
+           parallel-ceiling quiescence-timeout-seconds research-pack manifest-root
+           resolved-composition-root prf-manifest manifest-use-case-registry
+           manifest-capability-descriptors manifest-composition-artifacts
+           manifest-benchmark-manifests manifest-acceptance-policies
+           manifest-environments manifest-economic-policies
+           manifest-research-definitions manifest-authority-policies
+           manifest-requirement-mappings manifest-application-binding
+           manifest-application-input] :as opts}]
   (let [benchmark-id (or (first (:cmd/args opts))
                          (:benchmark-id opts)
                          (:benchmark opts))
@@ -879,6 +1208,32 @@
                                      (if parallel-command?
                                        effective-parallelism
                                        1))
+        resolved-manifest (when prf-manifest
+                            (try
+                              (resolve-manifest-binding
+                               {:manifest-path prf-manifest
+                                :use-case-registry manifest-use-case-registry
+                                :capability-descriptors manifest-capability-descriptors
+                                :composition-artifacts manifest-composition-artifacts
+                                :benchmark-manifests manifest-benchmark-manifests
+                                :acceptance-policies manifest-acceptance-policies
+                                :environments manifest-environments
+                                :economic-policies manifest-economic-policies
+                                :research-definitions manifest-research-definitions
+                                :authority-policies manifest-authority-policies
+                                :requirement-mappings manifest-requirement-mappings
+                                :application-binding manifest-application-binding
+                                :application-input manifest-application-input})
+                              (catch Exception error
+                                {:error (.getMessage error)})))
+        resolved-manifest-error (when (:error resolved-manifest) resolved-manifest)
+        effective-manifest-root (or (:manifest/root resolved-manifest) manifest-root)
+        effective-composition-root (or (:resolved-composition/root resolved-manifest)
+                                       resolved-composition-root)
+        required-benchmarks (:required-benchmarks resolved-manifest)
+        benchmark-outside-manifest? (and (seq required-benchmarks)
+                                         (not (execution-benchmark-matches-closure?
+                                               benchmark-id required-benchmarks)))
         ;; Fail closed: validate the selected claim registry up front so a run
         ;; can never proceed (and commit evidence) against an unrunnable or
         ;; invalid auditor-supplied registry. Applies whether the registry came
@@ -889,6 +1244,28 @@
                          (catch Exception e
                            {:exit-code 2 :message (str "Claim registry validation failed: " (.getMessage e))}))]
     (cond
+      resolved-manifest-error
+      {:exit-code 2 :message (str "PRF manifest resolution failed: " (:error resolved-manifest-error))}
+
+      benchmark-outside-manifest?
+      {:exit-code 2
+       :message (str "Benchmark " benchmark-id
+                     " does not match an exact benchmark artifact in the resolved PRF manifest closure: "
+                     (str/join ", " (map #(str (:ref/id %) "@" (:ref/root %))
+                                         required-benchmarks)))}
+
+      (and prf-manifest (or manifest-root resolved-composition-root))
+      {:exit-code 2 :message "Use --prf-manifest or caller-supplied manifest roots, not both"}
+
+      (and manifest-application-binding (not prf-manifest))
+      {:exit-code 2 :message "--manifest-application-binding requires --prf-manifest"}
+
+      (and manifest-application-input (not prf-manifest))
+      {:exit-code 2 :message "--manifest-application-input requires --prf-manifest"}
+
+      (and manifest-application-input manifest-application-binding)
+      {:exit-code 2 :message "Choose --manifest-application-input or --manifest-application-binding"}
+
       registry-error
       registry-error
 
@@ -918,7 +1295,21 @@
       (and run-root output)
       {:exit-code 2 :message "Use --run-root for the canonical benchmark bundle; --output is a separate legacy export command"}
 
-      (and run-root (external-manifest-ref? benchmark-id))
+      (and (or manifest-root resolved-composition-root) (not run-root))
+      {:exit-code 2 :message "PRF manifest bindings require a canonical --run-root package"}
+
+      (and prf-manifest (not run-root))
+      {:exit-code 2 :message "--prf-manifest requires a canonical --run-root package"}
+
+      (and (or effective-manifest-root effective-composition-root)
+           (not (and (hash-ref/valid-sha256-ref? effective-manifest-root)
+                     (hash-ref/valid-sha256-ref? effective-composition-root))))
+      {:exit-code 2 :message "Provide both valid --manifest-root and --resolved-composition-root SHA-256 references"}
+
+      (and run-root (external-manifest-ref? benchmark-id)
+           (not (and (seq required-benchmarks)
+                     (execution-benchmark-matches-closure?
+                      benchmark-id required-benchmarks))))
       {:exit-code 2
        :message "Filesystem benchmark manifests are not supported for canonical bundles yet; use a registered benchmark ID or bundled classpath: manifest"}
 
@@ -941,7 +1332,20 @@
                          :execution/budget effective-execution-budget
                          :execution/quiescence-timeout-seconds (hardening/quiescence-timeout-seconds
                                                                 quiescence-timeout-seconds)
-                         :research-pack loaded-research-pack}))
+                         :research-pack loaded-research-pack
+                         :prf/manifest-root effective-manifest-root
+                         :prf/resolved-composition-root effective-composition-root
+                         :prf/manifest-verification-status
+                         (when resolved-manifest
+                           (:verification/status resolved-manifest))
+                         :prf/application-root (:application/root resolved-manifest)
+                         :prf/application-evidence-status (:application/evidence-status resolved-manifest)
+                         :prf/application-binding (:application-binding resolved-manifest)
+                         :prf/application-execution (:application-execution resolved-manifest)
+                         :prf/benchmark-manifest (:benchmark-manifest resolved-manifest)
+                         :prf/required-outcome-policies
+                         (:required-outcome-policies resolved-manifest)
+                         :prf/outcome-policy-root (:outcome-policy/root resolved-manifest)}))
 
       output
       (let [result (invoke! benchmark-id {:output output :key key

@@ -1,9 +1,11 @@
 (ns resolver-sim.use-cases.application
   "Portable, rooted use-case application assertions.
 
-   Sequence framing commits ordered binding roots only. Application validation
-   separately establishes declared-step correspondence, descriptor identity,
-   and direct linear root continuity. It never resolves executable Vars."
+   Sequence framing commits ordered binding roots. Version 2 invocation
+   bindings include canonical evidence content with recomputable content roots;
+   legacy version 1 bindings contain roots only. Application validation also
+   establishes declared-step correspondence, descriptor identity, and direct
+   linear root continuity. It never resolves executable Vars."
   (:require [resolver-sim.extensions.manifest :as manifest]
             [resolver-sim.hash.canonical :as canonical]
             [resolver-sim.hash.reference :as hash-ref]
@@ -12,24 +14,47 @@
 
 (def application-schema :prf/use-case-application.v1)
 (def capability-binding-schema :prf/capability-invocation-binding.v1)
+(def capability-binding-content-schema :prf/capability-invocation-binding.v2)
+(def application-evidence-content-schema :prf/application-evidence-content.v1)
 (def sequence-purpose :use-case-application/capability-bindings)
 (def composition :consecutive)
 
 (defn- root [domain value]
   (hash-ref/sha256-ref (canonical/domain-hash domain value)))
 
+(defn- application-evidence-artifact [content]
+  {:evidence/schema application-evidence-content-schema
+   :evidence/content content
+   :evidence/root (root :application-evidence-content-v1 content)})
+
 (defn capability-invocation-binding
-  [{:keys [capability input-root output-root evidence-roots]}]
-  (let [binding {:binding/schema capability-binding-schema
-                 :capability/kind (:capability/kind capability)
-                 :capability/id (:capability/id capability)
-                 :capability/version (:capability/version capability)
-                 :capability/descriptor-root
-                 (hash-ref/sha256-ref (manifest/capability-descriptor-root capability))
-                 :invocation/input-root input-root
-                 :invocation/output-root output-root
-                 :invocation/evidence-roots (vec (sort evidence-roots))}]
-    (assoc binding :binding/root (root :capability-invocation-binding-v1 binding))))
+  "Build an invocation binding. `:evidence-contents` selects v2, whose
+   evidence roots are derived from and travel with their canonical contents.
+   The legacy `:evidence-roots` form remains v1 and establishes identity only."
+  [{:keys [capability input-root output-root evidence-roots evidence-contents] :as invocation}]
+  (let [base {:capability/kind (:capability/kind capability)
+              :capability/id (:capability/id capability)
+              :capability/version (:capability/version capability)
+              :capability/descriptor-root
+              (hash-ref/sha256-ref (manifest/capability-descriptor-root capability))
+              :invocation/input-root input-root
+              :invocation/output-root output-root}
+        binding (if (contains? invocation :evidence-contents)
+                  (let [artifacts (->> evidence-contents
+                                       (map application-evidence-artifact)
+                                       (sort-by :evidence/root)
+                                       vec)]
+                    (assoc base
+                           :binding/schema capability-binding-content-schema
+                           :invocation/evidence-artifacts artifacts
+                           :invocation/evidence-roots (mapv :evidence/root artifacts)))
+                  (assoc base
+                         :binding/schema capability-binding-schema
+                         :invocation/evidence-roots (vec (sort evidence-roots))))
+        domain (if (= capability-binding-content-schema (:binding/schema binding))
+                 :capability-invocation-binding-v2
+                 :capability-invocation-binding-v1)]
+    (assoc binding :binding/root (root domain binding))))
 
 (defn sequence-binding [binding-roots]
   (let [options {:purpose sequence-purpose
@@ -77,19 +102,39 @@
 (def capability-identity-keys [:capability/kind :capability/id :capability/version])
 (defn- capability-identity [value]
   (select-keys value capability-identity-keys))
-(defn- valid-invocation-binding? [binding]
-  (and (= capability-binding-schema (:binding/schema binding))
-       (= (:binding/root binding)
-          (root :capability-invocation-binding-v1 (dissoc binding :binding/root)))
-       (valid-root? (:binding/root binding))
-       (valid-root? (:invocation/input-root binding))
-       (valid-root? (:invocation/output-root binding))
-       (vector? (:invocation/evidence-roots binding))
-       (= (count (:invocation/evidence-roots binding))
-          (count (set (:invocation/evidence-roots binding))))
-       (= (:invocation/evidence-roots binding)
-          (vec (sort (:invocation/evidence-roots binding))))
-       (every? valid-root? (:invocation/evidence-roots binding))))
+(defn- valid-evidence-artifact? [artifact]
+  (and (map? artifact)
+       (= #{:evidence/schema :evidence/content :evidence/root} (set (keys artifact)))
+       (= application-evidence-content-schema (:evidence/schema artifact))
+       (valid-root? (:evidence/root artifact))
+       (= (:evidence/root artifact)
+          (root :application-evidence-content-v1 (:evidence/content artifact)))))
+
+(defn valid-invocation-binding? [binding]
+  (let [schema (:binding/schema binding)
+        v1? (= capability-binding-schema schema)
+        v2? (= capability-binding-content-schema schema)
+        artifacts (:invocation/evidence-artifacts binding)
+        roots (:invocation/evidence-roots binding)
+        expected-domain (if v2? :capability-invocation-binding-v2
+                            :capability-invocation-binding-v1)]
+    (and (or v1? v2?)
+         (= (:binding/root binding)
+            (root expected-domain (dissoc binding :binding/root)))
+         (valid-root? (:binding/root binding))
+         (valid-root? (:capability/descriptor-root binding))
+         (valid-root? (:invocation/input-root binding))
+         (valid-root? (:invocation/output-root binding))
+         (vector? roots)
+         (= (count roots) (count (set roots)))
+         (= roots (vec (sort roots)))
+         (every? valid-root? roots)
+         (if v2?
+           (and (vector? artifacts)
+                (= artifacts (vec (sort-by :evidence/root artifacts)))
+                (every? valid-evidence-artifact? artifacts)
+                (= roots (mapv :evidence/root artifacts)))
+           (not (contains? binding :invocation/evidence-artifacts))))))
 
 (defn- continuity-issues [bindings]
   (vec (keep-indexed

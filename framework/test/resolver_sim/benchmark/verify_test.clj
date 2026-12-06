@@ -6,6 +6,7 @@
             [clojure.test :refer [deftest is testing]]
             [resolver-sim.benchmark.verify :as verify]
             [resolver-sim.benchmark.integrity :as integrity]
+            [resolver-sim.benchmark.manifest :as benchmark-manifest]
             [resolver-sim.benchmark.runner :as runner]
             [resolver-sim.commands.run-lifecycle :as lifecycle]
             [resolver-sim.evidence.node :as evidence-node]
@@ -20,6 +21,49 @@
 (defn- read-json! [file] (json/read-str (slurp file)))
 (defn- sha [file] (str "sha256:" (lifecycle/sha256-file file)))
 (def sha-ref sha)
+
+(deftest manifest-outcome-policy-is-recomputed-from-the-executed-benchmark
+  (let [root (temp-root)
+        manifest (benchmark-manifest/build-manifest
+                  {:benchmark/id :benchmark/manifest-outcome
+                   :benchmark/outcome-policy
+                   {:policy/kind :all-of
+                    :policy/inputs [{:input/kind :scenario-results
+                                     :input/selection :all}]}})
+        policy-root (hash-ref/sha256-ref
+                     (canonical/domain-hash
+                      :prf-manifest-benchmark-outcome-policy-v1
+                      {:benchmark-manifest/root (:benchmark-manifest/root manifest)
+                       :benchmark/outcome-policy (:benchmark/outcome-policy manifest)}))
+        decisions [{:execution/id :scenario/one :pass? true}]
+        outcome (runner/evaluate-manifest-outcome manifest decisions [] [])
+        evidence {:benchmark manifest :results decisions :claim-results []
+                  :research-requirement-results [] :benchmark-outcome outcome}
+        run-manifest {"benchmark" {"id" (str (:benchmark/id manifest))}
+                      "layout" {"resolved_benchmark" "manifest/resolved-benchmark.edn"}
+                      "prf_manifest_binding" {"outcome_policy_root" policy-root}}
+        check (deref (ns-resolve 'resolver-sim.benchmark.verify
+                                 'manifest-outcome-policy-valid?))]
+    (try
+      (io/make-parents (io/file root "benchmark/definition.edn"))
+      (io/make-parents (io/file root "benchmark/evidence/evidence.edn"))
+      (io/make-parents (io/file root "manifest/resolved-benchmark.edn"))
+      (spit (io/file root "manifest/resolved-benchmark.edn") (pr-str manifest))
+      (spit (io/file root "benchmark/definition.edn")
+            (pr-str (dissoc manifest :benchmark-manifest/schema
+                            :benchmark-manifest/root)))
+      (spit (io/file root "benchmark/evidence/evidence.edn") (pr-str evidence))
+      (is (true? (check root run-manifest)))
+      (spit (io/file root "benchmark/evidence/evidence.edn")
+            (pr-str (assoc evidence :benchmark-outcome
+                           (assoc outcome :benchmark-outcome/status :failed))))
+      (is (false? (check root run-manifest))
+          "a claimed outcome that does not follow from the bound policy is rejected")
+      (is (false? (check root (assoc-in run-manifest
+                                        ["prf_manifest_binding" "outcome_policy_root"]
+                                        (hash-ref/sha256-ref (apply str (repeat 64 "0"))))))
+          "a policy-root substitution is rejected")
+      (finally (delete-tree! root)))))
 
 (defn- entries [root paths]
   (mapv (fn [path] (let [file (io/file root path)] {"path" path "sha256" (lifecycle/sha256-file file)})) paths))

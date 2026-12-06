@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness.org/schemas/prf-requirement-mapping.v1.json",
+  "title": "PRF Requirement Mapping V1",
+  "description": "Content-addressed source excerpts and mappings to exact PRF artifacts. This schema establishes structure and identity only; it does not authenticate sources or establish legal compliance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requirement-mapping/schema",
+    "requirement-mapping/id",
+    "requirement-mapping/issuer",
+    "requirement-mapping/source",
+    "requirement-mapping/requirements",
+    "requirement-mapping/root"
+  ],
+  "properties": {
+    "requirement-mapping/schema": { "const": "prf/requirement-mapping.v1" },
+    "requirement-mapping/id": {
+      "type": "string",
+      "pattern": "^[^/]+/[^/]+$"
+    },
+    "requirement-mapping/issuer": { "type": "string", "minLength": 1 },
+    "requirement-mapping/source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source/id", "source/version", "source/root"],
+      "properties": {
+        "source/id": { "type": "string", "minLength": 1 },
+        "source/version": { "type": "string", "minLength": 1 },
+        "source/root": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "requirement-mapping/requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement/id",
+          "requirement/locator",
+          "requirement/text",
+          "requirement/refs"
+        ],
+        "properties": {
+          "requirement/id": { "type": "string", "minLength": 1 },
+          "requirement/locator": { "type": "string", "minLength": 1 },
+          "requirement/text": { "type": "string", "minLength": 1 },
+          "requirement/refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/reference" }
+          }
+        }
+      }
+    },
+    "requirement-mapping/root": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "$defs": {
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref/role", "ref/id", "ref/schema", "ref/root"],
+      "properties": {
+        "ref/role": {
+          "enum": [
+            "concept-catalogue",
+            "concept",
+            "use-case",
+            "capability",
+            "composition",
+            "invariant-policy",
+            "economic-policy",
+            "authority-policy",
+            "outcome-policy",
+            "benchmark",
+            "research-definition",
+            "acceptance-policy",
+            "evidence-policy",
+            "environment",
+            "manifest"
+          ]
+        },
+        "ref/id": { "type": "string", "pattern": "^[^/]+/[^/]+$" },
+        "ref/schema": { "type": "string", "minLength": 1 },
+        "ref/root": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

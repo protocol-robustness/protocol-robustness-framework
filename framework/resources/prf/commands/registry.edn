@@ -790,6 +790,21 @@
                       {:name "--claimant-parallelism" :type :integer :doc "Runtime claimant worker count"}
                       {:name "--claimant-parallel-threshold" :type :integer :doc "Runtime claimant parallelism threshold"}
                       {:name "--run-root" :type :string :doc "Fresh canonical benchmark package root"}
+                      {:name "--manifest-root" :type :string :doc "Optional resolved PRF manifest root to bind into the canonical benchmark package"}
+                      {:name "--resolved-composition-root" :type :string :doc "Matching resolved-composition root; binding records supplied roots only"}
+                      {:name "--prf-manifest" :type :string :doc "Resolve this sealed PRF manifest and its supplied artifacts before the run; requires --run-root"}
+                      {:name "--manifest-use-case-registry" :type :string :doc "Use-case registry EDN required by use-case references in --prf-manifest"}
+                      {:name "--manifest-capability-descriptors" :type :string :doc "Capability descriptor vector EDN required by direct capability references in --prf-manifest"}
+                      {:name "--manifest-composition-artifacts" :type :string :doc "Composition input vector EDN required by composition references in --prf-manifest"}
+                      {:name "--manifest-benchmark-manifests" :type :string :doc "Vector of rooted benchmark-manifest.v1 artifacts required by benchmark references in --prf-manifest"}
+                      {:name "--manifest-acceptance-policies" :type :string :doc "Vector of researcher-ratification policies required by acceptance-policy references in --prf-manifest"}
+                      {:name "--manifest-environments" :type :string :doc "Vector of rooted conformance.environment/v1 receipts required by environment references in --prf-manifest"}
+                      {:name "--manifest-economic-policies" :type :string :doc "Vector of validated risk-limit-policy.v1 artifacts required by economic-policy references in --prf-manifest"}
+                      {:name "--manifest-research-definitions" :type :string :doc "Vector of frozen research definitions required by research-definition references in --prf-manifest"}
+                      {:name "--manifest-authority-policies" :type :string :doc "Vector of local-authority-policy.v1/v2/v3 artifacts required by authority-policy references in --prf-manifest"}
+                      {:name "--manifest-requirement-mappings" :type :string :doc "Vector of content-addressed requirement-mapping.v1 artifacts required by external requirement references in --prf-manifest"}
+                      {:name "--manifest-application-binding" :type :string :doc "Rooted use-case application binding to verify against the exact --prf-manifest closure before execution"}
+                      {:name "--manifest-application-input" :type :string :doc "Execute the supported accountable-withdrawal application from this exact input EDN and bind its replayable result to the manifest-bound benchmark run"}
                       {:name "--sensitivity-profile" :type :string :doc "Canonical bundle profile: public or internal"}
                       {:name "--claim-registry" :type :string :doc "External benchmark claim registry (auditor-supplied). Precedence: --claim-registry > PRF_BENCHMARKS_CLAIM_REGISTRY > repository default. Fails closed if the registry is invalid."}
                       {:name "--research-pack" :type :string :doc "Frozen research-benchmark-pack.v1 EDN plan; validated before canonical execution."}
@@ -817,6 +832,21 @@
                       {:name "--claimant-parallelism" :type :integer :doc "Runtime claimant worker count"}
                       {:name "--claimant-parallel-threshold" :type :integer :doc "Runtime claimant parallelism threshold"}
                       {:name "--run-root" :type :string :doc "Fresh canonical benchmark package root"}
+                     {:name "--manifest-root" :type :string :doc "Optional resolved PRF manifest root to bind into the canonical benchmark package"}
+                     {:name "--resolved-composition-root" :type :string :doc "Matching resolved-composition root; binding records supplied roots only"}
+                     {:name "--prf-manifest" :type :string :doc "Resolve this sealed PRF manifest and its supplied artifacts before the run; requires --run-root"}
+                     {:name "--manifest-use-case-registry" :type :string :doc "Use-case registry EDN required by use-case references in --prf-manifest"}
+                     {:name "--manifest-capability-descriptors" :type :string :doc "Capability descriptor vector EDN required by direct capability references in --prf-manifest"}
+                     {:name "--manifest-composition-artifacts" :type :string :doc "Composition input vector EDN required by composition references in --prf-manifest"}
+                     {:name "--manifest-benchmark-manifests" :type :string :doc "Vector of rooted benchmark-manifest.v1 artifacts required by benchmark references in --prf-manifest"}
+                     {:name "--manifest-acceptance-policies" :type :string :doc "Vector of researcher-ratification policies required by acceptance-policy references in --prf-manifest"}
+                     {:name "--manifest-environments" :type :string :doc "Vector of rooted conformance.environment/v1 receipts required by environment references in --prf-manifest"}
+                     {:name "--manifest-economic-policies" :type :string :doc "Vector of validated risk-limit-policy.v1 artifacts required by economic-policy references in --prf-manifest"}
+                     {:name "--manifest-research-definitions" :type :string :doc "Vector of frozen research definitions required by research-definition references in --prf-manifest"}
+                     {:name "--manifest-authority-policies" :type :string :doc "Vector of local-authority-policy.v1/v2/v3 artifacts required by authority-policy references in --prf-manifest"}
+                     {:name "--manifest-requirement-mappings" :type :string :doc "Vector of content-addressed requirement-mapping.v1 artifacts required by external requirement references in --prf-manifest"}
+                     {:name "--manifest-application-binding" :type :string :doc "Rooted use-case application binding to verify against the exact --prf-manifest closure before execution"}
+                     {:name "--manifest-application-input" :type :string :doc "Execute the supported accountable-withdrawal application from this exact input EDN and bind its replayable result to the manifest-bound benchmark run"}
                      {:name "--sensitivity-profile" :type :string :doc "Canonical bundle profile: public or internal"}
                      {:name "--claim-registry" :type :string :doc "External benchmark claim registry (auditor-supplied). Precedence: --claim-registry > PRF_BENCHMARKS_CLAIM_REGISTRY > repository default. Fails closed if the registry is invalid."}
                      {:name "--research-pack" :type :string :doc "Frozen research-benchmark-pack.v1 EDN plan; validated before canonical execution."}
@@ -1731,4 +1761,118 @@
                       {:name "--checkpoint" :type :string :doc "Optional trusted history checkpoint to match against"}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Show enrollment, reviewed work, accepted work, reward obligations and payout records for the public key; reports whether a supplied checkpoint matches this history."}]}
+    :command/description "Show enrollment, reviewed work, accepted work, reward obligations and payout records for the public key; reports whether a supplied checkpoint matches this history."}
+
+   {:command/id :manifest-show
+    :command/path ["manifest" "show"]
+    :command/title "Show a PRF manifest"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options []
+    :command/outputs []
+    :command/positional-args {:min 1 :max 1}
+    :command/description "Show Manifest V1 identity, profile, references and structural status."}
+
+   {:command/id :manifest-validate
+    :command/path ["manifest" "validate"]
+    :command/title "Validate a PRF manifest"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options []
+    :command/outputs []
+    :command/positional-args {:min 1 :max 1}
+    :command/description "Validate Manifest V1 structure, profile minima, reference identities and any supplied root. Artifact resolution is reported separately."}
+
+   {:command/id :manifest-seal
+    :command/path ["manifest" "seal"]
+    :command/title "Seal a PRF manifest"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--out" :type :string :doc "Write sealed EDN to this path; default is stdout"}]
+    :command/outputs ["<sealed-manifest.edn>"]
+    :command/positional-args {:min 1 :max 1}
+    :command/description "Canonicalize references, validate a Manifest V1 definition and derive its immutable root."}
+
+   {:command/id :manifest-compare
+    :command/path ["manifest" "compare"]
+    :command/title "Compare PRF manifests"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--baseline-requirement-mappings" :type :string
+                       :doc "EDN vector of exact requirement-mapping.v1 artifacts for the baseline manifest"}
+                      {:name "--candidate-requirement-mappings" :type :string
+                       :doc "EDN vector of exact requirement-mapping.v1 artifacts for the candidate manifest"}]
+    :command/outputs []
+    :command/positional-args {:min 2 :max 2}
+    :command/description "Compare exact dependency roots; changed identities require reassessment and do not inherit acceptance."}
+
+   {:command/id :manifest-verify
+    :command/path ["manifest" "verify"]
+    :command/title "Resolve and verify PRF manifest references"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--use-case-registry" :type :string
+                       :doc "Explicit, confined use-case registry file for exact use-case reference resolution"}
+                      {:name "--capability-descriptors" :type :string
+                       :doc "EDN vector of extension capability descriptors required by resolved use cases"}
+                      {:name "--composition-artifacts" :type :string
+                       :doc "EDN vector of {combination, capability-descriptors, optional evidence-contracts, explicit obligations, and passive-invariant-claims} inputs recompiled by PRF's composition compiler"}
+                      {:name "--benchmark-manifests" :type :string
+                       :doc "EDN vector of rooted benchmark-manifest.v1 artifacts for benchmark references"}
+                      {:name "--acceptance-policies" :type :string
+                       :doc "EDN vector of researcher-ratification policies for :prf/acceptance-policy.v1 references"}
+                      {:name "--environments" :type :string
+                       :doc "EDN vector of conformance.environment/v1 receipts for environment references"}
+                      {:name "--economic-policies" :type :string
+                       :doc "EDN vector of risk-limit-policy.v1 artifacts for economic-policy references"}
+                      {:name "--research-definitions" :type :string
+                       :doc "EDN vector of frozen research definitions for research-definition references"}
+                      {:name "--authority-policies" :type :string
+                       :doc "EDN vector of validated local-authority-policy.v1/v2/v3 artifacts"}
+                      {:name "--requirement-mappings" :type :string
+                       :doc "EDN vector of content-addressed requirement-mapping.v1 artifacts and their exact PRF dependencies"}
+                      {:name "--application-binding" :type :string
+                       :doc "EDN map with :application and ordered :invocation-bindings to verify against this resolved application manifest"}]
+    :command/outputs []
+    :command/positional-args {:min 1 :max 1}
+    :command/description "Resolve exact artifact identities and dependency closure using registered adapters. Optional --application-binding checks rooted invocation ordering against that exact application closure; it does not establish execution evidence, ratification, authority or publication."}
+
+   {:command/id :manifest-publish
+    :command/path ["manifest" "publish"]
+    :command/title "Prepare or publish a PRF manifest"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--scope-id" :type :string :doc "Explicit PrfRegistry scopeId bytes32" :required true}
+                      {:name "--definition-id" :type :string :doc "Explicit PrfRegistry definitionId bytes32" :required true}
+                      {:name "--policy-root" :type :string :doc "Explicit nonzero policy root bytes32" :required true}
+                      {:name "--owner" :type :string :doc "Explicit nonzero Registry owner address" :required true}
+                      {:name "--version" :type :integer :doc "Registry revision version (default 1)"}
+                      {:name "--predecessor-root" :type :string :doc "Explicit predecessor revision root (default zero root)"}
+                      {:name "--broadcast" :type :flag :doc "Send the Registry transaction; without this flag only prepare output"}
+                      {:name "--registry" :type :string :doc "PrfRegistry contract address; required with --broadcast"}
+                      {:name "--rpc-url" :type :string :doc "Explicit RPC URL; required with --broadcast"}
+                      {:name "--account" :type :string :doc "Foundry account name for --broadcast"}
+                      {:name "--keystore" :type :string :doc "Keystore path for --broadcast"}
+                      {:name "--password-file" :type :string :doc "Keystore password file"}]
+    :command/outputs []
+    :command/positional-args {:min 1 :max 1}
+    :command/description "Prepare a PrfRegistry definition without network effects. --broadcast explicitly publishes and verifies read-back; canonical selection and operational authority remain separate."}]}
+

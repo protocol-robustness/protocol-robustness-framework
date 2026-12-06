@@ -120,18 +120,15 @@
                           (get-in % [:details :contract-violations])))
               (:violations result)))))
 
-(deftest unannotated-production-core-capabilities-are-gated
+(deftest production-core-capabilities-declare-pure-calculation-safety
   (let [emap (sd/core-extension-map)
         result (compile-it emap
                            (two-stage emap
                                       (fx/node :n1 [:economics/award-amount :prf/rate-of-gross])
                                       (fx/node :n2 [:economics/award-amount :prf/rate-of-gross])))]
-    (is (= :invalid (:status result)))
-    (is (some #(and (= :violation/invalid-composition-contract (:violation/id %))
-                    (some (fn [v]
-                            (= :violation/missing-execution-safety (:violation/id v)))
-                          (get-in % [:details :contract-violations])))
-              (:violations result)))))
+    (is (= :valid (:status result)) (pr-str (:violations result)))
+    (is (= [:pure-calculation :pure-calculation]
+           (mapv :entrypoint-safety (get-in result [:plan :plan/nodes]))))))
 
 ;; ── held-custody addresses ────────────────────────────────────────────────
 

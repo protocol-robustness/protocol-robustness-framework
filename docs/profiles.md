@@ -40,9 +40,14 @@ variants are intentionally separate:
   `framework` view. It has no `Main-Class` contract.
 - `prf-runnable.jar` is the runnable PRF CLI distribution. It preserves the
   existing CLI, resource, and example/application inclusion closure and carries
-  the `Main-Class` contract.
+  the `Main-Class` contract. Its build basis includes the immutable pinned
+  `prf-concepts` and `prf-pro-rata-allocation` packages so packaged manifest
+  commands can resolve the catalogue and the allocation API.
 - The Sew variant remains a Sew-enabled runnable distribution with its existing
-  resolved inputs and artifact semantics.
+  resolved inputs and artifact semantics. Build it with `bb build:sew`; its
+  source and resource inputs follow the current `framework/` and `evaluation/`
+  layout, while Sew and concept dependencies come from the pinned `:with-sew`
+  and `:with-concepts` aliases.
 
 Runnable artifacts may therefore be intentional supersets of a source ownership
 profile. Source ownership remains authoritative; executable packaging must not

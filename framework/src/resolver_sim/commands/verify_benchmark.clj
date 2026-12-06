@@ -25,6 +25,7 @@
    "canonical-integrity" "Canonical integrity assurance"
    "forensic-status-deferred" "Forensic status correctly deferred"
    "verdict-policy" "Verdict policy verification"
+   "application-binding-root" "Application binding content root"
    "final-ref" "Final reference recalculated"
    "terminal-artifacts-readable" "Terminal artifacts readable"})
 
@@ -50,6 +51,7 @@
    "canonical-integrity" ["benchmark/assertions/canonical-integrity.json"]
    "forensic-status-deferred" ["benchmark/assertions/forensic-claims-status.json"]
    "verdict-policy" ["manifest/verdict-policy.json"]
+   "application-binding-root" ["manifest/run.json" "manifest/application-binding.edn"]
    "final-ref" ["benchmark/finalization.json" paths/completion]})
 
 (defn- check-label [check]

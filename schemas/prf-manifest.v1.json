@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness.org/schemas/prf-manifest.v1.json",
+  "title": "PRF Manifest V1",
+  "description": "Structural JSON projection of the EDN-authored PRF Manifest V1 contract. Artifact references are resolved by PRF, not by JSON Schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest/schema",
+    "manifest/id",
+    "manifest/version",
+    "manifest/profile",
+    "manifest/refs"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": { "manifest/profile": { "const": "catalogue" } },
+        "required": ["manifest/profile"]
+      },
+      "then": {
+        "properties": {
+          "manifest/refs": {
+            "contains": { "properties": { "ref/role": { "const": "concept-catalogue" } } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "manifest/profile": { "const": "application" } },
+        "required": ["manifest/profile"]
+      },
+      "then": {
+        "properties": {
+          "manifest/refs": {
+            "allOf": [
+              { "contains": { "properties": { "ref/role": { "const": "use-case" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "capability" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "composition" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "invariant-policy" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "economic-policy" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "outcome-policy" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "evidence-policy" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "environment" } } } }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "manifest/profile": { "const": "research" } },
+        "required": ["manifest/profile"]
+      },
+      "then": {
+        "properties": {
+          "manifest/refs": {
+            "allOf": [
+              { "contains": { "properties": { "ref/role": { "const": "use-case" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "research-definition" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "acceptance-policy" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "evidence-policy" } } } }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "manifest/profile": { "const": "assurance" } },
+        "required": ["manifest/profile"]
+      },
+      "then": {
+        "properties": {
+          "manifest/refs": {
+            "allOf": [
+              { "contains": { "properties": { "ref/role": { "const": "benchmark" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "evidence-policy" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "requirement-mapping" } } } },
+              { "contains": { "properties": { "ref/role": { "const": "invariant-policy" } } } }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "manifest/schema": {
+      "const": "prf/manifest.v1"
+    },
+    "manifest/id": {
+      "type": "string",
+      "pattern": "^[^/]+/[^/]+$"
+    },
+    "manifest/version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "manifest/profile": {
+      "enum": ["catalogue", "application", "research", "assurance"]
+    },
+    "manifest/refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref/role", "ref/id", "ref/schema", "ref/root"],
+        "properties": {
+          "ref/role": {
+            "enum": [
+              "concept-catalogue",
+              "concept",
+              "use-case",
+              "capability",
+              "composition",
+              "invariant-policy",
+              "economic-policy",
+              "authority-policy",
+              "outcome-policy",
+              "benchmark",
+              "research-definition",
+              "acceptance-policy",
+              "evidence-policy",
+              "environment",
+              "requirement-mapping",
+              "manifest"
+            ]
+          },
+          "ref/id": {
+            "type": "string",
+            "pattern": "^[^/]+/[^/]+$"
+          },
+          "ref/schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ref/root": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "manifest/root": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

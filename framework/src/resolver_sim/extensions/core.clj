@@ -25,7 +25,8 @@
   "Typed sequential composition contract shared by the built-in economics
    capabilities. The pipeline value is an :amount that each node consumes and
    reduces; nodes emit effects and are deterministic, fail-closed, and
-   non-terminal in their default role."
+   non-terminal in their default role. Their registered entrypoints are pure
+   calculations and are explicitly classified as :pure-calculation."
   {:composition-contract/version 1
    :composition/input {:schema-ref :prf/award-amount-context.v1
                        :semantic-type :amount
@@ -47,7 +48,8 @@
    :composition/adapters {:accepted #{}
                           :implicit? false}
    :composition/verification {:intermediate-output-committed? true
-                              :evidence-contract-ref :prf/calculation-result.v1}})
+                              :evidence-contract-ref :prf/calculation-result.v1}
+   :composition/execution-safety :pure-calculation})
 
 (defn- core-capability
   [kind id entrypoint input-schema output-schema]

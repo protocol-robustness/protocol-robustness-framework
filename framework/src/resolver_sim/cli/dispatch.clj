@@ -46,6 +46,12 @@
    :compare-runs 'resolver-sim.commands.compare-runs/run
    :compare 'resolver-sim.commands.compare/run
    :root-hash 'resolver-sim.commands.root-hash/run
+   :manifest-show 'resolver-sim.manifest.cli/show
+   :manifest-validate 'resolver-sim.manifest.cli/validate
+   :manifest-seal 'resolver-sim.manifest.cli/seal
+   :manifest-compare 'resolver-sim.manifest.cli/compare
+   :manifest-verify 'resolver-sim.manifest.cli/verify
+   :manifest-publish 'resolver-sim.manifest.cli/publish
    :result-root 'resolver-sim.commands.result-root/run
    :semantic-equivalent 'resolver-sim.commands.semantic-equivalent/run
    :declared-dependencies 'resolver-sim.commands.declared-dependencies/run
@@ -153,7 +159,9 @@
   ;; closure in scripts/build.clj.
   #{:backstop :backstop-fast :check-ownership :commands-validate :fmt-check
     :dx-inspect :forensic-reproduce :forensic-run :forensic-validate :forensic-verify
-    :lint :validate})
+    :lint :manifest-show :manifest-validate :manifest-seal :manifest-compare
+    :manifest-verify :manifest-publish
+    :validate})
 
 (def ^:private sew-unavailable-command-ids
   ;; These commands currently require source/dependencies outside the Sew
@@ -326,6 +334,15 @@
     "--output-dir" "--scenario-output-dir" "--save-output" "--claim-registry"
     "--out" "--output" "--package-a" "--package-b" "--key" "--check"
     "--trust-context" "--input" "--cas-dir" "--params" "--output-file"
+    "--use-case-registry" "--capability-descriptors" "--composition-artifacts"
+    "--application-binding"
+    "--benchmark-manifests" "--acceptance-policies"
+    "--environments" "--economic-policies" "--research-definitions" "--authority-policies"
+    "--manifest-benchmark-manifests"
+    "--manifest-acceptance-policies" "--manifest-environments"
+    "--manifest-economic-policies" "--manifest-research-definitions"
+    "--manifest-authority-policies" "--manifest-requirement-mappings"
+    "--keystore" "--password-file"
     "--baseline" "--candidate" "--dir" "--mailbox-dir" "--config" "--history"
     "--evidence-context" "--checkpoint" "--research-input" "--public-key"})
 
@@ -362,9 +379,11 @@
                           (if (contains? option-keys k)
                             (assoc m k (or (caller-path v) v)) m))
                         opts opts)]
-    (if (= :compare (:command/id (registry/get-command
-                                  (get (registry/path->command-id-map)
-                                       (:cmd/path opts)))))
+    (if (contains? #{:compare :manifest-show :manifest-validate
+                     :manifest-seal :manifest-compare :manifest-verify :manifest-publish}
+                   (:command/id (registry/get-command
+                                 (get (registry/path->command-id-map)
+                                      (:cmd/path opts)))))
       (update opts :cmd/args #(mapv (fn [p] (or (caller-path p) p)) %))
       opts)))
 

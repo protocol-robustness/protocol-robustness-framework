@@ -1,0 +1,10 @@
+;; Draft Manifest V1. Seal this file with the PRF manifest seal command.
+{:manifest/schema :prf/manifest.v1
+ :manifest/id :prf/foundation-concepts
+ :manifest/version 1
+ :manifest/profile :catalogue
+ :manifest/refs
+ [{:ref/role :concept-catalogue
+   :ref/id :prf/foundation-concepts
+   :ref/schema :prf/concept-catalogue.v1
+   :ref/root "sha256:96b8e0d5d7a7dc71ad83100481475b7caadc5291fec274fc751dc6efc6b9ed10"}]}

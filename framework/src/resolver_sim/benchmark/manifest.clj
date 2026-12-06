@@ -17,7 +17,8 @@
   [manifest]
   (hash-ref/sha256-ref
    (hc/domain-hash :benchmark-manifest
-                   (dissoc manifest :benchmark-manifest/root))))
+                   (hc/project-canonical-safe
+                    (dissoc manifest :benchmark-manifest/root)))))
 
 (defn validate-research-binding
   "Validate selection-only binding to a frozen research definition."

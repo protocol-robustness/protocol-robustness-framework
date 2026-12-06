@@ -3,7 +3,9 @@
             [clojure.tools.cli :as cli-opts]
             [resolver-sim.benchmark.cli :as cli]
             [resolver-sim.benchmark.integrity :as integrity]
-            [resolver-sim.benchmark.registry :as registry]))
+            [resolver-sim.benchmark.registry :as registry]
+            [resolver-sim.io.resource-path :as rp]
+            [resolver-sim.io.scenarios :as scenarios]))
 
 (deftest game-theory-strategic-flag-parses-to-strategic
   (testing "the --strategic flag routes the game-theory dispatch to the strategic branch"
@@ -33,6 +35,21 @@
     (is (= "prf-core/prf-deterministic-replay-v1" (:id replay)))
     (is (= :active (:status replay)))
     (is (pos? (:claims replay)))))
+
+(deftest benchmark-registry-finds-the-packaged-classpath-root
+  (with-redefs [rp/path-exists? #(= "resource:registry.edn" %)]
+    (is (= "resource:registry.edn" (#'cli/canonical-registry-location))))
+  (is (= "resource:packs/prf-core/registry.edn"
+         (rp/pack-registry-path "packs/prf-core/registry.edn"
+                                "resource:registry.edn")))
+  (is (= "file:packs/prf-core/registry.edn"
+         (rp/relative-to "file:registry.edn" "packs/prf-core/registry.edn"))))
+
+(deftest scenario-path-resolves-the-runnable-jar-layout
+  (with-redefs [rp/path-exists? #(= "resource:edn/example.edn" %)]
+    (binding [scenarios/*scenario-dir* "evaluation/scenarios/edn"]
+      (is (= "resource:edn/example.edn"
+             (scenarios/scenario-path "example"))))))
 
 (deftest legacy-bundle-hashes-remain-verifiable
   (testing "Legacy bundles with explicit version tags remain verifiable"

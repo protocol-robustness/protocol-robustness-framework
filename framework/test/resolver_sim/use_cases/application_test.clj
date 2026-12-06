@@ -47,6 +47,27 @@
     (is (= [:application/consecutive-invocation-root-mismatch]
            (issue-codes loaded broken-bindings [descriptor descriptor] broken)))))
 
+(deftest v2-invocation-binding-recomputes-included-evidence-content
+  (let [binding (application/capability-invocation-binding
+                 {:capability descriptor
+                  :input-root (root-ref :input)
+                  :output-root (root-ref :output)
+                  :evidence-contents [{:source "withdrawal-case"
+                                       :values {:gross 100 :available 70 :restricted 30}}]})
+        artifact (first (:invocation/evidence-artifacts binding))
+        tampered (assoc-in binding [:invocation/evidence-artifacts 0 :evidence/content :values :gross] 101)]
+    (is (= application/capability-binding-content-schema (:binding/schema binding)))
+    (is (application/valid-invocation-binding? binding))
+    (is (not (application/valid-invocation-binding? tampered)))
+    (is (= [(:evidence/root artifact)] (:invocation/evidence-roots binding)))
+    (is (not= (:binding/root binding)
+              (:binding/root (application/capability-invocation-binding
+                              {:capability descriptor
+                               :input-root (root-ref :input)
+                               :output-root (root-ref :output)
+                               :evidence-contents [{:source "withdrawal-case"
+                                                    :values {:gross 101 :available 70 :restricted 30}}]}))))))
+
 (deftest application-validation-fails-closed-for-positional-and-commitment-tampering
   (let [valid-bindings (bindings (root-ref :r1))
         valid-application (application/build-application

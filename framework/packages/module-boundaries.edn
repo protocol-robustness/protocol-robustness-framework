@@ -20,7 +20,7 @@
   {:owner :prf-allocation
    :status :source-qualified-candidate-unpublished-to-package-registry
    :git/url "https://github.com/protocol-robustness/prf-pro-rata-allocation.git"
-   :git/sha "e0788f911e4fba3a27544cbccbb95d59d7daf2f7"
+   :git/sha "cf38de1ea4ef03654ee3de8bead56c32ef078b10"
    :public-namespace prf.pro-rata.api
    :api [:allocate :verify-result :portable-pro-rata-allocation-v1]
    :qualification {:overall-conformance :partial
@@ -31,7 +31,7 @@
   {:owner :prf-coprocessor
    :status :extracted-unqualified
    :git/url "https://github.com/protocol-robustness/prf-coprocessor.git"
-   :git/sha "e2e4e9b25622c52eb028fc373a66e81b3982e933"
+   :git/sha "80b8247146f828ee108d0d5f93368c6aa905c793"
    :source-manifest "data/prf/external-repositories.json"
    :api [:allocation-kernel :sp1-guests :sp1-hosts :proof-scripts]
    :qualification {:native-kernel-only? true

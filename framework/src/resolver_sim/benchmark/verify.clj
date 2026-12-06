@@ -4,6 +4,8 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [resolver-sim.benchmark.conservation :as conservation]
+            [resolver-sim.benchmark.manifest :as benchmark-manifest]
+            [resolver-sim.benchmark.runner :as benchmark-runner]
             [resolver-sim.commands.benchmark-conclusion :as benchmark-conclusion]
             [resolver-sim.benchmark.integrity :as integrity]
             [resolver-sim.commands.run-lifecycle :as lifecycle]
@@ -11,12 +13,116 @@
             [resolver-sim.io.paths :as paths]
             [resolver-sim.hash.canonical :as canonical]
             [resolver-sim.hash.reference :as hash-ref]
+            [resolver-sim.research.composition :as research-composition]
             [resolver-sim.provenance.commitment :as prov-commit]
             [resolver-sim.run.package-index :as package-index]
-            [resolver-sim.run.verdict-policy :as verdict-policy]))
+            [resolver-sim.run.verdict-policy :as verdict-policy]
+            [resolver-sim.use-cases.application :as use-case-application]))
 
 (defn- read-json [file] (json/read-str (slurp file)))
 (defn- sha-ref [file] (hash-ref/sha256-ref (lifecycle/sha256-file file)))
+
+(defn- application-binding-root-valid? [root run-manifest]
+  (let [binding (get run-manifest "prf_manifest_binding")
+        expected-root (get binding "application_root")
+        evidence-status (get binding "application_evidence_status")
+        binding-path (get-in run-manifest ["layout" "application_binding"])]
+    (if (nil? expected-root)
+      (nil? binding-path)
+      (try
+        (let [file (io/file root binding-path)
+              bundle (edn/read-string (slurp file))
+              application (:application bundle)
+              invocation-bindings (:invocation-bindings bundle)
+              wrapper-roots (mapv :capability-binding-root
+                                  (:application/capability-bindings application))
+              invocation-roots (mapv :binding/root invocation-bindings)]
+          (and (= "manifest/application-binding.edn" binding-path)
+               (= "passed" (get binding "application_binding_status"))
+               (contains? #{"identity-roots-only" "contents-verified"} evidence-status)
+               (.isFile file)
+               (map? bundle)
+               (= #{:application :invocation-bindings} (set (keys bundle)))
+               (map? application)
+               (vector? invocation-bindings)
+               (= wrapper-roots invocation-roots)
+               (every? use-case-application/valid-invocation-binding? invocation-bindings)
+               (= expected-root (:application/root application))
+               (= expected-root (use-case-application/application-root application))
+               (or (not= "contents-verified" evidence-status)
+                   (every? #(= use-case-application/capability-binding-content-schema
+                               (:binding/schema %))
+                           invocation-bindings))))
+        (catch Exception _ false)))))
+
+(defn- application-execution-valid? [root run-manifest]
+  (let [binding (get run-manifest "prf_manifest_binding")
+        expected-root (get binding "application_execution_root")
+        execution-status (get binding "application_execution_status")
+        execution-path (get-in run-manifest ["layout" "application_execution"])
+        binding-path (get-in run-manifest ["layout" "application_binding"])]
+    (if (nil? expected-root)
+      (and (nil? execution-path) (nil? execution-status))
+      (try
+        (let [execution-file (io/file root execution-path)
+              binding-file (io/file root binding-path)
+              execution (edn/read-string (slurp execution-file))
+              application-bundle (edn/read-string (slurp binding-file))]
+          (and (= "manifest/application-execution.edn" execution-path)
+               (= "completed" execution-status)
+               (.isFile execution-file)
+               (.isFile binding-file)
+               (= expected-root (:execution/root execution))
+               (research-composition/valid-application-execution-evidence?
+                execution (:application application-bundle)
+                (:invocation-bindings application-bundle))))
+        (catch Exception _ false)))))
+
+(defn- manifest-outcome-policy-valid? [root run-manifest]
+  (let [binding (get run-manifest "prf_manifest_binding")
+        expected-root (get binding "outcome_policy_root")]
+    (if (nil? expected-root)
+      true
+      (try
+        (let [definition (edn/read-string (slurp (io/file root "benchmark/definition.edn")))
+              resolved-path (get-in run-manifest ["layout" "resolved_benchmark"])
+              resolved-file (io/file root resolved-path)
+              resolved-manifest (when (.isFile resolved-file)
+                                  (edn/read-string (slurp resolved-file)))
+              definition-manifest (if (:benchmark-manifest/schema definition)
+                                    definition
+                                    (benchmark-manifest/build-manifest definition))
+              manifest (or resolved-manifest definition-manifest)
+              evidence (edn/read-string (slurp (io/file root "benchmark/evidence/evidence.edn")))
+              manifest-validation (benchmark-manifest/validate-manifest manifest)
+              policy (:benchmark/outcome-policy manifest)
+              root-value
+              (hash-ref/sha256-ref
+               (canonical/domain-hash
+                :prf-manifest-benchmark-outcome-policy-v1
+                {:benchmark-manifest/root (:benchmark-manifest/root manifest)
+                 :benchmark/outcome-policy policy}))
+              evaluated (benchmark-runner/evaluate-manifest-outcome
+                         manifest (:results evidence) (:claim-results evidence)
+                         (:research-requirement-results evidence))
+              coverage (get-in evidence [:verification/coverage
+                                         :pro-rata-allocation-application])
+              evaluated (if (:required? coverage)
+                          (assoc evaluated
+                                 :benchmark-outcome/status :failed
+                                 :benchmark-outcome/reason
+                                 :required-pro-rata-validation-not-run)
+                          evaluated)]
+          (and (= "manifest/resolved-benchmark.edn" resolved-path)
+               (:valid? manifest-validation)
+               (= (:benchmark-manifest/root definition-manifest)
+                  (:benchmark-manifest/root manifest))
+               (= expected-root root-value)
+               (= (:benchmark/id manifest)
+                  (edn/read-string (get-in run-manifest ["benchmark" "id"])))
+               (map? policy)
+               (= evaluated (:benchmark-outcome evidence))))
+        (catch Exception _ false)))))
 
 (defn- input-set-root [inputs]
   (hash-ref/sha256-ref
@@ -215,6 +321,8 @@
       (when-not (every? #(.isFile %) [completion-file finalization-file assurance-file conservation-file registry-file validation-file content-registry-file canonical-integrity-file forensic-status-file verdict-policy-file])
         (throw (ex-info "Benchmark terminal artifact is missing" {:run-root run-root})))
       (let [completion (read-json completion-file)
+            run-manifest (try (read-json (io/file root "manifest/run.json"))
+                              (catch Exception _ nil))
             finalization (read-json finalization-file)
             assurance (read-json assurance-file)
             conservation (read-json conservation-file)
@@ -321,6 +429,9 @@
                                                     (= "deferred" (get forensic-status "status"))
                                                     (= "unsigned-forensic-signing-not-configured" (get forensic-status "reason_code")))
                     "verdict-policy" (:valid? verdict-policy-verification)
+                    "application-binding-root" (application-binding-root-valid? root run-manifest)
+                    "application-execution" (application-execution-valid? root run-manifest)
+                    "manifest-outcome-policy" (manifest-outcome-policy-valid? root run-manifest)
                     "final-ref" (and (= expected-final-ref (get finalization "final_ref"))
                                      (= expected-final-ref (get completion "final_ref")))
                     ;; Phase 2C: Verify semantic-composition/root consistency.
