@@ -33,6 +33,20 @@
   (hash-ref/sha256-ref
    (hc/domain-hash :research-execution (execution-preimage execution))))
 
+(defn- manifest-binding-errors [context execution]
+  (let [expected (or (:manifest/root context)
+                     (get-in context [:manifest :manifest/root]))
+        actual (:research-execution/manifest-root execution)]
+    (cond-> []
+      (and expected (not (hash-ref/valid-sha256-ref? expected)))
+      (conj :research/invalid-manifest-root)
+      (and expected (not= expected actual))
+      (conj :research/execution-manifest-root-mismatch)
+      (and actual (not (hash-ref/valid-sha256-ref? actual)))
+      (conj :research/invalid-execution-manifest-root)
+      (and actual (nil? expected))
+      (conj :research/unbound-execution-manifest-root))))
+
 (defn command-trace
   "Build the ordered trace commitment used by this lifecycle.  The existing
    v2 trace is used because it commits ordered command identities and rejects
@@ -55,7 +69,7 @@
    `:out-of-band`).  Admission is derived from this verification, never from
    the origin declaration or a supplied accepted boolean."
   [{:keys [research-command research-assignment outcome-manifest
-           semantic-composition trace execution] :as _context}]
+           semantic-composition trace execution] :as context}]
   (let [errors (atom [])
         execution (or execution {})
         trace (or trace (:research-execution/trace execution))
@@ -63,6 +77,7 @@
         assignment-check (assignment/validate-assignment research-assignment)
         outcome-check (outcome/validate-manifest outcome-manifest)
         composition-check (composition/validate semantic-composition)]
+    (swap! errors into (manifest-binding-errors context execution))
     (when-not (= command/schema-version-v2 (:schema-version research-command))
       (swap! errors conj :research/v1-command-not-admissible))
     (when-not (:valid? command-check) (swap! errors conj :research/invalid-command))
@@ -119,7 +134,10 @@
               :research-execution/outcome-root (:benchmark-outcome/hash outcome-manifest)
               :research-execution/trace-root (:trace/root trace)
               :research-execution/composition-root (composition/composition-root semantic-composition)}
-        base (cond-> base interaction-root (assoc :research-execution/interaction-root interaction-root))
+        base (cond-> base
+               interaction-root (assoc :research-execution/interaction-root interaction-root)
+               (:manifest/root context)
+               (assoc :research-execution/manifest-root (:manifest/root context)))
         execution (assoc base :research-execution/root (execution-root base))
         verification (validate-execution (assoc context :trace trace :execution execution))]
     (when-not (:valid? verification)
@@ -140,7 +158,8 @@
    The composition-owned adapter is re-run here, so a supplied root tuple never
    grants admission without the existing lineage and concatenation contracts."
   [{:keys [research-command research-assignment outcome-manifest
-           semantic-composition executable-command-provenance-input trace execution]}]
+           semantic-composition executable-command-provenance-input trace execution]
+    :as context}]
   (let [errors (atom [])
         execution (or execution {})
         trace (or trace (:research-execution/trace execution))
@@ -154,6 +173,7 @@
         assignment-check (assignment/validate-assignment research-assignment)
         outcome-check (outcome/validate-manifest outcome-manifest)
         composition-check (composition/validate semantic-composition)]
+    (swap! errors into (manifest-binding-errors context execution))
     (when-not (= command/schema-version-v2 (:schema-version research-command))
       (swap! errors conj :research/v1-command-not-admissible))
     (when-not (:valid? command-check) (swap! errors conj :research/invalid-command))
@@ -218,7 +238,10 @@
               :research-execution/outcome-root (:benchmark-outcome/hash outcome-manifest)
               :research-execution/trace-root (:trace/root trace)
               :research-execution/composition-root (composition/composition-root semantic-composition)}
-        base (cond-> base interaction-root (assoc :research-execution/interaction-root interaction-root))
+        base (cond-> base
+               interaction-root (assoc :research-execution/interaction-root interaction-root)
+               (:manifest/root context)
+               (assoc :research-execution/manifest-root (:manifest/root context)))
         execution (assoc base :research-execution/root (execution-root base))
         verification (validate-execution-v2 (assoc context :trace trace :execution execution))]
     (when-not (:valid? verification)

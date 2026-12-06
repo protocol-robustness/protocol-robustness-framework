@@ -132,7 +132,7 @@
     (is (= (:git/sha allocation) (:git/sha allocation-dep)))
     (is (= (:git/url allocation) (:git/url allocation-dep)))
     (is (= (:git/sha allocation-dep)
-           (second (re-find #"(?s)prf/pro-rata-allocation \{.*?:git/sha \"([0-9a-f]{40})\""
+           (second (re-find #"(?s)prf/pro-rata-allocation\s+\{.*?:git/sha \"([0-9a-f]{40})\""
                             build-source))))
     (is (= (:git/sha coprocessor)
            (get-in external-repositories [:prf-coprocessor :revision])))
@@ -143,6 +143,23 @@
            (get-in contract [:canonical-api-requests :status])))
     (is (= (:git/sha canonical)
            (get-in contract [:canonical-api-requests :pinned-revision])))))
+
+(deftest runnable-build-binds-pinned-artifact-sources
+  (let [deps (read-edn-file "deps.edn")
+        build-source (slurp "scripts/build.clj")
+        allocation-dep (get-in deps [:deps 'prf/pro-rata-allocation])
+        concepts-dep (get-in deps [:aliases :with-concepts :extra-deps
+                                   'org.protocol-robustness/prf-concepts])
+        test-concepts-dep (get-in deps [:aliases :test :extra-deps
+                                        'org.protocol-robustness/prf-concepts])]
+    (is (= (:git/sha concepts-dep) (:git/sha test-concepts-dep)))
+    (is (= (:git/sha allocation-dep)
+           (second (re-find #"(?s)prf/pro-rata-allocation\s+\{.*?:git/sha \"([0-9a-f]{40})\""
+                            build-source))))
+    (is (= (:git/sha concepts-dep)
+           (second (re-find #"(?s)org\.protocol-robustness/prf-concepts\s+\{.*?:git/sha \"([0-9a-f]{40})\""
+                            build-source))))
+    (is (str/includes? build-source ":aliases [:with-sew :with-concepts]"))))
 
 (defn- module-owners [contract]
   (into {'resolver-sim.accounting.reductions :accounting

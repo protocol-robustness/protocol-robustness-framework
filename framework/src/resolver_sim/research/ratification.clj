@@ -19,7 +19,8 @@
 
 (def target-fields
   #{:target/domain :target/subject-root :target/root :target/evidence-root
-    :target/round-root :target/policy-root :target/schema :target/predecessor-root})
+    :target/round-root :target/policy-root :target/schema :target/predecessor-root
+    :target/manifest-root :target/composition-root})
 
 (defn- sha256? [value]
   (ref/valid-sha256-ref? value))
@@ -46,20 +47,29 @@
                  (and (:target/predecessor-root target)
                       (not (sha256? (:target/predecessor-root target))))
                  (conj :invalid-predecessor-root)
+                 (and (:target/manifest-root target)
+                      (not (sha256? (:target/manifest-root target))))
+                 (conj :invalid-manifest-root)
+                 (and (:target/composition-root target)
+                      (not (sha256? (:target/composition-root target))))
+                 (conj :invalid-composition-root)
                  (and (:target/root target) (not= (:target/root target) (target-root target)))
                  (conj :target-root-mismatch))]
     {:valid? (empty? errors) :errors errors}))
 
 (defn build-target
-  [{:keys [domain subject-root evidence-root round-root policy-root schema predecessor-root]}]
-  (let [target {:schema/version target-schema
-                :target/domain domain
-                :target/subject-root subject-root
-                :target/evidence-root evidence-root
-                :target/round-root round-root
-                :target/policy-root policy-root
-                :target/schema schema
-                :target/predecessor-root predecessor-root}]
+  [{:keys [domain subject-root evidence-root round-root policy-root schema predecessor-root
+           manifest-root composition-root]}]
+  (let [target (cond-> {:schema/version target-schema
+                        :target/domain domain
+                        :target/subject-root subject-root
+                        :target/evidence-root evidence-root
+                        :target/round-root round-root
+                        :target/policy-root policy-root
+                        :target/schema schema
+                        :target/predecessor-root predecessor-root}
+                 manifest-root (assoc :target/manifest-root manifest-root)
+                 composition-root (assoc :target/composition-root composition-root))]
     (when-not (:valid? (validate-target target))
       (throw (ex-info "Research target is invalid" (validate-target target))))
     (assoc target :target/root (target-root target))))

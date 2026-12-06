@@ -33,6 +33,33 @@
                   :schema "claim.v1"})]
      {:policy policy :target target})))
 
+(deftest manifest-ratification-target-binds-the-composition-roots
+  (let [base (fixture)
+        manifest-root (str "sha256:" (apply str (repeat 64 "a")))
+        composition-root (str "sha256:" (apply str (repeat 64 "b")))
+        target (ratification/build-target
+                {:domain :prf/research
+                 :subject-root subject-root
+                 :evidence-root evidence-root
+                 :round-root round-root
+                 :policy-root (get-in base [:policy :policy/root])
+                 :schema "claim.v1"
+                 :manifest-root manifest-root
+                 :composition-root composition-root})
+        changed (ratification/build-target
+                 {:domain :prf/research
+                  :subject-root subject-root
+                  :evidence-root evidence-root
+                  :round-root round-root
+                  :policy-root (get-in base [:policy :policy/root])
+                  :schema "claim.v1"
+                  :manifest-root manifest-root
+                  :composition-root (str "sha256:" (apply str (repeat 64 "c")))})]
+    (is (:valid? (ratification/validate-target target)))
+    (is (= manifest-root (:target/manifest-root target)))
+    (is (= composition-root (:target/composition-root target)))
+    (is (not= (:target/root target) (:target/root changed)))))
+
 (defn- contribution [target researcher principal outcome kind & [evidence-root*]]
   (let [subject-root (ratification/contribution-subject-root
                       {:target-root (:target/root target)

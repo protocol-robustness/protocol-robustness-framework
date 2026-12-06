@@ -247,3 +247,20 @@
                       (workflow/submit (assoc context :executable-command-provenance-input reordered)))))
     (is (= :rejected (:submission/status
                       (workflow/submit (assoc context :executable-command-provenance-input broken)))))))
+
+(deftest research-execution-can-bind-an-exact-manifest-root
+  (let [context (fixture)
+        manifest-root (root :manifest)
+        bound-context (assoc context :manifest/root manifest-root)
+        execution (workflow/record-execution bound-context)
+        verified (workflow/validate-execution
+                  (assoc bound-context :execution execution))
+        unbound (workflow/validate-execution
+                 (assoc context :execution execution))
+        substituted (assoc execution :research-execution/manifest-root (root :other-manifest))]
+    (is (= manifest-root (:research-execution/manifest-root execution)))
+    (is (:valid? verified))
+    (is (not (:valid? unbound)))
+    (is (some #{:research/unbound-execution-manifest-root} (:errors unbound)))
+    (is (not (:valid? (workflow/validate-execution
+                       (assoc bound-context :execution substituted)))))))

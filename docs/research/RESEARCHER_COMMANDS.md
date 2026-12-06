@@ -1,10 +1,11 @@
 # Researcher command guide
 
-The researcher commands expose existing PRF artifacts and verifiers. Inputs
-are EDN files unless a command says otherwise. A displayed status is scoped to
-the specific artifact and trust roots supplied to that command.
+This page is the command index for researcher-facing PRF workflows. Commands
+read EDN inputs unless noted. Use the command-specific `--help` output for
+complete option syntax. The detailed workflow links below explain artifact
+schemas, trust inputs, and limitations.
 
-## Questions and evidence
+## Research questions and evidence
 
 ```sh
 bin/prf research question list --input questions.edn
@@ -12,11 +13,11 @@ bin/prf research question show question/example --input questions.edn
 bin/prf research evidence inspect --input evidence.edn
 ```
 
-The question catalog is either a vector of research-definition maps or a map
-with `:questions` (or `:research/questions`) containing those maps. Each entry
-should include `:research/id`, title, question, and any frozen definition root.
-Evidence inspection is intentionally labelled `:loaded-not-verified`; use the
-artifact-specific verifier when one exists.
+The question catalog is a vector of research-definition maps or a map containing
+`:questions` or `:research/questions`. Entries should include `:research/id`,
+title, question, and any frozen definition root. Evidence inspection reports
+`:loaded-not-verified`; it does not verify the evidence. Use an artifact-specific
+verifier where available.
 
 ## Conclusions, resolutions, and review
 
@@ -30,39 +31,134 @@ bin/prf research policy approval sign --input prepared-request.edn \
 bin/prf research policy approval verify --input approval-check.edn
 ```
 
-Conclusion verification input contains `:conclusion`, optional `:theorems`
-(a root-to-artifact map or vector), and, for the bounded integer-sum verifier,
-`:method-evidence` plus `:trusted-method-verifier-root`. Other methods remain
-unverified unless a supported verifier is added.
+Conclusion input contains `:conclusion` and may contain `:theorems` as a
+root-to-artifact map or vector. The bounded integer-sum verifier also requires
+`:method-evidence` and `:trusted-method-verifier-root`; other methods remain
+unverified unless a supported verifier is added. Resolution input is a
+`research-resolution-view.v1` artifact.
 
-Resolution input is a `research-resolution-view.v1` artifact. Review status and
-approval verification inputs contain `:approval` and
-`:trusted-authority-root`. Approval preparation additionally takes
-`:policy`, `:review-governance`, `:review-round`, `:governance-policy-id`, and
-`:trusted-authority-root`; it prints signing requests but does not sign or
-approve them. `approval sign` signs one request with the supplied local key and
-emits a signed decision; collect the required decisions and build the receipt
-through the research policy approval API before verification.
+Review status and approval verification inputs contain `:approval` and
+`:trusted-authority-root`. Approval preparation also takes `:policy`,
+`:review-governance`, `:review-round`, and `:governance-policy-id`. It prints
+signing requests; it does not sign or approve them. `approval sign` signs one
+request with the supplied local key and emits a signed decision. Collect the
+required decisions and build the receipt through the policy approval API before
+verification. Signing a decision does not itself create an approval receipt or
+authorize an operation.
 
-## Execution and challenge submission
+## Research execution and artifacts
 
 ```sh
+bin/prf research create --input command-spec.edn --output command.edn
+bin/prf research assign --input assignment-spec.edn --output assignment.edn
+bin/prf research run --input execution-context.edn --output execution.edn
+bin/prf research submit --input submission.edn
+bin/prf research verify --input verification-context.edn
 bin/prf research reproduce --input reproduction.edn
+bin/prf research diff --input comparison.edn
 bin/prf research compare --input comparison.edn
-bin/prf research submit --input execution-submission.edn
-bin/prf researcher challenge submit --help
-```
-
-`research submit` admits a research execution artifact. Challenge submissions
-are signed actions appended to the challenge history through
-`researcher challenge submit`. These commands have separate inputs and effects.
-
-## Export
-
-```sh
+bin/prf research inspect --input execution-context.edn
+bin/prf research reward-check --input reward-check.edn
+bin/prf research reward-propose --input reward-proposal.edn
+bin/prf research reward-approve --input reward-approval.edn
 bin/prf research export --input evidence.edn --output crate-dir --format ro-crate
 ```
 
-This copies the selected file into an RO-Crate 1.1 directory with crate
-metadata. It packages bytes and does not verify the artifact or discover
-related evidence automatically.
+`create`, `assign`, and `run` require `--output`; the other commands shown here
+take `--input`. `research compare` is an alias for the differential analysis
+also exposed as `research diff`. `submit` admits a research execution artifact.
+The reward commands check eligibility, create a proposal, and create an
+obligation, respectively. Reward approval does not authorize or record payment.
+`research export` packages the selected file and RO-Crate metadata; it does not
+verify the artifact or discover related evidence automatically.
+
+The separate `researcher` review commands sign a decision or check
+force-authorisation usability:
+
+```sh
+bin/prf researcher approve --input decision-context.edn --member-key 1 --key member.key
+bin/prf researcher disagree --input decision-context.edn --member-key 1 \
+  --key member.key --dissent-reason "reason"
+bin/prf researcher check --input authorisation-check.edn
+```
+
+For the content-addressed `research-command.v2` lifecycle, incentive-analysis
+artifacts, assignment binding, closure verification, and the current runner
+boundary, see [Research command and incentive-analysis artifacts](RESEARCH_COMMAND_WORKFLOW.md).
+
+## Researcher challenges
+
+The challenge commands operate on the challenge configuration and signed
+history. The common participation sequence is:
+
+```sh
+bin/prf researcher challenge list --config configuration.edn --history history.edn
+bin/prf researcher challenge show --config configuration.edn \
+  --challenge-root sha256:CHALLENGE_ROOT --history history.edn
+bin/prf researcher challenge key-check --config configuration.edn \
+  --public-key researcher.pub --key researcher-private.pem
+bin/prf researcher challenge enroll --config configuration.edn \
+  --history history.edn --public-key researcher.pub --key researcher-private.pem
+bin/prf researcher challenge claim --config configuration.edn \
+  --history history.edn --challenge-root sha256:CHALLENGE_ROOT \
+  --public-key researcher.pub --key researcher-private.pem
+bin/prf researcher challenge submit --config configuration.edn \
+  --history history.edn --challenge-root sha256:CHALLENGE_ROOT \
+  --public-key researcher.pub --research-input research-verification-input.edn \
+  --key researcher-private.pem
+bin/prf researcher challenge status --config configuration.edn \
+  --history history.edn --public-key researcher.pub
+```
+
+`submit` also accepts `--evidence-context`; use `--task-claim-root` when more
+than one open claim matches. `history-check` verifies a received history against
+a prior trusted checkpoint:
+
+```sh
+bin/prf researcher challenge history-check --config configuration.edn \
+  --history received-history.edn --checkpoint prior-trusted-checkpoint.edn
+```
+
+The [Researcher Challenges V0 guide](RESEARCHER_CHALLENGES_V0.md) documents
+inputs, checkpoint handling, outputs, and the offline participation workflow.
+The [local devnet guide](RESEARCHER_CHALLENGES_DEVNET.md) covers the loopback
+development API and its qualification limits. Challenge submission is a signed
+history action; it is distinct from `research submit` and does not itself mean
+review or reward authorization has occurred.
+
+## Privacy commands
+
+The privacy commands are available through the unified CLI:
+
+```sh
+clojure -Srepro -M:cli privacy policy inspect --input policy.edn
+clojure -Srepro -M:cli privacy policy resolve --input policy-resolution.edn
+clojure -Srepro -M:cli privacy evaluate --input evaluation.edn
+clojure -Srepro -M:cli privacy stage-output --input evaluation.edn
+clojure -Srepro -M:cli privacy verify --input receipt.edn
+clojure -Srepro -M:cli privacy query-event --input event-query.edn
+clojure -Srepro -M:cli privacy query-wallet --input wallet-query.edn
+```
+
+The [stablecoin privacy CLI example](../../examples/use-cases/stablecoin-privacy/README.md)
+shows how to generate synthetic inputs and run evaluation, verification, and
+queries. These commands operate on supplied inputs and signed snapshots; they
+do not connect to a live store or authorize a real operation. See the
+[privacy query input contract](../proposals/STABLECOIN_PRIVACY_QUERIES.md) for
+the trust inputs and limits of each query.
+
+## Canonical artifact composition
+
+There is no researcher command literally named `combine`. The general
+canonical-artifact CLI has one supported semantic composition profile:
+
+```sh
+bb canonical-artifacts:compose realized-allocation-statement.v1 \
+  --input realized-allocation-input.edn --output realized-allocation-statement.edn
+```
+
+This constructs a `realized-allocation-statement.v1`; it is not a generic
+command for combining arbitrary research artifacts. See the
+[canonical-artifact command documentation](../architecture/canonical-artifacts/README.md)
+and the [semantic composition specification](../specs/evidence/SEMANTIC_COMPOSITION_V1.md)
+for related composition contracts.

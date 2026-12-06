@@ -18,7 +18,23 @@
    :capability/contract-version 1
    :entrypoint 'resolver-sim.yield.exact-math/largest-remainder-alloc
    :input-schema :prf/allocation-context.v1
-   :output-schema :prf/allocation-result.v1})
+   :output-schema :prf/allocation-result.v1
+   :composition-contract
+   {:composition-contract/version 1
+    :composition/input {:schema-ref :prf/allocation-context.v1
+                        :semantic-type :allocation-context
+                        :cardinality :one}
+    :composition/output {:schema-ref :prf/allocation-result.v1
+                         :semantic-type :allocation-result
+                         :cardinality :one}
+    :composition/roles #{:step}
+    :composition/modes #{:sequential}
+    :composition/determinism {:required? true
+                              :context-reads #{}
+                              :external-reads #{}}
+    :composition/verification {:intermediate-output-committed? true
+                               :evidence-contract-ref :prf/allocation-result.v1}
+    :composition/execution-safety :pure-calculation}})
 
 (def required-phases
   [:withdrawal :investigation :bonded-challenge :accounting-acceptance :ratification])
@@ -69,30 +85,96 @@
 (defn build-use-case-application
   "Execute the registered protected allocation adapter and bind its input,
    output and evidence roots using the existing use-case application contract."
-  [{:keys [registry-path use-case-id application-id case]}]
+  [{:keys [registry-path use-case-id application-id case capability-descriptor]}]
   (let [loaded (use-cases/load-use-case-registry registry-path)
+        capability (or capability-descriptor allocation-capability)
         result (withdrawal/protected-allocation case)
         input-root (root-ref :use-case-definition-v1
                              {:available (:available case)
                               :restricted (:restricted case)
                               :claims (:claims case)})
         output-root (root-ref :use-case-definition-v1 result)
-        evidence-roots [(root-ref :use-case-definition-v1
-                                  {:gross (:gross case)
-                                   :available (:available case)
-                                   :restricted (:restricted case)})]
         binding (application/capability-invocation-binding
-                 {:capability allocation-capability :input-root input-root
-                  :output-root output-root :evidence-roots evidence-roots})
+                 {:capability capability :input-root input-root
+                  :output-root output-root
+                  :evidence-contents [{:gross (:gross case)
+                                       :available (:available case)
+                                       :restricted (:restricted case)}]})
         app (application/build-application
              {:loaded loaded :use-case-id use-case-id :application-id application-id
               :invocation-bindings [binding]
-              :capability-descriptors [allocation-capability]})
+              :capability-descriptors [capability]})
         validation (application/valid-application
-                    loaded [binding] [allocation-capability] app)]
-    {:loaded loaded :application app :binding binding :descriptor allocation-capability
+                    loaded [binding] [capability] app)]
+    {:loaded loaded :application app :binding binding :descriptor capability
      :allocation result :input-root input-root :output-root output-root
      :validation validation :executed? true :operational-authority? false}))
+
+(def application-execution-schema :prf/use-case-execution-evidence.v1)
+
+(defn application-execution-evidence
+  "Create a replayable execution record for the bounded accountable-withdrawal
+   adapter. The record carries its exact input and output values so a verifier
+   can recompute both roots and replay the pure allocation. It is research
+   evidence only and grants no operational authority."
+  [execution case]
+  (when-not (and (= true (:executed? execution))
+                 (get-in execution [:validation :valid?])
+                 (= :research/accountable-withdrawal
+                    (get-in execution [:application :application/use-case :id])))
+    (throw (ex-info "Unsupported or invalid use-case execution"
+                    {:use-case/id (get-in execution [:application :application/use-case :id])})))
+  (let [input (select-keys case [:gross :available :restricted :claims])
+        body {:execution/schema application-execution-schema
+              :execution/adapter :research.accountable-withdrawal/protected-allocation-v1
+              :execution/application-root (get-in execution [:application :application/root])
+              :execution/capability-descriptor-root
+              (ref/sha256-ref (manifest/capability-descriptor-root (:descriptor execution)))
+              :execution/input input
+              :execution/input-root (:input-root execution)
+              :execution/output (:allocation execution)
+              :execution/output-root (:output-root execution)
+              :execution/status :completed
+              :execution/operational-authority? false}]
+    (assoc body :execution/root
+           (root-ref :use-case-execution-evidence-v1 body))))
+
+(defn valid-application-execution-evidence?
+  "Recompute the execution evidence commitment, roots, and pure allocation.
+   `application` and `invocation-bindings` must come from the same run bundle."
+  [evidence application invocation-bindings]
+  (try
+    (let [body (dissoc evidence :execution/root)
+          input (:execution/input evidence)
+          allocation (withdrawal/protected-allocation input)
+          input-root (root-ref :use-case-definition-v1
+                               (select-keys input [:available :restricted :claims]))
+          output-root (root-ref :use-case-definition-v1 allocation)
+          invocation (first invocation-bindings)]
+      (and (= #{:execution/schema :execution/adapter :execution/application-root
+                :execution/capability-descriptor-root :execution/input
+                :execution/input-root :execution/output :execution/output-root
+                :execution/status :execution/operational-authority? :execution/root}
+              (set (keys evidence)))
+           (= application-execution-schema (:execution/schema evidence))
+           (= :research.accountable-withdrawal/protected-allocation-v1
+              (:execution/adapter evidence))
+           (= :completed (:execution/status evidence))
+           (= #{:gross :available :restricted :claims} (set (keys input)))
+           (vector? (:claims input))
+           (every? #(= #{:owner :requested} (set (keys %))) (:claims input))
+           (false? (:execution/operational-authority? evidence))
+           (= (:application/root application) (:execution/application-root evidence))
+           (= :research/accountable-withdrawal
+              (get-in application [:application/use-case :id]))
+           (= (:execution/capability-descriptor-root evidence)
+              (:capability/descriptor-root invocation))
+           (= input-root (:execution/input-root evidence) (:invocation/input-root invocation))
+           (= allocation (:execution/output evidence))
+           (= output-root (:execution/output-root evidence) (:invocation/output-root invocation))
+           (= (:execution/root evidence)
+              (root-ref :use-case-execution-evidence-v1 body))))
+    (catch Exception _ false)))
 
 (defn compose-reference
   "Validate rooted outputs from EAS-02 through EAS-05 in the declared end-to-end
