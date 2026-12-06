@@ -1,4 +1,4 @@
-(ns resolver-sim.use-cases.application
+(ns resolver-sim.stochastic.application
   "Portable, rooted use-case application assertions.
 
    Sequence framing commits ordered binding roots only. Application validation
