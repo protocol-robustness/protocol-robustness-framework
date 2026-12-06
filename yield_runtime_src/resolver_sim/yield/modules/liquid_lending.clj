@@ -573,6 +573,8 @@
               (cond-> partial-fill/default-partial-fill-policy
                 partial-liquidity?
                 (assoc :mode :principal-first
+                       :fill-order [:principal :realized-yield
+                                    :unrealized-yield :deferred-yield]
                        :unrealized-yield-treatment :claimable))
               gross-amount (+ principal-amount yield-amount)
               settlement (partial-fill/calculate-fulfillment
@@ -592,6 +594,8 @@
               deferred-total (reduce + 0 (vals deferred-map))
               haircut-total (reduce + 0 (vals haircut-map))
               basis-total (reduce + 0 (vals (:requested settlement {})))
+              unrealized-requested? (contains? (:requested settlement {})
+                                               :unrealized-yield)
               unrealized (:unrealized-yield position-after-accrue 0)
               negative-unrealized (min 0 unrealized)
               adjusted-basis (+ basis-total negative-unrealized)
@@ -602,13 +606,15 @@
                       recoverable? (:recoverable shortfall-model true)
                       extra-deferred (if (and recoverable?
                                               (not partial-liquidity?)
+                                              (not unrealized-requested?)
                                               (pos? unrealized))
                                        unrealized
                                        0)]
                   {:reason shortfall-reason
                    :basis-amount (+ adjusted-basis
                                     (if (and (pos? unrealized)
-                                             (not partial-liquidity?))
+                                             (not partial-liquidity?)
+                                             (not unrealized-requested?))
                                       unrealized
                                       0))
                     ;; The negative-unrealized term folded into :basis-amount at
@@ -730,7 +736,8 @@
                                               :liquidity/principal-ratio principal-available-ratio
                                               :liquidity/yield-ratio yield-available-ratio
                                               :liquidity/principal-basis principal-amount
-                                              :liquidity/yield-basis yield-amount))}))))
+                                              :liquidity/yield-basis yield-amount
+                                              :risk-yield-available-ratio available-ratio))}))))
                 shortfall
                 (ye/emit-shortfall-event
                  :yield.shortfall/deferred-created
