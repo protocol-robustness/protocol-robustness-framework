@@ -5,7 +5,15 @@
 
   concepts:validate
   {:doc "Validate the canonical stakeholder concept registry, concept files, protocol mappings, and cross references."
-   :task (shell "clojure" "-M" "scripts/concepts_validate.clj")}
+   :task (shell "clojure" "-M:with-concepts" "scripts/concepts_validate.clj")}
+
+  concepts:solidity:generate
+  {:doc "Regenerate the Solidity constants for the locked concept catalogue."
+   :task (apply shell "clojure" "-M:with-concepts" "-m" "scripts.generate-concept-catalogue-solidity" "--write" *command-line-args*)}
+
+  concepts:solidity:check
+  {:doc "Check that the generated Solidity catalogue matches the locked concept data."
+   :task (shell "clojure" "-M:with-concepts" "-m" "scripts.generate-concept-catalogue-solidity" "--check")}
 
   profile:diff
   {:doc "Compare resolved component/source closures. Usage: bb profile:diff <left-profile> <right-profile>"
@@ -1056,7 +1064,7 @@ test:integration:postgres {:doc "Run PostgreSQL resubmission admission and durab
              "yield-scenarios")
 
       (println "▶ backstop: CLI default gate")
-      (clojure "-M:cli" "backstop"))}
+      (clojure "-M:cli:with-concepts" "backstop"))}
 
    backstop:fast
    {:doc "Run the fast registered edit-loop review gate."
@@ -1249,6 +1257,10 @@ Usage: bb forensic:mailbox:keygen --runner-id <id> --out <dir>"
   build:prf-runnable
   {:doc "Build prf-runnable.jar — runnable framework CLI distribution."
    :task (clojure "-T:build" "uberjar" ":variant" "prf-runnable")}
+
+  build:sew
+  {:doc "Build the Sew-enabled runnable distribution from the pinned :with-sew dependency closure."
+   :task (clojure "-T:build" "uberjar" ":variant" "sew")}
 
   build
   {:doc "Build the supported PRF library and runnable CLI distributions."

@@ -72,14 +72,32 @@
 
     :test
     {:extra-paths [:paths/test :paths/scripts :paths/protocols]
-     :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}}}
+     :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}
+                  ;; Manifest adapters exercise the pinned foundation catalogue.
+                  org.protocol-robustness/prf-concepts
+                  {:git/url "https://github.com/protocol-robustness/prf-extensions.git"
+                   :git/sha "0078ab6c8e4b07d281629ce78a20a76fa8624bd4"
+                   :deps/root "concepts"}}}
+
+   ;; Concept tools resolve the extracted catalogue without requiring the Sew
+   ;; runtime dependency set.
+   :with-concepts
+   {:extra-deps {org.protocol-robustness/prf-concepts
+                 {:git/url "https://github.com/protocol-robustness/prf-extensions.git"
+                  :git/sha "0078ab6c8e4b07d281629ce78a20a76fa8624bd4"
+                  :deps/root "concepts"}}}
 
    :with-sew
    {:extra-paths [:paths/protocols :paths/benchmark-data]
     :override-deps {org.protocol-robustness/prf-core
                     {:git/url "https://github.com/protocol-robustness/protocol-robustness-framework.git"
                      :git/sha "72c4048ffe217a16881faef370ffbb498516f161"
-                     :deps/root "."}}
+                     :deps/root "."}
+                    ;; Match the Sew runner's established build dependency set.
+                    ;; Buddy's provider, PKIX and ASN.1 modules must stay aligned.
+                    org.bouncycastle/bcprov-jdk18on {:mvn/version "1.78.1"}
+                    org.bouncycastle/bcpkix-jdk18on {:mvn/version "1.78.1"}
+                    org.bouncycastle/bcutil-jdk18on {:mvn/version "1.78.1"}}
     :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                   :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
@@ -254,7 +272,7 @@
    {:extra-deps {clj-kondo/clj-kondo {:mvn/version "2026.04.15"}
                  org.clojure/test.check {:mvn/version "1.1.1"}}
     :main-opts ["-m" "clj-kondo.main"
-                "--lint" "src:test"
+                "--lint" "framework/src:framework/test"
                 "--fail-level" "error"]}
 
    :regenerate-goldens
