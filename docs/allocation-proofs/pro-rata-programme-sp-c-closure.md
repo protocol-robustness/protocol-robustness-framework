@@ -1,7 +1,7 @@
 # SP-C Closure — exact allocation programme slice
 
-Implementation slice SP-C is closed for its first end-to-end programme
-(allocate → validate → evidence → complete), with the exact-plan identity,
+Implementation slice SP-C is wired through programme admission
+(allocate → validate → statement → proof import → verifier receipt → admission → evidence), with the exact-plan identity,
 stage algebra, exact-set reconciliation, and an independently verifiable
 receipt established **before** the runner was allowed to produce receipts.
 The table below is the authoritative closure status.
@@ -30,8 +30,12 @@ multi-allocation batch abstraction is not yet implemented (see Open).
 | Operational execution report                | OPEN P1 (receipt is canonical-only)     |
 | Hierarchical multi-allocation progress view | OPEN until batch programme              |
 | Multi-allocation batch programme            | OPEN (v1 is single-allocation)          |
-| Proof/statement/verification/admission adapters | OPEN SP-C.5 (deferred)              |
-| Realized-statement / SP1 integration        | NOT YET CLAIMED (deferred)              |
+| Programme → realized-statement binding      | CLOSED for the narrow V1 bridge profile |
+| Proof artifact import and statement binding | IMPLEMENTED (external artifact)             |
+| Signed verifier receipt and public-value verification | IMPLEMENTED (trust-policy bound) |
+| Cryptographic-computation admission adapter | IMPLEMENTED (existing admission contract) |
+| Local proof generation / SP1 byte verification | OPEN (external tool remains authoritative) |
+| Cryptographic activation / effect-bound admission | OPEN (separate authority boundaries) |
 
 ## Receipt aggregates are DERIVED, not trusted
 
@@ -51,9 +55,32 @@ from artifacts — not merely the constituent roots:
 The receipt verifier also requires the original request-bearing plan, recomputes
 its plan root, derives stage IDs from the request and evidence, reconstructs the
 closed receipt body, and checks the receipt hash. A changed field cannot pass by
-merely recomputing the receipt hash. Until SP-C.5 adapters exist, the runner
-rejects plans requesting statement, proof, verification, or admission stages;
-the verifier rejects receipts that claim those stages ran.
+merely recomputing the receipt hash. The runner supports the statement stage
+only when the request commits a `source/realized-statement-input` and the plan
+selects the existing `realized-allocation-statement.v1` profile. It reconstructs
+that statement with the existing persisted-input builder and requires claim
+IDs, weights/requested amounts, available amount, supported rounding policy,
+and per-claim fills to match the programme evaluation. The statement root is
+bound to the exact programme evidence root and receipt. Unsupported translations
+fail closed. The selected profile is identified by the schema version and
+existing proof-profile ID, both committed in the canonical programme plan. For
+proof stages the request also commits exact raw statement JSON, imported proof
+artifact JSON, and signed verifier-receipt JSON. The host supplies its trusted
+verifier policy and approved-program registry separately; request-controlled
+data cannot enroll verifier keys. Their digests are committed into the
+verification artifact, which is then included in programme evidence. The
+receipt's persisted-input digest must match the raw JSON bytes; its signature,
+statement root, proof identity, and public values are checked against the
+reconstructed statement. Admission invokes the existing
+cryptographic-computation admission contract. The runner does not generate SP1
+proofs or execute an SP1 verifier; the signed receipt from the independently
+operated verifier is the verification authority. Cryptographic activation and
+effect-bound authority remain separate and open.
+
+Call `run-programme` with `:proof-config {:trust-policy ... :program-registry
+...}` for requested verification/admission stages. The request selects the
+fixed proof profile but cannot supply or replace these trust inputs. Receipt
+reconstruction must receive the same host-configured `:proof-config`.
 
 All are recomputed by `derive-programme-verdict` from the reconstructed stage
 statuses plus the exact-set reconciliation — the same pure function the runner
@@ -153,12 +180,16 @@ claim first.
 
 ## SP-C.4 — runner
 
-`run-programme` executes plan → allocate → validate → evidence → complete,
+`run-programme` executes plan → allocate → validate → optional statement →
+optional imported proof → optional signed-receipt verification → optional
+cryptographic-computation admission → evidence → complete,
 emitting SP-A typed progress events (`:on-progress`) and reducing into a
 caller-owned `:progress-atom`, and optionally binding an execution budget
-(`:budget-permits`, via `resolver-sim.execution.budget`). statement / proof /
-verification / admission are `:not-requested` until SP-C.5. This is a complete,
-valuable end-to-end closure point on its own.
+(`:budget-permits`, via `resolver-sim.execution.budget`). The proof stage imports
+an existing content-addressed artifact. Verification validates the signed
+external verifier receipt and public-value binding; it does not execute SP1.
+Admission covers only the existing cryptographic-computation profile, not
+cryptographic activation or effect-bound outcomes.
 
 ## The SP-C invariant (SP-A + SP-B tie-in)
 
@@ -183,10 +214,10 @@ leak into programme identity.
 
 ## Open (SP-C.5 and beyond)
 
-- Proof/statement/verification/admission adapters: add as a separate closure
-  inside or immediately after SP-C, proving serial/parallel equivalence and
-  receipt reconstruction **without** proof complexity first, then wiring the
-  realized-statement/SP1 adapters.
+- Local SP1 proof generation and direct SP1 verification remain external-tool
+  responsibilities; the programme verifies the trusted signed verifier
+  receipt. Cryptographic activation and effect-bound admission require their
+  own contracts and must not be inferred from cryptographic computation.
 - Rust/SP1 exact-verifier conformance is NOT YET CLAIMED (see SP-B P1 items:
   extended independent adversarial corpus, and a two-root
   `fairness-spec-root`/`conformance-corpus-root` via `domain-hash`).
