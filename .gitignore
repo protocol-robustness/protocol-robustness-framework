@@ -2,6 +2,8 @@
 .sp1-proof-cache/
 **/target
 /out
+contracts/out/
+contracts/cache/
 .cpcache
 .clj-kondo/.cache
 **/.go-cache/

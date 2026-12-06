@@ -3,7 +3,7 @@
 PRF's stakeholder-facing concept catalogue is maintained in the
 [`prf-extensions` repository](https://github.com/protocol-robustness/prf-extensions/tree/main/concepts).
 PRF consumes it through the immutable `org.protocol-robustness/prf-concepts`
-Git dependency declared in `deps.edn`; `resources/prf/concept-catalogue-lock.edn`
+Git dependency declared in `deps.edn`; `framework/resources/prf/concept-catalogue-lock.edn`
 binds the accepted source commit, catalogue root, and concept count.
 
 The dependency exposes `resource:concepts/registry.edn`, the bundle registry,

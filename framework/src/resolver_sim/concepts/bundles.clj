@@ -262,7 +262,10 @@
                                                           {:bundle/id (:bundle/id bundle)
                                                            :declared id
                                                            :actual (:concept/id concept)}))
-                                                  (assoc concept :concept/owner (:bundle/owner bundle))))
+                                                  (assoc concept
+                                                         :concept/owner (:bundle/owner bundle)
+                                                         :concept/content-root
+                                                         (file-content-root file))))
                                               (:bundle/concepts bundle)))
                                        ordered))
                  all-mapping-files (vec
