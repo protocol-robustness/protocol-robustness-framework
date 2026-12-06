@@ -103,13 +103,15 @@
   (cond
     (str/starts-with? base resource-prefix)
     (let [base-path (subs base (count resource-prefix))
-          dir (subs base-path 0 (max 0 (str/last-index-of base-path "/")))]
-      (str resource-prefix dir "/" child))
+          separator (str/last-index-of base-path "/")
+          dir (when separator (subs base-path 0 separator))]
+      (str resource-prefix (when (seq dir) (str dir "/")) child))
 
     (str/starts-with? base file-prefix)
     (let [base-path (subs base (count file-prefix))
-          dir (subs base-path 0 (max 0 (str/last-index-of base-path "/")))]
-      (str file-prefix dir "/" child))
+          separator (str/last-index-of base-path "/")
+          dir (when separator (subs base-path 0 separator))]
+      (str file-prefix (when (seq dir) (str dir "/")) child))
 
     :else
     (let [f (io/file base)

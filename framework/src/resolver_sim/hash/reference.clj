@@ -82,7 +82,7 @@
 
 (def ^:const benchmark-registry-path
   "Benchmark pack registry resource path (with resource: prefix for classpath)."
-  "resource:benchmarks/registry.edn")
+  "resource:evaluation/benchmarks/registry.edn")
 
 (def ^:const benchmark-registry-bare-path
   "Benchmark pack registry filesystem path (no prefix for direct filesystem access)."

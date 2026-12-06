@@ -45,7 +45,7 @@
 (defn- load-pack-benchmarks
   "Load all benchmark entries from a single pack registry file.
    Returns a vector of {:id, :description, :manifest} maps."
-  [pack-id pack-reg-path]
+  [pack-id pack-reg-path registry-path]
   (if-let [pack-reg (try (rp/edn-read pack-reg-path) (catch Exception _ nil))]
     (let [pack-name (name pack-id)]
       (mapv (fn [b]
@@ -64,6 +64,14 @@
             (:benchmarks pack-reg)))
     (do (log/warn! :pack-registry-not-found {:path pack-reg-path}) [])))
 
+(def ^:private benchmark-registry-candidates
+  ;; Source checkouts expose evaluation/benchmarks as a repository-relative
+  ;; path. The Sew runnable JAR copies that directory as a classpath root.
+  [rp/canonical-registry-path "resource:registry.edn"])
+
+(defn- canonical-registry-location []
+  (some #(when (rp/path-exists? %) %) benchmark-registry-candidates))
+
 (defn- load-index
   "Read evaluation/benchmarks/registry.edn, walk the pack hierarchy, and return
    a flat list of benchmark entries in the same format as the legacy
@@ -71,16 +79,21 @@
 
    Falls back to BENCHMARKS.edn if the canonical registry is missing."
   []
-  (if-let [registry (try (rp/edn-read rp/canonical-registry-path)
-                         (catch Exception _ nil))]
-    {:benchmarks
-     (mapcat (fn [pack]
-               (load-pack-benchmarks (:pack/id pack)
-                                     (rp/pack-registry-path (:pack/registry pack))))
-             (:packs registry))}
+  (if-let [registry-path (canonical-registry-location)]
+    (when-let [registry (try (rp/edn-read registry-path)
+                             (catch Exception _ nil))]
+      {:benchmarks
+       (mapcat (fn [pack]
+                 (load-pack-benchmarks (:pack/id pack)
+                                       (rp/pack-registry-path (:pack/registry pack)
+                                                              registry-path)
+                                       registry-path))
+               (:packs registry))})
     (do (log/warn! :registry-edn-not-found {:message "Falling back to BENCHMARKS.edn"})
-        (when-let [legacy (try (rp/edn-read (paths/benchmarks-legacy))
-                               (catch Exception _ nil))]
+        (when-let [legacy (some (fn [path]
+                                  (try (rp/edn-read path)
+                                       (catch Exception _ nil)))
+                                [(paths/benchmarks-legacy) "resource:BENCHMARKS.edn"])]
           {:benchmarks legacy}))))
 
 (def cli-options

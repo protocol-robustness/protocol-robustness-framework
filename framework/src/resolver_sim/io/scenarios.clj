@@ -25,9 +25,17 @@
 
 (defn scenario-path
   "Convert a scenario ID (e.g. \"S01_baseline-happy-path\") to a canonical file path.
-   Uses *scenario-dir* and *scenario-ext* so callers never hardcode dir or extension."
+   Uses *scenario-dir* and *scenario-ext* for source checkouts, with the known
+   resource layouts used by runnable JAR variants as classpath fallbacks."
   [scenario-id]
-  (str *scenario-dir* "/" scenario-id *scenario-ext*))
+  (let [filename (str scenario-id *scenario-ext*)
+        configured (str *scenario-dir* "/" filename)]
+    (or (when (rp/path-exists? configured) configured)
+        (some (fn [path]
+                (when (rp/path-exists? path) path))
+              [(str "resource:edn/" filename)
+               (str "resource:scenarios/edn/" filename)])
+        configured)))
 
 (defn scenario-file->id
   "Extract the scenario ID from a scenario file path.

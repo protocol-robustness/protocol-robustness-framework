@@ -4,10 +4,12 @@
    Variants:
      :prf — strict framework profile/view library, with no executable entry point
      :prf-runnable — framework plus the unified CLI bootstrapper
+     :sew — Sew-enabled runnable distribution using the pinned :with-sew deps alias
 
    Usage:
      clojure -T:build uberjar :variant prf
-     clojure -T:build uberjar :variant prf-runnable"
+     clojure -T:build uberjar :variant prf-runnable
+     clojure -T:build uberjar :variant sew"
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
             [clojure.java.shell :as shell]
@@ -40,16 +42,16 @@
     value))
 
 (defn uberjar
-  [{:keys [variant main]
+  [{:keys [variant main output]
     :or {variant "prf" main nil}}]
   (let [variant (cond
                   (keyword? variant) variant
                   (string? variant) (keyword variant)
                   (instance? clojure.lang.Symbol variant) (keyword (name variant))
                   :else (throw (ex-info "Unsupported variant type" {:variant variant})))
-        _ (when-not (#{:prf :prf-runnable} variant)
+        _ (when-not (#{:prf :prf-runnable :sew} variant)
             (throw (ex-info "Unknown JAR build variant"
-                            {:variant variant :supported [:prf :prf-runnable]})))
+                            {:variant variant :supported [:prf :prf-runnable :sew]})))
         is-prf (= variant :prf)
         main-cls (when-not is-prf (or main "resolver-sim.cli-bootstrap"))
         lib (symbol (str "resolver-sim/prf-runner-" (name variant)))
@@ -58,12 +60,27 @@
                            prf/canonical {:git/url "https://github.com/protocol-robustness/prf-canonical.git"
                                           :git/sha "5e2b520feca812b049ba397b7b3681963c66a48c"
                                           :deps/root "clj"}
+                           prf/pro-rata-allocation
+                           {:git/url "https://github.com/protocol-robustness/prf-pro-rata-allocation.git"
+                            :git/sha "cf38de1ea4ef03654ee3de8bead56c32ef078b10"
+                            :deps/root "clj"}
+                           org.protocol-robustness/prf-concepts
+                           {:git/url "https://github.com/protocol-robustness/prf-extensions.git"
+                            :git/sha "0078ab6c8e4b07d281629ce78a20a76fa8624bd4"
+                            :deps/root "concepts"}
                            org.clojure/tools.logging {:mvn/version "1.2.4"}
                            org.slf4j/slf4j-api {:mvn/version "1.7.36"}
                            org.slf4j/slf4j-simple {:mvn/version "1.7.36"}
                            org.clojure/tools.cli {:mvn/version "1.0.219"}
                            org.clojure/data.json {:mvn/version "2.4.0"}
                            buddy/buddy-core {:mvn/version "1.12.0-430"}
+                           ;; Keep Buddy's provider, PKIX and ASN.1 modules
+                           ;; aligned in the packaged PRF runner. Mixing the
+                           ;; provider from a newer transitive resolution with
+                           ;; these support modules causes linkage errors.
+                           org.bouncycastle/bcprov-jdk18on {:mvn/version "1.78.1"}
+                           org.bouncycastle/bcpkix-jdk18on {:mvn/version "1.78.1"}
+                           org.bouncycastle/bcutil-jdk18on {:mvn/version "1.78.1"}
                            com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
                            org.postgresql/postgresql {:mvn/version "42.7.2"}
                            metosin/malli {:mvn/version "0.17.0"}
@@ -72,15 +89,29 @@
                            io.grpc/grpc-stub {:mvn/version "1.64.0"}
                            scicloj/tablecloth {:mvn/version "7.029.2"}}
                     :paths ["framework/src" "yield_runtime_src" "pro-rata/contract-source" "framework/resources"]})
-        deps-path (str (System/getProperty "java.io.tmpdir")
-                       "/prf-build-deps-" (System/nanoTime) ".edn")
-        _ (spit deps-path deps-str)
-        basis (b/create-basis {:project deps-path})
-        src-dirs (if is-prf [".profile-view/framework"]
-                     ["framework/src" "yield_runtime_src" "pro-rata/contract-source" "framework/resources" "evaluation/scenarios"])
+        deps-path (when-not (= variant :sew)
+                    (str (System/getProperty "java.io.tmpdir")
+                         "/prf-build-deps-" (System/nanoTime) ".edn"))
+        _ (when deps-path (spit deps-path deps-str))
+        basis (if (= variant :sew)
+                (b/create-basis {:project "deps.edn" :aliases [:with-sew :with-concepts]})
+                (b/create-basis {:project deps-path}))
+        src-dirs (case variant
+                   :prf [".profile-view/framework"]
+                   :prf-runnable ["framework/src" "yield_runtime_src"
+                                  "pro-rata/contract-source" "framework/resources"
+                                  "evaluation/scenarios"]
+                   :sew ["framework/src" "yield_runtime_src"
+                         "pro-rata/contract-source" "framework/resources"
+                         "evaluation/scenarios" "evaluation/benchmarks"
+                         "evaluation/suites" "protocols_src"])
         class-dir (str (System/getProperty "java.io.tmpdir")
                        "/prf-build-" (System/nanoTime))
-        jar-file (if is-prf "target/prf.jar" "target/prf-runnable.jar")]
+        jar-file (or output
+                     (case variant
+                       :prf "target/prf.jar"
+                       :prf-runnable "target/prf-runnable.jar"
+                       :sew "target/prf-runner-sew-0.1.0-uber.jar"))]
     (println "\n=== Build:" (name variant) "===")
     (printf "  Main class: %s\n" main-cls)
     (printf "  Source dirs: %s\n" (pr-str src-dirs))
@@ -93,7 +124,10 @@
     (doseq [sd src-dirs]
       (when (.exists (java.io.File. sd))
         (b/copy-dir {:src-dirs [sd] :target-dir class-dir})))
-    (doseq [extra-dir (if is-prf [] ["data" "config" "framework/resources/prf"])]
+    (doseq [extra-dir (case variant
+                        :prf []
+                        :prf-runnable ["data" "config" "framework/resources/prf"]
+                        :sew ["data" "config" "framework/resources/prf"])]
       (when (.exists (java.io.File. extra-dir))
         (.mkdirs (java.io.File. class-dir extra-dir))
         (b/copy-dir {:src-dirs [extra-dir]
@@ -119,7 +153,7 @@
                  :main 'resolver-sim.cli-bootstrap})))
     (write-distribution-provenance! jar-file variant main-cls)
     (b/delete {:path class-dir})
-    (io/delete-file deps-path)
+    (when deps-path (io/delete-file deps-path))
     (println "\n=== Results ===")
     (let [f (java.io.File. jar-file)]
       (when (.exists f)
