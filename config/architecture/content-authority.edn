@@ -89,6 +89,10 @@
    :authority :prf :content-kind :benchmark :support-status :normative
    :reason "PRF's own benchmark-infrastructure pack"}
 
+  {:path "evaluation/benchmarks/packs/sew/**"
+   :authority :protocol :content-kind :benchmark :support-status :supported
+   :reason "Sew protocol benchmark packs and their supporting review evidence"}
+
   {:path "examples/**"
    :authority :prf :content-kind :example :support-status :illustrative
    :reason "PRF-authored illustrative examples; non-normative, user-replaceable"}]
