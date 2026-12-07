@@ -273,3 +273,7 @@ No new Solidity contracts, mainnet deployment, decentralised networking, real re
 ## 20. Subsequent research
 
 After V1, use existing sweep utilities to examine bond-size deterrence and chilling effects, consensus thresholds, researcher relationship/collusion models, evidence availability, optional rewards, multi-round correction and specialised-role effects. These are subsequent experiments, not dependencies.
+
+## 21. Withdrawal reference use-case extension
+
+[PRF Withdrawal Simulation V1](PRF_WITHDRAWAL_SIMULATION_V1.md) extends this contract: withdrawal is the primary end-to-end economic use case, with existing pro-rata allocation composed as a capability. EAS-08 supplies the bounded baseline/protected and adversarial corpus after EAS-01; EAS-06 consumes it and composes WD-15 with EAS-001; EAS-07 qualifies WD-01–15. All prior EAS assurance requirements remain in force. No generic generator/engine duplication or deployment prerequisite is introduced.
