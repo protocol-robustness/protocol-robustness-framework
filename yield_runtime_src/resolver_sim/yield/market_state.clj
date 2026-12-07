@@ -4,7 +4,7 @@
             [resolver-sim.logging :as log]))
 
 (def default-shortfall-model
-  {:type :liquidity-only
+  {:type :liquidity-shortfall
    :recoverable true
    :loss-recognition :defer})
 

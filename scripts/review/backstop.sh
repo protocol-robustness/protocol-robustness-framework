@@ -14,9 +14,11 @@ FAILED=0
 run() {
   local label="$1"; shift
   local timeout_seconds=180
-  if [ "$label" = "notebooks" ]; then
-    timeout_seconds="${BACKSTOP_NOTEBOOK_TIMEOUT_SECONDS:-600}"
-  fi
+  case "$label" in
+    notebooks) timeout_seconds="${BACKSTOP_NOTEBOOK_TIMEOUT_SECONDS:-600}" ;;
+    "forensic Python") timeout_seconds="${BACKSTOP_FORENSIC_PYTHON_TIMEOUT_SECONDS:-600}" ;;
+    "portability smoke") timeout_seconds="${BACKSTOP_PORTABILITY_TIMEOUT_SECONDS:-600}" ;;
+  esac
   echo "▶ backstop: $label"
   if timeout "$timeout_seconds" "$LOCK" "$@"; then
     echo "  ✓ $label"

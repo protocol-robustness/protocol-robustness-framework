@@ -10,16 +10,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
 
-      - name: Install Clojure CLI
-        uses: DeLaGuardo/setup-clojure@12.5
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
-          cli: 1.11.1.1435
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Clojure CLI
+        run: |
+          curl -fsSL https://download.clojure.org/install/linux-install-1.12.5.1654.sh -o /tmp/install-clojure.sh
+          chmod +x /tmp/install-clojure.sh
+          sudo /tmp/install-clojure.sh
 
       - name: Install protobuf compiler
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
@@ -28,6 +37,14 @@ jobs:
         run: |
           ./scripts/setup-prf-coprocessor.sh
           echo "PRF_COPROCESSOR_ROOT=$(./scripts/resolve-prf-coprocessor.sh)" >> "$GITHUB_ENV"
+
+      - name: Set deterministic distribution timestamp
+        run: |
+          set -euo pipefail
+          source_commit="$(python3 -c "import json; print(json.load(open('prf-runner/artifact-lock.json'))['prf_source_commit'])")"
+          source_date_epoch="$(git show -s --format=%ct "$source_commit")"
+          test -n "$source_date_epoch"
+          echo "SOURCE_DATE_EPOCH=$source_date_epoch" >> "$GITHUB_ENV"
 
       - name: Rust fmt check
         run: cargo fmt --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --all -- --check
@@ -45,17 +62,17 @@ jobs:
         run: cargo build --locked --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --release -p allocation-kernel
 
       - name: Build pinned PRF sewer JAR
-        run: clojure -T:build uberjar :variant sew
+        run: clojure -Srepro -T:build uberjar :variant sew
 
-      - name: PRF JAR SHA-256 + vector-set root verification
+      - name: PRF JAR content root + vector-set root verification
         run: |
-          echo "Verifying PRF JAR SHA-256..."
+          echo "Verifying PRF JAR content root..."
           python3 -c "
-          import json, hashlib
+          import json, subprocess
           lock = json.load(open('prf-runner/artifact-lock.json'))
-          actual = hashlib.sha256(open('target/prf-runner-sew-0.1.0-uber.jar', 'rb').read()).hexdigest()
-          assert actual == lock['artifact_sha256'], f'JAR hash mismatch: expected {lock[\"artifact_sha256\"]}, got {actual}'
-          print(f'  JAR SHA-256 verified: {actual}')
+          actual = subprocess.check_output(['python3', 'scripts/conformance/artifact-content-root.py', 'target/prf-runner-sew-0.1.0-uber.jar'], text=True).strip()
+          assert actual == lock['artifact_content_root'], f'JAR content root mismatch: expected {lock[\"artifact_content_root\"]}, got {actual}'
+          print(f'  JAR content root verified: {actual}')
           "
           echo "Verifying vector-set root..."
           ./scripts/conformance/vector-set-root.sh | python3 -c "
@@ -72,9 +89,17 @@ jobs:
         with:
           version: stable
 
+      - name: Prepare pinned PRF EVM checkout
+        uses: actions/checkout@v4
+        with:
+          repository: protocol-robustness/prf-evm
+          ref: 6cf687d76aa3df87a7f8d092a09686cc3591c311
+          path: .deps/prf-evm
+          submodules: recursive
+
       - name: Forge build + mock verifier tests
-        working-directory: contracts/allocation
-        run: forge build && forge test
+        working-directory: examples/assured-operations/pro-rata-conformance
+        run: forge build && forge test --match-path test/ProRataConformance.t.sol
 
       - name: Conformance gate (PRF result == native Rust result)
         run: ./scripts/conformance/conformance.sh

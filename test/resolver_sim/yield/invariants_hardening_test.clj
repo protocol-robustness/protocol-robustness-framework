@@ -20,6 +20,13 @@
       (is (contains? (risk/normalize-failure-modes (:failure-modes risk)) :partial-liquidity))
       (is (inv/holds? :yield/partial-liquidity-principal world)))))
 
+(deftest partial-liquidity-custody-includes-only-available-yield
+  (let [world {:yield/risk {:m {:t {:failure-modes #{:partial-liquidity}
+                                    :shortfall {:available-ratio 0.5}}}}}
+        position {:module/id :m :token :t
+                  :principal 10000 :realized-yield 0 :unrealized-yield 800}]
+    (is (= 10400 (inv/position-custody-need world position)))))
+
 (deftest partial-liquidity-principal-fails-on-haircut
   (testing "partial-liquidity-principal fails when haircut > 0 during partial liquidity"
     (let [world {:yield/positions {"u1" {:module/id :m :token :t :status :unwinding
@@ -49,6 +56,18 @@
                                          :shortfall {:deferred-amount 300 :haircut-amount 100
                                                      :fulfilled-amount 600 :basis-amount 1000}}}}]
       (is (inv/holds? :yield/value-conservation world)))))
+
+(deftest value-conservation-uses-pre-settlement-value-when-recorded
+  (testing "deferred yield remains bounded by value recorded before position yield is cleared"
+    (let [world {:yield/positions {"u1" {:module/id :m :token :t :status :unwinding
+                                         :principal 10000 :realized-yield 0 :unrealized-yield 0
+                                         :shortfall {:deferred-amount 10500 :haircut-amount 0
+                                                     :fulfilled-amount 0 :basis-amount 10500
+                                                     :settlement-value 10500}}}}]
+      (is (inv/holds? :yield/value-conservation world))
+      (is (not (inv/holds? :yield/value-conservation
+                           (assoc-in world [:yield/positions "u1" :shortfall :settlement-value]
+                                     10499)))))))
 
 (deftest value-conservation-fails-on-excessive-shortfall
   (testing "value-conservation fails when deferred + haircut exceeds principal + unrealized"

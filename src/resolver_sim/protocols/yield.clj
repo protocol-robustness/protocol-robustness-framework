@@ -146,8 +146,17 @@
     "set-yield-risk"
     (let [mid (module-id world event)
           tok (token-kw event)
-          world' (yield-risk/apply-market-shock world mid tok (:params event))]
-      (with-held-sync world'))
+          params (:params event)
+          world' (yield-risk/apply-market-shock world mid tok params)
+          world'' (if (= :available (some-> (param event :liquidity-mode)
+                                            name keyword))
+                    (yield-ops/apply-yield-op
+                     world'
+                     {:op/type :yield/reconcile-withdrawal-ledger
+                      :module/id mid
+                      :token tok})
+                    world')]
+      (with-held-sync world''))
 
     "yield_recover_liquidity"
     (let [mid (module-id world event)

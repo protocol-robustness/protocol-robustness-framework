@@ -616,6 +616,7 @@ run_yield() {
          'resolver-sim.protocols.sew.resolver-yield-accrual-test
          'resolver-sim.scenario.yield-expectations-test
          'resolver-sim.scenario.yield-scenario-lint-test
+         'resolver-sim.protocols.yield-test
          'resolver-sim.yield.liquid-lending-v2-test
          'resolver-sim.yield.pro-rata-accounting-test
          'resolver-sim.yield.pro-rata-propagation-properties-test
@@ -633,6 +634,7 @@ run_yield() {
                'resolver-sim.protocols.sew.resolver-yield-accrual-test
                'resolver-sim.scenario.yield-expectations-test
                'resolver-sim.scenario.yield-scenario-lint-test
+               'resolver-sim.protocols.yield-test
                'resolver-sim.yield.liquid-lending-v2-test
                'resolver-sim.yield.pro-rata-accounting-test
                'resolver-sim.yield.pro-rata-propagation-properties-test

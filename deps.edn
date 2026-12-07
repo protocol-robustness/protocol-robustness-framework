@@ -140,7 +140,7 @@
    {:extra-paths [:paths/protocols]
     :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :git/sha "b6c7b7466874f57b066318b7772e58c7d0bbe26a"
                   :deps/root "extensions/sew-prf-runtime"}
                 org.protocol-robustness/prf-sew-runner
                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
@@ -161,7 +161,7 @@
    :sew-packages
    {:extra-deps {org.protocol-robustness/prf-sew-prf-runtime
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :git/sha "b6c7b7466874f57b066318b7772e58c7d0bbe26a"
                   :deps/root "extensions/sew-prf-runtime"}
                 org.protocol-robustness/prf-sew-runner
                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
@@ -171,7 +171,7 @@
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}}
+                                :git/sha "a4257a4bad9a5a853a9296dd9dd884baf4be2692"}}}
 
    ;; Corruption guard: load-all / def-inventory integrity checks.
    :check

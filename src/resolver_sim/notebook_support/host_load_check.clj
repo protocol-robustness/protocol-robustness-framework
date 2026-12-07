@@ -39,8 +39,10 @@
 (def ^:const per-notebook-timeout-seconds
   "Maximum seconds to wait for a single notebook's subprocess.
    Keep this bounded so the repository-wide gate cannot spend tens of minutes
-   waiting on a hung notebook load."
-  300)
+   waiting on a hung notebook load. Some simulation notebooks perform several
+   deterministic batches during namespace evaluation, so allow them to finish
+   under the four-process validation pool."
+  600)
 
 (def ^:const classpath-alias
   "Alias used to launch each notebook subprocess. Must include every path a

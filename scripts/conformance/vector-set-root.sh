@@ -3,9 +3,9 @@
 #
 # The vector-set root identifies the exact corpus the native Rust kernel was
 # tested against. It is a SHA-256 over the vector suite ordered by vector_id,
-# committing each vector's vector_id and its full expected public-value
-# projection. The artifact lock stores this root so the executable and the
-# corpus it was validated against are bound together.
+# committing each vector's vector_id, exact input, and expected public-value
+# projection. The artifact lock stores this root so the executable and corpus
+# it was validated against are bound together.
 #
 # Prints: <hex-root> <vector-count>
 set -euo pipefail
@@ -22,6 +22,8 @@ ordered = sorted(vectors, key=lambda v: v["vector_id"])
 h = hashlib.sha256()
 for v in ordered:
     h.update(v["vector_id"].encode("utf-8"))
+    h.update(b"\x00")
+    h.update(json.dumps(v["input"], sort_keys=True, separators=(",", ":")).encode("utf-8"))
     h.update(b"\x00")
     h.update(json.dumps(v["expected"], sort_keys=True, separators=(",", ":")).encode("utf-8"))
     h.update(b"\x00")
