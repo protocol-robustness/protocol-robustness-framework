@@ -38,6 +38,11 @@ jobs:
           chmod +x /tmp/install-bb.sh
           sudo /tmp/install-bb.sh
 
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
       - name: Cache Maven dependencies
         uses: actions/cache@v4
         with:

@@ -54,6 +54,11 @@ jobs:
           chmod +x /tmp/install-bb.sh
           sudo /tmp/install-bb.sh
 
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
       - name: Cache Maven dependencies
         uses: actions/cache@v4
         with:
@@ -103,6 +108,8 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
           BACKSTOP_NOTEBOOK_TIMEOUT_SECONDS: 1200
+          BACKSTOP_FORENSIC_PYTHON_TIMEOUT_SECONDS: 600
+          BACKSTOP_PORTABILITY_TIMEOUT_SECONDS: 600
           PRF_EVM_ROOT: ${{ github.workspace }}/.deps/prf-evm
           PRF_EVM_PIN: 6cf687d76aa3df87a7f8d092a09686cc3591c311
           PRF_EVM_SOURCE_PIN: 0dad4c2790a60ecca9a41c5d518f99522eab94ce
