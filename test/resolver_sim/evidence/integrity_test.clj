@@ -3,7 +3,13 @@
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.capture :as cap]
             [clojure.java.io :as io]
-            [clojure.data.json :as json]))
+            [clojure.data.json :as json])
+  (:import [java.nio.file Files]
+           [java.nio.file.attribute FileAttribute]))
+
+(defn- temp-dir []
+  (str (Files/createTempDirectory "evidence-integrity-test-"
+                                  (make-array FileAttribute 0))))
 
 ;; Helper to create a fake evidence file
 (defn- write-fake-evidence [dir id]
@@ -14,7 +20,7 @@
 (deftest test-registry-integrity-checks
   (testing "orphaned-evidence-detected-test"
     (chain/reset-registry!)
-    (let [dir "results/test-artifacts/event-evidence"]
+    (let [dir (str (temp-dir) "/event-evidence")]
       (write-fake-evidence dir "orphan-1")
       (let [registry (chain/build-registry)]
         ;; The registry has no artifacts, but disk has "orphan-1.json"
@@ -61,9 +67,12 @@
       (is (= "e1" (:caused-by (first (filter #(= "e2" (:evidence-hash %)) (:artifacts registry))))))))
 
   (testing "missing-evidence-file-detected-test"
-    (let [registry {:artifacts [{:id "evidence-1" :evidence-hash "e1"}]}]
+    (let [dir (str (temp-dir) "/event-evidence")
+          registry {:artifacts [{:id "evidence-1" :evidence-hash "e1"}]}]
       ;; Function to verify if evidence file exists on disk given registry entry
-      (let [verify-files (fn [reg] (every? #(.exists (io/file "results/test-artifacts/event-evidence" (str (:evidence-hash %) ".json"))) (:artifacts reg)))]
+      (let [verify-files (fn [reg]
+                           (every? #(.exists (io/file dir (str (:evidence-hash %) ".json")))
+                                   (:artifacts reg)))]
         (is (false? (verify-files registry))))))
 
   (testing "future-caused-by-id-test"

@@ -45,8 +45,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install artifact registry validator
-        run: python3 -m pip install --quiet jsonschema
+      - name: Install forensic test dependencies
+        run: python3 -m pip install --quiet -r test/forensic_python/requirements.txt
 
       - name: Install Babashka
         run: |
@@ -78,6 +78,13 @@ jobs:
         timeout-minutes: 15
         run: ./scripts/test.sh invariants
 
+      - name: Prepare pinned PRF EVM checkout
+        uses: actions/checkout@v4
+        with:
+          repository: protocol-robustness/prf-evm
+          ref: 6cf687d76aa3df87a7f8d092a09686cc3591c311
+          path: .deps/prf-evm
+
       - name: Publish invariant findings to step summary
         if: always()
         run: |
@@ -95,6 +102,11 @@ jobs:
           GITHUB_WORKSPACE: ${{ github.workspace }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          BACKSTOP_NOTEBOOK_TIMEOUT_SECONDS: 1200
+          PRF_EVM_ROOT: ${{ github.workspace }}/.deps/prf-evm
+          PRF_EVM_PIN: 6cf687d76aa3df87a7f8d092a09686cc3591c311
+          PRF_EVM_SOURCE_PIN: 0dad4c2790a60ecca9a41c5d518f99522eab94ce
+          PRF_EVM_EVIDENCE_PIN: 008f38150a0d0cc709ac55fbbc6861a76ccaa430
 
       - name: Upload invariant run root
         if: always()
