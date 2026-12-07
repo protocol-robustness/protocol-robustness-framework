@@ -56,7 +56,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--input-dir', required=True)
     parser.add_argument('--output-dir', required=True)
+    parser.add_argument('--run-id', default=os.environ.get('CI_VALIDATION_RUN_ID'))
     args = parser.parse_args()
+
+    if not args.run_id or not args.run_id.strip():
+        parser.error('--run-id or CI_VALIDATION_RUN_ID is required')
 
     root = {
         'status': 'unknown',
@@ -66,6 +70,7 @@ def main():
         'errors': [],
         'warnings': [],
         'suite_results': {},
+        'run_id': args.run_id,
         'metrics': {'checks': 0, 'passed': 0, 'failed': 0, 'warnings': 0}
     }
 
@@ -77,7 +82,7 @@ def main():
     root['status_keys'] = list(root['status_keys'])
     root['error_keys'] = list(root['error_keys'])
     root['warning_keys'] = list(root['warning_keys'])
-    root['status'] = derive_status(root)
+    root['status'] = derive_status(root) if root['metrics']['checks'] > 0 else 'inconclusive'
     root['schema_version'] = cfg.schema('validation-root')
 
     output_path = Path(args.output_dir)

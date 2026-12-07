@@ -48,6 +48,9 @@ jobs:
       - name: Structural gate (commands, concepts, benchmarks, fmt, lint)
         run: bb backstop
 
+      - name: CI validation-root fail-closed tests
+        run: python3 scripts/validate/test_ci_gate_validation.py
+
       - name: Run framework unit tests (no Sew protocol)
         run: bb test:framework
 
