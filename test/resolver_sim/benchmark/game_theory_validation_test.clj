@@ -119,7 +119,8 @@
       (is (= "game-theoretic-validation.artifact.v3" (:artifact/version artifact)))
       (is (= :claim/pro-rata-shortfall-conservation (:claim/id artifact)))
       (is (= 2 (get-in artifact [:summary :matched-scenario-count])))
-      (is (true? (get-in artifact [:summary :valid?]))))
+      (is (false? (get-in artifact [:summary :valid?]))
+          "an integrity-only fixture cannot pass without economic checks"))
 
     (testing "artifact scopes its claim strength"
       (is (string? (:claim/interpretation artifact)))
@@ -303,9 +304,9 @@
     (testing "a diagnostic counterexample remains visible but is non-gating"
       (is (some #(= :allocation/exact-merge-invariance (:property %))
                 strategic-results))
-      (is (= :verified (get-in artifact [:gates :strategic :verdict])))
-      (is (= :all-pass (:gates-summary artifact)))
-      (is (true? (get-in artifact [:summary :valid?])))
+      (is (= :blocked (get-in artifact [:gates :strategic :verdict])))
+      (is (= :economic-model-blocked (:gates-summary artifact)))
+      (is (false? (get-in artifact [:summary :valid?])))
       (is (= 0 (get-in artifact [:summary :strategic-property-violations])))
       (is (= [] (:strategic-declared-property-results artifact)))
       (is (= 1 (get-in artifact [:summary :strategic-property-count]))))))
@@ -369,9 +370,9 @@
       (is (some #(and (= :strategy/split-invariance (:property %))
                       (= :pass (:status %)))
                 (:strategic-property-results artifact)))
-      (is (= :verified (get-in artifact [:gates :strategic :verdict])))
-      (is (= :all-pass (:gates-summary artifact)))
-      (is (true? (get-in artifact [:summary :valid?])))
+      (is (= :blocked (get-in artifact [:gates :strategic :verdict])))
+      (is (= :economic-model-blocked (:gates-summary artifact)))
+      (is (false? (get-in artifact [:summary :valid?])))
       (is (zero? (get-in artifact [:summary :strategic-property-violations]))))))
 
 (deftest catalog-scope-respects-claim-subject
@@ -420,7 +421,8 @@
       (is (= [] (:strategic-property-results artifact)))
       (is (nil? (:strategic-deviation-scope artifact)))
       (is (not= :strategic-violated (:gates-summary artifact)))
-      (is (true? (get-in artifact [:summary :valid?])))
+      (is (false? (get-in artifact [:summary :valid?]))
+          "missing economic checks keep an integrity-only claim unqualified")
       (is (not (re-find #"declared deviation sets" (:claim/interpretation artifact)))
           "claims without deviation sets must not over-claim deviation coverage"))))
 
@@ -478,9 +480,9 @@
                            :state-count 100 :violation-count 0}]})]
           (sut/run-strategic-claim-validation :out-dir out-dir))]
     (testing "an inconclusive diagnostic observation is non-gating"
-      (is (= :all-pass (:gates-summary artifact)))
-      (is (= :verified (get-in artifact [:gates :strategic :verdict])))
-      (is (true? (get-in artifact [:summary :valid?]))))))
+      (is (= :economic-model-blocked (:gates-summary artifact)))
+      (is (= :blocked (get-in artifact [:gates :strategic :verdict])))
+      (is (false? (get-in artifact [:summary :valid?]))))))
 
 (deftest real-strategic-properties-propagate-through-adapter-and-gate
   (let [artifact (strategic-partial-fill/validate-strategic-properties
@@ -814,10 +816,10 @@
         (is (= 1 (count declared-only)))
         (is (= [:strategy/split-invariance]
                (mapv :property declared-only))))
-      ;; gate passes because diagnostic violation is non-gating
-      (is (= :verified (get-in artifact [:gates :strategic :verdict])))
-      (is (= :all-pass (:gates-summary artifact)))
-      (is (true? (get-in artifact [:summary :valid?]))))))
+      ;; diagnostic violation stays outside the gate; absent economic checks block qualification
+      (is (= :blocked (get-in artifact [:gates :strategic :verdict])))
+      (is (= :economic-model-blocked (:gates-summary artifact)))
+      (is (false? (get-in artifact [:summary :valid?]))))))
 
 (deftest outer-artifact-has-closed-shape-validation
   (let [out-dir (str (System/getProperty "java.io.tmpdir")

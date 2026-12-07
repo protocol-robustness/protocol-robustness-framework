@@ -113,7 +113,7 @@
                           :ns-compile-command ['resolver-sim.cli-bootstrap]}))
         (io/delete-file bootstrap-file)
         (b/uber {:class-dir class-dir :uber-file jar-file :basis basis
-                 :main 'resolver-sim.cli-bootstrap}))
+                 :main 'resolver-sim.cli-bootstrap})))
     (write-distribution-provenance! jar-file variant main-cls)
     (b/delete {:path class-dir})
     (io/delete-file deps-path)
