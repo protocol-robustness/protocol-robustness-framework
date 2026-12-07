@@ -1,8 +1,0 @@
-{:paths ["src"]
- :deps {org.clojure/clojure {:mvn/version "1.12.0"}
-        ;; PRF core declared as an explicit dependency. This local-root setup
-        ;; exercises the package against the monorepo's declared PRF source
-        ;; paths; it is not an independent published-artifact qualification.
-        ;; Replace with a released core artifact when one is available.
-        org.protocol-robustness/prf-core {:local/root "../.."}}
- :aliases {:test {:extra-paths ["test"]}}}

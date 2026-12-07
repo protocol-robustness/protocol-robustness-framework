@@ -15,11 +15,11 @@
    :namespace-prefixes ["resolver-sim.protocols.sew"]}
 
   {:zone/id :extension-held-custody
-   :source-roots ["extensions/held-custody/src"]
+   :source-roots ["../../prf-extensions/packages/held-custody/src"]
    :namespace-prefixes ["prf.extensions.held-custody"]}
 
   {:zone/id :extension-force-authorisation
-   :source-roots ["extensions/force-authorisation/src"]
+   :source-roots ["../../prf-extensions/packages/force-authorisation/src"]
    :namespace-prefixes ["prf.extensions.force-authorisation"]}]
 
  ;; Cross-zone dependency graph (same-zone dependencies are implicitly

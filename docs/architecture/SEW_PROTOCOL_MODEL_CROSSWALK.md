@@ -21,15 +21,15 @@ override. The model package remains an in-tree candidate, not a published
 package. Most Sew
 model namespaces and contract tests live under the package source tree. The optional
 slash-evidence adapter and its dedicated tests live in
-`extensions/sew-pro-rata-slashing`; slash economics lives separately in
-`extensions/sew-pro-rata-economics`; the analysis adapter and dedicated tests
-live in `extensions/sew-analysis`, including the claimable-classification report
+`Sew-Protocol/prf-sew-model-extensions/extensions/sew-pro-rata-slashing`; slash economics lives separately in
+`Sew-Protocol/prf-sew-model-extensions/extensions/sew-pro-rata-economics`; the analysis adapter and dedicated tests
+live in `Sew-Protocol/prf-sew-model-extensions/extensions/sew-analysis`, including the claimable-classification report
 builder and its contract tests. Insolvency lifecycle transitions and episode
-reports are isolated in `extensions/sew-financial-lifecycle` with a candidate
+reports are isolated in `Sew-Protocol/prf-sew-model-extensions/extensions/sew-financial-lifecycle` with a candidate
 profile. Sew pro-rata held-credit application is separately owned by
-`extensions/sew-pro-rata-application`, with its existing component and a
+`Sew-Protocol/prf-sew-model-extensions/extensions/sew-pro-rata-application`, with its existing component and a
 candidate profile. The model-only bounty routing artifact is independently
-owned by `extensions/sew-bounty-route`, with its own canonical-hash dependency
+owned by `Sew-Protocol/prf-sew-model-extensions/extensions/sew-bounty-route`, with its own canonical-hash dependency
 and candidate profile. Force-authorization sources and related tests remain
 under `protocols_src`. The development workspace adds those test paths, but the
 model package manifest does not. The economics extension has its own manifest
@@ -44,7 +44,7 @@ Maven packages.
 | --- | --- | --- | --- |
 | Escrow lifecycle and guarded transitions | `packages/sew-protocol-model/src/resolver_sim/protocols/sew/{types,state_machine,lifecycle}.clj`; escrow-kernel component | [BaseEscrow.sol](../../../sew-protocol/contracts/core/BaseEscrow.sol), [EscrowVault.sol](../../../sew-protocol/contracts/core/EscrowVault.sol), [EscrowableERC20.sol](../../../sew-protocol/contracts/core/EscrowableERC20.sol) | Intended shared behavior; compare transitions and boundary cases |
 | Dispute resolution and appeal-bond accounting | `packages/sew-protocol-model/src/resolver_sim/protocols/sew/{resolution,appeal_bond_projection,accounting_projection}.clj` | [DecentralizedResolutionModule.sol](../../../sew-protocol/contracts/modules/decentralized-resolution-module/DecentralizedResolutionModule.sol), [ResolverIncentiveModule.sol](../../../sew-protocol/contracts/modules/decentralized-resolution-module/incentive/ResolverIncentiveModule.sol), [BondLedger.sol](../../../sew-protocol/contracts/shared/BondLedger.sol) | Shared domain; module boundaries differ |
-| Yield accrual and settlement | `yield_runtime_src/resolver_sim/yield/` and `extensions/sew-yield-integration/src/resolver_sim/protocols/sew/` | [EscrowYield.sol](../../../sew-protocol/contracts/core/EscrowYield.sol), [AaveYieldModule.sol](../../../sew-protocol/contracts/modules/AaveYieldModule.sol), IYieldModule | Shared behavior where selected module semantics overlap; simulated providers are not Solidity package equivalents |
+| Yield accrual and settlement | `yield_runtime_src/resolver_sim/yield/` and `Sew-Protocol/prf-sew-model-extensions/extensions/sew-yield-integration/src/resolver_sim/protocols/sew/` | [EscrowYield.sol](../../../sew-protocol/contracts/core/EscrowYield.sol), [AaveYieldModule.sol](../../../sew-protocol/contracts/modules/AaveYieldModule.sol), IYieldModule | Shared behavior where selected module semantics overlap; simulated providers are not Solidity package equivalents |
 | Slash allocation and evidence | Sew pro-rata economics, slash projection, and the optional slash-evidence adapter | ResolverIncentiveModule and ResolverIncentiveModuleV2BondLedger | Compare economic outcomes and evidence claims; PRF evidence artifacts are off-chain |
 | Replay receipts, research, and runner assembly | PRF contract-model replay, scenario runner, and research namespaces | No direct on-chain package counterpart | PRF tooling; excluded from a Solidity-core package equivalence claim |
 | Governance, deployment, and upgrades | Model-specific governance behavior where simulated | Solidity governance/admin contracts and deployment tooling | Map individual protocol rules when behavior is shared; deployment infrastructure is not model-core parity |
@@ -70,7 +70,7 @@ The existing 30-file `sew-kernel` candidate does not cover these operations by
 itself. An operation-limited in-tree adapter now exists as the separate
 `sew-core-extension` candidate profile. It validates its action and feature
 boundary and delegates supported behavior to the full Sew model. The adapter
-now lives in the optional `extensions/sew-core-profile-adapter` package, with a separate
+now lives in the optional `Sew-Protocol/prf-sew-model-extensions/src/prf/extensions/sew_core_model` package, with a separate
 `deps.edn`, source, tests, and development classpath alias. Its default model
 dependency is pinned to immutable PRF revision `b94b091c`; that revision's
 manifest still loads the legacy `protocols_src` tree, so it is only a historical

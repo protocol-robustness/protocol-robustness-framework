@@ -79,10 +79,10 @@ fixtures they need. The generic fixture and reference-validation namespaces
 now use registered scenario catalogs and protocol capabilities rather than
 loading Sew implementation namespaces directly. The Sew cancellation
 projection lives in the model package, and the resolver-ring model lives in
-`extensions/sew-research-models`; the generic batch runner invokes ring
+`Sew-Protocol/prf-sew-model-extensions/extensions/sew-research-models`; the generic batch runner invokes ring
 simulation through a registered runner adapter. Sew dispute-context case
 bundles and runner commands, including protocol finality and invariant
-execution, live in `extensions/sew-runner`. The portable framework profile
+execution, live in `PRF runner integration`. The portable framework profile
 remains the framework-only load boundary.
 The Sew appeal-bond transition receipt now lives in a Sew replay adapter,
 registered through the protocol capability registry. Appeal-bond projection,

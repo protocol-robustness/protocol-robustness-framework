@@ -140,10 +140,10 @@
   [world _module-id token]
   (let [tok (normalize-token token)
         tok-name (name tok)
-        held-sew (or (get-in world [:total-held tok])
-                     (get-in world [:total-held tok-name]))]
-    (if (some? held-sew)
-      (long held-sew)
+        held-total (or (get-in world [:total-held tok])
+                       (get-in world [:total-held tok-name]))]
+    (if (some? held-total)
+      (long held-total)
       (long (or (get-in world [:yield/held-balances tok-name])
                 (get-in world [:yield/held-balances tok])
                 0)))))
@@ -661,8 +661,7 @@
 
    This generic yield-layer function intentionally does not mutate :total-held.
    A protocol integration must recognize the resulting position delta through
-   its canonical custody ledger (Sew uses lifecycle/accrue-yield and
-   accounting/add-held or sub-held).
+   its canonical custody ledger (its protocol-owned yield adapter).
 
    Returns the updated world. Pure — returns a new map without side effects."
   [world decision]

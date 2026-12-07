@@ -51,15 +51,12 @@ count would add package and compatibility work without improving the boundary.
 
 ### Extension package boundary today
 
-`extensions/force-authorisation/` and `extensions/held-custody/` are
-package-shaped source and test trees, but they are **not independently
-released packages**. Their `deps.edn` files use `:local/root "../.."` for
-`org.protocol-robustness/prf-core`, so their current consumer is this
-monorepo's PRF source tree. A passing test from one of these directories
-does not by itself establish a published artifact or independent
-reproducibility. The separate clean-room qualification below proves the
-manifest-declared source closure can be staged and tested without the monorepo
-root on its classpath.
+Force Authorisation, Held Custody, and Repairability Report are maintained as
+packages in the sibling `prf-extensions` checkout under `packages/`. This
+repository includes their source and test roots in opt-in development aliases;
+package-specific qualification runs from each package directory. Their release
+status and dependency qualification are recorded in each package manifest and
+README.
 
 Their supported core source boundaries are the general
 `resolver-sim.extensions.api.v1` and portable pro-rata

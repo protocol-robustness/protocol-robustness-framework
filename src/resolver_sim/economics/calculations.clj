@@ -4,7 +4,7 @@
    Pure arithmetic functions: accept amounts, return results.
    No protocol state, no world dependencies, no side effects.
 
-   Sew protocol-specific wrappers live in resolver-sim.protocols.sew.economics
+   Protocol-specific wrappers live in their owning protocol extensions
    and delegate to these core functions for their arithmetic."
   (:require [resolver-sim.economics.payoffs :as payoffs]))
 

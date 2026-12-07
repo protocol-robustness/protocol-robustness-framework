@@ -9,7 +9,7 @@
 (def before {:held-credit 100 :owner :alice :status :open :nonce 17})
 (def transition (effects/transition {quantity 100} [(effects/delta quantity -40)]))
 (def adapter
-  (sut/build-adapter {:protocol-id :sew
+  (sut/build-adapter {:protocol-id :example
                       :protocol-state-schema-root (root "2")
                       :projection-semantics-root (root "3")
                       :quantity-mapping-root (root "4")
@@ -28,7 +28,7 @@
                                      (assoc state :held-credit (get canonical-after quantity)))
                       :protocol-state-root protocol-root
                       :realization-semantics-root (root "7")})]
-    (is (= :sew (:protocol/id realization)))
+    (is (= :example (:protocol/id realization)))
     (is (= (:state-after/root transition) (:canonical-state-after/root realization)))
     (is (string? (:protocol-effect-realization/root realization)))))
 
@@ -48,7 +48,7 @@
 
 (deftest adapter-identity-changes-when-mapping-semantics-change
   (let [changed (sut/build-adapter
-                 {:protocol-id :sew
+                 {:protocol-id :example
                   :protocol-state-schema-root (root "2")
                   :projection-semantics-root (root "3")
                   :quantity-mapping-root (root "8")

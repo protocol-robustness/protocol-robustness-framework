@@ -10,7 +10,7 @@
 (def q (root "1"))
 (def before {:held-credit 10 :owner :alice})
 (def canonical (effects/transition {q 10} [(effects/delta q -5)]))
-(def adapter (protocol/build-adapter {:protocol-id :sew :protocol-state-schema-root (root "2")
+(def adapter (protocol/build-adapter {:protocol-id :example :protocol-state-schema-root (root "2")
                                       :projection-semantics-root (root "3") :quantity-mapping-root (root "4")
                                       :reconstruction-semantics-root (root "5") :write-set-semantics-root (root "6")}))
 (def protocol-realization

@@ -84,8 +84,7 @@ Sew-owned implementation files.
 The Sew developer overlay at `workspaces/sew/deps.edn` selects the in-tree
 model package, optional integrations, and remaining protocol tests. It is
 development scaffolding, not a runtime package dependency. The Sew claims
-resource is runner-owned at
-`extensions/sew-runner/resources/data/claims/sew-claims.edn`; the remaining
+resource was runner-owned in PRF and has been removed; the remaining
 `data/claims/force_authorisation_claims.edn` is a separate Force Authorization
 artifact.
 
@@ -192,7 +191,7 @@ published dependency.
 
 The `yield-runtime` component owns the generic yield engine. Sew settlement
 policy, Sew exposure checks, and the Sew capability bootstrap now live in
-`extensions/sew-yield-integration`; snapshot, claimable-outcome, and invariant
+`Sew-Protocol/prf-sew-model-extensions/extensions/sew-yield-integration`; snapshot, claimable-outcome, and invariant
 queries cross the boundary through capabilities. The model-core profile has no
 yield runtime source in its closure. Full Sew profiles explicitly select the
 integration. Its manifest still depends on the in-tree Sew model, so it is not
@@ -206,7 +205,7 @@ profile test vectors. The focused suite passes 10 tests and 62 assertions.
 
 ### Pro-rata evaluation inside the Sew slash integration
 
-`extensions/sew-pro-rata-slashing/src/resolver_sim/protocols/sew/pro_rata/evidence.clj` imports
+`Sew-Protocol/prf-sew-model-extensions/extensions/sew-pro-rata-slashing/src/resolver_sim/protocols/sew/pro_rata/evidence.clj` imports
 `resolver-sim.pro-rata.evaluation`. That namespace deliberately composes the
 pro-rata allocator, redistribution engine, and independent exact verifier to
 produce canonical result artifacts. This is an application integration, not a

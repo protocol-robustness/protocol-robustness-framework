@@ -30,8 +30,7 @@
                :force-authorisation/evidence-linkage
                :force-authorisation/expiry-enforced]}
   :benchmark/claim-definitions
-  {:generic-spec "data/claims/force_authorisation_claims.edn"
-   :sew-binding "extensions/sew-runner/resources/data/claims/sew-claims.edn"}
+  {:generic-spec "data/claims/force_authorisation_claims.edn"}
   :benchmark/description
  "Experimental bounded-claim benchmark for exceptional authorization and
   custody isolation. It does not establish governance legitimacy, external

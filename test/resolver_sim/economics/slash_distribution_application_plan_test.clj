@@ -3,49 +3,49 @@
             [resolver-sim.economics.slash-distribution :as sd]
             [resolver-sim.economics.slash-distribution-application-plan :as plan]))
 
-(def sew-default-policy
+(def example-default-policy
   {:schema-version "slash-distribution-policy.v1"
-   :policy/id :sew.policy/default-slash-distribution
+   :policy/id :example.policy/default-slash-distribution
    :policy/version 1
    :allocation
    {:method :weighted
     :scale 10000
-    :weights {:sew.allocation/insurance 5000
-              :sew.allocation/protocol 3000
-              :sew.allocation/retained 2000}
-    :remainder-to :sew.allocation/retained}
+    :weights {:example.allocation/insurance 5000
+              :example.allocation/protocol 3000
+              :example.allocation/retained 2000}
+    :remainder-to :example.allocation/retained}
    :awards
-   [{:award/id :sew.award/challenge-bounty
+   [{:award/id :example.award/challenge-bounty
      :amount {:method :rate-of-gross
-              :parameter-key :sew.parameter/challenge-bounty-bps
+              :parameter-key :example.parameter/challenge-bounty-bps
               :scale 10000
               :rounding :floor}
-     :eligibility {:trigger :sew.trigger/successful-challenge
-                   :beneficiary-role :sew.participant/challenger
+     :eligibility {:trigger :example.trigger/successful-challenge
+                   :beneficiary-role :example.participant/challenger
                    :requires-evidence-reference? true}
      :funding {:method :weighted-deduction
                :scale 10000
-               :weights {:sew.allocation/insurance 5000
-                         :sew.allocation/protocol 5000}
-               :remainder-to :sew.allocation/protocol}
-     :settlement {:allocation-id :sew.allocation/challenge-bounty
-                  :obligation-kind :sew.obligation/challenge-bounty}}]})
+               :weights {:example.allocation/insurance 5000
+                         :example.allocation/protocol 5000}
+               :remainder-to :example.allocation/protocol}
+     :settlement {:allocation-id :example.allocation/challenge-bounty
+                  :obligation-kind :example.obligation/challenge-bounty}}]})
 
 (def param-ctx
   {:source-root "test"
-   :values {:sew.parameter/challenge-bounty-bps 1000}})
+   :values {:example.parameter/challenge-bounty-bps 1000}})
 
 (def resolved-awards
-  [{:award/id :sew.award/challenge-bounty
-    :eligibility {:trigger :sew.trigger/successful-challenge
-                  :evidence-reference "sew:slash:test"}
+  [{:award/id :example.award/challenge-bounty
+    :eligibility {:trigger :example.trigger/successful-challenge
+                  :evidence-reference "example:slash:test"}
     :beneficiary {:participant/id "0xChallenger"
-                  :participant/role :sew.participant/challenger}}])
+                  :participant/role :example.participant/challenger}}])
 
 (deftest build-application-plan-valid
   (let [dist-result (sd/build-slash-distribution
                      {:gross-amount 1000
-                      :policy sew-default-policy
+                      :policy example-default-policy
                       :parameter-context param-ctx
                       :resolved-awards resolved-awards
                       :context {:source-reference "test"}})
@@ -53,7 +53,7 @@
         distribution (:distribution dist-result)
         result (plan/build-application-plan
                 {:distribution distribution
-                 :policy sew-default-policy
+                 :policy example-default-policy
                  :idempotency-key [:slash-dist-applied 0 "0xChallenger"]
                  :context {:source "test"}})]
     (is (= :valid (:status result)))
@@ -70,14 +70,14 @@
 (deftest build-application-plan-single-award
   (let [dist-result (sd/build-slash-distribution
                      {:gross-amount 1000
-                      :policy sew-default-policy
+                      :policy example-default-policy
                       :parameter-context param-ctx
                       :resolved-awards resolved-awards
                       :context {:source-reference "test"}})
         distribution (:distribution dist-result)
         result (plan/build-application-plan
                 {:distribution distribution
-                 :policy sew-default-policy
+                 :policy example-default-policy
                  :idempotency-key [:slash-dist-applied 0 "0xChallenger"]})]
     (is (= :valid (:status result)))
     (let [p (:plan result)]
@@ -87,24 +87,24 @@
       (is (:final-conservation (:plan/preconditions p)))
       (is (:funding-conservation (:plan/preconditions p)))
       ;; Funding deductions
-      (is (= (get (:plan/funding-deductions p) :sew.allocation/insurance) 50))
-      (is (= (get (:plan/funding-deductions p) :sew.allocation/protocol) 50)))))
+      (is (= (get (:plan/funding-deductions p) :example.allocation/insurance) 50))
+      (is (= (get (:plan/funding-deductions p) :example.allocation/protocol) 50)))))
 
 (deftest build-application-plan-odd-bounty
   (let [param-ctx-odd {:source-root "test"
-                       :values {:sew.parameter/challenge-bounty-bps 500}}
+                       :values {:example.parameter/challenge-bounty-bps 500}}
         dist-result (sd/build-slash-distribution
                      {:gross-amount 100
-                      :policy sew-default-policy
+                      :policy example-default-policy
                       :parameter-context param-ctx-odd
                       :resolved-awards [(assoc (first resolved-awards)
                                                :beneficiary {:participant/id "0xChallenger"
-                                                             :participant/role :sew.participant/challenger})]
+                                                             :participant/role :example.participant/challenger})]
                       :context {:source-reference "test"}})
         distribution (:distribution dist-result)
         result (plan/build-application-plan
                 {:distribution distribution
-                 :policy sew-default-policy
+                 :policy example-default-policy
                  :idempotency-key [:slash-dist-applied 1 "0xChallenger"]})]
     (is (= :valid (:status result)))
     (let [p (:plan result)
@@ -112,19 +112,19 @@
       (is (= (:award/amount award) 5))
       (is (= (:payable/amount (first (:plan/payables p))) 5))
       ;; Odd remainder: floor(5/2)=2 from insurance, 3 from protocol
-      (is (= (get (:plan/funding-deductions p) :sew.allocation/insurance) 2))
-      (is (= (get (:plan/funding-deductions p) :sew.allocation/protocol) 3)))))
+      (is (= (get (:plan/funding-deductions p) :example.allocation/insurance) 2))
+      (is (= (get (:plan/funding-deductions p) :example.allocation/protocol) 3)))))
 
 (deftest build-application-plan-deterministic
   (let [dist-result (sd/build-slash-distribution
                      {:gross-amount 1000
-                      :policy sew-default-policy
+                      :policy example-default-policy
                       :parameter-context param-ctx
                       :resolved-awards resolved-awards
                       :context {:source-reference "test"}})
         distribution (:distribution dist-result)
         args {:distribution distribution
-              :policy sew-default-policy
+              :policy example-default-policy
               :idempotency-key [:slash-dist-applied 0 "0xChallenger"]}
         r1 (plan/build-application-plan args)
         r2 (plan/build-application-plan args)]
@@ -135,16 +135,16 @@
                 {:distribution {:schema-version "slash-distribution.v1"
                                 :distribution/hash "sha256:bad"
                                 :distribution/gross-amount -1}
-                 :policy sew-default-policy
+                 :policy example-default-policy
                  :idempotency-key [:slash-dist-applied 0 "0xChallenger"]})]
     (is (= :invalid (:status result)))))
 
 (deftest build-application-plan-no-bounty
   (let [param-ctx-zero {:source-root "test"
-                        :values {:sew.parameter/challenge-bounty-bps 0}}
+                        :values {:example.parameter/challenge-bounty-bps 0}}
         dist-result (sd/build-slash-distribution
                      {:gross-amount 1000
-                      :policy sew-default-policy
+                      :policy example-default-policy
                       :parameter-context param-ctx-zero
                       :resolved-awards []
                       :context {:source-reference "test"}})
@@ -152,7 +152,7 @@
         distribution (:distribution dist-result)
         result (plan/build-application-plan
                 {:distribution distribution
-                 :policy sew-default-policy
+                 :policy example-default-policy
                  :idempotency-key [:slash-dist-applied 1 nil]})]
     (is (= :valid (:status result)))
     (let [p (:plan result)]
@@ -162,14 +162,14 @@
 (deftest verify-application-plan-untampered
   (let [dist-result (sd/build-slash-distribution
                      {:gross-amount 1000
-                      :policy sew-default-policy
+                      :policy example-default-policy
                       :parameter-context param-ctx
                       :resolved-awards resolved-awards
                       :context {:source-reference "test"}})
         distribution (:distribution dist-result)
         result (plan/build-application-plan
                 {:distribution distribution
-                 :policy sew-default-policy
+                 :policy example-default-policy
                  :idempotency-key [:slash-dist-applied 0 "0xChallenger"]})
         p (:plan result)
         v (plan/verify-application-plan p)]
@@ -178,14 +178,14 @@
 (deftest verify-application-plan-tampered
   (let [dist-result (sd/build-slash-distribution
                      {:gross-amount 1000
-                      :policy sew-default-policy
+                      :policy example-default-policy
                       :parameter-context param-ctx
                       :resolved-awards resolved-awards
                       :context {:source-reference "test"}})
         distribution (:distribution dist-result)
         result (plan/build-application-plan
                 {:distribution distribution
-                 :policy sew-default-policy
+                 :policy example-default-policy
                  :idempotency-key [:slash-dist-applied 0 "0xChallenger"]})
         p (:plan result)
         tampered (assoc p :plan/gross-amount 9999)
@@ -201,12 +201,12 @@
               :expected-bounty 100}
              {:gross-amount 100
               :param-ctx {:source-root "test"
-                          :values {:sew.parameter/challenge-bounty-bps 500}}
+                          :values {:example.parameter/challenge-bounty-bps 500}}
               :idempotency-key [:slash-dist-applied 1 "0xChallenger"]
               :expected-bounty 5}]]
       (let [dist-result (sd/build-slash-distribution
                          {:gross-amount gross-amount
-                          :policy sew-default-policy
+                          :policy example-default-policy
                           :parameter-context param-ctx
                           :resolved-awards resolved-awards
                           :context {:source-reference "test"}})
@@ -214,7 +214,7 @@
             distribution (:distribution dist-result)
             result (plan/build-application-plan
                     {:distribution distribution
-                     :policy sew-default-policy
+                     :policy example-default-policy
                      :idempotency-key idempotency-key})
             p (:plan result)
             awards (:distribution/awards distribution)
@@ -237,14 +237,14 @@
   (testing "backing reconciles with payables and funding deductions (no value creation)"
     (let [dist-result (sd/build-slash-distribution
                        {:gross-amount 1000
-                        :policy sew-default-policy
+                        :policy example-default-policy
                         :parameter-context param-ctx
                         :resolved-awards resolved-awards
                         :context {:source-reference "test"}})
           distribution (:distribution dist-result)
           result (plan/build-application-plan
                   {:distribution distribution
-                   :policy sew-default-policy
+                   :policy example-default-policy
                    :idempotency-key [:slash-dist-applied 0 "0xChallenger"]})
           p (:plan result)
           payables (:plan/payables p)

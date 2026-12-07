@@ -1,6 +1,6 @@
 (ns resolver-sim.notebook-support.manifest.claims
   "Claim registry operations: load, validate, and query the falsifiable
-  Sew claim set shipped by the Sew runner extension."
+  framework claim set shipped with PRF."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -8,7 +8,7 @@
             [resolver-sim.config.paths :as paths]))
 
 (def ^:private default-path (paths/claims-file))
-(def ^:private claims-resource "data/claims/sew-claims.edn")
+(def ^:private claims-resource "data/claims/force_authorisation_claims.edn")
 
 (defn- claims-source [path]
   (let [file (io/file path)]
@@ -22,7 +22,7 @@
 ;; ── loading ───────────────────────────────────────────────────────────────────
 
 (defn load-claims
-  "Read and return claims from path (default: Sew runner's bundled registry).
+  "Read and return claims from path (default: PRF's bundled registry).
   Invalid entries are logged and excluded — never throws."
   ([]      (load-claims default-path))
   ([path]

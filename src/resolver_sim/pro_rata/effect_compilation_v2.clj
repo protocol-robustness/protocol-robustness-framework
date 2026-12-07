@@ -68,7 +68,7 @@
     (assoc base :effect-compilation/root (compilation-root base))))
 
 (defn compile-aggregate-held-credit
-  "Compile the SEW aggregate-held-credit profile into one normalized credit.
+  "Compile the aggregate-held-credit profile into one normalized credit.
    The fixed all-active compiler cannot be reused directly because it models a
    liquidity/fill/outstanding triplet; this profile reuses the same canonical
    delta constructor and normalization without introducing new arithmetic."

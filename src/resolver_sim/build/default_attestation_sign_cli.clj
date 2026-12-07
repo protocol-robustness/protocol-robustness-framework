@@ -8,7 +8,7 @@
 (defn -main [& args]
   (let [[bundle-path distribution key-id private-key-path release-edn & extra] args]
     (when (or (seq extra) (some nil? [bundle-path distribution key-id private-key-path release-edn]))
-      (throw (ex-info "Usage: ... default-attestation-sign-cli <bundle.edn> <prf|sew> <key-id> <private-key> <release-metadata.edn>"
+      (throw (ex-info "Usage: ... default-attestation-sign-cli <bundle.edn> <prf|prf-runnable> <key-id> <private-key> <release-metadata.edn>"
                       {:reason :invalid-default-build-signing-arguments})))
     (let [bundle (att/read-bundle bundle-path)
           payload (att/release-payload-for-bundle bundle (keyword distribution)

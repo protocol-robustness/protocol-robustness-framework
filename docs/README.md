@@ -31,7 +31,7 @@ Primary project framing and status live in the root `../README.md`.
 | PRF core extraction readiness and release gates | `research/PRF_CORE_EXTRACTION_READINESS.md` |
 | Extraction value and readiness across research capabilities | `research/EXTRACTION_CANDIDATE_ASSESSMENT.md` |
 | Shared first-party extensions repository and package qualification plan | `research/PRF_EXTENSIONS_REPOSITORY_PLAN.md` |
-| Repairability report extension candidate and qualification gates | `proposals/REPAIRABILITY_REPORT_EXTENSION.md`, `../extensions/repairability-report/README.md` |
+| Repairability report extension candidate and qualification gates | `proposals/REPAIRABILITY_REPORT_EXTENSION.md`, `prf-extensions/packages/repairability-report/README.md` in the sibling checkout |
 | Stablecoin privacy policy, sensitivity integration, and Luna implementation tasks | `proposals/STABLECOIN_PRIVACY_POLICY.md`, `proposals/STABLECOIN_PRIVACY_POLICY_TASKS.md` |
 | Registry ownership, validation, and change rules | `reference/REGISTRIES.md` |
 | Runnable and visual examples | `../examples/README.md` |

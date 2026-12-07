@@ -273,7 +273,7 @@
       0))
 
 (defn- held-position-balance
-  "Read a single Sew held-ledger position value from either the flattened
+  "Read a single held-ledger position value from either the flattened
    `:held/positions` map or the `:held-ledger/index :by-position` view."
   [world position-id]
   (or (get-in world [:held/positions position-id])
@@ -282,18 +282,19 @@
 
 (defn- escrow-custody-base
   "The escrow's own custody value (principal + accrued-yield partitions) in a
-   Sew world.
+   protocol world.
 
    A withdrawal must be settled against the position's own custody, not the
    aggregate token pool (`:total-held` / `:yield/held-balances`): the aggregate
    includes other escrows' custody and bond/fee reserves that this position
    cannot draw on. Settling against the aggregate makes shortfall detection
-   over-optimistic when more than one escrow shares a token (the Sew finalize
+   over-optimistic when more than one escrow shares a token (the protocol finalize
    guard then hard-reverts with :insufficient-custody-position instead of
    deferring). Returns nil when the world carries no held-ledger custody for
    this escrow, in which case callers fall back to the aggregate pool."
   [world token owner-id]
-  (when (and (vector? owner-id) (= :sew/escrow (first owner-id)))
+  (when (and (vector? owner-id) (keyword? (first owner-id))
+             (= "escrow" (name (first owner-id))))
     (let [wf-id (second owner-id)
           principal-pos [:held/position token :escrow-principal wf-id]
           yield-pos     [:held/position token :yield-custody wf-id]
@@ -305,7 +306,7 @@
 
 (defn- position-custody-base
   "Resolve the liquidity base a withdrawal may draw on for one position:
-   the escrow's own custody when the enclosing world tracks it (Sew), else the
+   the escrow's own custody when the enclosing world tracks it, else the
    aggregate token pool. Used to compute `recoverable = base × available-ratio`."
   [world token owner-id]
   (or (escrow-custody-base world token owner-id)
@@ -500,7 +501,7 @@
      (A) the enclosing world consumes source liquidity monotonically between
          invocations (each withdrawal settles against the post-predecessor
          state), and/or
-     (B) each position draws an economically disjoint slice — in Sew worlds the
+     (B) each position draws an economically disjoint slice — in escrow worlds the
          recoverable base is the escrow's OWN held custody, and the
          :yield/exposure invariant (check-provider-exposure) is the
          slice-conservation statement that Σ position value <= held custody.
@@ -1532,7 +1533,7 @@
              participants)
             next-world (-> next-world
                            ;; Pro-rata propagation allocates liquidity by assoc-ing
-                           ;; :total-held directly (not via Sew acct/sub-held), so the
+                           ;; :total-held directly (not via the custody accounting API), so the
                            ;; held-adjustment ledger no longer reconstructs to total-held.
                            ;; Clear the completeness declaration so strong replay stays
                            ;; honestly :not-evaluated rather than falsely passing.

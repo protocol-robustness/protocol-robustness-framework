@@ -1,5 +1,5 @@
 (ns resolver-sim.economics.calculations-test
-  "Portability test: economic calculations work without Sew protocol code.
+  "Portability test: economic calculations work without protocol-specific protocol code.
    Verifies that the core economic functions accept amounts and return
    results with no protocol state required."
   (:require [clojure.test :refer [deftest is testing]]
@@ -30,11 +30,11 @@
   (is (= 1500.0 (calc/calculate-capacity-limit 1000 1.5)))
   (is (= 4000.0 (calc/calculate-capacity-limit 1000 4.0))))
 
-(deftest no-sew-dependency
-  (testing "calculations namespace does not depend on Sew protocol code"
+(deftest no-protocol-dependency
+  (testing "calculations namespace does not depend on protocol-specific protocol code"
     (let [ns-requires (keys (ns-imports 'resolver-sim.economics.calculations))]
-      (is (not-any? #(re-find #"protocols\.sew" (str %)) ns-requires))
-      (is (not-any? #(re-find #"sew" (str %)) ns-requires)))))
+      (is (not-any? #(re-find #"resolver-sim\.protocols\." (str %)) ns-requires))
+      (is (not-any? #(re-find #"resolver-sim\.protocols\." (str %)) ns-requires)))))
 
 ;; ── distribute-slashing-amount ────────────────────────────────────────────
 
@@ -76,14 +76,14 @@
         bounty-redistributed (* 2 (quot 200 2))]
     (is (= total (- 10000 bounty-redistributed)) "insurance+protocol+retained = amount - redistributed bounty")))
 
-(deftest sew-equivalence
-  (testing "core function with Sew default parameters matches Sew implementation output"
-    (let [sew-output {:insurance 500 :protocol 300 :retained 200}
+(deftest generic-policy-equivalence
+  (testing "core function with protocol-specific default parameters matches protocol-specific implementation output"
+    (let [reference-output {:insurance 500 :protocol 300 :retained 200}
           core-output (calc/distribute-slashing-amount 1000 {:bounty 0 :insurance-cut-bps 5000 :protocol-retained-bps 3000})]
-      (is (= sew-output core-output)))
-    (let [sew-output {:insurance 450 :protocol 250 :retained 200}
+      (is (= reference-output core-output)))
+    (let [reference-output {:insurance 450 :protocol 250 :retained 200}
           core-output (calc/distribute-slashing-amount 1000 {:bounty 100 :insurance-cut-bps 5000 :protocol-retained-bps 3000})]
-      (is (= sew-output core-output)))
-    (let [sew-output {:insurance 0 :protocol 0 :retained 0}
+      (is (= reference-output core-output)))
+    (let [reference-output {:insurance 0 :protocol 0 :retained 0}
           core-output (calc/distribute-slashing-amount 0 {:bounty 0 :insurance-cut-bps 5000 :protocol-retained-bps 3000})]
-      (is (= sew-output core-output)))))
+      (is (= reference-output core-output)))))

@@ -25,7 +25,7 @@
 
 (defn register-extension!
   "Register an optional protocol adapter without loading its implementation.
-   Extension namespaces call this during their explicit :with-sew bootstrap."
+   Extension namespaces call this during their explicit protocol bootstrap."
   [protocol-id adapter-symbol]
   (when-not (and (string? protocol-id) (symbol? adapter-symbol))
     (throw (ex-info "Protocol extension registration requires a string ID and symbol"
@@ -138,13 +138,6 @@
       (catch java.io.FileNotFoundException _ nil))
     (restore-capability-group! protocol-id :yield requested-capability)))
 
-(defn- bootstrap-sew-core-extension! [protocol-id requested-capability]
-  (when (= "sew-v1" protocol-id)
-    (try
-      (require 'prf.extensions.sew-core-model.adapter)
-      (catch java.io.FileNotFoundException _ nil))
-    (restore-capability-group! protocol-id :sew-core requested-capability)))
-
 (defn register-capability!
   "Register an optional protocol-owned capability without adding a core import.
    Capability IDs are keywords; values are protocol-defined data or functions."
@@ -175,8 +168,8 @@
     (bootstrap-analysis-extension! protocol-id capability-id))
   (when (= "yield" (namespace capability-id))
     (bootstrap-yield-extension! protocol-id capability-id))
-  (when (= "sew-core" (namespace capability-id))
-    (bootstrap-sew-core-extension! protocol-id capability-id))
+  (when-let [group (some-> capability-id namespace keyword)]
+    (restore-capability-group! protocol-id group capability-id))
   (get-in @extension-capability-registry [protocol-id capability-id]))
 
 (defn get-protocol

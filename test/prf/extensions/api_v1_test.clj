@@ -10,10 +10,10 @@
     (is (= 42 (api/get-protocol-capability protocol-id capability-id)))))
 
 (deftest protocol-capability-api-restores-registered-provider
-  (let [protocol-id "sew-v1"
-        capability-id (keyword "sew-core" (str "test-value-" (random-uuid)))]
-    (is (= :sew-core
+  (let [protocol-id (str "api-v1-provider-test-" (random-uuid))
+        capability-id (keyword "sample" (str "test-value-" (random-uuid)))]
+    (is (= :sample
            (api/register-protocol-capability-provider!
-            protocol-id :sew-core
+            protocol-id :sample
             #(api/register-protocol-capability! protocol-id capability-id :restored))))
     (is (= :restored (api/get-protocol-capability protocol-id capability-id)))))

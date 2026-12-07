@@ -14,7 +14,6 @@
             [resolver-sim.config.paths :as cfg-paths]
             [resolver-sim.validation.integration.artifact-registry :as artifact-registry]
             [resolver-sim.io.event-evidence :as io-evidence]
-            [resolver-sim.sim.reference-validation :as rv-suite]
             [resolver-sim.util.evidence :as evidence]))
 
 (def ^:private make-evidence-keys
@@ -104,7 +103,12 @@
   (println "  Running reference-validation suite...")
   (flush)
   (try
-    (let [result (rv-suite/generate!)]
+    ;; The reference-validation suite is an optional protocol package. Resolve
+    ;; it only when this command is invoked so framework-only CLI commands can
+    ;; load without the extracted Sew source tree on the classpath.
+    (let [generate! (requiring-resolve
+                     'resolver-sim.sim.reference-validation/generate!)
+          result (generate!)]
       (println (str "  Suite complete: " (:scenario-count result) " scenarios"))
       (flush)
       (str (cfg-paths/reference-validation-suite-dir) "/actual"))

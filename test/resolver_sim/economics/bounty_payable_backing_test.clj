@@ -8,8 +8,8 @@
             :payable-id "payable-award-1"
             :distribution-root "sha256:dist1"
             :amount 100
-            :source-allocations {:sew.allocation/insurance 50
-                                 :sew.allocation/protocol 50}})]
+            :source-allocations {:example.allocation/insurance 50
+                                 :example.allocation/protocol 50}})]
     (is (= "bounty-payable-backing.v1" (:schema-version b)))
     (is (= "backing-payable-award-1" (:backing/id b)))
     (is (= 100 (:backing/amount b)))

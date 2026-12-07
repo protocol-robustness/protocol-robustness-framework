@@ -16,8 +16,7 @@
   {:namespace resolver-sim.protocols.protocol
    :source "src/resolver_sim/protocols/protocol.clj"
    :api-version 1}]
- :consumer-packages [:force-authorisation :held-custody
-                     :sew-pro-rata-economics :sew-core-model]
+ :consumer-packages [:force-authorisation :held-custody]
  :direct-source-dependencies
  [resolver-sim.assurance.force-authorisation
   resolver-sim.assurance.held-admission

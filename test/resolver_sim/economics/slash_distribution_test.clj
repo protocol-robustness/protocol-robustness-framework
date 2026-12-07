@@ -5,7 +5,7 @@
      :test.allocation/a, :test.allocation/b, :test.allocation/c
      :test.award/reward, :test.award/bonus
 
-   No SEW identifiers appear anywhere."
+   No protocol-specific identifiers appear anywhere."
   (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.economics.slash-distribution :as sd]
             [resolver-sim.economics.slash-distribution-application-plan :as plan]))

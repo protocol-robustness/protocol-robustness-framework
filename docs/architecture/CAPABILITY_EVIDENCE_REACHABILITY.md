@@ -57,7 +57,7 @@ in fixture dispatch.
 
 ## Q5 — Does the SEW aggregate held-credit adapter reach the same evidence path as general-purpose scenarios?
 
-The extension (`extensions/held-custody/src/prf/extensions/held_custody/*`)
+The extension (`../../prf-extensions/packages/held-custody/src/prf/extensions/held_custody/*`)
 contains ZERO references to semantic-composition or composition roots. It
 participates in world-state invariant checking like other state mutators, but
 the adapter itself contributes no composition provenance; whether its runs are

@@ -7,11 +7,11 @@
 
 (def ^:private packages
   [{:id :force-authorisation
-    :root "extensions/force-authorisation"
-    :source "extensions/force-authorisation/src"}
+    :root "../../prf-extensions/packages/force-authorisation"
+    :source "../../prf-extensions/packages/force-authorisation/src"}
    {:id :held-custody
-    :root "extensions/held-custody"
-    :source "extensions/held-custody/src"}])
+    :root "../../prf-extensions/packages/held-custody"
+    :source "../../prf-extensions/packages/held-custody/src"}])
 
 (def ^:private public-core-api
   #{'resolver-sim.extensions.api.v1

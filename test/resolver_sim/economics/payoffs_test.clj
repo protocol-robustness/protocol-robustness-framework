@@ -506,9 +506,9 @@
         (is (= direct from-projection))))))
 
 (deftest payoffs-namespace-remains-protocol-generic
-  (testing "generic economics has no namespace dependency on resolver-sim.protocols.sew"
+  (testing "generic economics has no namespace dependency on resolver-sim.protocols."
     (let [source (slurp "src/resolver_sim/economics/payoffs.clj")]
-      (is (not (str/includes? source "resolver-sim.protocols.sew")))
+      (is (not (str/includes? source "resolver-sim.protocols.")))
       (doseq [forbidden ["escrow" "slashable-stake" "liable-parties" "workflow"
                          "appeal" "bond" "governance" "junior" "senior"
                          "fraud" "reversal"]]

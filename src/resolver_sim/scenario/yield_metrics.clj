@@ -2,12 +2,6 @@
   "Yield-specific metrics derived from replay snapshots for scenario expectations."
   (:require [resolver-sim.yield.market-state :as market-state]))
 
-(defn- resolve-owner-id [workflow-id owner-id]
-  (or owner-id
-      (when workflow-id
-        [:sew/escrow (if (number? workflow-id) workflow-id (long workflow-id))])
-      [:sew/escrow 0]))
-
 (defn- yield-position [world oid]
   (or (get-in world [:yield/positions oid])
       (get-in world [:yield-positions oid])))
@@ -15,9 +9,10 @@
 (defn compute-yield-metrics
   "Extract numeric yield metrics from the final trace snapshot.
 
-   Supports either :workflow-id (legacy Sew) or :owner-id (general).
+   Selects an explicit owner, a scenario-declared default owner, or the sole
+   yield position in the snapshot.
    All amounts are integer base units."
-  [result & {:keys [workflow-id owner-id]}]
+  [result & {:keys [owner-id]}]
   (let [trace      (:trace result)
         last-world (when (seq trace) (:world (last trace)))
         positions  (when last-world (or (:yield/positions last-world)
@@ -25,19 +20,13 @@
                                         {}))
         oid        (or owner-id
                        (get-in result [:scenario :protocol-params :default-owner-id])
-                       (when (= 1 (count positions)) (first (keys positions)))
-                       (resolve-owner-id workflow-id owner-id))
+                       (when (= 1 (count positions)) (first (keys positions))))
         pos        (yield-position last-world oid)
         shortfall  (:shortfall pos)
         token      (or (:token pos) :USDC)
-        ;; Sew-specific lookups (safe with nil workflow-id)
-        wf-id      (or workflow-id (when (= (first oid) :sew/escrow) (second oid)))
         mid        (or (:module/id pos) :aave-v3)
         ms         (when last-world
-                     (market-state/get-market-state last-world mid token (:block-time last-world)))
-        claimable  (when wf-id (get-in last-world [:claimable wf-id]))
-        buyer      (when wf-id (get-in last-world [:escrow-transfers wf-id :from]))
-        recipient  (when wf-id (get-in last-world [:escrow-transfers wf-id :to]))]
+                     (market-state/get-market-state last-world mid token (:block-time last-world)))]
     (cond-> {:yield/principal     (long (or (:principal pos) 0))
              :yield/unrealized    (long (or (:unrealized-yield pos) 0))
              :yield/current-value (long (or (:current-value pos)
@@ -84,27 +73,7 @@
       (:status pos) (assoc :yield/status (name (:status pos))
                            :yield/escrow-status (name (:status pos)))
       (or (:reason shortfall) (:reason (:yield-loss pos)))
-      (assoc :yield/loss-reason (name (or (:reason shortfall) (:reason (:yield-loss pos)))))
-
-      ;; Sew specific metrics
-      wf-id
-      (assoc :escrow/amount-after-fee    (long (or (get-in last-world [:escrow-amounts wf-id])
-                                                   (get-in last-world [:escrow-transfers wf-id :amount-after-fee])
-                                                   0))
-             :protocol/fees-usdc         (long (or (get-in last-world [:total-fees token]
-                                                           (get-in last-world [:total-fees (name token)]))
-                                                   0))
-             :buyer/claimable            (long (or (when claimable (get claimable buyer))
-                                                   (get claimable (keyword buyer))
-                                                   0))
-             :recipient/claimable        (long (or (when claimable (get claimable recipient))
-                                                   (get claimable (keyword recipient))
-                                                   0)))
-
-      (and wf-id (:escrow-state (get-in last-world [:escrow-transfers wf-id])))
-      (assoc :escrow/state (name (:escrow-state (get-in last-world [:escrow-transfers wf-id]))))
-      (and wf-id (get-in last-world [:live-states wf-id]))
-      (assoc :escrow/live-state (name (get-in last-world [:live-states wf-id]))))))
+      (assoc :yield/loss-reason (name (or (:reason shortfall) (:reason (:yield-loss pos))))))))
 
 (defn merge-yield-metrics
   [result & opts]

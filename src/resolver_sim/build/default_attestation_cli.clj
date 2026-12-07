@@ -7,7 +7,7 @@
             [resolver-sim.hash.reference :as hash-ref]))
 
 (defn- usage []
-  "Usage: clojure -M -m resolver-sim.build.default-attestation-cli <prf|sew> <jar-path> <bundle-path>")
+  "Usage: clojure -M -m resolver-sim.build.default-attestation-cli <prf|prf-runnable> <jar-path> <bundle-path>")
 
 (defn smoke-output-assertions-hold?
   "True when the packaged-JAR smoke output contains every required PASS
@@ -62,13 +62,14 @@
   (let [[variant & rest] args]
     (case variant
       "all"
-      (let [[prf-jar sew-jar output-dir & extra] rest]
+      (let [[prf-jar runnable-jar output-dir & extra] rest]
         (when (or (seq extra) (nil? output-dir))
-          (throw (ex-info (str (usage) "\nOr: ... all <prf-jar> <sew-jar> <output-dir>")
+          (throw (ex-info (str (usage) "\nOr: ... all <prf-jar> <prf-runnable-jar> <output-dir>")
                           {:reason :invalid-default-build-attestation-arguments})))
         (let [smoke (assoc (smoke!) :smoke/shared-gate? true)]
           (emit! :prf prf-jar (str (io/file output-dir "default-build-attestation-prf.edn")) smoke)
-          (emit! :sew sew-jar (str (io/file output-dir "default-build-attestation-sew.edn")) smoke)))
+          (emit! :prf-runnable runnable-jar
+                 (str (io/file output-dir "default-build-attestation-prf-runnable.edn")) smoke)))
 
       (let [[jar-path bundle-path & extra] rest]
         (when (or (seq extra) (nil? bundle-path))

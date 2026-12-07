@@ -14,7 +14,7 @@ This proposal follows the `:report/section` capability kind described in
 [ADR-0005](../architecture/ADR-0005-framework-extension-packages.md). ADR-0005
 is still Proposed, and the framework does not yet expose a stable core report
 API. An unqualified, in-tree package candidate now exists at
-`extensions/repairability-report`; it is not registered by default and does
+`prf-extensions/packages/repairability-report` in the sibling checkout; it is not registered by default and does
 not claim conformance to a stable report API.
 
 ## Existing inputs and authority boundary

@@ -1,9 +1,5 @@
 {:tasks
-{research:pro109:verify
-  {:doc "Verify the bounded PRO-109 partial-fill invariant corpus in a fresh process and emit a read-only investigation result."
-   :task (apply clojure "-M" "-m" "resolver-sim.research.pro109-partial-fill" *command-line-args*)}
-
- profile:describe
+{profile:describe
   {:doc "Print the resolved component closure for a named profile. Usage: bb profile:describe <profile-name>"
    :task (apply shell "bb" "scripts/profile_view.clj" "describe" *command-line-args*)}
 
@@ -20,15 +16,15 @@
    :task (apply shell "bb" "scripts/profile_view.clj" "view" *command-line-args*)}
 
   profile:check
-  {:doc "Generate a profile view and verify declared namespaces, absence rules, and optional Sew economics behavior. Usage: bb profile:check <profile-name>"
+  {:doc "Generate a profile view and verify declared namespaces and absence rules. Usage: bb profile:check <profile-name>"
    :task (apply shell "bb" "scripts/profile_view.clj" "check" *command-line-args*)}
 
   profile:test
-  {:doc "Compatibility alias for profile boundary, load, and optional Sew capability checking. Usage: bb profile:test <profile-name>"
+  {:doc "Compatibility alias for profile boundary and load checking. Usage: bb profile:test <profile-name>"
    :task (apply shell "bb" "profile:check" *command-line-args*)}
 
   sim:run {:doc "Run a simulation with EDN params"
-            :task (apply clojure {:dir "." :extra-deps {}} "-M:run:with-sew" *command-line-args*)}
+            :task (apply clojure {:dir "." :extra-deps {}} "-M:run" *command-line-args*)}
 
   public-claims:generate
   {:doc "Validate the public headline-claim registry and generate public copy."
@@ -36,23 +32,23 @@
 
   claim-bindings:validate
   {:doc "CI acceptance gate for public claim bindings; writes target/claim-binding-report.json."
-   :task (shell "clojure" "-M:with-sew" "-m" "scripts.validate-claim-bindings")}
+   :task (shell "clojure" "-M" "-m" "scripts.validate-claim-bindings")}
 
   run:scenario
   {:doc "Run one scenario into a self-contained evidence bundle.
 Usage: bb run:scenario <scenario-id> [--run-root <dir>] [--report-format <summary|failures|standard|verbose|audit> | -v | -f | -s | -a]
        --output-dir and --scenario-output-dir are deprecated aliases for --run-root.
        --save-output is rejected; use a dedicated export command instead."
-   :task (apply clojure "-M:with-sew" "-m" "resolver-sim.commands.scenario" *command-line-args*)}
+   :task (apply clojure "-M" "-m" "resolver-sim.commands.scenario" *command-line-args*)}
 
    cli {:doc "Run a registered command through the unified CLI (same as prf-runnable.jar).
 Usage: bb cli <command-path> [args]
 Example: bb cli scenario list --search yield"
-        :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" *command-line-args*)}
+        :task (apply clojure "-M" "-m" "resolver-sim.cli.main" *command-line-args*)}
 
  run:scenario:search
  {:doc "Find scenarios matching text and run each in an isolated run root."
-  :task (apply clojure "-M:cli/sew" "scenario" "run-search" *command-line-args*)}
+  :task (apply clojure "-M:cli" "scenario" "run-search" *command-line-args*)}
 
  artifacts:refresh
   {:doc "Refresh results/test-artifacts and golden reports by running all canonical fixture suites in :save mode.
@@ -66,7 +62,7 @@ Example: bb cli scenario list --search yield"
          Run this after fixing a failing scenario to update its golden artifact.
          A running Clerk server watches the updated data directories.
          See also: scripts/scenarios/regenerate_goldens.clj, deps.edn :regenerate-goldens alias."
-    :task (shell "scripts/with-test-artifact-lock.sh" "clojure" "-M:regenerate-goldens:with-sew")}
+    :task (shell "scripts/with-test-artifact-lock.sh" "clojure" "-M:regenerate-goldens")}
 
   evidence:sign
   {:doc "Sign the focused or latest run manifest after ensuring artifact registry exists. Usage: bb evidence:sign <path-to-private-key>"
@@ -104,7 +100,7 @@ and fail on any that won't load. Catches silent source truncation where a file
 compiles standalone but is missing symbols referenced by consumers. Run before
 deploying notebooks so a corrupt repo never ships to the host.
 Usage: bb check:load [--roots src protocols_src]"
-    :task (apply shell "clojure" "-M:with-sew:check" "-m" "scripts.check-load" *command-line-args*)}
+    :task (apply shell "clojure" "-M:check" "-m" "scripts.check-load" *command-line-args*)}
 
    check
    {:doc "Run all corruption guards (check:load + check:defs + check:ownership) in sequence."
@@ -158,7 +154,7 @@ check:ownership
                   "resolver-sim.grounded-amount-test")}
 
    test:unit:parallel
-   {:doc "Run all unit tests (framework + Sew) in parallel with noop capture.
+   {:doc "Run all unit tests in parallel with noop capture.
           Delegates to scripts/test.sh unit — run_unit there is the single
           source of truth for the unit namespace list."
     :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "unit")}
@@ -177,7 +173,7 @@ check:ownership
 
    test:evidence
    {:doc "Run evidence-chain unit tests (node, chain, registry, attestation, integrity, qol) with noop capture"
-    :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test:with-sew" "-m" "scripts.parallel-test-runner" "--noop-capture"
+    :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
                  "resolver-sim.evidence.node-test"
                  "resolver-sim.evidence.chain-test"
                  "resolver-sim.evidence.registry-test"
@@ -197,18 +193,15 @@ check:ownership
    {:doc "Run attestation known-gap characterisation tests (non-gating). These tests document
           places where the current implementation accepts inputs a hardened system should reject.
           They assert the current insecure behaviour and are not part of any CI gate."
-    :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test:with-sew" "-m" "scripts.parallel-test-runner" "--noop-capture"
+    :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
                  "resolver-sim.evidence.attestation-known-gaps-test")}
     
    test:unit
-   {:doc "Run all unit tests (framework + Sew) with noop capture (single JVM,
+   {:doc "Run all unit tests with noop capture (single JVM,
           namespaces parallel by default: isolated-parallel mode — each
           namespace has a fresh evidence/artifact scope and runs on a bounded
-          pool.  Set SEW_TEST_MODE=shared-sequential or SEW_TEST_SEQUENTIAL=1
-          for legacy sequential behaviour; PARALLEL_TEST_JOBS caps workers.
-          Known pre-existing failures: idempotence-checklist-test,
-          properties-test."
-    :task (shell "clojure" "-M:test:with-sew" "-m" "scripts.run-sew-tests" "unit")}
+          pool. PARALLEL_TEST_JOBS caps workers."
+    :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "unit")}
 
     test:framework
      {:doc "Run framework unit tests with noop capture (single JVM)"
@@ -236,7 +229,7 @@ check:ownership
 
    test:strategic-contract
   {:doc "Run strategic partial-fill artifact, adapter, game-theory contract, and JSON/EDN fixture tests."
-   :task (clojure {:dir "."} "-M:test:with-sew" "-e"
+   :task (clojure {:dir "."} "-M:test" "-e"
                   "(require (quote resolver-sim.yield.strategic-partial-fill-test))
                    (require (quote resolver-sim.benchmark.strategic-property-results-test))
                    (require (quote resolver-sim.benchmark.game-theory-validation-test))
@@ -251,7 +244,7 @@ check:ownership
 
    test:semantic-admission
   {:doc "Run semantic admission boundary tests (Gate 1-A)"
-   :task (clojure {:dir "."} "-M:test:with-sew" "-e"
+   :task (clojure {:dir "."} "-M:test" "-e"
                   "(require (quote resolver-sim.pro-rata.semantic-admission-test))
                    (let [summary (clojure.test/run-tests
                                   (quote resolver-sim.pro-rata.semantic-admission-test))]
@@ -264,14 +257,11 @@ check:ownership
   test:yield-provider-scenarios {:doc "Run standalone yield-v1 JSON scenarios"
                                  :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "yield-provider-scenarios")}
 
-  test:sew-yield-scenarios {:doc "Run Sew escrow + yield integration JSON scenarios"
-                            :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "sew-yield-scenarios")}
-
   test:yield-scenarios {:doc "Compatibility alias for both yield path suites"
                          :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "yield-scenarios")}
 
   test:speds {:doc "Run SPEDS visual narrative tests"
-              :task (shell "clojure" "-M:test:with-sew" "-e"
+              :task (shell "clojure" "-M:test" "-e"
                            "(require (quote resolver-sim.notebooks.speds.findings-comparator-test)
                                       (quote resolver-sim.notebooks.speds.issues-shadow-report-test)
                                       (quote resolver-sim.notebooks.speds.core-test)
@@ -345,7 +335,7 @@ check:ownership
   shadow:check
   {:doc "Check simulation namespaces for Solidity shadow registry coverage. Flags unregistered namespaces."
    :task (clojure {:dir "." :extra-deps {}}
-                  "-M:with-sew"
+                  "-M"
                   "-e" "(require (quote resolver-sim.definitions.solidity-shadow-registry))
                         (let [unregistered (resolver-sim.definitions.solidity-shadow-registry/check-shadow-coverage)]
                           (if (seq unregistered)
@@ -359,7 +349,7 @@ check:ownership
   shadow:report
   {:doc "Print a human-readable summary of the Solidity shadow registry."
    :task (clojure {:dir "." :extra-deps {}}
-                  "-M:with-sew"
+                  "-M"
                   "-e" "(require (quote resolver-sim.definitions.solidity-shadow-registry))
                         (println (resolver-sim.definitions.solidity-shadow-registry/format-shadow-report))")}
 
@@ -428,23 +418,22 @@ test:invariants {:doc "Run canonical deterministic invariant target (S01–S41)"
 
   test:parallel:evidence-chain
   {:doc "Test evidence chain integrity under concurrent scenario execution"
-   :task (shell "clojure" "-M:test:with-sew" "-i" "scripts/test_parallel_evidence_chain.clj")}
+   :task (shell "clojure" "-M:test" "-i" "scripts/test_parallel_evidence_chain.clj")}
 
    test:parallel:isolation
    {:doc "Verify per-namespace artifact isolation in parallel runs"
-    :task (shell "clojure" "-M:test:with-sew" "-i" "scripts/test_artifact_isolation.clj")}
+    :task (shell "clojure" "-M:test" "-i" "scripts/test_artifact_isolation.clj")}
 
    test:staging
    {:doc "Verify PARALLEL_TEST_RUN_ROOT staging + collector consumption"
-    :task (shell "clojure" "-M:test:with-sew" "-i" "scripts/test_run_root_staging.clj")}
+    :task (shell "clojure" "-M:test" "-i" "scripts/test_run_root_staging.clj")}
 
    audit:parallel
-   {:doc "Static audit of all namespace-parallel test lanes (run-sew-tests
-         unit + scenario, and every namespace run through
+   {:doc "Static audit of all namespace-parallel test lanes and every namespace run through
          scripts.parallel-test-runner).  Fails if a lane's HARD-hazard
          namespace is missing from its exclusion set, or if a scenario-group
          member runs in the parallel-test-runner pool."
-    :task (shell "clojure" "-M:test:with-sew" "-m" "scripts.audit-parallel-safety" "all")}
+    :task (shell "clojure" "-M:test" "-m" "scripts.audit-parallel-safety" "all")}
 
    audit:artifacts
    {:doc "Audit the consolidated test-artifact registry (schema, path
@@ -457,7 +446,7 @@ test:invariants {:doc "Run canonical deterministic invariant target (S01–S41)"
                 :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "triage")}
 
    test:notebooks {:doc "Load every notebook namespace to verify it compiles"
-                    :task (shell "clojure" "-M:notebooks:with-sew" "-m" "resolver-sim.notebook-support.host-load-check")}
+                    :task (shell "clojure" "-M:notebooks" "-m" "resolver-sim.notebook-support.host-load-check")}
 
 
    demo:reorder-chain
@@ -505,76 +494,21 @@ test:invariants {:doc "Run canonical deterministic invariant target (S01–S41)"
                        "notebooks/resubmission_chain.clj"
                        "notebooks/pro_rata_allocation_result.clj"])
                 build-args (mapcat (fn [nb] ["--nb" nb]) nbs)]
-            (apply clojure "-M:notebooks:with-sew" "-m" "prf.notebooks.build"
+            (apply clojure "-M:notebooks" "-m" "prf.notebooks.build"
                    "--out" out build-args))}
 
-   test:quick-sew
-   {:doc "Fast Sew confidence check in a single JVM with noop capture.
-          Consolidates framework + dispute-resolution + evidence into one
-           parallel-runner call.  Replaces 3 separate JVMs (~42s saved)."
-    :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test:with-sew" "-m"
-                 "scripts.parallel-test-runner" "--noop-capture"
-                 "resolver-sim.core-tests"
-                 "resolver-sim.protocol-alignment-test"
-                 "resolver-sim.time.context-test"
-                 "resolver-sim.time.model-test"
-                 "resolver-sim.sim.defection-test"
-                 "resolver-sim.sim.strategy-adaptation-test"
-                 "resolver-sim.sim.waterfall-test"
-                 "resolver-sim.protocols.sew.dispute-resolution-coverage-test"
-                 "resolver-sim.evidence.node-test"
-                 "resolver-sim.evidence.chain-test"
-                 "resolver-sim.evidence.registry-test"
-                 "resolver-sim.evidence.qol-test"
-                 "resolver-sim.evidence.integrity-test"
-                 "resolver-sim.evidence.attestation-dag-test"
-                 "resolver-sim.evidence.attestation-test"
-                 "resolver-sim.evidence.attestation-node-test"
-                 "resolver-sim.evidence.attestation-registry-test"
-                 "resolver-sim.evidence.attestation-policy-test"
-                 "resolver-sim.evidence.timestamping-test"
-                 "resolver-sim.evidence.revocation-test"
-                 "resolver-sim.evidence.commitment-root-test")}
-
 test:quick
-    {:doc "Fast confidence check (~3 min). Covers: framework + dispute-resolution + evidence + contracts + validate."
+    {:doc "Fast framework confidence check. Covers framework, evidence, and contracts."
      :task (shell "bash" "-c"
-             "bb test:quick-sew && bb test:contracts")}
-
-   test:quick-sew:concurrent
-    {:doc "Run quick-sew tests concurrently (bypasses artifact lock, uses --noop-capture).
-           Can run alongside bb test, bb backstop, etc. Use only when no other test is writing to results/test-artifacts/."
-     :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test:with-sew" "-m" "scripts.parallel-test-runner" "--noop-capture"
-                  "resolver-sim.core-tests"
-                  "resolver-sim.protocol-alignment-test"
-                  "resolver-sim.time.context-test"
-                  "resolver-sim.time.model-test"
-                  "resolver-sim.sim.defection-test"
-                  "resolver-sim.sim.strategy-adaptation-test"
-                  "resolver-sim.sim.waterfall-test"
-                  "resolver-sim.protocols.sew.dispute-resolution-coverage-test"
-                  "resolver-sim.evidence.node-test"
-                  "resolver-sim.evidence.chain-test"
-                  "resolver-sim.evidence.registry-test"
-                  "resolver-sim.evidence.qol-test"
-                  "resolver-sim.evidence.integrity-test"
-                  "resolver-sim.evidence.attestation-dag-test"
-                  "resolver-sim.evidence.attestation-test"
-                  "resolver-sim.evidence.attestation-node-test"
-                  "resolver-sim.evidence.attestation-registry-test"
-                  "resolver-sim.evidence.attestation-adversarial-test"
-                  "resolver-sim.evidence.attestation-policy-test"
-                  "resolver-sim.evidence.timestamping-test"
-                  "resolver-sim.evidence.revocation-test"
-                  "resolver-sim.evidence.commitment-root-test")}
+             "bb test:framework:parallel && bb test:evidence && bb test:contracts")}
 
    test:quick:concurrent
-    {:doc "Run quick tests concurrently (bypasses artifact lock). Can run alongside longer tests."
-     :task (shell "bash" "-c" "bb test:quick-sew:concurrent && bb test:contracts && bb validate")}
+    {:doc "Run framework confidence checks concurrently."
+     :task (shell "bash" "-c" "bb test:framework:parallel && bb test:evidence && bb test:contracts && bb validate")}
 
    backstop:fast:concurrent
     {:doc "Run backstop fast with separate artifact directory."
-     :task (shell "PRF_ARTIFACT_DIR=results/backstop-fast-artifacts" "clojure" "-M:cli/sew" "backstop" "fast")}
+     :task (shell "PRF_ARTIFACT_DIR=results/backstop-fast-artifacts" "clojure" "-M:cli" "backstop" "fast")}
 
    backstop:concurrent
      {:doc "Run backstop with separate artifact directory. Can run alongside other tests."
@@ -601,18 +535,6 @@ test:quick
   sim:diff {:doc "Compare scenario replay at baseline git commit vs HEAD. Usage: bb sim:diff --baseline <sha> --scenario <path>"
              :task (apply shell "./scripts/scenarios/sim_diff.sh" *command-line-args*)}
 
-  trace:solidity:sync {:doc "Copy/generate CDRS traces from Clojure repo to sew-protocol Solidity repo. Usage: bb trace:solidity:sync [--sew-repo <path>]"
-                        :task (apply shell "python3" "./scripts/trace-solidity-sync.py" *command-line-args*)}
-
-  trace:solidity:verify {:doc "Read-only verification of cross-repo trace integrity. Fails on missing source, missing dest, hash mismatch, undeclared fixtures, or unsupported CDRS version. Usage: bb trace:solidity:verify [--sew-repo <path>]"
-                          :task (apply shell "./scripts/trace-solidity-verify" *command-line-args*)}
-
-  trace:reconcile {:doc "Phase 0 claim-correctness gate: reconcile manifest included/byte-synced sets against Forge replay receipts. Requires out/receipts/ (run the Forge harness first). Usage: bb trace:reconcile [--sew-repo <path>]"
-                    :task (apply shell "python3" "./scripts/reconcile.py" *command-line-args*)}
-
-  trace:attest {:doc "Regenerate the equivalence attestation from replay receipts. Usage: bb trace:attest [--sew-repo <path>]"
-                 :task (apply shell "python3" "./etc/generate-equivalence-attestation.py" *command-line-args*)}
-
   lint {:doc "Lint source and test code with clj-kondo (excludes notebooks/archive/)"
         :task (shell "clj -M:lint/core")}
 
@@ -632,7 +554,7 @@ test:quick
    :task (shell "clojure" "-M:test" "-m" "scripts.scenarios.check-direct-writes")}
 
    validate {:doc "Structural validation pipeline: lint + notebook + SPEDS."
-             :task (clojure "-M:cli/sew" "validate")}
+             :task (clojure "-M:cli" "validate")}
 
    doctor
    {:doc "Report the PRF research environment: toolchain, project revision, working tree, researcher paths, and whether canonical classpaths resolve."
@@ -666,25 +588,25 @@ test:quick
     :task (apply shell "bb" "run:scenario" *command-line-args*)}
 
   scenario:list {:doc "List available scenarios. Usage: bb scenario:list [--search <text>] [--protocol <proto>] [--json]"
-                 :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" "scenario" "list" *command-line-args*)}
+                 :task (apply clojure "-M" "-m" "resolver-sim.cli.main" "scenario" "list" *command-line-args*)}
 
   scenario:compare {:doc "Compare two scenarios. Usage: bb scenario:compare <scenario-a> <scenario-b> [--out <dir>]"
-                    :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" "scenario" "compare" *command-line-args*)}
+                    :task (apply clojure "-M" "-m" "resolver-sim.cli.main" "scenario" "compare" *command-line-args*)}
 
   scenario:pick {:doc "Interactively select and run scenarios from a numbered menu. Usage: bb scenario:pick"
-                 :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" "scenario" "pick" *command-line-args*)}
+                 :task (apply clojure "-M" "-m" "resolver-sim.cli.main" "scenario" "pick" *command-line-args*)}
 
   suite:list {:doc "List registered scenario suites. Usage: bb suite:list [--json]"
-              :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" "suite" "list" *command-line-args*)}
+              :task (apply clojure "-M" "-m" "resolver-sim.cli.main" "suite" "list" *command-line-args*)}
 
   benchmark:list {:doc "List available benchmarks from the benchmark registry. Usage: bb benchmark:list [--json]"
-                  :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" "benchmark" "list" *command-line-args*)}
+                  :task (apply clojure "-M" "-m" "resolver-sim.cli.main" "benchmark" "list" *command-line-args*)}
 
   benchmark:validate-jar {:doc "Validate benchmark JAR corpus (InputSource resolution). Usage: bb benchmark:validate-jar [--json]"
-                          :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" "benchmark" "validate-jar" *command-line-args*)}
+                          :task (apply clojure "-M" "-m" "resolver-sim.cli.main" "benchmark" "validate-jar" *command-line-args*)}
 
   benchmark:smoke {:doc "Run bounded benchmark smoke matrix (one scenario per benchmark). Usage: bb benchmark:smoke [--all] [--seed <n>]"
-                   :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" "benchmark" "smoke" *command-line-args*)}
+                   :task (apply clojure "-M" "-m" "resolver-sim.cli.main" "benchmark" "smoke" *command-line-args*)}
 
   scenario:run:search
   {:doc "Ad-hoc: run scenarios by text search."
@@ -731,19 +653,19 @@ test:quick
 
   report {:doc "Print scenario coverage report"
           :task (clojure {:dir "."}
-                         "-M:with-sew" "-e"
+                         "-M" "-e"
                          "(require '[resolver-sim.scenario.coverage :as cov] '[resolver-sim.sim.reporter :as r]) (r/print-coverage (cov/coverage-report))")}
 
   report:dir {:doc "Print scenario coverage report for a directory. Usage: bb report:dir data/fixtures/traces"
               :task (clojure {:dir "."}
-                             "-M:with-sew" "-e"
+                             "-M" "-e"
                              "(require '[resolver-sim.scenario.coverage :as cov] '[resolver-sim.sim.reporter :as r]) (r/print-coverage (cov/coverage-report (or (first *command-line-args*) \"data/fixtures/traces\")))"
                              *args*)}
 
 
 
   adv:server {:doc "Start gRPC simulation server on 50051 in background"
-              :task (shell "nohup clojure -M:with-sew -e \"(require 'resolver-sim.server.grpc) (resolver-sim.server.grpc/start! 50051) (resolver-sim.server.grpc/await-termination)\" > grpc-server.log 2>&1 &" "sleep 2" "ss -ltnp | grep 50051 || true")}
+              :task (shell "nohup clojure -M -e \"(require 'resolver-sim.server.grpc) (resolver-sim.server.grpc/start! 50051) (resolver-sim.server.grpc/await-termination)\" > grpc-server.log 2>&1 &" "sleep 2" "ss -ltnp | grep 50051 || true")}
 
 
 
@@ -776,7 +698,7 @@ test:quick
                       (println "Docs: docs/README.md  |  docs/quickstart/README.md"))}
 
    notebook {:doc "Start Clerk notebook server (or reuse existing) at http://localhost:7777/notebooks/report"
-             :task (shell "bash" "-lc" "if ss -ltn '( sport = :7777 )' | grep -q 7777; then echo 'Notebook server already running at http://localhost:7777/notebooks/report'; else clojure -M:notebooks:with-sew -m notebooks.serve; fi")}
+             :task (shell "bash" "-lc" "if ss -ltn '( sport = :7777 )' | grep -q 7777; then echo 'Notebook server already running at http://localhost:7777/notebooks/report'; else clojure -M:notebooks -m notebooks.serve; fi")}
 
   slash:calc {:doc "Calculate waterfall slash amount. Usage: bb slash:calc <bond-amount> <slash-rate-bps>"
               :task (let [bond (or (first *command-line-args*) "0")
@@ -792,74 +714,74 @@ test:quick
                                     "))")))}
 
   benchmark:run {:doc "Run a benchmark into a canonical run-root bundle. Usage: bb benchmark:run <benchmark-id> --run-root <dir>"
-                 :task (apply clojure "-M:with-sew" "-m" "resolver-sim.cli.main" "run-benchmark" *command-line-args*)}
+                 :task (apply clojure "-M" "-m" "resolver-sim.cli.main" "run-benchmark" *command-line-args*)}
 
   benchmark:reproduce {:doc "Reproduce a benchmark run from evidence bundle. Usage: bb benchmark:reproduce <evidence-path>"
-                       :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--reproduce" *command-line-args*)}
+                       :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--reproduce" *command-line-args*)}
 
   benchmark:share-summary {:doc "Generate share summary for an evidence bundle. Usage: bb benchmark:share-summary <evidence-path>"
-                           :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--share-summary" *command-line-args*)}
+                           :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--share-summary" *command-line-args*)}
 
   benchmark:review {:doc "Generate reviewer Markdown from a benchmark evidence bundle. Usage: bb benchmark:review <evidence-bundle.edn> [output-dir]"
-                    :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.review-formatter" *command-line-args*)}
+                    :task (apply clojure "-M" "-m" "resolver-sim.benchmark.review-formatter" *command-line-args*)}
 
   benchmark:export {:doc "Export portable bundle (tar.gz) from evidence bundle. Usage: bb benchmark:export <evidence-path>"
-                    :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--export" *command-line-args*)}
+                    :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--export" *command-line-args*)}
 
   benchmark:publish-ipfs {:doc "Publish exported bundle to IPFS. Usage: bb benchmark:publish-ipfs <evidence-path>"
-                          :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--publish-ipfs" *command-line-args*)}
+                          :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--publish-ipfs" *command-line-args*)}
 
   benchmark:attest {:doc "Generate an independent attestation for an evidence bundle. Usage: bb benchmark:attest <evidence-path> -k <private-key>"
-                    :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--attest" *command-line-args*)}
+                    :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--attest" *command-line-args*)}
 
   benchmark:menu {:doc "Open the interactive post-run menu for an existing evidence bundle. Usage: bb benchmark:menu <evidence-path> [-k <private-key>]"
-                  :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--menu" *command-line-args*)}
+                  :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--menu" *command-line-args*)}
 
   benchmark:verify-attestation {:doc "Verify an independent attestation. Usage: bb benchmark:verify-attestation <attestation-path>"
-                                :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--verify-attestation" *command-line-args*)}
+                                :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--verify-attestation" *command-line-args*)}
 
   benchmark:history {:doc "Display local evidence run history"
-                     :task (clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--history")}
+                     :task (clojure "-M" "-m" "resolver-sim.benchmark.cli" "--history")}
 
 
   benchmark:verify {:doc "Verify evidence bundle integrity and signature. Usage: bb benchmark:verify [bundle-path]"
-                    :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--verify" *command-line-args*)}
+                    :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--verify" *command-line-args*)}
 
   benchmark:hash {:doc "Compute and print hash of an evidence bundle. Usage: bb benchmark:hash [bundle-path]"
-                    :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "--hash-only" *command-line-args*)}
+                    :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "--hash-only" *command-line-args*)}
 
    benchmark:game-theory {:doc "Run research game-theory validation. Usage: bb benchmark:game-theory [--suite :suites/spe-validation] [--out DIR]"
-                          :task (apply clojure "-M:with-sew" "-m" "resolver-sim.benchmark.cli" "validate-game-theory" *command-line-args*)}
+                          :task (apply clojure "-M" "-m" "resolver-sim.benchmark.cli" "validate-game-theory" *command-line-args*)}
 
    community:task:list {:doc "List registered community tasks from mailbox announcements."
-                        :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "task:list" *command-line-args*)}
+                        :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "task:list" *command-line-args*)}
 
    community:task:show {:doc "Show community task details. Usage: bb community:task:show -t <task-ref>"
-                         :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "task:show" *command-line-args*)}
+                         :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "task:show" *command-line-args*)}
 
    community:task:register {:doc "Register a new community task. Usage: bb community:task:register --title <title> [--benchmark-id <id>]"
-                             :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "task:register" *command-line-args*)}
+                             :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "task:register" *command-line-args*)}
 
    community:run {:doc "Execute a community task. Usage: bb community:run -t <task-ref> -r <runner-id> -k <private-key>"
-                  :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "run" *command-line-args*)}
+                  :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "run" *command-line-args*)}
 
    community:reproduce {:doc "Reproduce a community task result. Usage: bb community:reproduce -t <task-ref> -o <attestation-ref> -r <runner-id> -k <private-key>"
-                        :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "reproduce" *command-line-args*)}
+                        :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "reproduce" *command-line-args*)}
 
    community:verify {:doc "Verify evidence chain for a community task. Usage: bb community:verify -t <task-ref>"
-                     :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "verify" *command-line-args*)}
+                     :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "verify" *command-line-args*)}
 
    community:report {:doc "Generate evidence report for a community task. Usage: bb community:report -t <task-ref>"
-                     :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "report" *command-line-args*)}
+                     :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "report" *command-line-args*)}
 
    community:graph:export {:doc "Export evidence graph as GraphML for yEd. Usage: bb community:graph:export -t <task-ref>"
-                            :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "graph:export" *command-line-args*)}
+                            :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "graph:export" *command-line-args*)}
 
    community:mailbox:clear {:doc "Clear all mailbox messages. Usage: bb community:mailbox:clear"
-                             :task (apply clojure "-M:with-sew" "-m" "resolver-sim.community.cli" "mailbox:clear" *command-line-args*)}
+                             :task (apply clojure "-M" "-m" "resolver-sim.community.cli" "mailbox:clear" *command-line-args*)}
 
 test:community {:doc "Run community participation tests"
-                   :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test:with-sew" "-m" "scripts.parallel-test-runner"
+                   :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner"
                                 "resolver-sim.community.core-test"
                                 "resolver-sim.community.result-test"
                                 "resolver-sim.community.design-scrutiny-test"
@@ -884,7 +806,7 @@ test:community {:doc "Run community participation tests"
                      :task (apply shell "python3" "scripts/evidence/snapshot_evidence.py" *command-line-args*)}
 
   clerk-build {:doc "Build static Clerk notebooks"
-               :task (clojure "-M:notebooks:with-sew" "-m" "prf.notebooks.build" "--nb" "notebooks/report.clj")}
+               :task (clojure "-M:notebooks" "-m" "prf.notebooks.build" "--nb" "notebooks/report.clj")}
   clerk-watch {:doc "Start Clerk with the extracted notebook tree watched"
                :task (shell "bb notebook")}
 
@@ -928,7 +850,7 @@ explorer:seed
   explorer:demo
    {:doc "One-command XTDB Temporal Explorer demo: start XTDB, wait until healthy,
          seed the curated dataset, then serve the notebook via Clerk. DESTRUCTIVE."
-    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:demo reseeds XTDB — set PRF_EXPLORER_DEMO=1 to confirm demo mode'; exit 1; }; make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && bb explorer:seed && clojure -M:notebooks:with-sew -m notebooks.serve")}
+    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:demo reseeds XTDB — set PRF_EXPLORER_DEMO=1 to confirm demo mode'; exit 1; }; make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && bb explorer:seed && clojure -M:notebooks -m notebooks.serve")}
 
   explorer:metabase
    {:doc "Idempotent Metabase provisioning for the PRF / XTDB Explorer external demo:
@@ -1005,18 +927,6 @@ test:integration:postgres {:doc "Run PostgreSQL resubmission admission and durab
                                   Requires XTDB on localhost:5432 (make xtdb)."
                           :task (shell "sh" "-c" "cd /home/user/Code/.workspaces/agent-c && clojure -M:test -e '(require (quote resolver-sim.db.execution-projection-integration-test)) (clojure.test/run-tests (quote resolver-sim.db.execution-projection-integration-test))'")}
 
-  notebook:focus
-  {:doc "Focus the provenance notebook on a specific run-id."
-   :task (apply clojure "-M:cli/sew" "notebook" "focus" *command-line-args*)}
-
-  notebook:latest
-  {:doc "Reset the provenance notebook to always show the latest run."
-   :task (clojure "-M:cli/sew" "notebook" "latest")}
-
-  notebook:runs
-  {:doc "List all available run-ids for use with notebook:focus."
-   :task (clojure "-M:cli/sew" "notebook" "runs")}
-
   manifest:sign
   {:doc "Sign the focused (or latest) run manifest with Ed25519. Usage: bb manifest:sign [key-path]"
    :task (let [key-path (or (first *command-line-args*) "test_key")]
@@ -1043,12 +953,12 @@ test:integration:postgres {:doc "Run PostgreSQL resubmission admission and durab
          and prints the recursive key/value type structure. Use this before writing
          display code that consumes an unfamiliar return value.
          Usage: bb notebook:inspect <ns/fn> [edn-args]
-         Example: bb notebook:inspect sew-econ/calculate-sew-slash-allocation {:slash-obligation 300 :liable-parties [{:id \"A\" :slashable-stake 1000 :available-slashable 1000}]}"
-   :task (apply clojure "-M:with-sew" "-m" "scripts.notebook-inspect" *command-line-args*)}
+         Example: bb notebook:inspect resolver-sim.pro-rata.allocation/allocate {:available 100 :rows []}"
+   :task (apply clojure "-M" "-m" "scripts.notebook-inspect" *command-line-args*)}
 
   notebook:check
   {:doc "Load notebook namespaces and validate data shapes."
-   :task (shell "scripts/with-test-artifact-lock.sh" "clojure" "-M:notebooks:with-sew" "-e" "(require (quote [resolver-sim.notebook-support.checks])) (require (quote [notebooks.report])) (println (str \"Notebook namespaces loaded. Shape checks passed.\")) (shutdown-agents)")}
+   :task (shell "scripts/with-test-artifact-lock.sh" "clojure" "-M:notebooks" "-e" "(require (quote [resolver-sim.notebook-support.checks])) (require (quote [notebooks.report])) (println (str \"Notebook namespaces loaded. Shape checks passed.\")) (shutdown-agents)")}
 
   notebook:lint
   {:doc "Lint the pinned notebook package sources with clj-kondo"
@@ -1129,7 +1039,7 @@ test:integration:postgres {:doc "Run PostgreSQL resubmission admission and durab
                 final-args (if has-suite-or-scenario?
                              args-no-runs
                              (into ["--suite" "suite/reference-validation-v1"] args-no-runs))]
-            (apply clojure "-M:runner/sew" "-m" "resolver-sim.minimal-runner" final-args))}
+            (apply clojure "-M:runner/replay-core" "-m" "resolver-sim.minimal-runner" final-args))}
 
    backstop
    {:doc "Yield-aware review gate: yield tests, scenarios, and CLI backstop."
@@ -1146,11 +1056,11 @@ test:integration:postgres {:doc "Run PostgreSQL resubmission admission and durab
              "yield-scenarios")
 
       (println "▶ backstop: CLI default gate")
-      (clojure "-M:cli/sew" "backstop"))}
+      (clojure "-M:cli" "backstop"))}
 
    backstop:fast
    {:doc "Run the fast registered edit-loop review gate."
-    :task (clojure "-M:cli/sew" "backstop" "fast")}
+    :task (clojure "-M:cli" "backstop" "fast")}
 
    backstop:full
    {:doc "Extended review gate: yield + CLI + notebooks + forensic + community + portability."
@@ -1158,7 +1068,7 @@ test:integration:postgres {:doc "Run PostgreSQL resubmission admission and durab
 
    commands:validate
    {:doc "Validate the registered review-gate command surface (delegates to CLI)."
-    :task (clojure "-M:cli/sew" "commands" "validate")}
+    :task (clojure "-M:cli" "commands" "validate")}
 
    benchmark:report
    {:doc "Open the protocol robustness benchmark report in Clerk (requires running server)."
@@ -1186,15 +1096,15 @@ test:integration:postgres {:doc "Run PostgreSQL resubmission admission and durab
   repl
   {:doc "Start fully loaded dev nREPL (framework + protocols)"
    :override-builtin true
-   :task (shell "clojure -M:dev/full:with-sew")}
+   :task (shell "clojure -M:dev/full")}
 
   repl:light
   {:doc "Start light dev REPL (framework + protocols)"
-   :task (shell "clojure -M:dev/full:with-sew")}
+   :task (shell "clojure -M:dev/full")}
 
   repl:check
   {:doc "Check that dev REPL namespaces compile"
-   :task (shell "clojure -M:dev/full:with-sew -e \"(require 'user) (user/ready)\"")}
+   :task (shell "clojure -M:dev/full -e \"(require 'user) (user/ready)\"")}
 
   repl:test
   {:doc "Run tests via dev test helper"
@@ -1250,7 +1160,7 @@ Env:   PRF_SOURCE_ROOTS, PRF_RUNS_ROOT, PRF_ARTIFACT_DIR, PRF_CODE_HASH_ALGORITH
    forensic:validate
    {:doc "Run protocol-semantic validation dispatcher on a forensic run bundle.
           Reads the :protocol descriptor from the bundle root and dispatches
-          to the registered protocol validator (e.g. validate_sew for sew-v1).
+          to the registered validator for the bundle's protocol descriptor.
  Usage: bb forensic:validate <run-dir>
         bb forensic:validate <bundle-root.json> [--run-dir <dir>]
         bb forensic:validate --list-validators"
@@ -1306,24 +1216,14 @@ Usage: bb forensic:mailbox:keygen --runner-id <id> --out <dir>"
   hash:deps
   {:doc "Compute dependency classpath hash (resolved JARs).
          bb hash:deps"
-   :task (clojure "-M:runner/sew" "-e"
+   :task (clojure "-M:runner/replay-core" "-e"
           "(require 'resolver-sim.forensic.deps-hash) (flush) (System/exit (resolver-sim.forensic.deps-hash/hash-deps))")}
 
   hash:corpus
   {:doc "Compute scenario corpus hash for a suite keyword.
-         bb hash:corpus :sew-invariants"
-   :task (clojure "-M:with-sew" "-e"
+         bb hash:corpus :suites/all-invariants"
+   :task (clojure "-M" "-e"
           "(require 'resolver-sim.forensic.corpus-hash) (flush) (System/exit (resolver-sim.forensic.corpus-hash/hash-corpus *command-line-args*))")}
-
-  test:parity
-  {:doc "Verify hash parity across source checkout, clojure -M:runner/sew, and java -jar.
-         bb test:parity [scenario-path]"
-   :task (apply shell "./scripts/hash-parity-test.sh" *command-line-args*)}
-
-  test:reference
-  {:doc "Run the sew-reference-v1 suite and verify all scenarios pass.
-         bb test:reference"
-   :task (clojure "-M:runner/sew" "-m" "resolver-sim.minimal-runner" "--suite" "sew-reference-v1")}
 
   ;; ── Forensic evidence tasks ─────────────────────────────────────────────
 
@@ -1333,12 +1233,12 @@ Usage: bb forensic:mailbox:keygen --runner-id <id> --out <dir>"
            bb evidence:pack <run-id-or-dir>            — basic pack to ./evidence-pack-<name>/
            bb evidence:pack <run-id-or-dir <out>       — pack to specific directory
            bb evidence:pack <run-id-or-dir <out> --tar — also create .tar.gz"
-   :task (apply clojure "-M:with-sew" "-m" "resolver-sim.scripts.evidence-pack" "pack" *command-line-args*)}
+   :task (apply clojure "-M" "-m" "resolver-sim.scripts.evidence-pack" "pack" *command-line-args*)}
 
   evidence:verify
   {:doc "Verify an evidence pack's file integrity.
          Usage: bb evidence:verify <pack-dir>"
-   :task (apply clojure "-M:with-sew" "-m" "resolver-sim.scripts.evidence-pack" "verify" *command-line-args*)}
+   :task (apply clojure "-M" "-m" "resolver-sim.scripts.evidence-pack" "verify" *command-line-args*)}
 
   ;; ── Build ──────────────────────────────────────────────────────────────
 
@@ -1350,31 +1250,23 @@ Usage: bb forensic:mailbox:keygen --runner-id <id> --out <dir>"
   {:doc "Build prf-runnable.jar — runnable framework CLI distribution."
    :task (clojure "-T:build" "uberjar" ":variant" "prf-runnable")}
 
-  build:sew
-  {:doc "Build prf-runner-sew uberjar — Sew-enabled distribution."
-   :task (clojure "-T:build" "uberjar" ":variant" "sew")}
-
   build
-  {:doc "Build the supported distributions: prf library, prf-runnable CLI, and sew."
-   :depends [build:prf build:prf-runnable build:sew]}
+  {:doc "Build the supported PRF library and runnable CLI distributions."
+   :depends [build:prf build:prf-runnable]}
 
   build:attest
   {:doc "Build both supported JARs, run the packaged-JAR smoke gate, and emit fail-closed default-build attestation bundles under target/."
    :depends [build]
    :task (clojure "-M" "-m" "resolver-sim.build.default-attestation-cli"
-                  "all" "target/prf-runnable.jar" "target/prf-runner-sew-0.1.0-uber.jar" "target")}
+                  "all" "target/prf.jar" "target/prf-runnable.jar" "target")}
 
   build:attest:sign
-  {:doc "Locally sign a default-build attestation bundle. Usage: bb build:attest:sign <bundle.edn> <prf|sew> <key-id> <private-key> <release-metadata.edn>"
+  {:doc "Locally sign a default-build attestation bundle. Usage: bb build:attest:sign <bundle.edn> <prf|prf-runnable> <key-id> <private-key> <release-metadata.edn>"
    :task (apply clojure "-M" "-m" "resolver-sim.build.default-attestation-sign-cli" *command-line-args*)}
 
   build:attest:verify
-  {:doc "Verify a signed default-build attestation bundle against an explicit trust policy. Usage: bb build:attest:verify <bundle.edn> <artifact-root> <prf|sew> <trust-policy.edn>"
+  {:doc "Verify a signed default-build attestation bundle against an explicit trust policy. Usage: bb build:attest:verify <bundle.edn> <artifact-root> <prf|prf-runnable> <trust-policy.edn>"
    :task (apply clojure "-M" "-m" "resolver-sim.build.default-attestation-verify-cli" *command-line-args*)}
-
-  test:portability:sew
-  {:doc "Build (if needed) and smoke-test the unified Sew JAR from an external CWD."
-   :task (shell "bash" "scripts/portability-smoke-test.sh")}
 
   test:rerun
   {:doc "Rerun test namespaces that failed during the last completed test run."
@@ -1397,14 +1289,9 @@ Usage: bb forensic:mailbox:keygen --runner-id <id> --out <dir>"
   {:doc "GPG-sign prf.jar for distribution."
    :task (shell "gpg" "--detach-sign" "--armor" "target/prf.jar")}
 
-  sign:sew
-  {:doc "GPG-sign the Sew distribution."
-   :task (shell "gpg" "--detach-sign" "--armor"
-          "target/prf-runner-sew-0.1.0-uber.jar")}
-
 sign
-   {:doc "Sign both supported distributions."
-    :depends [sign:prf sign:sew]}
+   {:doc "Sign the PRF library JAR."
+    :depends [sign:prf]}
 
    monitor {:doc "Start JMX monitoring system"
             :task (shell "clojure -M:test -m resolver-sim.monitoring")}
@@ -1507,36 +1394,11 @@ sign
                   (when (some (fn [[_ grp]] (some (fn [g] (= lit g)) grp)) path-groups)
                     (fail! (str k " raw literal \"" lit "\" should reference a :paths/* alias"))))))))
         ;; committed ordering for high-risk aliases
-        (let [expected {:test        ["test" "scripts" "extensions/sew-pro-rata-test-vectors/src"
-                                      "extensions/sew-runner/resources" "protocols_src"
-                                      "extensions/sew-pro-rata-test-vectors/test" "extensions/sew-analysis/test"
-                                      "extensions/sew-pro-rata-slashing/test"
-                                      "extensions/sew-financial-lifecycle/test"
-                                      "extensions/sew-bounty-route/test" "extensions/sew-bounty/test"
-                                      "extensions/sew-pro-rata-application/test"
-                                      "extensions/sew-research-models/test" "extensions/sew-research/test"
-                                      "extensions/sew-runner/test" "protocols_src/test"]
-                        :run         ["extensions/sew-runner/resources" "protocols_src"]
-                        :cli         ["extensions/sew-runner/resources" "protocols_src"]
-                        :with-sew    ["extensions/sew-pro-rata-test-vectors/src"
-                                      "extensions/sew-runner/resources" "protocols_src"
-                                      "extensions/sew-pro-rata-test-vectors/test" "extensions/sew-analysis/test"
-                                      "extensions/sew-pro-rata-slashing/test"
-                                      "extensions/sew-financial-lifecycle/test"
-                                      "extensions/sew-bounty-route/test" "extensions/sew-bounty/test"
-                                      "extensions/sew-pro-rata-application/test"
-                                      "extensions/sew-research-models/test" "extensions/sew-research/test"
-                                      "extensions/sew-runner/test" "protocols_src/test"]
-                        :mcp         ["src" "dev" "test" "protocols_src"
-                                      "extensions/sew-analysis/test"
-                                      "extensions/sew-pro-rata-slashing/test"
-                                      "extensions/sew-financial-lifecycle/test"
-                                      "extensions/sew-bounty-route/test"
-                                      "extensions/sew-bounty/test"
-                                      "extensions/sew-pro-rata-application/test"
-                                      "extensions/sew-runner/test"
-                                      "protocols_src/test"]
-                        :dev/full    ["dev" "test"]}]
+        (let [expected {:test ["test" "scripts" "protocols_src" "protocols_src/test"]
+                        :run ["protocols_src"]
+                        :cli ["protocols_src"]
+                        :mcp ["src" "dev" "test" "protocols_src" "protocols_src/test"]
+                        :dev/full ["dev" "test"]}]
           (doseq [[k want] expected]
             (let [ep (:extra-paths (get aliases k))
                   got (when ep (expand ep #{}))]

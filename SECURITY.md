@@ -53,7 +53,7 @@ Security-sensitive issues may include:
 
 ## Protocol-model and research findings
 
-This repository contains both the Protocol Robustness Framework and the Sew protocol model. Many findings produced through normal research are not software security vulnerabilities.
+This repository contains the Protocol Robustness Framework and protocol-agnostic reference applications. Many findings produced through normal research are not software security vulnerabilities.
 
 The following should normally use the public issue, findings, or contribution process:
 

@@ -5,9 +5,9 @@ Thank you for considering contributing to this project. Contributions of all kin
 This repository contains:
 
 * The **Protocol Robustness Framework (PRF)**: scenario execution, benchmarks, claims, artifacts, evidence, attestations, registries, and verification tooling.
-* The **Sew protocol model**: escrow, dispute resolution, appeals, settlement, yield, slashing, and related protocol behavior.
+* Protocol-agnostic reference applications and integration interfaces used to exercise the framework.
 
-Framework-only commands avoid loading Sew where possible. Commands using the `:with-sew` alias load both layers.
+Protocol-specific models and extensions are maintained in their owning repositories.
 
 ## Code of conduct
 
@@ -41,23 +41,16 @@ The normal contributor interfaces are Babashka tasks and the canonical test runn
 ```bash
 bb test                        # canonical validation gate (same as ./scripts/test.sh all)
 bb test:framework              # focused framework unit coverage
-bb test:unit                   # framework + Sew unit coverage
+bb test:unit                   # framework unit coverage
 bb test:fast                   # edit-loop validation gate (same as ./scripts/test.sh fast)
 ./scripts/test.sh fast         # edit-loop validation gate (same as bb test:fast)
 ./scripts/test.sh all          # broad repository validation gate (same as bb test)
 ```
 
-Use the Sew alias when invoking Clojure directly against the protocol model:
-
-```bash
-clojure -M:with-sew
-```
-
 Commands are also available through a built runner jar:
 
 ```bash
-java -jar target/prf-runner-core-<version>.jar <command>
-java -jar target/prf-runner-sew-<version>.jar <command>
+java -jar target/prf-runnable.jar <command>
 ```
 
 See [`docs/reference/usage.md`](docs/reference/usage.md) for supported commands, jar build targets, and generated outputs.
@@ -70,7 +63,7 @@ Run the narrowest relevant check first, then expand validation according to the 
 | ------------------------------------------------------------ | ----------------------------------------------------------- |
 | Documentation only                                           | Review links, commands, generated-file rules, and examples  |
 | Framework-only source                                        | Focused tests, `bb test:framework`, formatting, and lint    |
-| Sew source or protocol scenarios                             | Focused replay, `bb test:unit`, formatting, and lint        |
+| Protocol extension source or scenarios                      | Use the owning repository's focused validation workflow    |
 | Scenario or suite registry                                   | Focused replay and `bb scenario-registry:validate`          |
 | Cross-cutting runner, registry, artifact, or evidence change | `bb test:fast` / `./scripts/test.sh fast` plus focused validation |
 | Broad, release-sensitive, or repository-wide change          | `bb test` / `./scripts/test.sh all`                               |
@@ -328,7 +321,7 @@ Reviewers may ask for:
 * Stronger schema validation.
 * Compatibility or migration handling.
 * Evidence that generated output matches its declared contract.
-* Separation of framework behavior from Sew-specific behavior.
+* Separation of framework behavior from protocol-owned behavior.
 * Removal of unrelated formatting or cleanup.
 * Documentation of assumptions and unsupported cases.
 

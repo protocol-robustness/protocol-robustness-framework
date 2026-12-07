@@ -2,10 +2,10 @@
   "Stage A thin proof tests (ADR-0006 Stage A).
 
    Demonstrates that the extension/composition substrate works for with-bounty
-   without opening a Sew accounting or custody lifecycle audit: policy
+   without opening a protocol-specific accounting or custody lifecycle audit: policy
    identity, frozen resolution, structural verification of invocations, pure
    evaluation, a validated v2 effect candidate, and a structural composition
-   receipt. No Sew mutation, no custody reservation, no released attestation."
+   receipt. No protocol-specific mutation, no custody reservation, no released attestation."
   (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.economics.schemas :as schemas]
             [resolver-sim.economics.with-bounty.fixtures :as fixtures]
@@ -225,7 +225,7 @@
     (is (= #{:prf.effect/obligation-create.v2 :prf.effect/custody-held-adjustment.v2}
            (set (map :effect/contract effects))))))
 
-;; ── boundary assertions: no Sew, no custody, no attestation ───────────────
+;; ── boundary assertions: no protocol-specific, no custody, no attestation ───────────────
 
 (deftest proof-has-no-protocol-custody-attestation-dependencies
   (let [required (map (comp str ns-name)

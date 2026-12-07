@@ -127,12 +127,12 @@
                   :effect/account :escrow
                   :effect/amount 100
                   :held/kind :reward
-                  :parameter/context "sew:governance-snapshot"
-                  :parameter/address "sew:params/reward-rate"}]
+                  :parameter/context "example:governance-snapshot"
+                  :parameter/address "example:params/reward-rate"}]
       (is (= {:action "add-held"
               :reason :reward
-              :parameter/context "sew:governance-snapshot"
-              :parameter/address "sew:params/reward-rate"
+              :parameter/context "example:governance-snapshot"
+              :parameter/address "example:params/reward-rate"
               :extra {:held/account :escrow}}
              (fx/custody-effect->add-held-opts effect)))))
   (testing "an outbound (sub-held) v2 effect projects to the sub-held action"
@@ -202,8 +202,8 @@
                        :parameter-context/root
                        "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                        :parameter-context/version 1
-                       :parameter-context/scope-id :sew.default}
-   :parameter/address {:parameter/id :sew.params/reward-rate}})
+                       :parameter-context/scope-id :example.default}
+   :parameter/address {:parameter/id :example.params/reward-rate}})
 
 (deftest add-held-adjustment-builds-canonical-record
   (let [record (fx/add-held-adjustment custody-effect :usdc
@@ -343,7 +343,7 @@
 ;; ── adapter support (fail-before-mutation) ────────────────────────────────
 
 (deftest supported-effect?-declaration
-  (let [support {:adapter/id :sew/v1
+  (let [support {:adapter/id :example/v1
                  :adapter/supported-effects
                  #{:prf.effect/balance-credit.v1 :prf.effect/obligation-create.v1}}
         effect {:effect/contract :prf.effect/balance-credit.v1}
@@ -354,10 +354,10 @@
 (deftest validate-effects-for-adapter-fails-closed
   (let [dist (:distribution (build-distribution))
         {:keys [effects]} (fx/distribution->effects dist)
-        full {:adapter/id :sew/v1
+        full {:adapter/id :example/v1
               :adapter/supported-effects
               #{:prf.effect/balance-credit.v1 :prf.effect/obligation-create.v1}}
-        partial {:adapter/id :sew/v1
+        partial {:adapter/id :example/v1
                  :adapter/supported-effects #{:prf.effect/balance-credit.v1}}]
     (is (:valid? (fx/validate-effects-for-adapter full effects)))
     (let [{:keys [valid? violations]}
@@ -426,12 +426,12 @@
                          :policy effect-policy
                          :idempotency-key [:test-app 2]
                          :context {}})
-        support {:adapter/id :sew/v1
+        support {:adapter/id :example/v1
                  :adapter/supported-effects
                  #{:prf.effect/balance-credit.v1 :prf.effect/obligation-create.v1}}]
     (is (:valid? (plan/validate-plan-effects-for-adapter support plan)))
     (is (not (:valid? (plan/validate-plan-effects-for-adapter
-                       {:adapter/id :sew/v1
+                       {:adapter/id :example/v1
                         :adapter/supported-effects #{:prf.effect/balance-credit.v1}}
                        plan))))))
 

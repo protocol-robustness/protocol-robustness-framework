@@ -4,13 +4,13 @@
   When the :extension/force-authorisation alias is on the classpath, this
   namespace delegates all capability and package definitions to the physical
   extension manifest at
-  extensions/force-authorisation/src/prf/extensions/force_authorisation/manifest.clj,
+  prf-extensions/packages/force-authorisation/src/prf/extensions/force_authorisation/manifest.clj,
   preserving a single content-addressed identity across the physical and
   in-tree representation.
 
   When the extension is NOT on the classpath, this namespace retains the
   legacy in-tree definitions so that Sew's transitional adapter behaviour
-  remains available without the physical package."
+  remains available without the external package."
   (:require [resolver-sim.extensions.manifest :as manifest]
             [resolver-sim.extensions.registry :as registry]))
 

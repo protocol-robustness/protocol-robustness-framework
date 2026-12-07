@@ -9,20 +9,18 @@
 
 (def source-roots
   ["src" "test"
-   "extensions/sew-analysis/test/resolver_sim"
-   "extensions/sew-pro-rata-slashing/test/resolver_sim"
    "protocols_src/resolver_sim" "protocols_src/test/resolver_sim"
-   "extensions/force-authorisation/src"
-   "extensions/force-authorisation/test"
-   "extensions/held-custody/src"
-   "extensions/held-custody/test"
+   "../../prf-extensions/packages/force-authorisation/src"
+   "../../prf-extensions/packages/force-authorisation/test"
+   "../../prf-extensions/packages/held-custody/src"
+   "../../prf-extensions/packages/held-custody/test"
    "packages"])
 
 (def package-roots
-  ["extensions/force-authorisation/src"
-   "extensions/force-authorisation/test"
-   "extensions/held-custody/src"
-   "extensions/held-custody/test"])
+  ["../../prf-extensions/packages/force-authorisation/src"
+   "../../prf-extensions/packages/force-authorisation/test"
+   "../../prf-extensions/packages/held-custody/src"
+   "../../prf-extensions/packages/held-custody/test"])
 
 (defn- namespace-forms [roots]
   (mapcat #(ns-find/find-ns-decls-in-dir (io/file %)) roots))
