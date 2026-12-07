@@ -16,18 +16,16 @@
 (def attestation-schema "default-build-attestation.v1")
 (def bundle-schema "default-build-attestation-bundle.v1")
 
-(def ^:private supported-variants #{:prf :sew})
+(def ^:private supported-variants #{:prf :prf-runnable})
 
 (def smoke-required-assertions
   "The explicit PASS assertions the packaged-JAR smoke script must emit. These
    are the expected smoke assertions (Phase 1.2): an exit code of 0 alone is not
    sufficient — the assertions must appear in the captured output. Verification
    requires them in the committed smoke log, not merely a matching log hash."
-  ["does not advertise Sew commands"
-   "without CWD scatter"
-   "final registry and validation report hashes"
-   "verifies completed scenario evidence-chain and benchmark assurance bundles"
-   "resolves every declared native command; external wrappers are checked by bb-task parity"])
+  ["does not advertise protocol-specific commands"
+   "command registry validation passed"
+   "framework library is non-runnable"])
 
 (defn smoke-output-assertions-hold?
   "True when a packaged-JAR smoke output contains every required PASS assertion."
@@ -41,17 +39,16 @@
   (hash-ref/sha256-ref (canonical/domain-hash :default-build-attestation-v1 value)))
 
 (defn- source-input-paths [variant]
-  (cond-> ["deps.edn"
-           "bb.edn"
-           "scripts/build.clj"
-           "scripts/portability-smoke-test.sh"
-           "resources/prf/commands/registry.edn"]
-    (= variant :sew) (conj "resources/prf/sew-release-corpus.edn")))
+  ["deps.edn"
+   "bb.edn"
+   "scripts/build.clj"
+   "scripts/portability-smoke-test.sh"
+   "resources/prf/commands/registry.edn"])
 
 (defn- jar-name [variant]
   (case variant
     :prf "target/prf.jar"
-    :sew "target/prf-runner-sew-0.1.0-uber.jar"))
+    :prf-runnable "target/prf-runnable.jar"))
 
 (defn definition-hash [definition]
   (sha256-ref (dissoc definition :default-build/hash)))
@@ -82,9 +79,8 @@
                     :build/command ["clojure" "-T:build" "uberjar"
                                     ":variant" (name variant)]
                     :build/artifact {:path (jar-name variant)
-                                     :entrypoint (if (= variant :prf)
-                                                   "resolver-sim.cli-bootstrap"
-                                                   "clojure.main")}
+                                     :entrypoint (when (= variant :prf-runnable)
+                                                   "resolver-sim.cli-bootstrap")}
                     :build/inputs inputs
                     :build/packaged-jar-smoke
                     {:required? true

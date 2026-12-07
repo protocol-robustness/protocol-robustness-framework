@@ -150,7 +150,7 @@ def main() -> int:
     ap.add_argument("--scenarios-dir", default="scenarios")
     ap.add_argument(
         "--sew-claims",
-        default="extensions/sew-runner/resources/data/claims/sew-claims.edn",
+        default="data/claims/force_authorisation_claims.edn",
     )
     ap.add_argument("--strict-theory-claims", action="store_true")
     args = ap.parse_args()

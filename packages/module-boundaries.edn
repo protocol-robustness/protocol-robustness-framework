@@ -99,7 +99,7 @@
   :repairability-report
   {:owner :prf-dev-pro-90
    :status :in-tree-unqualified-extension-candidate
-   :source "extensions/repairability-report"
+   :source "../../prf-extensions/packages/repairability-report"
    :api [:repairability-report-section.v1]
    :qualification {:registered-by-default? false
                    :independent-verifier-receipt? false

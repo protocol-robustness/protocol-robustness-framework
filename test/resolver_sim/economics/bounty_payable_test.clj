@@ -5,12 +5,12 @@
 (deftest build-bounty-payable-valid
   (let [p (bp/build-bounty-payable
            {:distribution-root "sha256:dist1"
-            :award-id :sew.award/challenge-bounty
+            :award-id :example.award/challenge-bounty
             :beneficiary "0xChallenger"
             :amount 100
-            :kind :sew.obligation/challenge-bounty})]
+            :kind :example.obligation/challenge-bounty})]
     (is (= "bounty-payable.v1" (:schema-version p)))
-    (is (= "payable-:sew.award/challenge-bounty" (:payable/id p)))
+    (is (= "payable-:example.award/challenge-bounty" (:payable/id p)))
     (is (= 100 (:payable/amount p)))
     (is (= "0xChallenger" (:payable/beneficiary p)))
     (is (= :pending-backing (:payable/lifecycle p)))
@@ -18,10 +18,10 @@
 
 (deftest build-bounty-payable-deterministic
   (let [args {:distribution-root "sha256:dist1"
-              :award-id :sew.award/challenge-bounty
+              :award-id :example.award/challenge-bounty
               :beneficiary "0xChallenger"
               :amount 100
-              :kind :sew.obligation/challenge-bounty}
+              :kind :example.obligation/challenge-bounty}
         p1 (bp/build-bounty-payable args)
         p2 (bp/build-bounty-payable args)]
     (is (= (:payable/hash p1) (:payable/hash p2)))))
@@ -53,7 +53,7 @@
 (deftest validate-bounty-payable-valid
   (let [p (bp/build-bounty-payable
            {:distribution-root "sha256:dist1"
-            :award-id :sew.award/challenge-bounty
+            :award-id :example.award/challenge-bounty
             :beneficiary "0xChallenger"
             :amount 100})
         v (bp/validate-bounty-payable p)]
@@ -62,7 +62,7 @@
 (deftest verify-bounty-payable-untampered
   (let [p (bp/build-bounty-payable
            {:distribution-root "sha256:dist1"
-            :award-id :sew.award/challenge-bounty
+            :award-id :example.award/challenge-bounty
             :beneficiary "0xChallenger"
             :amount 100})
         v (bp/verify-bounty-payable p)]
@@ -71,7 +71,7 @@
 (deftest verify-bounty-payable-tampered
   (let [p (bp/build-bounty-payable
            {:distribution-root "sha256:dist1"
-            :award-id :sew.award/challenge-bounty
+            :award-id :example.award/challenge-bounty
             :beneficiary "0xChallenger"
             :amount 100})
         tampered (assoc p :payable/amount 999)
@@ -81,7 +81,7 @@
 (deftest transition-payable-lifecycle
   (let [p (bp/build-bounty-payable
            {:distribution-root "sha256:dist1"
-            :award-id :sew.award/challenge-bounty
+            :award-id :example.award/challenge-bounty
             :beneficiary "0xChallenger"
             :amount 100})]
     (is (= :pending-backing (:payable/lifecycle p)))

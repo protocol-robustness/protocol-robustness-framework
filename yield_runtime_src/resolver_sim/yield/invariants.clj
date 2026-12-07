@@ -1,5 +1,5 @@
 (ns resolver-sim.yield.invariants
-  "Generic accounting invariants for yield mechanism (provider + Sew)."
+  "Generic accounting invariants for yield mechanisms and providers."
   (:require [clojure.set]
             [resolver-sim.yield.risk :as risk]
             [resolver-sim.yield.invariant-catalog :as cat]
@@ -1054,7 +1054,7 @@
 ;;   L4 custody execution       — do custody/propagation mutations realize the
 ;;                                allocation?  (P2: settlement-scoped held
 ;;                                adjustment attribution is designed, not yet
-;;                                implemented at the Sew layer.)
+;;                                implemented by protocol adapters.)
 ;;
 ;; This framing keeps the layers separable: a system can satisfy L2 while
 ;; completely failing L1 (the budget being conserved may not be real), so the
@@ -1322,16 +1322,16 @@
    debit, participant credits, and balanced ledger realize the committed
    allocation.  This is the yield-layer L4 component.
 
-   The full L4 stack composes at the Sew boundary (a protocol layer that
+   The full L4 stack composes at the protocol boundary (a layer that
    depends on yield, not vice versa):
      L4a — global custody correctness: :held-adjustments-reconstruct-total-held
-           and :held-adjustments-cover-total-held-delta (Sew world/transition
+           and :held-adjustments-cover-total-held-delta (world/transition
            invariants).
      L4b — settlement → custody attribution: :settlement-custody-attribution
-           (Sew world invariant) proves each withdrawal settlement's held
+           (world invariant) proves each withdrawal settlement's held
            adjustments are a committed bijection (existence, binding, no
            double-attribution, exact debit, completeness).
-   The Sew check-all runs L4a ∧ L4b alongside this yield-layer component."
+   The protocol check-all runs L4a ∧ L4b alongside this yield-layer component."
   [world]
   (check-pro-rata-accounting-reconciles world))
 
@@ -1341,8 +1341,8 @@
      L1 check-withdrawal-budget-provenance
      L2 check-withdrawal-allocation-conservation
      L3 check-withdrawal-residual-disposition
-     L4 check-withdrawal-custody-realization (yield custody) ∧ Sew L4a (global
-        held-ledger) ∧ Sew L4b (:settlement-custody-attribution)
+     L4 check-withdrawal-custody-realization (yield custody) ∧ L4a (global
+        held-ledger) ∧ L4b (:settlement-custody-attribution)
 
    Returns {:holds? bool :violations [...]} with violations tagged by the
    contributing layer's :kind."
@@ -1442,7 +1442,8 @@
   "True when the position belongs to a resolver (backed by resolver-stakes, not total-held)."
   [pos]
   (let [oid (:owner/id pos)]
-    (and (vector? oid) (= (first oid) :sew/resolver))))
+    (and (vector? oid) (keyword? (first oid))
+         (= "resolver" (name (first oid))))))
 
 (defn check-token-key-consistency
   "Reject simultaneous string and keyword keys for one normalized token in
@@ -2501,7 +2502,7 @@
    those violations are preserved; otherwise they default to nil.
 
    Supports :expected-failures from world[:params :expected-failures <scenario-id>]
-   (same mechanism as Sew invariants)."
+   (same mechanism as protocol-level invariants)."
   [world inv-ids]
   (let [world* (normalize-world-for-check world)
         scenario-id (get-in world [:params :scenario-id])

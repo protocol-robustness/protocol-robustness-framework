@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Multi-stage image for AWS ECS (Fargate-compatible).
+# Multi-stage image for the runnable PRF CLI.
 #
 # Build stage pins the toolchain (Temurin 21 + Clojure CLI 1.12.5.1664,
 # Ubuntu Noble) to match CI (.github/workflows: temurin 21). Per repo policy
@@ -17,21 +17,18 @@ WORKDIR /src
 COPY deps.edn ./
 RUN clojure -P -M:build
 
-# Inputs consumed by scripts/build.clj for the service variant: src,
-# protocols_src, resources, scenarios, plus data/ and config/ which it copies
-# into the JAR as classpath roots. scripts/build.clj provides the packaging.
+# Inputs consumed by scripts/build.clj for the runnable CLI distribution.
 COPY scripts/ scripts/
 COPY src/ src/
-COPY protocols_src/ protocols_src/
+COPY yield_runtime_src/ yield_runtime_src/
+COPY pro-rata/contract-source/ pro-rata/contract-source/
 COPY resources/ resources/
 COPY scenarios/ scenarios/
 COPY data/ data/
 COPY config/ config/
 
-# Service distribution (:service): Sew sources + gRPC transport deps, with
-# resolver-sim.core AOT-compiled as the JAR Main-Class. This is the only
-# variant whose dependency set can actually run resolver-sim.server.grpc.
-RUN clojure -T:build uberjar :variant service
+# Build the unified PRF command-line distribution.
+RUN clojure -T:build uberjar :variant prf-runnable
 
 # Runtime stage: JRE only, no build tooling, no package manager use.
 FROM eclipse-temurin:21-jre-noble
@@ -41,7 +38,7 @@ RUN groupadd --gid 10001 app \
  && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 
 WORKDIR /app
-COPY --from=build /src/target/prf-runner-service-0.1.0-uber.jar /app/app.jar
+COPY --from=build /src/target/prf-runnable.jar /app/app.jar
 
 USER app
 
@@ -56,16 +53,6 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Dj
 # writable by the non-root user and safe to discard on task replacement.
 ENV PRF_ARTIFACT_DIR=/tmp/prf-artifacts
 
-# Deliberately NO Dockerfile HEALTHCHECK: ECS/Fargate ignores it. Configure
-# the container health check in the task definition instead (TCP probe on the
-# gRPC port, or grpc_health_probe once the server registers the standard
-# health service).
-EXPOSE 7070
-
-# Exec form so java is PID 1: ECS stopTimeout delivers SIGTERM directly to the
-# JVM, whose shutdown hook (registered by resolver-sim.core serve mode) drains
-# the gRPC server. The AOT Main-Class boots straight into -main. Default
-# command starts the Phase 2 live server; override CMD in the task definition
-# for one-shot runs (e.g. "--invariants --suite ...").
+# Exec form keeps Java as PID 1 and forwards container signals directly.
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-CMD ["--serve", "--port", "7070"]
+CMD ["help"]

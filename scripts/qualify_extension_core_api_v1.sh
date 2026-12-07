@@ -13,10 +13,10 @@ actual_closure=$(clojure -M:check -e '
            (quote clojure.tools.namespace.find)
            (quote clojure.tools.namespace.parse))
   (let [dirs ["src"
-              "extensions/force-authorisation/src"
-              "extensions/held-custody/src"
-              "extensions/force-authorisation/test"
-              "extensions/held-custody/test"
+              "../../prf-extensions/packages/force-authorisation/src"
+              "../../prf-extensions/packages/held-custody/src"
+              "../../prf-extensions/packages/force-authorisation/test"
+              "../../prf-extensions/packages/held-custody/test"
               "test"]
         forms (mapcat #(clojure.tools.namespace.find/find-ns-decls-in-dir
                         (clojure.java.io/file %)) dirs)
@@ -32,9 +32,9 @@ actual_closure=$(clojure -M:check -e '
                        (symbol "prf.extensions.api.protocol-v1-test")
                        (symbol "prf.extensions.api.pro-rata-v1-test")]
                       (clojure.tools.namespace.find/find-namespaces-in-dir
-                       (clojure.java.io/file "extensions/force-authorisation/test"))
+                       (clojure.java.io/file "../../prf-extensions/packages/force-authorisation/test"))
                       (clojure.tools.namespace.find/find-namespaces-in-dir
-                       (clojure.java.io/file "extensions/held-custody/test")))
+                       (clojure.java.io/file "../../prf-extensions/packages/held-custody/test")))
         closure (loop [todo roots seen #{}]
                   (if-let [n (first todo)]
                     (if (contains? seen n)
@@ -69,10 +69,10 @@ mkdir -p "$probe_dir/resources/config" "$probe_dir/config" \
          "$probe_dir/extensions/held-custody"
 cp config/defaults.edn "$probe_dir/resources/config/defaults.edn"
 cp config/evidence.json "$probe_dir/config/evidence.json"
-cp -R extensions/force-authorisation/src "$probe_dir/extensions/force-authorisation/"
-cp -R extensions/force-authorisation/test "$probe_dir/extensions/force-authorisation/"
-cp -R extensions/held-custody/src "$probe_dir/extensions/held-custody/"
-cp -R extensions/held-custody/test "$probe_dir/extensions/held-custody/"
+cp -R ../../prf-extensions/packages/force-authorisation/src "$probe_dir/extensions/force-authorisation/"
+cp -R ../../prf-extensions/packages/force-authorisation/test "$probe_dir/extensions/force-authorisation/"
+cp -R ../../prf-extensions/packages/held-custody/src "$probe_dir/extensions/held-custody/"
+cp -R ../../prf-extensions/packages/held-custody/test "$probe_dir/extensions/held-custody/"
 mkdir -p "$probe_dir/test/prf/extensions/api"
 cp test/prf/extensions/api/protocol_v1_test.clj "$probe_dir/test/prf/extensions/api/"
 cp test/prf/extensions/api/protocol_interface_v1_test.clj "$probe_dir/test/prf/extensions/api/"

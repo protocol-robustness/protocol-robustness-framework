@@ -1127,17 +1127,6 @@
    :command/positional-args {:min 0 :max 0}
    :command/description "Build prf.jar: the framework-only unified CLI distribution."}
 
-  {:command/id :build-sew
-   :command/path ["build" "sew"]
-   :command/title "Build sew uberjar"
-   :command/category :build
-   :command/surface :bb
-   :command/jar-availability :none
-   :command/runtime :bb
-   :command/bb-task "build:sew"
-   :command/positional-args {:min 0 :max 0}
-   :command/description "Build prf-runner-sew uberjar (18 MB, full Sew replay)."}
-
    {:command/id :build-cli
     :command/path ["build" "cli"]
     :command/title "Build CLI uberjar"
@@ -1312,18 +1301,6 @@
     :command/bb-task "test:yield-scenarios"
     :command/positional-args {:min 0 :max 0}
     :command/description "Run yield provider and Sew-yield integration JSON scenarios."}
-
-   {:command/id :test-sew-yield-scenarios
-    :command/path ["test" "sew-yield-scenarios"]
-    :command/title "Run Sew+yield integration scenarios"
-    :command/category :validation
-    :command/surface :bb
-    :command/backstop-tier :default
-    :command/jar-availability :external
-    :command/runtime :bb
-    :command/bb-task "test:sew-yield-scenarios"
-    :command/positional-args {:min 0 :max 0}
-    :command/description "Run Sew escrow + yield integration JSON scenarios."}
 
    {:command/id :test-dr3-coverage
     :command/path ["test" "dr3-coverage"]

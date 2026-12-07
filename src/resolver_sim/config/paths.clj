@@ -75,7 +75,7 @@
    :concepts-registry    {:default hash-ref/concept-registry-path}
    :concepts-dir         {:default "concepts/definitions"
                           :env     "PRF_CONCEPTS_DIR"}
-   :claims-file          {:default "extensions/sew-runner/resources/data/claims/sew-claims.edn"
+   :claims-file          {:default "data/claims/force_authorisation_claims.edn"
                           :env     "PRF_CLAIMS_FILE"}
    :speds-definitions    {:default "data/speds/definitions.edn"
                           :env     "PRF_SPEDS_DEFINITIONS"}

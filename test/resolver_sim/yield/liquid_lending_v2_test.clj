@@ -820,7 +820,7 @@
                                                 :loss-mode :none}}}
              ;; Escrow 0 owes 80 but its own custody is only 60; the aggregate
              ;; pool (100, incl. another escrow's custody) must NOT mask the
-             ;; shortfall — otherwise the Sew finalize guard would hard-revert.
+             ;; shortfall — otherwise the finalize guard would hard-revert.
              :held/positions {[:held/position :USDC :escrow-principal 0] 60
                               [:held/position :USDC :escrow-principal 1] 40}
              :total-held {:USDC 100}
@@ -829,9 +829,9 @@
              :run/id "test-run"
              :execution/id "test-execution"
              :params {:scenario-id "test-scenario"}}
-          w (ll/deposit w test-mod {:owner/id [:sew/escrow 0] :amount 80 :token "USDC"})
-          w (ll/withdraw w test-mod {:owner/id [:sew/escrow 0] :token "USDC"})
-          pos (get-in w [:yield/positions [:sew/escrow 0]])
+          w (ll/deposit w test-mod {:owner/id [:escrow 0] :amount 80 :token "USDC"})
+          w (ll/withdraw w test-mod {:owner/id [:escrow 0] :token "USDC"})
+          pos (get-in w [:yield/positions [:escrow 0]])
           sf (:shortfall pos)]
       (is (= :unwinding (:status pos))
           "under-funded escrow is deferred, not silently fully settled")
@@ -1799,9 +1799,9 @@
              :run/id "test-run"
              :execution/id "test-execution"
              :params {:scenario-id "test-scenario"}}
-          w (ll/deposit w test-mod {:owner/id [:sew/escrow 0] :amount 80 :token "USDC"})
-          w (ll/withdraw w test-mod {:owner/id [:sew/escrow 0] :token "USDC"})
-          pos (get-in w [:yield/positions [:sew/escrow 0]])
+          w (ll/deposit w test-mod {:owner/id [:escrow 0] :amount 80 :token "USDC"})
+          w (ll/withdraw w test-mod {:owner/id [:escrow 0] :token "USDC"})
+          pos (get-in w [:yield/positions [:escrow 0]])
           rec (last (get w :yield/withdrawal-ledger []))
           cert (dissoc rec :ledger/hash :ledger/preimage :ledger/canonical-bytes :ledger/canonical-hash)]
       (is (= :unwinding (:status pos)) "escrow deferred, not masked by aggregate pool")

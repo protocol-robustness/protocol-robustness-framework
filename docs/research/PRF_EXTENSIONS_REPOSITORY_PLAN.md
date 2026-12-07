@@ -125,7 +125,7 @@ consumer explicitly commits the bundle root into its own artifact.
   root.
 - Kept the Sew-specific adapters and governed-authority out of the initial
   extraction. The force-authorisation adapter and
-  `extensions/sew-core-model` still import PRF protocol, registry, and research
+  `Sew-Protocol/prf-sew-model-extensions/packages/sew-protocol-model` still import PRF protocol, registry, and research
   namespaces. The latter also depends on `packages/sew-protocol-model`, whose
   `deps.edn` still points back to the whole PRF checkout. These are extraction
   blockers, not standalone packages. Define a public protocol/model contract

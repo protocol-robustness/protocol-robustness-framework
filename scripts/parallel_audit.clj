@@ -18,13 +18,7 @@
             [clojure.string :as str]))
 
 (def search-roots
-  ["test" "protocols_src/test" "src" "yield_runtime_src"
-   "extensions/sew-analysis/test"
-    "extensions/sew-pro-rata-slashing/test"
-    "extensions/sew-financial-lifecycle/test"
-   "extensions/sew-bounty-route/test" "extensions/sew-bounty/test"
-    "extensions/sew-pro-rata-application/test"
-   "extensions/sew-runner/test" "protocols_src"])
+  ["test" "protocols_src/test" "src" "yield_runtime_src" "protocols_src"])
 
 (defn ns->path
   [sym]

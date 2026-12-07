@@ -3,14 +3,13 @@
             [resolver-sim.scenario.yield-metrics :as ym]))
 
 (deftest compute-yield-metrics-reads-yield-positions
-  (let [world {:yield/positions {[:sew/escrow 0] {:token :USDC
-                                                  :principal 1000
-                                                  :unrealized-yield 50
-                                                  :realized-yield 10
-                                                  :status :active}}
-               :escrow-transfers {0 {:amount-after-fee 1000
-                                     :escrow-state :pending}}}
-        m (ym/compute-yield-metrics {:trace [{:world world}]} :workflow-id 0)]
+  (let [world {:yield/positions {[:yield-position 0] {:token :USDC
+                                                      :principal 1000
+                                                      :unrealized-yield 50
+                                                      :realized-yield 10
+                                                      :status :active}}}
+        m (ym/compute-yield-metrics {:trace [{:world world}]
+                                     :scenario {:protocol-params {:default-owner-id [:yield-position 0]}}})]
     (is (= 1000 (:yield/escrow-principal m)))
     (is (= 50 (:yield/escrow-unrealized m)))
     (is (= 10 (:yield/escrow-realized m)))))

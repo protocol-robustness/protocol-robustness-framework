@@ -18,10 +18,10 @@
    (legacy content nodes) or in :extensions/:claims/evaluation-content
    (persisted claim-evaluation execution nodes):
      :claims/input-context  — liable parties, total-basis, slash-obligation
-      :claims/direct-result  — allocation result (e.g. from calculate-sew-slash-allocation)
+      :claims/direct-result  — protocol-specific allocation result
          :claims/direct-result-permuted — independently calculated result for a
                                           canonical permutation of the input
-         :claims/projection-artifact     — projection artifact (e.g. from build-sew-slash-projection-artifact)
+         :claims/projection-artifact     — projection artifact
          :claims/projection-artifact-again — second build for determinism check
          :claims/projection-result       — projection-derived allocation result
          :claims/projection-result-permuted — projection result for the same
@@ -504,7 +504,7 @@
    Pro-rata fairness: received[i] / owed[i] = received[j] / owed[j] for all i, j.
    Verified via cross-multiplication: received[i] * owed[j] = received[j] * owed[i].
    
-   Reads from :claims/direct-result → :allocations (Sew slash allocation format)."
+   Reads from :claims/direct-result → :allocations (protocol-specific direct result)."
   [{:keys [evidence-nodes]}]
   (let [content (evidence-content evidence-nodes)]
     (if-not content

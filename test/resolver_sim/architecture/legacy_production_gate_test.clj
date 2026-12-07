@@ -18,7 +18,7 @@
    Historical READ support is permanent and extension-owned: it exists only
    through prf.extensions.held-custody.legacy-validate and the package
    manifest's :extension/historical-read contract, cross-checked by the
-   conformance test (extensions/held-custody)."
+   conformance test (prf-extensions/packages/held-custody)."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]

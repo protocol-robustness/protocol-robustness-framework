@@ -35,7 +35,7 @@ boundaries, see [`docs/research/REPOSITORY_LAYOUT.md`](docs/research/REPOSITORY_
 
 Its strongest recent work focuses on **high-assurance execution boundaries**: exact-state authority, fenced finalization, deterministic reconstruction, cross-implementation conformance, portable evidence, and proof-backed protocol decisions.
 
-Sew is the primary mature protocol integration. **Provably Fair Pro-Rata** is the flagship application for exercising the framework's allocation, portability, proof, authority, and final-state assurance architecture.
+Protocol-specific models and integrations are maintained in their owning repositories. **Provably Fair Pro-Rata** is the flagship application for exercising PRF's allocation, portability, proof, authority, and final-state assurance architecture.
 
 ---
 

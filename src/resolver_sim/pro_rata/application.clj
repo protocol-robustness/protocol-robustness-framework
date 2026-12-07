@@ -171,7 +171,7 @@
 (defn protected-lineage
   "Return the verified lineage from an allocation/evidence witness to protected
    application state. This is a read-only projection; state can only be changed
-   through the Sew application boundary and authoritative publication."
+   through the protocol application boundary and authoritative publication."
   [{:keys [allocation proposal evidence receipt]}]
   (when-not (protected-lineage-valid? {:allocation allocation
                                        :proposal proposal

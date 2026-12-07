@@ -143,6 +143,7 @@
   #{:protocol-finality-inspect :protocol-finality-verify
     :benchmark-validate :benchmark-validate-jar :benchmark-smoke
     :run-scenario :run-invariants :run-benchmark :parallel-benchmark-run :run-simulation
+    :simulation-simplified
     :scenario-list :scenario-compare :scenario-pick :scenario-run-search
     :benchmark-list :suite-list :invariants-run :verify-run :assure-package})
 

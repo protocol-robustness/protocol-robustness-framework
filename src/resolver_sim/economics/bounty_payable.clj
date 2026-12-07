@@ -73,7 +73,7 @@
                 :payable/award-id award-id
                 :payable/beneficiary beneficiary
                 :payable/amount amount
-                :payable/kind (or kind :sew.obligation/challenge-bounty)
+                :payable/kind (or kind :obligation/challenge-bounty)
                 :payable/lifecycle (or lifecycle :pending-backing)
                 :payable/evidence-references evidence-references
                 :payable/context context}

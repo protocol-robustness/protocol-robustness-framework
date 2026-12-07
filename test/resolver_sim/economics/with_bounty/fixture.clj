@@ -2,7 +2,7 @@
   "Executable entrypoints for the Stage A with-bounty fixture package.
 
    Lives under the test boundary per ADR-0006 D7: it is a fixture package, not
-   a shipped built-in. Eligibility and amount evaluation only — no Sew, no
+   a shipped built-in. Eligibility and amount evaluation only — no protocol-specific, no
    custody mutation, no custody reservation."
   (:require [resolver-sim.economics.calculations :as calc]))
 

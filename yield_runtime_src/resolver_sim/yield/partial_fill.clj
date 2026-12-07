@@ -2505,7 +2505,7 @@
 
    This generic yield-layer function intentionally does not mutate
    :total-held. Protocol custody movement must be applied by the protocol's
-   settlement adapter (Sew uses lifecycle/apply-partial-fill-settlement), which
+   settlement adapter applies the protocol lifecycle, which
    records a canonical held adjustment and enforces custody partition bounds."
   [world position decision]
   (let [owner-id (or (:owner/id position) (-> (pos/position-identity position) second))

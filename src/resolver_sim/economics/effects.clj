@@ -25,7 +25,7 @@
 (def held-action->direction
   "Canonical held-custody action vocabulary with direction binding — the
    SINGLE source of truth for held actions in the economics layer. The string
-   action names match the Sew accounting primitives (add-held / sub-held) and
+   action names match the canonical held-accounting primitives and
    the held-custody mutation action names by spelling. A held action is
    direction-bound BY CONSTRUCTION: the direction is always derived from this
    closed map, never supplied independently, so an effect can never be
@@ -98,7 +98,7 @@
 
 (def add-held-action
   "Canonical held-custody action emitted by custody-held-adjustment effects
-    (the Sew add-held primitive action name). Outbound releases are emitted as
+    the add-held primitive action name. Outbound releases are emitted as
    sub-held by the adapter. This is the inbound action of the canonical
    held-action contract; see held-action->direction for the full vocabulary."
   "add-held")
@@ -365,7 +365,7 @@
 
 (defn custody-effect->add-held-opts
   "Pure projection of a custody-held-adjustment effect into the opts consumed
-   by the Sew add-held / sub-held primitives:
+   by the add-held / sub-held primitives:
      {:action <canonical held action>   direction-bound, from the contract
       :reason <:held/kind>
       :parameter/context ... :parameter/address ...}

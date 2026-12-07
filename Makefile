@@ -39,22 +39,6 @@ semantic-phase3-check:
 	$(MAKE) semantic-registry-check
 	clojure -M:test -e "(require 'resolver-sim.notebooks.speds.findings-comparator-test 'resolver-sim.notebooks.speds.issues-shadow-report-test 'resolver-sim.notebooks.speds.core-test 'resolver-sim.evidence.semantic-facts-test 'resolver-sim.definitions.registry-test) (clojure.test/run-tests 'resolver-sim.notebooks.speds.findings-comparator-test 'resolver-sim.notebooks.speds.issues-shadow-report-test 'resolver-sim.notebooks.speds.core-test 'resolver-sim.evidence.semantic-facts-test 'resolver-sim.definitions.registry-test)" 2>&1
 
-.PHONY: state-machine-docs-generate
-state-machine-docs-generate:
-	clojure scripts/scenarios/generate_state_machine_docs.clj --protocol sew
-
-.PHONY: state-machine-docs-check
-state-machine-docs-check:
-	clojure scripts/scenarios/generate_state_machine_docs.clj --protocol sew --check
-
-.PHONY: protocol-sew-docs-generate
-protocol-sew-docs-generate:
-	clojure scripts/scenarios/generate_state_machine_docs.clj --protocol sew
-
-.PHONY: protocol-sew-docs-check
-protocol-sew-docs-check:
-	clojure scripts/scenarios/generate_state_machine_docs.clj --protocol sew --check
-
 .PHONY: concepts-check
 concepts-check:
 	clojure scripts/concepts_validate.clj
@@ -64,7 +48,6 @@ docs-as-code-check:
 	$(MAKE) concepts-check
 	$(MAKE) semantic-registry-check
 	$(MAKE) core-generated-docs-check
-	$(MAKE) state-machine-docs-check
 
 .PHONY: core-generated-docs-generate
 core-generated-docs-generate:
@@ -80,18 +63,9 @@ docs-as-code-check-framework:
 	$(MAKE) semantic-registry-check
 	$(MAKE) core-generated-docs-check
 
-.PHONY: docs-as-code-check-sew
-docs-as-code-check-sew:
-	$(MAKE) semantic-registry-check
-	$(MAKE) protocol-sew-docs-check
-
 .PHONY: verify-reference-validation-v1
 verify-reference-validation-v1:
 	./suites/reference-validation-v1/scripts/verify.sh
-
-.PHONY: trace-provenance
-trace-provenance:
-	python3 scripts/trace-solidity-verify --sew-repo "$${SEW_SOLIDITY_PATH:-../sew-protocol}"
 
 .PHONY: clean-reference-validation-v1
 clean-reference-validation-v1:
@@ -111,38 +85,6 @@ reference-validation-v1-check:
 .PHONY: refresh-reference-validation-v1
 refresh-reference-validation-v1:
 	clojure -M:reference-validation --refresh-expected
-
-.PHONY: sew-domain-reference-v1
-sew-domain-reference-v1:
-	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
-	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/run.sh
-
-.PHONY: verify-sew-domain-reference-v1
-verify-sew-domain-reference-v1:
-	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
-	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/verify.sh
-
-.PHONY: clean-sew-domain-reference-v1
-clean-sew-domain-reference-v1:
-	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
-	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/clean.sh
-
-.PHONY: report-sew-domain-reference-v1
-report-sew-domain-reference-v1:
-	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
-	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/generate-report.sh
-
-.PHONY: sew-domain-reference-v1-check
-sew-domain-reference-v1-check:
-	$(MAKE) clean-sew-domain-reference-v1 SEW_MODEL_EXTENSIONS_ROOT="$(SEW_MODEL_EXTENSIONS_ROOT)"
-	$(MAKE) sew-domain-reference-v1 SEW_MODEL_EXTENSIONS_ROOT="$(SEW_MODEL_EXTENSIONS_ROOT)"
-	$(MAKE) verify-sew-domain-reference-v1 SEW_MODEL_EXTENSIONS_ROOT="$(SEW_MODEL_EXTENSIONS_ROOT)"
-	$(MAKE) report-sew-domain-reference-v1 SEW_MODEL_EXTENSIONS_ROOT="$(SEW_MODEL_EXTENSIONS_ROOT)"
-
-.PHONY: refresh-sew-domain-reference-v1
-refresh-sew-domain-reference-v1:
-	@test -n "$(SEW_MODEL_EXTENSIONS_ROOT)" || { echo 'Set SEW_MODEL_EXTENSIONS_ROOT to a checkout of Sew-Protocol/prf-sew-model-extensions.' >&2; exit 2; }
-	cd "$(SEW_MODEL_EXTENSIONS_ROOT)" && qualification/sew-domain-reference-v1/scripts/run.sh --refresh-expected
 
 .PHONY: yield-reference-v1
 yield-reference-v1:
@@ -236,31 +178,6 @@ test-integration-postgres-all:
 db-setup: xtdb
 	bb db:setup
 
-# ---------------------------------------------------------------------------
-# Sew test runners (quick wins — single JVM, noop evidence capture)
-# ---------------------------------------------------------------------------
-
-SEW_NS := resolver-sim.protocols.sew
-SEW_UNIT_NS := \
-	resolver-sim.protocols.sew.claimable-classification-test \
-	resolver-sim.protocols.sew.force-authorisation-test \
-	resolver-sim.protocols.sew.forking-strategist-expectations-test \
-	resolver-sim.protocols.sew.funds-ledger-projection-test \
-	resolver-sim.protocols.sew.governance-gates-test \
-	resolver-sim.protocols.sew.governance-identity-test \
-	resolver-sim.protocols.sew.idempotence-checklist-test \
-	resolver-sim.protocols.sew.phase-k-test \
-	resolver-sim.protocols.sew.resolution-test \
-	resolver-sim.protocols.sew.resolver-yield-accrual-test \
-	resolver-sim.protocols.sew.temporal-boundary-test \
-	resolver-sim.protocols.sew.temporal-generator-test \
-	resolver-sim.protocols.sew.trace-export-idempotency-test \
-	resolver-sim.assurance.force-authorisation-portability-test \
-	resolver-sim.benchmark.game-theory-validation-test \
-	resolver-sim.benchmark.sew-pre-application-test \
-	resolver-sim.protocols.sew.slashing-test \
-	resolver-sim.protocols.sew.evidence.slashing-test
-
 # AOT is not viable for this codebase (filesystem path-length limits on
 # deeply nested closures, and a missing SimulationAdapter dependency).
 # The speed wins come from single-JVM batching + noop evidence capture
@@ -275,37 +192,7 @@ ramdisk:
 .PHONY: cache
 cache:
 	@echo "=== Pre-computing classpath cache ==="
-	clojure -P -M:test:with-sew -e "(println :cached)"
-
-.PHONY: test-sew
-test-sew: | cache
-	clojure -M:test:with-sew -m scripts.run-sew-tests unit
-
-.PHONY: test-sew-scenario
-test-sew-scenario: | cache
-	clojure -M:test:with-sew -m scripts.run-sew-tests scenario
-
-.PHONY: test-sew-all
-test-sew-all: | cache
-	clojure -M:test:with-sew -m scripts.run-sew-tests all
-
-.PHONY: test-sew-parallel
-test-sew-parallel: | cache
-	clojure -M:test:with-sew -m scripts.parallel-test-runner --noop-capture $(SEW_UNIT_NS)
-
-.PHONY: test-sew-quick
-test-sew-quick:
-	@echo "=== Fast path: skip cache, noop capture, single JVM ==="
-	clojure -M:test:with-sew -m scripts.run-sew-tests unit
-
-.PHONY: test-dr
-test-dr:
-	@echo "=== Dispute-resolution coverage (RAM-backed evidence) ==="
-	clojure -M:test:with-sew -e "\
-	  (require '[resolver-sim.test-util :as tu]) \
-	  (require 'resolver-sim.protocols.sew.dispute-resolution-coverage-test) \
-	  (tu/with-temp-evidence \
-	    (fn [] (clojure.test/run-tests 'resolver-sim.protocols.sew.dispute-resolution-coverage-test)))"
+	clojure -P -M:test -e "(println :cached)"
 
 # Run the GitHub Actions workflows locally with act (`gh act`) before pushing.
 # Add -j <job> or -W <workflow.yml> to run a subset. See bin/ci --help.

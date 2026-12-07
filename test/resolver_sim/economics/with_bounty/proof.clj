@@ -4,9 +4,9 @@
    obligation effect → composition application plan → structural composition
    receipt.
 
-   Explicitly out of scope: Sew application, custody reservation, transition
+   Explicitly out of scope: protocol-specific application, custody reservation, transition
    evidence, and any released compatibility attestation. This namespace imports
-   no protocol/Sew code."
+   no protocol/protocol-specific code."
   (:require [resolver-sim.economics.effects :as effects]
             [resolver-sim.economics.schemas :as schemas]
             [resolver-sim.economics.with-bounty.evaluation :as evaluation]
@@ -67,7 +67,7 @@
 (def adapter-support
   "Fixture adapter-support committed into the application plan so the plan is
    bound to the adapter declaration it was validated against (ADR-0006 D3).
-   The Sew adapter commits the same-shaped declaration for its own plans. This
+   The protocol-specific adapter commits the same-shaped declaration for its own plans. This
    fixture emits only the canonical add-held custody action (v2 contract)."
   {:adapter/id :fixture/with-bounty-adapter
    :adapter/supported-effects
@@ -106,7 +106,7 @@
 
 (defn run-stage-a-proof
   "Run the proof and return a summary map: frozen resolution (dev + sealed),
-   policy root, applied and skipped evaluations. No Sew mutation, no custody
+   policy root, applied and skipped evaluations. No protocol-specific mutation, no custody
    reservation, no released attestation."
   []
   (let [dev (frozen-resolution {:sealed? false})

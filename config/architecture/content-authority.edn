@@ -85,10 +85,6 @@
    :authority :protocol :content-kind :integration :support-status :supported
    :reason "yield-provider protocol content (invariant catalog); specific file carries an intrinsic-mixed override"}
 
-  {:path "benchmarks/packs/sew/**"
-   :authority :protocol :content-kind :benchmark :support-status :supported
-   :reason "Sew protocol benchmark pack"}
-
   {:path "benchmarks/packs/prf-core/**"
    :authority :prf :content-kind :benchmark :support-status :normative
    :reason "PRF's own benchmark-infrastructure pack"}

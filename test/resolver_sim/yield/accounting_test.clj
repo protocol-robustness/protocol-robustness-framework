@@ -73,10 +73,10 @@
 (deftest test-fixed-rate-accrual-math
   (testing "Fixed rate principal-based accrual"
     (let [world {:yield/rates {:fixed-rate {"USDC" 0.05}}
-                 :yield/positions {[:sew/escrow "user1"] {:owner/id [:sew/escrow "user1"] :module/id :fixed-rate :token "USDC"
-                                                          :principal 1000 :shares 1000 :entry-index 1.0 :status :active :unrealized-yield 0 :realized-yield 0}}}
+                 :yield/positions {[:escrow "user1"] {:owner/id [:escrow "user1"] :module/id :fixed-rate :token "USDC"
+                                                      :principal 1000 :shares 1000 :entry-index 1.0 :status :active :unrealized-yield 0 :realized-yield 0}}}
           world' (fixed/fixed-accrue world {:module/id :fixed-rate} {:token "USDC" :dt 31536000})]
-      (is (== 50 (get-in world' [:yield/positions [:sew/escrow "user1"] :unrealized-yield]))))))
+      (is (== 50 (get-in world' [:yield/positions [:escrow "user1"] :unrealized-yield]))))))
 
 (deftest test-liquid-lending-accrual-partition-equivalence-bounded-drift
   (testing "One-shot vs fragmented liquid-lending accrual stays within explicit drift budget"
@@ -107,14 +107,14 @@
           ;; index-based accrual keeps cumulative rounding error well below 1 unit per step
           max-rounding-drift n
           world {:yield/rates {:fixed-rate {token 0.05}}
-                 :yield/positions {[:sew/escrow "user1"] {:owner/id [:sew/escrow "user1"]
-                                                          :module/id :fixed-rate :token token
-                                                          :principal 1000 :shares 1000 :entry-index 1.0
-                                                          :status :active :unrealized-yield 0 :realized-yield 0}}}
+                 :yield/positions {[:escrow "user1"] {:owner/id [:escrow "user1"]
+                                                      :module/id :fixed-rate :token token
+                                                      :principal 1000 :shares 1000 :entry-index 1.0
+                                                      :status :active :unrealized-yield 0 :realized-yield 0}}}
           one-shot   (fixed/fixed-accrue world module {:token token :dt dt})
           fragmented (run-fixed-fragmented world module token dt n)
-          y1         (get-in one-shot [:yield/positions [:sew/escrow "user1"] :unrealized-yield])
-          y2         (get-in fragmented [:yield/positions [:sew/escrow "user1"] :unrealized-yield])
+          y1         (get-in one-shot [:yield/positions [:escrow "user1"] :unrealized-yield])
+          y2         (get-in fragmented [:yield/positions [:escrow "user1"] :unrealized-yield])
           drift      (Math/abs (long (- y1 y2)))]
       (is (<= drift max-rounding-drift)
           (str "Fixed accrual drift " drift " exceeded budget " max-rounding-drift)))))
@@ -242,12 +242,12 @@
   (testing "Fixed-rate negative APY produces negative unrealized under mark-to-market"
     (let [world {:yield/rates {:fixed-rate {"USDC" -0.05}}
                  :yield/risk  {:fixed-rate {"USDC" {:loss-mode :mark-to-market}}}
-                 :yield/positions {[:sew/escrow "user1"] {:owner/id [:sew/escrow "user1"]
-                                                          :module/id :fixed-rate :token "USDC"
-                                                          :principal 1000 :shares 1000 :entry-index 1.0
-                                                          :status :active :unrealized-yield 0 :realized-yield 0}}}
+                 :yield/positions {[:escrow "user1"] {:owner/id [:escrow "user1"]
+                                                      :module/id :fixed-rate :token "USDC"
+                                                      :principal 1000 :shares 1000 :entry-index 1.0
+                                                      :status :active :unrealized-yield 0 :realized-yield 0}}}
           world' (fixed/fixed-accrue world {:module/id :fixed-rate} {:token "USDC" :dt 31536000})
-          pos     (get-in world' [:yield/positions [:sew/escrow "user1"]])]
+          pos     (get-in world' [:yield/positions [:escrow "user1"]])]
       (is (< (:current-index pos) 1.0))
       (is (neg? (:unrealized-yield pos))
           (str "Expected negative unrealized under mark-to-market, got " (:unrealized-yield pos)))
@@ -258,12 +258,12 @@
   (testing "Fixed-rate negative APY clamps unrealized to zero under :none loss-mode"
     (let [world {:yield/rates {:fixed-rate {"USDC" -0.05}}
                  :yield/risk  {:fixed-rate {"USDC" {:loss-mode :none}}}
-                 :yield/positions {[:sew/escrow "user1"] {:owner/id [:sew/escrow "user1"]
-                                                          :module/id :fixed-rate :token "USDC"
-                                                          :principal 1000 :shares 1000 :entry-index 1.0
-                                                          :status :active :unrealized-yield 0 :realized-yield 0}}}
+                 :yield/positions {[:escrow "user1"] {:owner/id [:escrow "user1"]
+                                                      :module/id :fixed-rate :token "USDC"
+                                                      :principal 1000 :shares 1000 :entry-index 1.0
+                                                      :status :active :unrealized-yield 0 :realized-yield 0}}}
           world' (fixed/fixed-accrue world {:module/id :fixed-rate} {:token "USDC" :dt 31536000})
-          pos     (get-in world' [:yield/positions [:sew/escrow "user1"]])]
+          pos     (get-in world' [:yield/positions [:escrow "user1"]])]
       (is (< (:current-index pos) 1.0))
       (is (= 0 (:unrealized-yield pos))
           (str "Expected unrealized clamped to 0 under :none, got " (:unrealized-yield pos)))

@@ -1,5 +1,5 @@
 (ns resolver-sim.pro-rata.dependency-boundary-test
-  "Architectural regression coverage for the two production pro-rata adapters.
+  "Architectural regression coverage for the shared production pro-rata adapter.
 
    This intentionally scopes its source inspection to the adapter functions,
    rather than banning `payoffs` from their namespaces: principal-first,
@@ -11,8 +11,7 @@
    result/root projection, and EVM projection must stay free of protocol,
    runner, research, application, and generic-economics-allocator dependencies,
    and `resolver-sim.economics.payoffs` must never depend on pro-rata."
-  (:require [clojure.java.io :as io]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [clojure.test :refer [deftest is]]))
 
 (def ^:private pro-rata-core-namespaces
@@ -92,22 +91,13 @@
         start (.indexOf source start-marker)
         end (.indexOf source end-marker start)]
     (when (or (neg? start) (neg? end))
-      (throw (ex-info "Could not isolate pro-rata production adapter"
-                      {:path path :start start-marker :end end-marker})))
+      (throw (ex-info "Could not isolate pro-rata adapter" {:path path})))
     (subs source start end)))
 
-(deftest production-pro-rata-adapters-use-public-mechanism-api
+(deftest production-pro-rata-adapter-uses-public-mechanism-api
   (let [shared-withdrawal
         (function-source "yield_runtime_src/resolver_sim/yield/partial_fill.clj"
                          "(defn- allocate-shared-withdrawal-rows"
-                         "(defn- make-evidence")
-        sew-slash
-        (function-source (io/resource "resolver_sim/protocols/sew/pro_rata/economics.clj")
-                         "(defn calculate-sew-slash-allocation"
-                         "(defn build-sew-slash-projection-artifact")]
+                         "(defn- make-evidence")]
     (is (str/includes? shared-withdrawal "pro-rata/allocate"))
-    (is (not (str/includes? shared-withdrawal "payoffs/allocate-pro-rata")))
-    (is (or (str/includes? sew-slash "pro-rata-api/allocate")
-            (str/includes? sew-slash "pro-rata/allocate")
-            (str/includes? sew-slash "pro-rata.allocation/allocate")))
-    (is (not (str/includes? sew-slash "payoffs/allocate-pro-rata")))))
+    (is (not (str/includes? shared-withdrawal "payoffs/allocate-pro-rata")))))

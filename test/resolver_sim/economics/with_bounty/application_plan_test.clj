@@ -187,12 +187,12 @@
 
 (deftest adapter-support-validation
   (let [{:keys [plan]} (build-plan)
-        support {:adapter/id :sew/v1
+        support {:adapter/id :example/v1
                  :adapter/supported-effects
                  #{:prf.effect/obligation-create.v2 :prf.effect/custody-held-adjustment.v2}}]
     (is (:valid? (wb-plan/validate-with-bounty-plan-for-adapter support plan)))
     (is (not (:valid? (wb-plan/validate-with-bounty-plan-for-adapter
-                       {:adapter/id :sew/v1
+                       {:adapter/id :example/v1
                         :adapter/supported-effects #{:prf.effect/obligation-create.v2}}
                        plan))))))
 

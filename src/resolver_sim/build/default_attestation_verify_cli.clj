@@ -6,7 +6,7 @@
 (defn -main [& args]
   (let [[bundle-path artifact-root distribution policy-path & extra] args]
     (when (or (seq extra) (some nil? [bundle-path artifact-root distribution policy-path]))
-      (throw (ex-info "Usage: ... default-attestation-verify-cli <bundle.edn> <artifact-root> <prf|sew> <trust-policy.edn>"
+      (throw (ex-info "Usage: ... default-attestation-verify-cli <bundle.edn> <artifact-root> <prf|prf-runnable> <trust-policy.edn>"
                       {:reason :invalid-default-build-verification-arguments})))
     (let [bundle (att/read-bundle bundle-path)
           policy (edn/read-string (slurp policy-path))
