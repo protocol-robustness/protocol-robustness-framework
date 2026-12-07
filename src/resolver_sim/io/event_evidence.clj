@@ -54,6 +54,18 @@
                    m))
                data data)))
 
+(defn read-evidence-json-raw
+  "Read the exact JSON-round-trippable evidence map without legacy-key aliases.
+   Content-hash verification must hash the serialized key set as written; the
+   convenience aliases added by `read-evidence-json` are for lookups only."
+  [f]
+  (json/read-str (slurp f)
+                 :key-fn (fn [k]
+                           (let [i (.indexOf ^String k "/")]
+                             (if (pos? i)
+                               (keyword (subs k 0 i) (subs k (inc i)))
+                               (keyword k))))))
+
 ;; ── Helpers ──────────────────────────────────────────────────────────────────
 
 (defn evidence-filename
@@ -94,9 +106,9 @@
                        :evidence-type (:evidence/type evidence)})))
 
     :readback
-    (let [written (json/read-str (slurp path) :key-fn keyword)]
-      (when (not= (dissoc evidence :persistence)
-                  (dissoc written :persistence))
+    (let [written (read-evidence-json-raw path)]
+      (when (not= (hc/evidence-content-preimage (dissoc evidence :persistence))
+                  (hc/evidence-content-preimage (dissoc written :persistence)))
         (throw (ex-info "Evidence readback mismatch"
                         {:path (str path)
                          :evidence-type (:evidence/type evidence)
@@ -290,7 +302,8 @@
          filename (evidence-filename e)
          f        (io/file out-dir filename)]
      (.mkdirs (io/file out-dir))
-     (spit f (json/write-str e {:key-fn qualified-key :indent true}))
+     (spit f (json/write-str (hc/evidence-content-preimage e)
+                             {:key-fn qualified-key :indent true}))
      (verify-write! e f)
      (record-serialize-latency! serialize-start)
      (record-capture-latency! capture-start)
@@ -312,7 +325,8 @@
              filename (evidence-filename evidence)
              f        (io/file out-dir filename)]
          (.mkdirs (io/file out-dir))
-         (spit f (json/write-str evidence {:key-fn qualified-key :indent true}))
+         (spit f (json/write-str (hc/evidence-content-preimage evidence)
+                                 {:key-fn qualified-key :indent true}))
          (verify-write! evidence f)
          (record-serialize-latency! serialize-start)
          (record-capture-latency! capture-start)
@@ -529,7 +543,7 @@
                       {:path (str dir)})))
     (let [artifacts (sort-by :evidence/chain-seq
                              (keep (fn [f]
-                                     (try (read-evidence-json f)
+                                     (try (read-evidence-json-raw f)
                                           (catch Exception e
                                             (throw (ex-info "Failed to read evidence artifact"
                                                             {:path (str f) :error (.getMessage e)})))))
@@ -547,7 +561,7 @@
                                                      :evidence/chain-hash-scheme
                                                      :evidence/chain-seq)
                                      expected (hc/hash-with-intent {:hash/intent :evidence-content} content)]
-                                 (= expected (:evidence/hash a))))
+                                 (hc/intent-hash= expected (:evidence/hash a))))
                              sorted)
           content-bad (remove (fn [a]
                                 (let [content (dissoc a :evidence/hash
@@ -583,6 +597,16 @@
                                                   (pr-str scheme)
                                                   " (expected " chain/chain-hash-scheme ")")})))
                               sorted)
+          link-hash-errors (keep (fn [a]
+                                   (let [expected (chain/chain-link-hash
+                                                   (:evidence/hash a)
+                                                   (:evidence/chain-seq a)
+                                                   (:evidence/chain-prev-hash a))]
+                                     (when-not (hc/intent-hash= expected
+                                                                (:evidence/chain-self-hash a))
+                                       {:chain-seq (:evidence/chain-seq a)
+                                        :reason "Chain self-hash does not bind content, sequence, and predecessor"})))
+                                 sorted)
           violations (concat
                       (map (fn [a] {:chain-seq (:evidence/chain-seq a)
                                     :reason "Content hash mismatch — evidence content has been modified"})
@@ -595,14 +619,17 @@
                       (map (fn [g] {:chain-seq g
                                     :reason (str "Gap in chain: seq " g " missing")})
                            gaps)
-                      scheme-errors)]
-      {:valid (and (empty? content-bad) (empty? prev-bad) (empty? gaps) (empty? scheme-errors))
+                      scheme-errors
+                      link-hash-errors)]
+      {:valid (and (empty? content-bad) (empty? prev-bad) (empty? gaps)
+                   (empty? scheme-errors) (empty? link-hash-errors))
        :artifact-count (count sorted)
        :content-hash-valid (count content-ok)
        :content-hash-failed (count content-bad)
        :prev-hash-valid prev-valid
        :prev-hash-failed (count prev-bad)
        :scheme-errors (count scheme-errors)
+       :chain-link-hash-errors (count link-hash-errors)
        :gaps (vec gaps)
        :violations (vec violations)})))
 
