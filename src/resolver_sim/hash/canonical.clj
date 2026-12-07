@@ -1247,6 +1247,14 @@
                 :else v))]
       (walk data []))))
 
+(defn evidence-content-preimage
+  "Return the canonical JSON-round-trippable evidence-content projection.
+
+   Evidence writers should persist this projection so a later reader can
+   independently recompute the same content digest from the artifact bytes."
+  [data]
+  (project-for-content-hash data))
+
 ;; ──────────────────────────────────────────────────────────────────────────────
 ;; Read string with canonical hashing and flattening provenance
 ;; ──────────────────────────────────────────────────────────────────────────────

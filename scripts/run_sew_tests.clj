@@ -94,7 +94,6 @@
     resolver-sim.io.diff-test
     resolver-sim.protocols.sew.dispute-capacity-test
     resolver-sim.protocols.sew.economics-test
-    resolver-sim.protocols.sew.pro-rata.economics-adapter-test
     resolver-sim.protocols.sew.force-authorisation-test
     resolver-sim.protocols.sew.held-custody-test-env-test
     resolver-sim.protocols.sew.terminal-state-snapshot-test

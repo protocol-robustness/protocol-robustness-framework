@@ -16,7 +16,8 @@
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.evidence.registry :as reg]
-            [resolver-sim.io.event-evidence :as io-evidence]))
+            [resolver-sim.io.event-evidence :as io-evidence]
+            [resolver-sim.hash.canonical :as hc]))
 
 ;; ── Check Runner ─────────────────────────────────────────────────────────────
 
@@ -34,9 +35,37 @@
   (when-let [file (contained-file artifact-dir (:file/path entry))]
     (when (.isFile file)
       (try
-        (= (:hash/content entry)
-           (or (:evidence/hash (io-evidence/read-evidence-json file))
-               (:evidence-hash (io-evidence/read-evidence-json file))))
+        (let [artifact (io-evidence/read-evidence-json-raw file)
+              embedded (or (:evidence/hash artifact) (:evidence-hash artifact))
+              content (dissoc artifact :evidence/hash :evidence/timestamp
+                              :evidence/chain-self-hash :evidence/chain-prev-hash
+                              :evidence/chain-hash-scheme :evidence/chain-seq)
+              recomputed (hc/hash-with-intent {:hash/intent :evidence-content} content)]
+          (and (string? embedded)
+               (hc/intent-hash= recomputed embedded)
+               (hc/intent-hash= (:hash/content entry) embedded)))
+        (catch Exception _ false)))))
+
+(defn- chain-integrity-valid? [artifact-dir entries]
+  (let [chain-entries (filter #(or (:evidence/chain-seq %)
+                                   (= :targeted-protocol (:evidence/layer %))) entries)]
+    (if (empty? chain-entries)
+      true
+      (try
+        (let [scan (io-evidence/verify-chain-integrity
+                    (str artifact-dir "/event-evidence"))
+              linked? (every? (fn [entry]
+                                (when-let [file (contained-file artifact-dir (:file/path entry))]
+                                  (let [artifact (io-evidence/read-evidence-json-raw file)]
+                                    (and (some? (:evidence/chain-seq artifact))
+                                         (= (:evidence/chain-seq entry) (:evidence/chain-seq artifact))
+                                         (= "link-v1" (:evidence/chain-hash-scheme artifact))
+                                         (contains? artifact :evidence/chain-prev-hash)
+                                         (some? (:evidence/chain-self-hash artifact))))))
+                              chain-entries)]
+          (and linked?
+               (= (count chain-entries) (:artifact-count scan))
+               (:valid scan)))
         (catch Exception _ false)))))
 
 (defn- check-required
@@ -58,13 +87,15 @@
              (= (count ids) (count (set ids))))
         ;; Registry content hash must match evidence currently on disk.
         c7 (every? #(content-hash-valid? artifact-dir %) entries)]
-    [{:id "every-entry-has-id" :status (if c1 :passed :failed) :detail {:count (count entries) :missing (count (remove :evidence/id entries))}}
-     {:id "every-entry-has-type" :status (if c2 :passed :failed) :detail {:count (count entries) :missing (count (remove :evidence/type entries))}}
-     {:id "every-entry-has-content-hash" :status (if c3 :passed :failed) :detail {:count (count entries) :missing (count (remove :hash/content entries))}}
-     {:id "every-entry-has-path" :status (if c4 :passed :failed) :detail {:count (count entries) :missing (count (remove :file/path entries))}}
-     {:id "every-path-exists-and-is-contained" :status (if c5 :passed :failed) :detail {:entries (count entries) :invalid (count (remove (fn [e] (some-> (contained-file artifact-dir (:file/path e)) .isFile)) entries))}}
-     {:id "no-duplicate-evidence-ids" :status (if c6 :passed :failed) :detail {:total (count entries) :unique (count (set (map :evidence/id entries)))}}
-     {:id "every-content-hash-matches-file" :status (if c7 :passed :failed) :detail {:entries (count entries) :mismatched (count (remove #(content-hash-valid? artifact-dir %) entries))}}]))
+    (let [c8 (chain-integrity-valid? artifact-dir entries)]
+      [{:id "every-entry-has-id" :status (if c1 :passed :failed) :detail {:count (count entries) :missing (count (remove :evidence/id entries))}}
+       {:id "every-entry-has-type" :status (if c2 :passed :failed) :detail {:count (count entries) :missing (count (remove :evidence/type entries))}}
+       {:id "every-entry-has-content-hash" :status (if c3 :passed :failed) :detail {:count (count entries) :missing (count (remove :hash/content entries))}}
+       {:id "every-entry-has-path" :status (if c4 :passed :failed) :detail {:count (count entries) :missing (count (remove :file/path entries))}}
+       {:id "every-path-exists-and-is-contained" :status (if c5 :passed :failed) :detail {:entries (count entries) :invalid (count (remove (fn [e] (some-> (contained-file artifact-dir (:file/path e)) .isFile)) entries))}}
+       {:id "no-duplicate-evidence-ids" :status (if c6 :passed :failed) :detail {:total (count entries) :unique (count (set (map :evidence/id entries)))}}
+       {:id "every-content-hash-matches-file" :status (if c7 :passed :failed) :detail {:entries (count entries) :mismatched (count (remove #(content-hash-valid? artifact-dir %) entries))}}
+       {:id "evidence-chain-references-valid" :status (if c8 :passed :failed) :detail {:chain-artifacts (count (filter :evidence/chain-seq entries))}}])))
 
 (defn- check-attribution
   "Run attribution completeness checks. Returns a vector of check result maps.

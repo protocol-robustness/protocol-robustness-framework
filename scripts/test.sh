@@ -658,21 +658,44 @@ run_invariants() {
 
 run_dispute_resolution() {
   require_clojure || return $?
+  export CI_VALIDATION_RUN_ID="$RUN_ID"
+  export CI_VALIDATION_REQUIRED_SUITES="resolver-sim.protocols.sew.dispute-resolution-coverage-test"
   echo "Running dispute resolution coverage scenarios (S-DR-* via test namespace)..."
-  clojure -M:test:with-sew -e "
+  PRF_ARTIFACT_DIR="$ARTIFACT_DIR" clojure -M:test:with-sew -e "
 (require 'resolver-sim.evidence.chain
+         '[resolver-sim.io.event-evidence :as evidence]
          '[clojure.test :as t]
+         '[clojure.data.json :as json]
          'resolver-sim.protocols.sew.dispute-resolution-coverage-test)
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
-  (let [results (t/run-tests 'resolver-sim.protocols.sew.dispute-resolution-coverage-test)]
-    (when (pos? (+ (:error results) (:fail results)))
+  (let [results (t/run-tests 'resolver-sim.protocols.sew.dispute-resolution-coverage-test)
+        checks (+ (:pass results) (:fail results) (:error results))
+        failed (+ (:fail results) (:error results))
+        suite {:suite/id \"resolver-sim.protocols.sew.dispute-resolution-coverage-test\"
+               :run_id (System/getenv \"CI_VALIDATION_RUN_ID\")
+               :status (cond (zero? (:test results)) \"inconclusive\"
+                             (zero? checks) \"inconclusive\"
+                             (pos? failed) \"failed\"
+                             :else \"passed\")
+               :status_keys [] :error_keys (if (pos? failed) [\"test/failure\"] [])
+               :warning_keys [] :errors [] :warnings []
+               :metrics {:checks checks :passed (:pass results) :failed failed :warnings 0}}]
+    (let [input-dir (java.io.File. (str (System/getenv \"PRF_ARTIFACT_DIR\") \"/ci-validation-input\"))]
+      (.mkdirs input-dir)
+      (spit (java.io.File. input-dir \"suite-dispute-resolution-coverage-test.json\")
+            (json/write-str suite {:key-fn evidence/qualified-key})))
+    (when (or (zero? (:test results)) (zero? checks) (pos? failed))
       (System/exit 1))))"
   local dr_exit=$?
+  # Rebuild the required root only from this invocation's captured suite result.
+  python3 scripts/evidence/emit_validation_root.py \
+    --input-dir "$ARTIFACT_DIR/ci-validation-input" \
+    --output-dir "$ARTIFACT_DIR" \
+    --run-id "$CI_VALIDATION_RUN_ID" || return $?
   # CI Gate: validate artifact registry
-  if [[ -f "scripts/validate/ci_gate_validation.py" ]]; then
-    echo "Running CI gate validation..."
-    python3 scripts/validate/ci_gate_validation.py || return $?
-  fi
+  echo "Running CI gate validation..."
+  python3 scripts/validate/ci_gate_validation.py "$ARTIFACT_DIR/validation-root.json" \
+    --expected-run-id "$CI_VALIDATION_RUN_ID" || return $?
 
   # CI Gate: coverage gates
   python3 scripts/validate/coverage_gates.py --artifact-dir "$ARTIFACT_DIR" --max-unhit-transitions "$MAX_UNHIT_TRANSITIONS" || return $?

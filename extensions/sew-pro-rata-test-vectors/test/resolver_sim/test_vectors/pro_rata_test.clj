@@ -52,9 +52,20 @@
       (is (seq (:canonical-input-hash v)))
       (is (seq (:canonical-expected-output-hash v)))
       (is (seq (:full-vector-hash v)))
-      (is (liquidity-vector? v))
-      (is (= sut/liquidity-schema-version (:schema-version v)))
-      (assert-liquidity-invariants v))))
+      (case (:domain v)
+        "liquidity-fulfillment"
+        (do
+          (is (liquidity-vector? v))
+          (is (= sut/liquidity-schema-version (:schema-version v)))
+          (assert-liquidity-invariants v))
+
+        "slash-allocation"
+        (do
+          (is (= "slash-allocation-vector.v1" (:schema-version v)))
+          (is (= (:full-vector-hash v)
+                 (sut/canonical-hash (dissoc v :full-vector-hash)))))
+
+        (is false (str "unknown vector domain: " (:domain v)))))))
 
 (deftest deterministic-json-and-hashes
   (let [v (first (sut/golden-vectors))

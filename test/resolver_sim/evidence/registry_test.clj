@@ -9,8 +9,10 @@
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
+            [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.registry :as reg]
             [resolver-sim.evidence.registry-validation :as reg-val]
+            [resolver-sim.hash.canonical :as hc]
             [resolver-sim.io.event-evidence :as evidence]))
 
 ;; ── Test Helpers ──────────────────────────────────────────────────────────────
@@ -22,8 +24,22 @@
         fname (evidence/evidence-filename m)
         f (io/file ev-dir fname)]
     (.mkdirs (io/file ev-dir))
-    (spit f (json/write-str m {:key-fn evidence/qualified-key :indent true}))
+    (spit f (json/write-str (hc/evidence-content-preimage m)
+                            {:key-fn evidence/qualified-key :indent true}))
     (.getPath f)))
+
+(defn- sample-content-hash [artifact]
+  (hc/hash-with-intent {:hash/intent :evidence-content} artifact))
+
+(defn- link-sample-artifact [artifact seq prev-hash]
+  (let [content-hash (sample-content-hash artifact)]
+    (assoc artifact
+           :evidence/hash content-hash
+           :evidence/chain-hash-scheme chain/chain-hash-scheme
+           :evidence/chain-seq seq
+           :evidence/chain-prev-hash prev-hash
+           :evidence/chain-self-hash
+           (chain/chain-link-hash content-hash seq prev-hash))))
 
 (defn- setup-events
   "Write a realistic set of evidence artifacts into dir/event-evidence/.
@@ -43,7 +59,6 @@
                                     :evidence/reason :escrow-created}}
         ;; Event 0: create escrow — generic trace
         e0-generic (assoc base :evidence/type "transition"
-                          :evidence/hash "gen-0000"
                           :evidence/layer :generic-trace
                           :evidence/group-id "test-run:0:create_escrow"
                           :event/seq 0
@@ -53,11 +68,8 @@
                                                       :ctx/event-type :create_escrow))
         ;; Event 0: targeted escrow-created
         e0-target (assoc base :evidence/type "escrow-created"
-                         :evidence/hash "tgt-0000"
                          :evidence/layer :targeted-protocol
-                         :evidence/chain-seq 1
                          :evidence/group-id "test-run:0:create_escrow"
-                         :evidence/chain-self-hash "tgt-0000"
                          :escrow/workflow-id 0
                          :world/before-full-hash "sha256-before-0"
                          :world/after-full-hash "sha256-after-0"
@@ -67,9 +79,7 @@
                                                      :ctx/event-type :create_escrow))
         ;; Event 1: raise dispute
         e1-dispute (assoc base :evidence/type "dispute-raised"
-                          :evidence/hash "tgt-0001"
                           :evidence/layer :targeted-protocol
-                          :evidence/chain-seq 2
                           :evidence/group-id "test-run:1:raise_dispute"
                           :dispute/workflow-id 0
                           :event/seq 1
@@ -77,7 +87,10 @@
                                                       :ctx/event-index 1
                                                       :ctx/event-type :raise_dispute
                                                       :subject/type :dispute
-                                                      :action/type :dispute/raise))]
+                                                      :action/type :dispute/raise))
+        e0-generic (assoc e0-generic :evidence/hash (sample-content-hash e0-generic))
+        e0-target (link-sample-artifact e0-target 1 nil)
+        e1-dispute (link-sample-artifact e1-dispute 2 (:evidence/chain-self-hash e0-target))]
     (doseq [m [e0-generic e0-target e1-dispute]]
       (write-sample-artifact dir m))
     {:dir dir :event-count 3}))

@@ -6,6 +6,7 @@
             [resolver-sim.claims.engine :as claims-engine]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.node :as node]
+            [resolver-sim.hash.canonical :as hc]
             [resolver-sim.protocols.sew.evidence.slashing :as slashing]
             [resolver-sim.protocols.sew.economics :as sew-economics]
             [resolver-sim.protocols.sew.types :as sew-types]
@@ -343,15 +344,16 @@
              (:projection-hash projection))
           "projection-hash in node matches projection artifact"))))
 
-(deftest evidence-record-references-pro-rata-node
-  (testing "final evidence record dependencies include the pro-rata execution node hash"
+(deftest evidence-hash-binds-upstream-dependencies-without-a-node-hash-cycle
+  (testing "evidence hashes its source-node references and does not point back to its consumer"
     (let [evidence (build-evidence)
-          deps (:evidence/dependencies evidence)]
-      (is (some (fn [d] (= :pro-rata-allocation (:type d))) deps)
-          "dependencies include a pro-rata-allocation entry")
-      (is (some (fn [d] (and (= :pro-rata-allocation (:type d))
-                             (string? (:node-hash d)))) deps)
-          "pro-rata-allocation entry has a :node-hash string")
-      (let [pro-rata-hash (->> (filter #(= :pro-rata-allocation (:type %)) deps)
-                               first :node-hash)]
-        (is (string? pro-rata-hash) "pro-rata node hash is a string")))))
+          deps (:evidence/dependencies evidence)
+          recomputed (hc/hash-with-intent
+                      {:hash/intent :evidence-content}
+                      (dissoc evidence :evidence/hash :evidence-hash))]
+      (is (some (fn [d] (= :claim-evaluation (:type d))) deps)
+          "evidence depends on its source claim-evaluation node")
+      (is (not-any? #(= :pro-rata-allocation (:type %)) deps)
+          "the evidence does not depend on the node that embeds its hash")
+      (is (= (:evidence/hash evidence) recomputed)
+          "the persisted evidence hash commits to its complete dependency list"))))
