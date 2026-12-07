@@ -68,6 +68,7 @@ jobs:
           repository: protocol-robustness/prf-evm
           ref: 6cf687d76aa3df87a7f8d092a09686cc3591c311
           path: .deps/prf-evm
+          fetch-depth: 0
 
       - name: Notebook namespace validation
         env:
