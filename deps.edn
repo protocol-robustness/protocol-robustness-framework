@@ -113,6 +113,13 @@
 
     :test
     {:extra-paths [:paths/test :paths/scripts :paths/protocols]
+     ;; Sew packages may declare PRF core from their own qualification baselines.
+     ;; For this candidate, resolve the combined test graph against its exact
+     ;; cancellation-capable PRF source revision.
+     :override-deps {org.protocol-robustness/prf-core
+                     {:git/url "https://github.com/protocol-robustness/protocol-robustness-framework.git"
+                      :git/sha "72c4048ffe217a16881faef370ffbb498516f161"
+                      :deps/root "."}}
      :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}
                   org.protocol-robustness/prf-sew-protocol-model
                   {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
