@@ -1,8 +1,9 @@
 # GAP-F Decision — Future of the Party-Cancellation Contract Layer (Surface B)
 
-Status: **DECIDED for design purposes** (architecture decision record).
-Implementation: **none yet** — this document governs sequencing; M3/M5/M6/M7
-stay deferred until its prerequisites are met.
+Status: **DECIDED; reference implementation underway.** The prospective party
+adapter, certified allocation adapter, and shared transition seam now have
+working implementations and integration tests. Production orchestrator
+integration, external effect atomicity, and broader M7 export remain open.
 Supersedes: nothing. Complements: `docs/cancellation/CANCELLATION_ARTIFACT_MAP.md`,
 `docs/architecture/STABILITY_AFTER.md`, CC3 (`composition/command_lineage.clj`).
 
@@ -15,11 +16,11 @@ retrospective machinery. The existing artifacts keep their current meaning,
 names, domains, and roots:
 
 ```
-signed party-cancellation intent          NEW artifact/flow (to be specified)
+   signed party-cancellation intent          NEW artifact/flow (implemented)
    ↓
-prospective authorization/admission       NEW permit surface (NOT
+ prospective authorization/admission       NEW permit surface (implemented; NOT
    ↓                                      cancellation-operation-admission.v1)
-fenced state transition                   transition kernel (M6 scope)
+ fenced state transition                   shared transition seam (reference implementation)
    ↓
 cancellation-operation.v1                 EXISTING applied-statement artifact
    ↓                                      (unchanged semantics/roots)
@@ -63,13 +64,13 @@ following must be specified and tested:
 
 | Requirement | Existing anchor | Open work |
 | --- | --- | --- |
-| Shared conflict key | `cfa/cancellation-conflict-key` already keys cancellation vs the irreversible cutpoint over one target | define the same key derivation for party-cancellation targets; prove both surfaces collide on `(target-id …)` equality where they should |
-| Authoritative state-before root | Surface B binds `:target :state-before-root` + snapshot root; Surface A binds target/state evidence roots (`cancellation-binding-fields`) | designate ONE authoritative pre-state root per target per attempt; forbid mixing |
-| Serialization / fence / version | cfa lifecycle cutpoint + window classification; Surface B carries `:lifecycle-head-root` and snapshot fence | ONE serialization seam owns each conflict key; **no state mutation on either surface may commit without owning the current conflict-key fence** (store-issued fence mandatory at commit; post-transition registration insufficient). Full reservation machine incl. stale-permit handling: `PROSPECTIVE_FLOW_CONTRACT.md` §4 |
-| Precedence between certified and party cancellation | cfa windows classify states incl. dispute/timeout regimes | specify precedence table (e.g., certified decision supersedes pending party agreement within the same window; disputed state excludes ordinary party path entirely — already structural via `:snapshot/not-pending`) |
-| Terminal idempotency | CC3 pattern: terminal append rejected (`:predecessor-terminal`), identical replay recognized (`:already-terminated`) | equivalent recognition at escrow level: second terminal transition of any surface is either rejected or acknowledged-as-already-applied, never re-applied |
-| Single effect application | both surfaces must route terminal effects through ONE refund/terminal kernel call site | kernel extraction is part of M6; two valid paths must not double-apply |
-| Separate authority proofs | Surface A: three-member certificate; Surface B: ed25519 party command | authority artifacts remain distinct even when effects converge in the shared kernel |
+| Shared conflict key | `canonical-transition/contention-key` binds deployment + target id, excluding profile/version | implemented; integration race proves party and certified profiles contend through two durable-store handles |
+| Authoritative state-before root | Both profiles bind the full shared-world root; the certified binding also roots the exact allocation-round record | implemented in reference adapters; production deployment-root trust binding remains open |
+| Serialization / fence / version | shared world slot has one monotonic version; durable filesystem backend uses process locks and atomic replacement | implemented for reference store; production orchestrator store and a separate permit-reservation state machine remain open |
+| Precedence between certified and party cancellation | lifecycle profile rejects ordinary cancellation after dispute; allocation profile closes at `:randomness-requested` | first committed transition wins the fence; the losing permit/certificate must be reissued against the new predecessor. Dispute timeout is implemented as a separate protocol-time authority profile and remains outside the two-consumer V1 acceptance gate |
+| Terminal idempotency | canonical transition identity and receipt are replay-stable | exact transition replay returns the stored receipt; incompatible operation-id reuse is rejected |
+| Single effect application | SEW adapter calls existing sender/recipient lifecycle operation once inside deterministic derivation; allocation adapter commits reservation/auth/consumption effects | state and effects roots commit atomically in the shared reference store; external-chain effects require execution-contract enforcement |
+| Separate authority proofs | Surface A: three-member certificate; Surface B: Ed25519 party intent + issuer permit | implemented as distinct signed artifacts and independently reconstructed profile results |
 
 ## 4. Consequences
 
@@ -81,9 +82,9 @@ following must be specified and tested:
 * The clean-room remains authoritative for generic composition semantics only;
   production cancellation-action schemas, if introduced by the prospective
   flow, are defined here first and exported to the clean room last (M7).
-* Until the prospective flow exists, GAP-F wiring stays closed: Surface B
-  remains library/evidence-verification code with zero state-changing callers,
-  enforced by the inventory tests added alongside this decision.
+* The prospective flow now exists as callable reference adapters under the
+  shared seam. The adapters are not yet invoked by the primary SEW runtime or
+  an external execution service; library integration is tested separately.
 
 ## 5. Verification hooks
 
@@ -98,7 +99,6 @@ following must be specified and tested:
 
 ## 6. First follow-on design artifact
 
-The stages-1–2 contract draft (signed intent → prospective permit), with
-per-primitive reuse decisions and the full binding table, lives in
-`docs/architecture/PROSPECTIVE_FLOW_CONTRACT.md` (design only; no
-implementation, no state mutation).
+The implementation contract, artifact taxonomy, and remaining production
+integration requirements live in
+`docs/architecture/PROSPECTIVE_FLOW_CONTRACT.md`.

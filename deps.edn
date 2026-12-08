@@ -73,6 +73,37 @@
     {:extra-paths [:paths/test :paths/scripts :paths/protocols]
      :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}}}
 
+   :with-sew
+   {:extra-paths [:paths/protocols]
+    :override-deps {org.protocol-robustness/prf-core
+                    {:git/url "https://github.com/protocol-robustness/protocol-robustness-framework.git"
+                     :git/sha "72c4048ffe217a16881faef370ffbb498516f161"
+                     :deps/root "."}}
+    :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}
+                 org.protocol-robustness/prf-sew-protocol-model
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "ea1b9f87dd9aa827149d54227c8bc7645bae47e6"
+                  :deps/root "packages/sew-protocol-model"}
+                 org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "ad3ccee77d22a0d5bc8311ab7983f879b44cad8c"
+                  :deps/root "extensions/sew-runner"}
+                 org.protocol-robustness/prf-sew-pro-rata-slashing
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-pro-rata-slashing"}
+                 org.protocol-robustness/prf-sew-pro-rata-economics
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-pro-rata-economics"}
+                 org.protocol-robustness/prf-concepts
+                 {:git/url "https://github.com/protocol-robustness/prf-extensions.git"
+                  :git/sha "0078ab6c8e4b07d281629ce78a20a76fa8624bd4"
+                  :deps/root "concepts"}}}
+
     :pro-rata-contract/test
     {:replace-paths ["pro-rata/contract-source" "pro-rata/contract-tests"
                      "pro-rata/portable-contract"]
@@ -81,7 +112,7 @@
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}}
+                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}}
 
    ;; Corruption guard: load-all / def-inventory integrity checks.
    :check
@@ -107,21 +138,21 @@
    :extension/force-authorisation-rt
    {:extra-paths [:paths/force-authorisation-rt]}
 
-   
 
-   
 
-   
 
-   
 
-   
 
-   
 
-   
 
-   
+
+
+
+
+
+
+
+
 
    ;; flow-storm
 ;;   {:1.12-storm {:classpath-overrides {org.clojure/clojure nil}
@@ -283,7 +314,19 @@
    {:extra-paths [:paths/protocols-runtime]
     :main-opts ["-m" "resolver-sim.cli.main"]}
 
-   
+   ;; Protocol-aware host checks use the extracted Sew runtime dependencies;
+   ;; the default CLI remains protocol-agnostic.
+   :cli/sew
+   {:main-opts ["-m" "resolver-sim.cli.main"]
+    :extra-paths [:paths/protocols]
+    :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
+                  :deps/root "extensions/sew-prf-runtime"}
+                 org.protocol-robustness/prf-sew-runner
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "ad3ccee77d22a0d5bc8311ab7983f879b44cad8c"
+                  :deps/root "extensions/sew-runner"}}}
 
    :diff-traces
    {:main-opts ["-m" "resolver-sim.io.diff-runner"]}
@@ -318,12 +361,12 @@
 
    :clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}
+                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
     :main-opts ["-m" "notebooks.serve"]}
 
    :build-clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}
+                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
     :main-opts ["-m" "prf.notebooks.build"]}
 
    :observability
@@ -332,7 +375,7 @@
      {:git/url "https://github.com/nextjournal/clerk"
       :git/sha "8772a0889218274384a30e79165b4c194b59560f"}}
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}
+                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
     :main-opts ["-m" "notebooks.serve"]}
 
    :telemetry-seed
@@ -375,7 +418,7 @@
 
    ;; Intentionally not path-grouped: base-replacing runner classpath.
    ;; See #NNN for normalization constraints.
-   
+
 
    :speds-comparator-shadow
    {:extra-paths [:paths/scripts]
@@ -384,7 +427,7 @@
    :search-docs
    {:extra-paths [:paths/scripts]
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}
+                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
     :main-opts ["-m" "scripts.search_docs_sentinel.run"]}
 
 }}

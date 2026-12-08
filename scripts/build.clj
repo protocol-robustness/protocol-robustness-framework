@@ -55,6 +55,9 @@
         lib (symbol (str "resolver-sim/prf-runner-" (name variant)))
         deps-str (pr-str
                   '{:deps {org.clojure/clojure {:mvn/version "1.12.0"}
+                           prf/canonical {:git/url "https://github.com/protocol-robustness/prf-canonical.git"
+                                          :git/sha "5e2b520feca812b049ba397b7b3681963c66a48c"
+                                          :deps/root "clj"}
                            org.clojure/tools.logging {:mvn/version "1.2.4"}
                            org.slf4j/slf4j-api {:mvn/version "1.7.36"}
                            org.slf4j/slf4j-simple {:mvn/version "1.7.36"}

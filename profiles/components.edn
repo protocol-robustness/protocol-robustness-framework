@@ -11,6 +11,7 @@
     resolver-sim.time.context
     resolver-sim.time.deadlines
     resolver-sim.protocols.protocol
+    resolver-sim.protocols.registry
     resolver-sim.extensions.api.protocol.v1]
    :component/entry-namespaces
    [resolver-sim.hash.canonical
@@ -22,6 +23,7 @@
     resolver-sim.time.context
     resolver-sim.time.deadlines
     resolver-sim.protocols.protocol
+    resolver-sim.protocols.registry
     resolver-sim.extensions.api.protocol.v1]
    :component/material
    [{:path "config" :kind :runtime-configuration}

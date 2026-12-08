@@ -588,16 +588,10 @@ run_sew() {
 
 run_yield() {
   require_clojure || return $?
-  echo "Running yield protocol unit tests..."
-  clojure -M:test:with-sew -e "
+  echo "Running PRF-owned yield unit tests..."
+  clojure -M:test -e "
 (require 'resolver-sim.evidence.chain
          '[clojure.test :as t]
-         'resolver-sim.protocols.sew.yield-reorg-race-test
-         'resolver-sim.protocols.sew.yield-solvency-test
-         'resolver-sim.protocols.sew.yield.failure-test
-         'resolver-sim.protocols.sew.yield.policy-test
-         'resolver-sim.protocols.sew.yield.finalize-parity-test
-         'resolver-sim.protocols.sew.resolver-yield-accrual-test
          'resolver-sim.scenario.yield-expectations-test
          'resolver-sim.scenario.yield-scenario-lint-test
          'resolver-sim.yield.liquid-lending-v2-test
@@ -609,12 +603,6 @@ run_yield() {
          'resolver-sim.yield.merge-policy-test)
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
   (let [results (t/run-tests
-               'resolver-sim.protocols.sew.yield-reorg-race-test
-               'resolver-sim.protocols.sew.yield-solvency-test
-               'resolver-sim.protocols.sew.yield.failure-test
-               'resolver-sim.protocols.sew.yield.policy-test
-               'resolver-sim.protocols.sew.yield.finalize-parity-test
-               'resolver-sim.protocols.sew.resolver-yield-accrual-test
                'resolver-sim.scenario.yield-expectations-test
                'resolver-sim.scenario.yield-scenario-lint-test
                'resolver-sim.yield.liquid-lending-v2-test
@@ -700,20 +688,23 @@ run_named_path_suite() {
 }
 
 run_yield_provider_scenarios() {
-  echo "WARN: test.sh yield-provider-scenarios is deprecated. Use bb test:yield-provider-scenarios instead." >&2
-  run_named_path_suite yield-provider-scenarios
+  require_clojure || return $?
+  echo "Running PRF-owned yield-provider scenarios..."
+  clojure -M:test -m scripts.run-yield-provider-scenarios
+  return $?
 }
 
 run_sew_yield_scenarios() {
-  echo "WARN: test.sh sew-yield-scenarios is deprecated. Use bb test:sew-yield-scenarios instead." >&2
-  run_named_path_suite sew-yield-scenarios
+  echo "ERROR: Sew yield scenarios are owned by the extracted Sew package." >&2
+  echo "Run from that repository: cd extensions/sew-yield-integration && clojure -Srepro -M:test" >&2
+  return 2
 }
 
 run_yield_scenarios() {
   echo "WARN: test.sh yield-scenarios is deprecated. Use bb test:yield-scenarios instead." >&2
-  echo "yield-scenarios is a compatibility alias; running yield-provider-scenarios then sew-yield-scenarios."
+  echo "yield-scenarios is a compatibility alias for the PRF-owned provider suite."
+  echo "Sew yield implementation tests run from the Sew-owned package repository."
   run_yield_provider_scenarios || return $?
-  run_sew_yield_scenarios
 }
 
 run_generators() {

@@ -23,6 +23,12 @@ For a focused edit-loop gate, run:
 
 The Sew model and yield-integration package suites are run from their pinned external checkouts by `./scripts/test.sh extension-packages` (also included in `bb test`). `./scripts/test.sh sew` covers PRF-side Sew integration tests and the pinned yield, slashing, and economics packages. Those package tests are owned and maintained in `sew-model-extensions`, not mirrored in this tree.
 
+`./scripts/test.sh yield-scenarios` runs the PRF-owned yield-provider scenarios.
+Sew yield-integration tests are owned by the extracted package and run from its
+checkout with `cd extensions/sew-yield-integration && clojure -Srepro -M:test`.
+The legacy `sew-yield-scenarios` target reports this ownership transition rather
+than loading the removed PRF scenario-runner namespace.
+
 ### Run comprehensive suite with full reporting
 
 Use `bb test` or `./scripts/test.sh all` as the canonical validation gate.
