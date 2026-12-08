@@ -257,7 +257,10 @@ check:ownership
   test:yield-provider-scenarios {:doc "Run standalone yield-v1 JSON scenarios"
                                  :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "yield-provider-scenarios")}
 
-  test:yield-scenarios {:doc "Compatibility alias for both yield path suites"
+  test:sew-yield-scenarios {:doc "Deprecated: print instructions for running the Sew-owned yield package tests"
+                            :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "sew-yield-scenarios")}
+
+  test:yield-scenarios {:doc "Compatibility alias for PRF-owned yield provider scenarios"
                          :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "yield-scenarios")}
 
   test:speds {:doc "Run SPEDS visual narrative tests"

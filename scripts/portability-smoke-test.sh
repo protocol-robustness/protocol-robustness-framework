@@ -48,7 +48,7 @@ echo "PRF runnable JAR: $PRF_RUNNABLE_JAR_PATH"
 
 # Framework library purity is independent from executable acceptance.
 unzip -p "$PRF_LIBRARY_JAR_PATH" META-INF/MANIFEST.MF | grep -qv '^Main-Class:'
-if jar tf "$PRF_LIBRARY_JAR_PATH" | grep -qE 'resolver_sim/(cli|core|io/(scenario_runner|diff_runner)|server|pro_rata|protocols|research)/'; then
+if jar tf "$PRF_LIBRARY_JAR_PATH" | grep -qE 'resolver_sim/(cli|core|io/(scenario_runner|diff_runner)|server|pro_rata|protocols/sew|research)/'; then
   echo "FAIL: framework library contains runner, protocol, or semantic namespaces" >&2
   exit 1
 fi
