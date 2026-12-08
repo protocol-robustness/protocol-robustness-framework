@@ -149,6 +149,11 @@
 
    :with-sew
    {:extra-paths [:paths/protocols]
+    ;; Source packaging validates this same mixed-version Sew graph.
+    :override-deps {org.protocol-robustness/prf-core
+                    {:git/url "https://github.com/protocol-robustness/protocol-robustness-framework.git"
+                     :git/sha "72c4048ffe217a16881faef370ffbb498516f161"
+                     :deps/root "."}}
     :extra-deps {org.protocol-robustness/prf-sew-prf-runtime
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                   :git/sha "e904825af68dd4893fde223cbc542132ff5f3b88"
