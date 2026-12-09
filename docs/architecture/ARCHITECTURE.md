@@ -159,18 +159,17 @@ The Sew domain logic lives in `protocols/sew/*` (pure functions, no I/O).
 
 ### Protocol registry
 
-`protocols/registry.clj` maps protocol-id strings to concrete adapter
-instances. The replay engine looks up adapters by id at runtime.
+`protocols/registry.clj` maps core protocol IDs to adapter instances. Optional
+protocols register through package-owned bootstraps. The replay engine looks
+up adapters by ID at runtime.
 
 ```clojure
-{"sew-v1"   resolver-sim.protocols.sew/protocol
- "yield-v1" resolver-sim.protocols.yield/protocol
+{"yield-v1" resolver-sim.protocols.yield/protocol
  "dummy"    resolver-sim.protocols.dummy/protocol}
 ```
 
-`default-protocol-id` is `"sew-v1"`. `sew-v1` uses the in-process invariant
-scenario registry; `yield-v1` currently uses file-backed yield scenarios.
-Additional protocols are registered here as they are added.
+`default-protocol-id` is `"sew-v1"`. The Sew package registers that adapter
+when available; `yield-v1` currently uses file-backed yield scenarios.
 
 ---
 

@@ -503,15 +503,16 @@ validation.
 
 ### 5.5 Protocol Registry
 
-Protocols register in `protocols/registry.clj`:
+Core protocols are listed in `protocols/registry.clj`; optional protocols
+register through a package-owned bootstrap:
 
 ```clojure
-{"sew-v1"   resolver-sim.protocols.sew/protocol
- "yield-v1" resolver-sim.protocols.yield/protocol
+{"yield-v1" resolver-sim.protocols.yield/protocol
  "dummy"    resolver-sim.protocols.dummy/protocol}
 ```
 
-The registry uses `requiring-resolve` for lazy loading.
+The registry uses lazy loading and asks an extension package to register
+`sew-v1` when the Sew adapter is requested.
 
 ---
 
