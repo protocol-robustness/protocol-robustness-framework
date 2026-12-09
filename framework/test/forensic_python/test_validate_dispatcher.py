@@ -123,11 +123,11 @@ class TestValidateProtocolBundle:
         assert report["validate/status"] == "not-verified"
         assert report["validate/protocol-dispatched"]
 
-    def test_known_protocol_passes(self, tmp_path: Path):
+    def test_protocol_without_package_plugin_is_not_verified(self, tmp_path: Path):
         bundle = _make_bundle(protocol={"id": "sew", "version": "1"})
         bp = _write_bundle(tmp_path, bundle)
         report = validate.validate_protocol_bundle(bp)
-        assert report["validate/status"] in ("pass", "not-verified")
+        assert report["validate/status"] == "not-verified"
 
     def test_validator_exception_is_error(self, tmp_path: Path):
         """A validator that raises should produce error, not not-verified."""
@@ -224,33 +224,39 @@ class TestVersionForms:
 
 
 class TestValidatorFailNotObscured:
-    """Validator fail must not be upgraded or obscured by any policy flag."""
+    """A registered validator's fail must not be upgraded or obscured."""
 
-    def test_require_semantics_does_not_upgrade_validator_fail(self, tmp_path):
-        """require_semantics only upgrades not-verified, not fail."""
-        bundle = _make_bundle(protocol={"id": "sew", "version": "1"})
-        bp = _write_bundle(tmp_path, bundle)
-        # Add event-evidence with evidence but no state — ensures Sew validator fails
-        ev_dir = tmp_path / "event-evidence"
-        ev_dir.mkdir()
-        ev = {"evidence/type": "force-authorisation-granted",
-              "force-auth/auth-id": "fa-0", "event/seq": 0}
-        (ev_dir / "grant.json").write_text(__import__("json").dumps(ev))
-        report = validate.validate_protocol_bundle(bp, run_dir=tmp_path)
-        assert report["validate/status"] == "fail"  # evidence without state-hashes
+    @staticmethod
+    def _failing_validator(*_args, **_kwargs):
+        return {"test/status": "fail", "test/checks": []}
 
-    def test_expected_protocol_does_not_obscure_validator_fail(self, tmp_path):
-        """expected_protocol is an independent cross-check, not a pass."""
-        bundle = _make_bundle(protocol={"id": "sew", "version": "1"})
+    def _register_test_validator(self):
+        validate.VALIDATORS[("test", "1")] = self._failing_validator
+
+    def test_registered_validator_failure_is_preserved(self, tmp_path):
+        """Dispatch preserves a validator failure as a failure."""
+        old = validate.VALIDATORS.copy()
+        self._register_test_validator()
+        bundle = _make_bundle(protocol={"id": "test", "version": "1"})
         bp = _write_bundle(tmp_path, bundle)
-        # Produce a failing Sew validator result
-        ev_dir = tmp_path / "event-evidence"
-        ev_dir.mkdir()
-        ev = {"evidence/type": "force-authorisation-executed",
-              "force-auth/auth-id": "fa-0", "event/seq": 0}
-        (ev_dir / "exec.json").write_text(__import__("json").dumps(ev))
-        report = validate.validate_protocol_bundle(bp, run_dir=tmp_path)
-        assert report["validate/status"] == "fail"
+        try:
+            report = validate.validate_protocol_bundle(bp)
+            assert report["validate/status"] == "fail"
+        finally:
+            validate.VALIDATORS.clear()
+            validate.VALIDATORS.update(old)
+
+    def test_registered_validator_failure_stays_a_failure(self, tmp_path):
+        old = validate.VALIDATORS.copy()
+        self._register_test_validator()
+        bundle = _make_bundle(protocol={"id": "test", "version": "1"})
+        bp = _write_bundle(tmp_path, bundle)
+        try:
+            report = validate.validate_protocol_bundle(bp)
+            assert report["validate/status"] == "fail"
+        finally:
+            validate.VALIDATORS.clear()
+            validate.VALIDATORS.update(old)
 
 
 class TestCLI:
@@ -260,5 +266,4 @@ class TestCLI:
             _ = exc
         # Can't easily test because main() parses sys.argv directly.
         # Validate that the module exposes expected constants.
-        assert validate.VALIDATORS
-        assert ("sew", "1") in validate.VALIDATORS
+        assert isinstance(validate.VALIDATORS, dict)

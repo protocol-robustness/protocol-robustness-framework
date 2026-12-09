@@ -46,7 +46,7 @@
      run root (<tmp>/parallel-run-<run-id>/<idx>-<ns>).  The scope manifest is
      frozen (finalize-scope!) and the run root carries an ownership marker, so
      artifacts are only ever deleted via artifact-scope/safe-delete!.  This
-     mirrors scripts/run-sew-tests.clj.
+     mirrors the Sew package's scripts.run-sew-tests entry point.
 
    Load-time side-effect invariant:
      Namespace loading (require) happens before per-namespace registry/artifact
@@ -245,7 +245,7 @@
   [& _]
   nil)
 
-;; ── Leak tripwire (mirrors scripts/run-sew-tests.clj) ──────────────────────
+;; ── Leak tripwire (mirrors the Sew package test runner) ────────────────────
 
 (defn- chain-private
   "Read the bound value of a private dynamic var in resolver-sim.evidence.chain."
