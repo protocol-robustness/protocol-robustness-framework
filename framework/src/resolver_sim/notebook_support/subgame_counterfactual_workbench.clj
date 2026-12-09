@@ -43,10 +43,18 @@
    :utility-spec {:type :terminal-realized-v1 :version "v1"}})
 
 (defn init!
-  "Load a scenario, replay with full checkpoint retention, and store trace state."
-  [path]
-  (let [p  (preg/get-protocol "sew-v1")
-        sc (normalize/normalize-scenario (io-sc/load-scenario-file path))
+  "Load a scenario, resolve its declared protocol, replay with full checkpoint
+   retention, and store trace state."
+  ([path] (init! path nil))
+  ([path protocol-id]
+   (let [sc (normalize/normalize-scenario (io-sc/load-scenario-file path))
+        declared-protocol (or (:protocol-id sc)
+                              (when (string? (:protocol sc)) (:protocol sc))
+                              (when (map? (:protocol sc))
+                                (or (get-in sc [:protocol :id])
+                                    (get-in sc [:protocol :protocol-id]))))
+        protocol-id (or protocol-id declared-protocol preg/default-protocol-id)
+        p  (preg/get-protocol protocol-id)
         r  (replay/replay-with-protocol p sc
                                         {:flags {:world-checkpoint-policy :retain-all}})]
     (swap! state assoc
@@ -55,13 +63,15 @@
            :result r
            :trace (:trace r)
            :world-checkpoints (:world-checkpoints r))
-    :loaded))
+     :loaded)))
 
 (defn s
   ([k] (get @state k))
   ([k & ks] (get-in @state (into [k] ks))))
 
-(defn load-and-replay [path] (init! path) (s :result))
+(defn load-and-replay
+  ([path] (init! path) (s :result))
+  ([path protocol-id] (init! path protocol-id) (s :result)))
 
 ;; ──────────────────────────────────────────────────────────────────────────────
 ;;  Replay summary

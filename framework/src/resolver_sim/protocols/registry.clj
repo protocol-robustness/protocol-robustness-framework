@@ -5,13 +5,12 @@
    from concrete protocols.
 
    Protocol scenario coverage:
-     sew-v1   — in-process invariant registry (protocols_src/.../invariant_scenarios.clj)
-     yield-v1 — file-backed suite (evaluation/scenarios/edn/Y*.edn via :yield-provider-scenarios)"
+     yield-v1 — file-backed suite (evaluation/scenarios/edn/Y*.edn via :yield-provider-scenarios)
+     optional protocols register adapters through package-owned bootstraps."
   (:require [clojure.string :as str]))
 
 (def ^:private core-protocol-symbol-registry
-  {"sew-v1"   'resolver-sim.protocols.sew/protocol
-   "yield-v1" 'resolver-sim.protocols.yield/protocol
+  {"yield-v1" 'resolver-sim.protocols.yield/protocol
    "dummy"    'resolver-sim.protocols.dummy/protocol})
 
 (defonce ^:private extension-protocol-symbol-registry
