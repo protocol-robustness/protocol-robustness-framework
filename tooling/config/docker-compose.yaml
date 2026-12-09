@@ -20,7 +20,7 @@ services:
   #
   # All configuration is injected through environment variables with loopback
   # dev defaults; real credentials are never committed. Override the defaults
-  # via an untracked config/compose.postgres.env file.
+  # via an untracked tooling/config/compose.postgres.env file.
   postgres:
     image: ${PRG_POSTGRES_IMAGE:-postgres:16-alpine}
     ports:

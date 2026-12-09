@@ -119,43 +119,43 @@ refresh-yield-reference-v1:
 
 .PHONY: xtdb
 xtdb:
-	docker compose -f config/docker-compose.yaml up -d xtdb
+	docker compose -f tooling/config/docker-compose.yaml up -d xtdb
 
 .PHONY: xtdb-stop
 xtdb-stop:
-	docker compose -f config/docker-compose.yaml stop xtdb
+	docker compose -f tooling/config/docker-compose.yaml stop xtdb
 
 .PHONY: xtdb-down
 xtdb-down:
-	docker compose -f config/docker-compose.yaml down xtdb
+	docker compose -f tooling/config/docker-compose.yaml down xtdb
 
 .PHONY: xtdb-logs
 xtdb-logs:
-	docker compose -f config/docker-compose.yaml logs xtdb
+	docker compose -f tooling/config/docker-compose.yaml logs xtdb
 
 .PHONY: postgres
 postgres:
-	docker compose -f config/docker-compose.yaml up -d postgres
+	docker compose -f tooling/config/docker-compose.yaml up -d postgres
 
 .PHONY: postgres-stop
 postgres-stop:
-	docker compose -f config/docker-compose.yaml stop postgres
+	docker compose -f tooling/config/docker-compose.yaml stop postgres
 
 .PHONY: postgres-down
 postgres-down:
-	docker compose -f config/docker-compose.yaml down postgres
+	docker compose -f tooling/config/docker-compose.yaml down postgres
 
 .PHONY: postgres-logs
 postgres-logs:
-	docker compose -f config/docker-compose.yaml logs -f postgres
+	docker compose -f tooling/config/docker-compose.yaml logs -f postgres
 
 .PHONY: postgres-ps
 postgres-ps:
-	docker compose -f config/docker-compose.yaml ps postgres
+	docker compose -f tooling/config/docker-compose.yaml ps postgres
 
 .PHONY: postgres-reset
 postgres-reset:
-	docker compose -f config/docker-compose.yaml down -v postgres && docker compose -f config/docker-compose.yaml up -d postgres
+	docker compose -f tooling/config/docker-compose.yaml down -v postgres && docker compose -f tooling/config/docker-compose.yaml up -d postgres
 
 .PHONY: postgres-migrate
 postgres-migrate:

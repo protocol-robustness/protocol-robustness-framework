@@ -267,7 +267,7 @@ The dashboard shows:
 
 ### Configuration
 
-Monitoring is configured in `config/monitoring.edn`:
+Monitoring is configured in `tooling/config/monitoring.edn`:
 ```clojure
 {:enabled true
  :dashboard-port 8090

@@ -44,7 +44,7 @@
     :paths/protocols-src ["protocols_src"]
     :paths/protocols     ["protocols_src" "protocols_src/test"]
     :paths/protocols-runtime ["protocols_src"]
-    :paths/dev           ["dev" "framework/test"]    ;; = dev + test
+    :paths/dev           ["tooling/dev" "framework/test"]    ;; = dev + test
      :paths/src           ["framework/src" "yield_runtime_src"]
      :paths/pro-rata-contract ["pro-rata/contract-source"]
     ;; First-party PRF packages are developed in the sibling prf-extensions checkout.
@@ -53,7 +53,7 @@
     :paths/force-authorisation   ["../../prf-extensions/packages/force-authorisation/src" "../../prf-extensions/packages/force-authorisation/test"]
     :paths/force-authorisation-rt ["../../prf-extensions/packages/force-authorisation/src"]
     :paths/all           ["framework/src" "yield_runtime_src" "framework/test"
-                          "protocols_src" "protocols_src/test" "dev" "scripts"
+                          "protocols_src" "protocols_src/test" "tooling/dev" "scripts"
                           :paths/held-custody :paths/force-authorisation]
     ;; Researchers: opt-in local paths (defined in ~/.clojure/deps.edn as
     ;; :researcher/paths, e.g. {:aliases {:researcher/paths [".researcher/src"]}}).
@@ -334,7 +334,11 @@
                  org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
                   :git/sha "ad3ccee77d22a0d5bc8311ab7983f879b44cad8c"
-                  :deps/root "extensions/sew-runner"}}}
+                  :deps/root "extensions/sew-runner"}
+                 org.protocol-robustness/prf-sew-reference-validation
+                 {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
+                  :git/sha "33a9bff2763c7b8335b48c5c5421bcfc518d8493"
+                  :deps/root "extensions/sew-reference-validation"}}}
 
    :diff-traces
    {:main-opts ["-m" "resolver-sim.io.diff-runner"]}

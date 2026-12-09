@@ -4,10 +4,10 @@
 #
 # Build stage pins the toolchain (Temurin 21 + Clojure CLI 1.12.5.1664,
 # Ubuntu Noble) to match CI (.github/workflows: temurin 21). Per repo policy
-# in config/docker-compose.yaml, images must be pinned and `latest` is never
+# in tooling/config/docker-compose.yaml, images must be pinned and `latest` is never
 # used. Before publishing to ECR, replace these tags with @sha256 digests
 # (obtain via `docker buildx imagetools inspect <ref>`) exactly like the
-# pinned ghcr.io/xtdb/xtdb digest in config/docker-compose.yaml.
+# pinned ghcr.io/xtdb/xtdb digest in tooling/config/docker-compose.yaml.
 FROM clojure:temurin-21-tools-deps-1.12.5.1664-noble AS build
 
 WORKDIR /src
