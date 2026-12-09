@@ -71,7 +71,10 @@ fi
 # Resolve the canonical `all` target set once. Execution mode must not change
 # which targets `all` means.
 all_target_pairs() {
-  ALL_TARGETS=(suites unit extension-packages lab generators invariants contracts coverage triage)
+  # Sew-owned suites, lab tests, and generators run in the Sew repository.
+  # Keep this root matrix scoped to PRF-owned tests and published integration
+  # surfaces, whose source and test paths are present in this checkout.
+  ALL_TARGETS=(unit extension-packages invariants contracts coverage triage)
   if [ "$FAST_MODE" = false ]; then
     ALL_TARGETS=(monte-carlo "${ALL_TARGETS[@]}")
   fi
@@ -308,35 +311,23 @@ run_targets_parallel() {
 
 run_unit() {
   require_clojure || return $?
-  echo "Running unit tests (all — framework + Sew, parallel namespaces)..."
+  echo "Running unit tests (framework + PRF integration, parallel namespaces)..."
   PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner \
     resolver-sim.core-tests \
     resolver-sim.commands.backstop-test \
     resolver-sim.protocol-alignment-test \
-    resolver-sim.protocols.sew.replay-test \
-    resolver-sim.protocols.sew.forking-strategist-expectations-test \
     resolver-sim.scenario.expectations-test \
-    resolver-sim.scenario.equilibrium-test \
     resolver-sim.sim.multi-epoch-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
-    resolver-sim.protocols.sew.phase-m-test \
     resolver-sim.sim.waterfall-test \
     resolver-sim.io.scenario-fixture-parity-test \
-    resolver-sim.io.scenario-runner-test \
     resolver-sim.contract-model.replay-batch-test \
-    resolver-sim.contract-model.replay-batch-sew-test \
-    resolver-sim.protocols.sew.appeal-bond-projection-integration-test \
     resolver-sim.contract-model.replay-batch-appeal-test \
     resolver-sim.contract-model.replay-batch-slash-domain-test \
-    resolver-sim.protocols.sew.dispute-resolution-coverage-test \
-    resolver-sim.protocols.sew.resolution-test \
-    resolver-sim.protocols.sew.trace-export-idempotency-test \
     resolver-sim.financial.pro-rata-characterization-test \
-    resolver-sim.scenario.suites-test \
     resolver-sim.validation.scenario-registry-test \
     resolver-sim.run.overview-test \
-    resolver-sim.benchmark.game-theory-validation-test \
     resolver-sim.benchmark.packs.partial-fill.evidence-test \
     resolver-sim.benchmark.researcher-decision-v2-test \
     resolver-sim.benchmark.decision-subject-test \
@@ -357,9 +348,7 @@ run_unit() {
     resolver-sim.pro-rata.allocation-test \
     resolver-sim.pro-rata.dependency-boundary-test \
     resolver-sim.pro-rata.vector-drift-test \
-    resolver-sim.test-vectors.pro-rata-test \
     resolver-sim.benchmark.packs.partial-fill.pro-rata-evidence-test \
-    resolver-sim.yield.pro-rata-claims-test \
     resolver-sim.yield.strategic-partial-fill-test \
     resolver-sim.yield.pro-rata-accounting-test \
     resolver-sim.yield.pro-rata-propagation-properties-test \
@@ -374,10 +363,7 @@ run_unit() {
     resolver-sim.economics.payoffs-test \
     resolver-sim.economics.with-bounty.stage-a-test \
     resolver-sim.economics.with-bounty.application-plan-test \
-    resolver-sim.economics.with-bounty.verification-test \
     resolver-sim.economics.with-bounty.replay-test \
-    resolver-sim.protocols.sew.with-bounty-test \
-    resolver-sim.protocols.sew.with-bounty-contract-test \
     resolver-sim.hash.canonical-test \
     resolver-sim.hash.concat-properties-test \
     resolver-sim.hash.framing-view-test \
@@ -388,8 +374,7 @@ run_unit() {
     resolver-sim.ordering.priority-composition-test \
     resolver-sim.evidence.chain-test \
     resolver-sim.evidence.commitment-root-test \
-    resolver-sim.evidence.finalization-test \
-    resolver-sim.evidence.qol-test
+    resolver-sim.evidence.finalization-test
   return $?
 }
 
@@ -745,12 +730,23 @@ run_contracts() {
 
 
 
-  # Clojure server must expose same RPC names and snake_case↔kebab-case bridge
-  grep -q 'SimulationEngine' framework/src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "StartSession"' framework/src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "Step"' framework/src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "DestroySession"' framework/src/resolver_sim/server/grpc.clj
-  grep -q 'snake_case' framework/src/resolver_sim/server/grpc.clj
+  # The Clojure server adapter is Sew-runner-owned. Inspect its dependency
+  # resource instead of assuming it lives in the PRF source tree.
+  clojure -M:with-sew -e '
+    (require (quote [clojure.java.io :as io]))
+    (let [url (io/resource "resolver_sim/server/grpc.clj")
+          source (when url (slurp url))
+          required ["SimulationEngine"
+                    "make-method \"SimulationEngine\" \"StartSession\""
+                    "make-method \"SimulationEngine\" \"Step\""
+                    "make-method \"SimulationEngine\" \"DestroySession\""
+                    "snake_case"]]
+      (when-not source
+        (throw (ex-info "Sew runner gRPC adapter is missing from the classpath" {})))
+      (doseq [fragment required]
+        (when-not (.contains source fragment)
+          (throw (ex-info "Sew runner gRPC adapter is missing a required RPC contract"
+                          {:fragment fragment})))))'
 
   # Scenario naming convention sanity checks (supports legacy + canonical ids)
   python scripts/validate/validate_scenario_naming.py
@@ -1287,11 +1283,8 @@ case "$MODE" in
       if [ "$PARALLEL_TARGETS" = "1" ]; then
         run_targets_parallel \
           "monte-carlo:run_monte_carlo" \
-          "suites:run_suites" \
           "unit:run_unit" \
           "extension-packages:run_extension_packages" \
-          "lab:run_lab" \
-          "generators:run_generators" \
           "invariants:run_invariants" \
           "contracts:run_contracts"
         FAILURES=$((FAILURES + $?))
@@ -1302,15 +1295,9 @@ case "$MODE" in
         echo ""
         run_target extension-packages run_extension_packages || FAILURES=$((FAILURES + 1))
         echo ""
-        run_target lab run_lab || FAILURES=$((FAILURES + 1))
-        echo ""
-        run_target generators run_generators || FAILURES=$((FAILURES + 1))
-        echo ""
         run_target contracts run_contracts || FAILURES=$((FAILURES + 1))
         echo ""
         run_target invariants run_invariants || FAILURES=$((FAILURES + 1))
-        echo ""
-        run_target suites run_suites || FAILURES=$((FAILURES + 1))
         echo ""
         run_target reference-validation run_reference_validation || FAILURES=$((FAILURES + 1))
         echo ""

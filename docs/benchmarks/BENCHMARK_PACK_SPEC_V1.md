@@ -14,7 +14,7 @@
             :pack/registry <path>} ...]}
 ```
 
-### Pack Registry (`benchmarks/packs/<protocol>/registry.edn`)
+### Pack Registry (`evaluation/benchmarks/packs/<protocol>/registry.edn`)
 
 ```clojure
 {:registry/spec :spec/pack-registry-v1

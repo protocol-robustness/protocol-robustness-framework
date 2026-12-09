@@ -58,7 +58,7 @@ for scenario in \
   DR-N-002-reversal-slash-appeal-rejected.edn; do
   cp "$PROJECT_DIR/scenarios/edn/$scenario" "$OUTPUT_DIR/inputs/scenarios/$scenario"
 done
-cp "$PROJECT_DIR/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn" \
+cp "$PROJECT_DIR/evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn" \
    "$OUTPUT_DIR/inputs/benchmarks/force-authorisation-custody-v1.edn"
 # These are calculator-reference inputs, not replay witnesses for Y06.
 cp "$PROJECT_DIR/resources/test-vectors/pro-rata/liquidity-fulfillment-liquidity-insufficient.json" \

@@ -1,6 +1,6 @@
 {:benchmark/id :benchmark/community-dispute-liveness-v1
- :description "DEPRECATED — migrated to benchmarks/packs/sew/dispute-liveness-v1.edn"
- :canonical-location "benchmarks/packs/sew/dispute-liveness-v1.edn"
+ :description "DEPRECATED — migrated to evaluation/benchmarks/packs/sew/dispute-liveness-v1.edn"
+ :canonical-location "evaluation/benchmarks/packs/sew/dispute-liveness-v1.edn"
  :deprecated true
  :deprecated-on "2026-06-27"
  :replaced-by :benchmark/sew-dispute-liveness-v1

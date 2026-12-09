@@ -33,7 +33,7 @@ safety claim.
   "benchmark": {
     "id": "benchmark/force-authorisation-custody-v1",
     "status": "experimental",
-    "manifest_source": "resource:benchmarks/packs/sew/..."
+    "manifest_source": "resource:evaluation/benchmarks/packs/sew/..."
   },
   "command_status": "completed",
   "outcome": "pass",

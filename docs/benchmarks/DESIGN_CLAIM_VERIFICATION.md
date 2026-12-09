@@ -232,7 +232,7 @@ All levels 1-2 machinery is implemented and operational:
 | Claim status taxonomy | `src/resolver_sim/benchmark/report.clj` `build-report` | ✓ — `:claim/status` (`:verified`/`:partial`/`:declared-not-verified`/`:none`) + `:claim/maturity` |
 | Benchmark result spec | `docs/benchmarks/BENCHMARK_RESULT_SPEC_V1.md` | ✓ — defines `:claim-results` shape |
 | Claim registry | `benchmarks/claim-registry.edn` | ✓ — 20 registered claims |
-| Level 3 deferred claims | `benchmarks/packs/prf-core/protocol-robustness-v0.edn` | ✓ — `:benchmark/deferred-scenario-claims` set for 3 semantic claims |
+| Level 3 deferred claims | `evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn` | ✓ — `:benchmark/deferred-scenario-claims` set for 3 semantic claims |
 | Report maturity labels | `docs/benchmarks/BENCHMARK_REPORT_FIELDS.md` | ✓ — Level 1/2/3 taxonomy documented |
 
 ---
