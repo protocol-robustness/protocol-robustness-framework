@@ -43,7 +43,7 @@ Protocol-semantic validation is **dispatched by the bundle's declared protocol i
 {"protocol": {"id": "sew", "version": "1"}}
 ```
 
-The dispatcher (`scripts/forensic/validate.py`) reads this descriptor and selects the registered validator. Outcomes:
+The dispatcher (`scripts/forensic/validate.py`) reads this descriptor and selects a configured validator plugin. Protocol packages provide their own validators; set `PRF_FORENSIC_VALIDATOR_PATH` to the package plugin module to enable one. Outcomes:
 
 | Status | Meaning |
 |---|---|
@@ -110,7 +110,7 @@ The trustworthy verification sequence is:
 
 **`--expected-protocol` matching does not imply that a validator exists.** If the bundle declares ``unknown-protocol/1`` and `--expected-protocol unknown-protocol/1` is supplied, the identity cross-check passes but the semantic result remains ``not-verified`` — no validator is registered for that protocol.
 
-### Sew protocol validator (`validate_sew.py`)
+### Sew protocol validator (`extensions/sew-reference-validation/tools/forensic/validate_sew.py`)
 
 Registered for `("sew", "1")`. Validates force-authorisation lifecycle:
 

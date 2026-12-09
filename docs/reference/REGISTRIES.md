@@ -6,7 +6,7 @@ Registries are authoritative indexes or semantic catalogues used to resolve iden
 
 | Registry | Source / implementation | Resolves | Validation | Notes |
 |---|---|---|---|---|
-| Protocol registry | `framework/src/resolver_sim/protocols/registry.clj` | Protocol ID → lazily resolved adapter | Adapter tests and entrypoint loading | Current IDs: `sew-v1`, `yield-v1`, `dummy`; default is `sew-v1`. |
+| Protocol registry | `framework/src/resolver_sim/protocols/registry.clj` | Protocol ID → lazily resolved adapter | Adapter tests and entrypoint loading | Core IDs: `yield-v1`, `dummy`; extensions register adapters through package-owned bootstraps. Default is `sew-v1`. |
 | Command registry | `framework/resources/prf/commands/registry.edn`, `framework/src/resolver_sim/cli/registry.clj` | CLI path → command ID/metadata | `bb commands:validate` | Checks CLI path uniqueness, dispatch coverage, and Babashka-wrapper parity. |
 | Scenario and suite registry | `framework/src/resolver_sim/scenario/suites.clj`, scenario files | Suite ID → scenario paths | `bb scenario-registry:validate` | Functional suites and benchmark pack suites are deliberately distinct groupings. |
 | Benchmark catalogue | `evaluation/benchmarks/registry.edn`, `evaluation/benchmarks/packs/*/registry.edn` | Pack/domain → benchmark manifest | `java -jar prf.jar benchmark validate` (PRF CLI; no bb wrapper) | Pack lifecycle status is metadata; it is not a run result. |
