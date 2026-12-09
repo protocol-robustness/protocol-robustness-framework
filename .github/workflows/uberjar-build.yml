@@ -11,6 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set deterministic Sew distribution timestamp
+        run: |
+          set -euo pipefail
+          source_commit="$(python3 -c "import json; print(json.load(open('prf-runner/artifact-lock.json'))['prf_source_commit'])")"
+          source_date_epoch="$(git show -s --format=%ct "$source_commit")"
+          test -n "$source_date_epoch"
+          echo "SOURCE_DATE_EPOCH=$source_date_epoch" >> "$GITHUB_ENV"
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -33,9 +44,9 @@ jobs:
           key: ${{ runner.os }}-maven-${{ hashFiles('deps.edn') }}
           restore-keys: ${{ runner.os }}-maven-
       - name: Build prf-runner-prf uberjar
-        run: clojure -T:build uberjar :variant prf
+        run: clojure -Srepro -T:build uberjar :variant prf
       - name: Build prf-runner-sew uberjar
-        run: clojure -T:build uberjar :variant sew
+        run: clojure -Srepro -T:build uberjar :variant sew
       - name: Verify packaged JAR portability and benchmark corpus
         timeout-minutes: 20
         run: bash scripts/portability-smoke-test.sh

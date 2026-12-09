@@ -174,6 +174,17 @@
       (is (not= (:attempted-index decision) (:final-index decision))
           "Final index should differ from attempted index"))))
 
+(deftest configured-apy-is-not-capped-below-its-one-year-rate
+  (let [world (assoc-in (world-with-position) [:yield/rates :test-mod "USDC"] 0.08)
+        decision (accrual/accrual-decision world {:module-id :test-mod
+                                                  :token "USDC"
+                                                  :position-id "user1"
+                                                  :now 1000
+                                                  :dt 31536000})]
+    (is (= 1.08 (:final-index decision)))
+    (is (not (contains? (set (:short-circuits decision))
+                        :max-index-delta-capped)))))
+
 (deftest test-max-index-delta-zero-policy
   (testing "Max index delta zero policy zeros accrual"
     (let [world (-> (world-with-position)

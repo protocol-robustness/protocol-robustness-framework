@@ -51,6 +51,47 @@
     (is (= 1 (count decisions)))
     (is (= decisions snapshot-decisions))))
 
+(deftest retained-y04-liquidity-shortfall-settles-configured-apy
+  (let [scenario (assoc base-scenario
+                        :yield-config {:modules {"aave-v3" {:tokens {"USDC" {:apy 0.08
+                                                                             :liquidity-mode "available"}}}}}
+                        :events [{:seq 0 :time 1000 :agent "vault" :action "yield_deposit"
+                                  :params {:token "USDC" :amount 10000}}
+                                 {:seq 1 :time 31537000 :agent "vault" :action "yield_accrue"
+                                  :params {:token "USDC" :dt 31536000}}
+                                 {:seq 2 :time 31538000 :agent "vault" :action "set-yield-risk"
+                                  :params {:token "USDC" :liquidity-mode "shortfall"
+                                           :shortfall {:available-ratio 0.5}}}
+                                 {:seq 3 :time 31539000 :agent "vault" :action "yield_withdraw"
+                                  :params {:token "USDC"}}]
+                        :expectations {:metrics [{:name :yield/position-deferred :op := :value 5400}
+                                                 {:name :yield/loss-reason :op := :value "liquidity-shortfall"}]})
+        result (replay/replay-yield-scenario scenario)]
+    (is (= :pass (:outcome result)))))
+
+(deftest retained-y05-partial-yield-recovers-after-liquidity-restoration
+  (let [scenario (assoc base-scenario
+                        :yield-config {:modules {"aave-v3" {:tokens {"USDC" {:apy 0.08
+                                                                             :liquidity-mode "available"
+                                                                             :failure-modes ["partial-liquidity"]
+                                                                             :shortfall {:available-ratio 0.5
+                                                                                         :reason "liquidity-shortfall"}}}}}}
+                        :events [{:seq 0 :time 1000 :agent "vault" :action "yield_deposit"
+                                  :params {:token "USDC" :amount 10000}}
+                                 {:seq 1 :time 31537000 :agent "vault" :action "yield_accrue"
+                                  :params {:token "USDC" :dt 31536000}}
+                                 {:seq 2 :time 31538000 :agent "vault" :action "yield_withdraw"
+                                  :params {:token "USDC"}}
+                                 {:seq 3 :time 31539000 :agent "vault" :action "set-yield-risk"
+                                  :params {:token "USDC" :liquidity-mode "available"}}
+                                 {:seq 4 :time 31540000 :agent "vault" :action "yield_claim_deferred"
+                                  :params {:token "USDC"}}]
+                        :expectations {:metrics [{:name :yield/position-realized :op := :value 800}
+                                                 {:name :yield/position-deferred :op := :value 0}
+                                                 {:name :yield/position-reclaimed :op := :value 400}]})
+        result (replay/replay-yield-scenario scenario)]
+    (is (= :pass (:outcome result)))))
+
 (deftest replay-shared-withdraw-is-atomic-pro-rata
   (let [scenario (assoc base-scenario
                         :agents [{:id "alice" :address "alice"} {:id "bob" :address "bob"} {:id "governance" :address "governance"}]

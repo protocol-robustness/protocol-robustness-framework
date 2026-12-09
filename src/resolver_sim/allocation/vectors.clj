@@ -163,9 +163,15 @@
 
 (defn build-vector
   "Construct a conformance vector from a vector id, description, and input
-   document. The expected projection is produced by running the PRF kernel."
+   document. Proving vectors carry roots derived from their exact scenario when
+   the scenario does not supply a commitment. The expected projection is
+   produced by running the PRF kernel over that exact input."
   [vector-id description input]
-  (let [result (kernel/run-kernel input)]
+  (let [input (if (or (contains? input "committed")
+                      (empty? (get input "outcomes")))
+                input
+                (assoc input "committed" (base-committed input)))
+        result (kernel/run-kernel input)]
     {:vector_version vector-version
      :vector_id vector-id
      :description description

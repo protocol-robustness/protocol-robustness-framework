@@ -39,7 +39,7 @@
   1)
 
 (def ^:private default-max-index-delta-ratio
-  "Default max allowed index change as a ratio of current index (5%)."
+  "Default minimum max index change as a ratio of current index (5%)."
   1/20)
 
 (def ^:private default-max-index-delta-policy
@@ -351,7 +351,13 @@
    Emits :max-index-delta-capped or :max-index-delta-zeroed."
   [decision]
   (let [config (:config decision)
-        max-ratio (get config :max-index-delta-ratio default-max-index-delta-ratio)
+        configured-max-ratio (get config :max-index-delta-ratio default-max-index-delta-ratio)
+        ;; An explicitly configured APY is trusted rate input. Do not cap its
+        ;; one-year accrual below that rate; retain the configured floor as a
+        ;; guard for long intervals and unexpected index jumps.
+        configured-apy-ratio (/ (Math/abs (double (:effective-apy-bps decision 0)))
+                                10000.0)
+        max-ratio (max (double configured-max-ratio) configured-apy-ratio)
         policy (get config :max-index-delta-policy default-max-index-delta-policy)
         prev-idx (:previous-index decision)
         attempted-idx (:attempted-index decision)
