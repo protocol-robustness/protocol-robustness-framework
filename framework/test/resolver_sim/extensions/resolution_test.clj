@@ -6,8 +6,10 @@
             [resolver-sim.economics.effects :as effects]
             [resolver-sim.extensions.core :as core]
             [resolver-sim.extensions.fixtures :as fx]
+            [resolver-sim.extensions.manifest :as manifest]
             [resolver-sim.extensions.registry :as reg]
-            [resolver-sim.extensions.resolution :as res]))
+            [resolver-sim.extensions.resolution :as res]
+            [resolver-sim.hash.canonical :as hc]))
 
 (defn- core-map
   []
@@ -153,6 +155,115 @@
                        changed-provider]]
       (is (thrown? clojure.lang.ExceptionInfo
                    (res/verify-portable! candidate))))))
+
+(deftest portable-resolution-binds-capability-to-package-root
+  (let [snapshot (:resolution
+                  (res/resolve-requested
+                   (reg/register-package (reg/empty-extension-map) fx/scaled-share-pack)
+                   [[:arithmetic/profile :prf/scaled-share-v1]]
+                   {:schemas fx/schemas}))
+        capability [:arithmetic/profile :prf/scaled-share-v1]
+        package-id :fixture/scaled-share-pack
+        package-path [:extensions/packages package-id]
+        forged (-> snapshot
+                   (update-in (conj package-path :package-projection
+                                    :extension/capabilities)
+                              (fn [caps]
+                                (mapv #(assoc % :semantic-operation-classes
+                                              {:fixture/forged :ordinary}) caps)))
+                   (update-in package-path
+                              (fn [package]
+                                (assoc package :package-root
+                                       (hc/domain-hash
+                                        "EXTENSION_PACKAGE_MANIFEST_V1"
+                                        (:package-projection package)))))
+                   (assoc-in [:extensions/capability-providers capability :providers 0
+                              :package-root]
+                             (get-in snapshot (conj package-path :package-root))))
+        forged (assoc forged :extensions/resolution-root
+                      (hc/domain-hash "EXTENSION_RESOLUTION_V2"
+                                      (dissoc forged :extensions/resolution-root)))]
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (res/verify-portable! forged)))))
+
+(deftest portable-resolution-rejects-duplicate-provider-binding
+  (let [capability [:arithmetic/profile :prf/scaled-share-v1]
+        snapshot (:resolution
+                  (res/resolve-requested
+                   (reg/register-package (reg/empty-extension-map)
+                                         fx/scaled-share-pack)
+                   [capability] {:schemas fx/schemas}))
+        provider (get-in snapshot
+                         [:extensions/capability-providers capability :providers 0])
+        forged (update-in snapshot
+                          [:extensions/capability-providers capability :providers]
+                          conj provider)
+        forged (assoc forged :extensions/resolution-root
+                      (hc/domain-hash res/resolution-domain-tag
+                                      (dissoc forged :extensions/resolution-root)))]
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (res/verify-portable! forged)))))
+
+(deftest portable-resolution-rejects-rehashed-dependency-edge-deletion
+  (let [emap (-> (reg/empty-extension-map)
+                 (reg/register-package fx/rate-with-cap-pack)
+                 (reg/register-package fx/scaled-share-pack))
+        snapshot (:resolution
+                  (res/resolve-requested
+                   emap [[:economics/award-amount :fixture/rate-with-cap]]
+                   {:schemas fx/schemas}))
+        forged (assoc snapshot :extensions/dependencies [])
+        forged (assoc forged :extensions/resolution-root
+                      (hc/domain-hash res/resolution-domain-tag
+                                      (dissoc forged :extensions/resolution-root)))]
+    (is (seq (:extensions/dependencies snapshot)))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (res/verify-portable! forged)))))
+
+(deftest portable-resolution-rejects-rooted-self-dependency-cycle
+  (let [capability-key [:arithmetic/profile :prf/scaled-share-v1]
+        snapshot (:resolution
+                  (res/resolve-requested
+                   (reg/register-package (reg/empty-extension-map)
+                                         fx/scaled-share-pack)
+                   [capability-key] {:schemas fx/schemas}))
+        package-id :fixture/scaled-share-pack
+        package-path [:extensions/packages package-id]
+        self-dependency {:capability/kind (first capability-key)
+                         :capability/id (second capability-key)}
+        forged-capability (assoc-in
+                           (get-in snapshot [:extensions/capabilities capability-key])
+                           [:declared-dependencies]
+                           [self-dependency])
+        forged (assoc-in snapshot [:extensions/capabilities capability-key]
+                         forged-capability)
+        forged (update-in forged (conj package-path :package-projection
+                                       :extension/capabilities)
+                          (fn [capabilities]
+                            (mapv #(if (= capability-key
+                                          [(:capability/kind %) (:capability/id %)])
+                                     forged-capability
+                                     %)
+                                  capabilities)))
+        package-projection (get-in forged (conj package-path :package-projection))
+        package-root (hc/domain-hash manifest/package-manifest-domain-tag
+                                     package-projection)
+        forged (assoc-in forged (conj package-path :package-root) package-root)
+        forged (assoc-in forged
+                         [:extensions/capability-providers capability-key
+                          :providers 0 :package-root]
+                         package-root)
+        forged (assoc forged :extensions/dependencies
+                      [{:from capability-key
+                        :to capability-key
+                        :requirement nil
+                        :optional false
+                        :provider-package-roots [package-root]}])
+        forged (assoc forged :extensions/resolution-root
+                      (hc/domain-hash res/resolution-domain-tag
+                                      (dissoc forged :extensions/resolution-root)))]
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (res/verify-portable! forged)))))
 
 (deftest resolution-root-deterministic-and-sensitive
   (let [base (res/resolve-requested (reg/register-package (reg/empty-extension-map)

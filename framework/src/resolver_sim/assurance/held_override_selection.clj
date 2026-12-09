@@ -23,7 +23,7 @@
    for the selected one (A), even when B is installed.
 
    BOUNDARY GUARD — This namespace MUST NOT import or depend on:
-     - resolver-sim.protocols.sew
+     - protocol implementation namespaces
      - any form under protocols_src/
      - prf.extensions.*                   (resolved only at runtime)
      - resolver-sim.evidence.force-authorisation (deleted legacy core domain)"
@@ -141,19 +141,24 @@
    installed-packages — {package-id package-manifest}.
    configuration-head — current authoritative configuration-head.
    selection         — committed authoritative extension selection.
-   opts              — core held-mutation admission opts minus :extension-resolution
-                       (:operation-id :scope :permits :consumption-registry
-                       :now-ts). :extension-resolution is supplied from the derived
-                       rooted resolution.
+   opts              — core held-mutation admission opts, including
+                       :operation-resolution for domain operation classification.
+                       :extension-resolution is supplied from the derived override
+                       selection when the operation is exceptional.
 
    Returns the core admission decision. Rejects before mutation when the
    selection is stale/absent or the selected provider is unavailable."
   [installed-packages configuration-head selection opts]
-  (let [class (held-admission/semantic-operation-class (:operation-id opts))]
-    (if (= :ordinary class)
-      ;; ordinary ingress is independent of extension installation/selection
-      (held-admission/admit-held-mutation
-       (assoc opts :extension-resolution nil))
+  (let [operation-resolution (:operation-resolution opts)
+        class (held-admission/semantic-operation-class (:operation-id opts)
+                                                       operation-resolution)]
+    (case class
+      :ordinary
+      ;; Domain operations require their own selected rooted declaration, but
+      ;; do not require the exceptional override provider.
+      (held-admission/admit-held-mutation opts)
+
+      :force-authorisation-override
       (let [derived (derive-selected-resolution installed-packages
                                                 configuration-head selection)
             valid? (:valid? derived)]
@@ -165,4 +170,10 @@
            :blocking-reasons [(:reason derived)]}
           (held-admission/admit-held-mutation
            (assoc opts :extension-resolution
-                  {:valid? true :resolution (:resolution derived)})))))))
+                  {:valid? true :resolution (:resolution derived)}))))
+
+      {:admission :reject
+       :semantic-operation-class :never-overrideable
+       :operation-id (:operation-id opts)
+       :classification :never-overrideable
+       :blocking-reasons [:operation-not-overrideable]})))

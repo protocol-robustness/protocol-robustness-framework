@@ -1,16 +1,15 @@
-# Quick Start: Protocol Robustness Framework
+# Quick start: Protocol Robustness Framework
 
-This guide uses the repository's current Clojure and Babashka entry points. It does not require the legacy Python/gRPC workflow.
+This guide covers the current Clojure and Babashka workflow for the PRF core
+repository. Application-specific workflows belong in their owning repositories.
 
 ## Requirements
 
-### Required
+- JDK 21
+- Clojure CLI
+- Babashka (`bb`)
 
-- **JDK 21** — the version used by the GitHub Actions workflows.
-- **Clojure CLI** — used for aliases, builds, and direct namespace execution.
-- **Babashka (`bb`)** — used by the supported task wrappers, including `bb test` and `bb run:scenario`.
-
-Verify the installation from the repository root:
+Check that the tools are available from the repository root:
 
 ```bash
 java -version
@@ -18,107 +17,62 @@ clojure -Sdescribe
 bb --version
 ```
 
-### Optional tools
+Some optional workflows use Python 3, Docker Compose, or Foundry; their
+individual guides identify those requirements.
 
-| Tool | Needed for |
-|---|---|
-| Python 3 | Evidence helper scripts invoked by some scenario and test tasks. |
-| Docker Compose | Local XTDB services (`make xtdb`). |
-| Foundry (`forge`) | Solidity trace-equivalence checks only. |
+## First checks
 
-## Choose a project view
-
-The default classpath contains the protocol-agnostic framework. Add Sew when working with the included protocol model:
-
-```bash
-clojure -M:with-sew
-clojure -M:test:with-sew
-```
-
-## First successful run
-
-Build the Sew distribution, then execute one scenario into a fresh exact bundle root:
-
-```bash
-bb build:sew
-java -jar target/prf-runner-sew-0.1.0-uber.jar run-scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
-```
-
-The completed bundle contains `completion.json`, `manifest/artifacts.json`, and scenario-scoped evidence under `scenarios/<slug>/`. Use `--report-format summary|failures|standard|verbose|audit` when investigating results.
-
-For repository development, the equivalent adapter is:
-
-```bash
-bb run:scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
-```
-
-When no root is specified, scenario runs default below `results/runs/`. `results/test-artifacts/` remains reserved for test/CI artifacts.
-
-## Validate the repository
-
-Run the canonical validation gate:
-
-```bash
-bb test
-# Equivalent direct runner:
-./scripts/test.sh all
-```
-
-`all` runs unit, generator, contract, invariant, fixture-suite, reference-validation, coverage, and triage targets. It also runs a representative Monte Carlo target unless invoked in fast mode. See `docs/testing/RUNNING_TESTS.md` for target-level commands and artifacts.
-
-For an edit-loop-friendly gate:
+Run the fast development validation gate:
 
 ```bash
 bb test:fast
-# Equivalent direct runner:
-./scripts/test.sh fast
 ```
 
-For framework-only or Sew-inclusive unit coverage:
+Run the full repository validation gate when making a broader change:
 
 ```bash
-bb test:framework
-bb test:unit
+bb test
 ```
 
-## Common next steps
+The direct runner equivalents are `./scripts/test.sh fast` and
+`./scripts/test.sh all`. See [Running tests](../testing/RUNNING_TESTS.md) for
+the exact targets, scope, and produced artifacts.
+
+## Explore the CLI
+
+List the commands registered by the current checkout:
 
 ```bash
-# Inspect the legacy/internal invariant suite (not a canonical run-root bundle)
-clojure -M:cli -- run-invariants --protocol sew-v1
-
-# Execute a canonical bundled benchmark
-java -jar target/prf-runner-sew-0.1.0-uber.jar \
-  run-benchmark force-authorisation-custody-v1 \
-  --run-root /tmp/prf-benchmark
-
-# Run a simulation from an EDN parameter file
-bb sim:run -p data/params/baseline.edn
-
-# Regenerate the scenario documentation table
-bb docs:scenarios
-
-# Check generated documentation is current
-make docs-as-code-check
-
-# Run PRF CLI commands from a built jar
-java -jar target/prf-runner-sew-0.1.0-uber.jar help
+bin/prf help
 ```
 
-## Where to go next
+The CLI is built from the source in this repository. See the
+[CLI and usage reference](../reference/usage.md) before relying on a command's
+side effects or output paths.
 
-- `docs/reference/usage.md` — supported CLI and Babashka command reference.
-- `docs/testing/RUNNING_TESTS.md` — test targets and validation artifacts.
-- `docs/architecture/ADAPTER_AUTHORING_GUIDE.md` — protocol adapter interfaces.
-- `schemas/README.md` — machine-readable schema catalog.
-- `docs/specs/COMMANDS.md` — review-gate command tiers.
+## Develop and reproduce
+
+- Use the [REPL guide](../../tooling/dev/REPL_GUIDE.md) for interactive
+  development.
+- Use [test guidance](../testing/RUNNING_TESTS.md) to choose a focused target
+  before the full gate.
+- Use the [examples index](../../examples/README.md) for runnable examples and
+  their maturity limits.
+- Use [generated-document guidance](../reference/GENERATED_DOCUMENTS.md)
+  before regenerating checked-in documentation.
+
+## Reporting results
+
+Describe the exact command, source revision, inputs, and outputs used. Separate
+what is implemented from what was exercised and what has been independently
+qualified. A passing local test or reproducible run supports only the behavior
+and scope that it actually covers.
 
 ## Troubleshooting
 
-**`bb` is not found** — install Babashka, or use the corresponding `clojure` / `scripts/test.sh` commands where documented.
-
-**A Sew namespace cannot be found** — add `:with-sew` to the Clojure command or use a `bb` task that already selects it.
-
-**A test task cannot execute a Python helper** — install Python 3; evidence-oriented tasks call scripts under `scripts/evidence/`.
-
-**Generated files differ after a command** — consult the command's documentation before committing generated output. `results/` is local output; generated documentation has explicit `make *-check` targets.
+- If `bb` is unavailable, install Babashka or use the documented direct
+  `clojure` or `scripts/test.sh` equivalent.
+- If a helper command fails, check the prerequisites listed by that command's
+  reference page.
+- Treat files under `results/` as local generated output unless a workflow
+  explicitly identifies them as review evidence.

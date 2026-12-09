@@ -197,6 +197,30 @@ Manifests support forks, alternative implementations, independent verifiers,
 compatibility claims, supersession declarations, and deprecated releases —
 allowing teams to take over abandoned work without rewriting history.
 
+Capabilities may also commit optional semantic declarations alongside their
+contracts:
+
+```clojure
+{:semantic-operation-classes
+ {:example/held-release :ordinary}
+ :semantic-composition/modules
+ {:actions #{"release"}
+  :state-regions #{:held-balances}
+  :invariants #{:example/held-release-valid}}
+ :semantic-composition/policy-schema-refs
+ {:release-policy :example/release-policy.v1}}
+```
+
+These declaration fields are part of the capability projection and therefore
+the capability and package roots. Resolution snapshots commit the projected
+declarations and each capability's provider package root. Admission accepts a
+domain operation class only from a verified rooted resolution with exactly one
+declaration and exactly one provider root; missing or conflicting declarations
+remain fail-closed. Semantic composition materializes only the selected
+capabilities' module declarations. Protocol-owned operation, action,
+state-region, invariant, and policy identities stay in the package that owns
+them.
+
 ## 3. Capabilities
 
 A package exposes one or more capabilities. Each capability has **exactly one
@@ -350,10 +374,27 @@ parameter profile. The snapshot therefore contains the complete dependency
 graph:
 
 ```clojure
-{:extensions/resolution-version 1
+{:extensions/resolution-version 2
 
- :extensions/packages [...]
- :extensions/capabilities [...]
+ :extensions/packages
+ {:example-org/foo
+  {:package/version "1.3.0"
+   :package-root "sha256:..."
+   :sealed :artifact-replayable
+   ;; closed package identity projection used to recompute package-root
+   :package-projection {...}}}
+ :extensions/capabilities
+ {[:economics/award-amount :org/rate-with-cap]
+  {:capability/kind :economics/award-amount
+   :capability/id :org/rate-with-cap
+   ...}}
+
+ :extensions/capability-providers
+ {[:economics/award-amount :org/rate-with-cap]
+  {:providers [{:package/id :example-org/foo
+                :package/version "1.3.0"
+                :package-root "sha256:..."
+                :sealed :artifact-replayable}]}}
 
  :extensions/dependencies
  [{:from [:economics/award-amount :org/rate-with-cap]
@@ -366,6 +407,14 @@ graph:
 
  :extensions/resolution-root "sha256:..."}
 ```
+
+Version 2 includes the committed package projection. Portable verification
+recomputes each package root, checks that each capability projection occurs in
+that package, and checks the capability-provider binding against that package
+identity. The resolution self-hash alone is not sufficient to establish those
+relationships. Version 1 snapshots are rejected by this verifier because they
+do not carry enough material for these checks; callers must resolve again from
+the registered manifests rather than upgrade an old snapshot by rehashing it.
 
 The resolver **fails** on:
 

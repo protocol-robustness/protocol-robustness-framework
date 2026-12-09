@@ -34,157 +34,73 @@
 
 (def ^:private semantic-composition-version 1)
 
-;; ── force-auth canonical live-state region keys ───────────────────────
-
-(def force-authorisation-state-keys
-  "Authoritative set of force-authorisation live-state region keys.
-   These are the only keys that the semantic composition binds as force-auth
-   state regions. :next-force-authorisation-id is included because Sew reads
-   it for id allocation; :force-authorisations/consumption-records is included
-   because it is force-auth-owned bookkeeping, not diagnostic/derived."
-  #{:force-authorisations
-    :force-authorisations/consumed
-    :force-authorisations/consumption-records
-    :next-force-authorisation-id})
-
-(def force-authorisation-actions
-  "Authoritative force-authorisation action-class vocabulary.
-   Membership answers 'is this action exceptional force-authorisation class?'
-   for admission gating. Values are the Sew action names (strings) dispatched
-   by resolver-sim.protocols.sew/apply-action; both the British and American
-   spellings are included because Sew registers both as distinct actions.
-   Sew keeps no protocol-owned copy of this set — class membership is owned
-   here, selection is answered by the active composition, and legacy
-   compatibility is explicit and non-authoritative only."
-  #{"grant-force-authorisation"
-    "grant-force-authorization"
-    "grant-consensus-force-authorisation"
-    "grant-related-claims-force-authorisation"
-    "revoke-force-authorisation"
-    "revoke-force-authorization"
-    "execute-force-authorised-action"
-    "execute-force-authorized-action"})
-
-(def custody-execution-capability
-  "The capability selector whose selection activates force-auth semantics."
-  [:sew/force-authorisation :force-authorisation/custody-execution-v1])
-
-(def force-authorisation-state-regions
-  "Authoritative live Sew world-state region keys owned by the
-   force-authorisation module. A world may carry these keys only when the
-   active composition selects :custody-execution-capability; consumers strip
-   un-owned regions at initialization and report violations during dispatch."
-  #{:force-authorisations
-    :force-authorisations/consumed
-    :force-authorisations/consumption-records
-    :next-force-authorisation-id})
-
-;; ── module descriptors ────────────────────────────────────────────────
-;;
-;; A module descriptor is a SET of member keys. build expands set-valued
-;; module entries into their members, so a composition's stored modules are
-;; flat vectors of keys.
-
-(def force-authorisation-action-module
-  "Module descriptor selecting the full force-authorisation action class."
-  force-authorisation-actions)
-
-(def force-authorisation-state-module
-  "Module descriptor selecting every force-authorisation live-state region."
-  force-authorisation-state-regions)
-
-(def force-authorisation-invariant-module
-  "Module descriptor selecting the force-authorisation operational invariants."
-  #{:force-authorisations-lifecycle-consistent
-    :force-authorisations-governance-origin})
+;; ── generic capability-contributed modules ────────────────────────────
 
 (defn expand-modules
   "Expand set-valued module entries into their members; pass other entries
    through. Returns a flat vector of distinct keys."
   [modules]
-  (vec (distinct (mapcat (fn [m] (if (set? m) m [m])) modules))))
+  (->> modules
+       (mapcat (fn [m] (if (set? m) m [m])))
+       distinct
+       (sort-by hc/canonical-bytes-hex)
+       vec))
 
-;; ── capability → semantic module selectors ────────────────────────────
+(defn- module-identity?
+  [value]
+  (or (keyword? value)
+      (string? value)
+      (and (vector? value)
+           (seq value)
+           (every? #(or (keyword? %) (string? %)) value))))
 
-(defn- action-modules-for
-  "Derive the dispatched Sew action names from selected capabilities. A
-   composition's action-modules are queried directly by `allows-action?`, so
-   they must use the same string identities as Sew dispatch."
-  [selected]
-  (if (contains? selected custody-execution-capability)
-    (vec (sort force-authorisation-actions))
-    []))
+(defn- modules-for
+  [resolution module-kind]
+  (->> (:extensions/capabilities resolution)
+       vals
+       (mapcat #(get-in % [:semantic-composition/modules module-kind] []))
+       distinct
+       (sort-by hc/canonical-bytes-hex)
+       vec))
 
-(defn- state-modules-for
-  "Derive state-region modules from selected capabilities.
-   scope-verification only  → none
-   governed-permit only     → none (no live Sew state mutation)
-   custody-execution        → force-auth state regions"
-  [selected]
-  (cond-> []
-    (contains? selected [:sew/force-authorisation :force-authorisation/custody-execution-v1])
-    (into (map (fn [k] [::force-authorisation k]) force-authorisation-state-keys))))
-
-(defn- invariant-modules-for
-  "Derive invariant modules from selected capabilities."
-  [selected]
-  (cond-> []
-    (contains? selected [:sew/force-authorisation :force-authorisation/custody-execution-v1])
-    (conj [:sew/force-authorisation :lifecycle-consistent])
-    (contains? selected [:sew/force-authorisation :force-authorisation/custody-execution-v1])
-    (conj [:sew/force-authorisation :governance-origin])))
-
-;; ── module validation ─────────────────────────────────────────────────
+(defn- policy-bindings-for
+  [resolution]
+  (let [schema-roots (:extensions/schema-roots resolution)
+        declarations (for [capability (vals (:extensions/capabilities resolution))
+                           [policy-key schema-id]
+                           (:semantic-composition/policy-schema-refs capability)]
+                       [policy-key schema-id (get schema-roots schema-id)])
+        grouped (group-by first declarations)]
+    {:bindings (into {}
+                     (keep (fn [[policy-key entries]]
+                             (let [roots (set (map #(nth % 2) entries))]
+                               (when (and (= 1 (count roots))
+                                          (string? (first roots)))
+                                 [policy-key (first roots)]))))
+                     grouped)
+     :violations (into []
+                       (keep (fn [[policy-key entries]]
+                               (when (or (> (count (set (map second entries))) 1)
+                                         (some nil? (map #(nth % 2) entries)))
+                                 {:violation/id :composition/error-ambiguous-policy-binding
+                                  :details {:policy-key policy-key}})))
+                       grouped)}))
 
 (defn validate-modules
-  "Reject inconsistent module claims. A composition that requests force-auth
-   modules (actions/state/invariants) but does not have the custody-execution
-   capability selected is invalid. Conversely, selecting custody-execution
-   must produce exactly the force-auth module set — no extra force-auth modules
-   from other sources."
-  [selected action-modules state-modules invariant-modules]
-  (let [fa-action-module-member?
-        ;; Action modules come in two shapes: capability-qualified pairs from
-        ;; compose-authoritative, and bare Sew action-name strings from build.
-        (fn [m]
-          (or (and (sequential? m) (= (first m) :sew/force-authorisation))
-              (contains? force-authorisation-actions m)))
-        fa-action-modules (filter fa-action-module-member? action-modules)
-        fa-state-modules (filter #(= (first %) ::force-authorisation) state-modules)
-        fa-invariant-modules (filter #(= (first %) :sew/force-authorisation) invariant-modules)
-        custody-selected (contains? selected [:sew/force-authorisation :force-authorisation/custody-execution-v1])]
-    (cond-> []
-      (and (seq (concat fa-action-modules fa-state-modules fa-invariant-modules))
-           (not custody-selected))
-      (conj {:violation/id :composition/error-force-auth-modules-without-capability
-             :details {:action-modules fa-action-modules
-                       :state-modules fa-state-modules
-                       :invariant-modules fa-invariant-modules}})
-      (and custody-selected (empty? fa-state-modules))
-      (conj {:violation/id :composition/error-missing-force-auth-state-modules
-             :details {:selected (into [] selected)}})
-      (and custody-selected (empty? fa-action-modules))
-      (conj {:violation/id :composition/error-missing-force-auth-action-modules
-             :details {:selected (into [] selected)}}))))
-
-;; ── policy binding ────────────────────────────────────────────────────
-
-(defn- canonical-force-authorisation-policy-root
-  "Canonical force-authorisation policy root, derived from the resolution
-   snapshot's effect-schemas for force-auth contracts. Not caller-supplied."
-  [resolution]
-  (when-let [schema-roots (:extensions/schema-roots resolution)]
-    (when-let [prov (get schema-roots :sew/force-authorisation-governed-provenance.v1)]
-      prov)))
-
-(defn binding-force-authorisation-policy
-  "Return the canonical force-authorisation policy root for this composition,
-   or nil when no force-auth capability is selected."
-  [resolution]
-  (let [caps (:extensions/capabilities resolution)]
-    (when (or (contains? caps [:sew/force-authorisation :force-authorisation/custody-execution-v1])
-              (contains? caps [:assurance/force-authorisation :force-authorisation/governed-permit-v1]))
-      (canonical-force-authorisation-policy-root resolution))))
+  "Validate the generic module vectors materialized from selected capability
+   declarations. Capability selection and module provenance are already bound
+   by the rooted resolution; this function checks only the portable shape."
+  [_selected action-modules state-modules invariant-modules]
+  (into []
+        (keep (fn [[module-kind modules]]
+                (when-not (and (vector? modules)
+                               (= (count modules) (count (distinct modules)))
+                               (every? module-identity? modules))
+                  {:violation/id :composition/error-invalid-module-vector
+                   :details {:module-kind module-kind :modules modules}})))
+        [[:actions action-modules]
+         [:state-regions state-modules]
+         [:invariants invariant-modules]]))
 
 ;; ── authoritative constructor ──────────────────────────────────────────
 
@@ -277,15 +193,16 @@
      (if (= :ok (first resolution-result))
        (let [resolution (second resolution-result)
              selected (selected-capability-keys resolution)
-             action-modules (vec (set (action-modules-for selected)))
-             state-modules (vec (set (state-modules-for selected)))
-             invariant-modules (vec (set (invariant-modules-for selected)))
-             module-violations (validate-modules selected action-modules state-modules invariant-modules)]
-         (if (seq module-violations)
+             action-modules (modules-for resolution :actions)
+             state-modules (modules-for resolution :state-regions)
+             invariant-modules (modules-for resolution :invariants)
+             module-violations (validate-modules selected action-modules state-modules invariant-modules)
+             {:keys [bindings violations]} (policy-bindings-for resolution)
+             policy-binding-violations violations]
+         (if (or (seq module-violations) (seq policy-binding-violations))
            {:valid? false
-            :violations module-violations}
-           (let [policy-binding {:force-authorisation
-                                 (binding-force-authorisation-policy resolution)}
+            :violations (into module-violations policy-binding-violations)}
+           (let [policy-binding bindings
                  composition (->SemanticComposition
                               profile
                               normalised-requested
@@ -544,6 +461,86 @@
                        :declared (:semantic-composition/root body) :computed root})))
     body))
 
+(defn verify-resolution-binding!
+  "Verify that a portable semantic composition is the materialization of its
+   verified extension resolution. A matching resolution-root string alone is
+   insufficient: module and policy selections must also be derived from the
+   rooted capability declarations."
+  [composition portable-resolution]
+  (let [body (if (contains? composition :semantic-composition/profile)
+               (let [body (select-keys composition portable-keys)]
+                 (verify-portable! body))
+               (verify-portable! (portable-body composition)))
+        aliases {:profile :semantic-composition/profile
+                 :requested-capabilities :semantic-composition/requested-capabilities
+                 :resolution-root :semantic-composition/resolution-root
+                 :packages :semantic-composition/packages
+                 :capabilities :semantic-composition/capabilities
+                 :dependencies :semantic-composition/dependencies
+                 :selected-capabilities :semantic-composition/selected-capabilities
+                 :provider-package-roots :semantic-composition/provider-package-roots
+                 :action-modules :semantic-composition/action-modules
+                 :state-modules :semantic-composition/state-modules
+                 :invariant-modules :semantic-composition/invariant-modules
+                 :policy-bindings :semantic-composition/policy-bindings
+                 :root :semantic-composition/root}
+        _ (doseq [[field portable-field] aliases
+                  :when (contains? composition field)]
+            (when-not (= (get composition field) (get body portable-field))
+              (throw (ex-info "Runtime composition fields differ from portable identity"
+                              {:error :semantic-composition/runtime-portable-mismatch
+                               :field field}))))
+        resolved (resolution/verify-portable! portable-resolution)
+        selected (selected-capability-keys resolved)
+        {:keys [bindings violations]} (policy-bindings-for resolved)
+        requested (:semantic-composition/requested-capabilities body)
+        reachable (loop [pending (vec requested)
+                         seen #{}]
+                    (if-let [capability (first pending)]
+                      (let [pending (subvec pending 1)]
+                        (if (or (contains? seen capability)
+                                (not (contains? selected capability)))
+                          (recur pending seen)
+                          (let [dependencies
+                                (into [] (keep (fn [{:keys [from to]}]
+                                                 (when (and (= from capability)
+                                                            (contains? selected to))
+                                                   to)))
+                                      (:extensions/dependencies resolved))]
+                            (recur (into pending dependencies)
+                                   (conj seen capability)))))
+                      seen))
+        expected
+        {:semantic-composition/resolution-root
+         (:extensions/resolution-root resolved)
+         :semantic-composition/packages (committed-packages resolved)
+         :semantic-composition/capabilities (committed-capabilities resolved)
+         :semantic-composition/dependencies (committed-dependencies resolved)
+         :semantic-composition/selected-capabilities selected
+         :semantic-composition/provider-package-roots (provider-package-roots resolved)
+         :semantic-composition/action-modules (modules-for resolved :actions)
+         :semantic-composition/state-modules (modules-for resolved :state-regions)
+         :semantic-composition/invariant-modules (modules-for resolved :invariants)
+         :semantic-composition/policy-bindings bindings}
+        mismatches (into [] (keep (fn [[field value]]
+                                    (when (not= value (get body field)) field)))
+                         expected)]
+    (when (seq violations)
+      (throw (ex-info "Resolved capability declarations have invalid composition policy bindings"
+                      {:error :semantic-composition/invalid-resolution-policy-bindings
+                       :violations violations})))
+    (when-not (= selected reachable)
+      (throw (ex-info "Composition selection is not the dependency closure of its requests"
+                      {:error :semantic-composition/requested-capability-closure-mismatch
+                       :requested (set requested)
+                       :reachable reachable
+                       :selected selected})))
+    (when (seq mismatches)
+      (throw (ex-info "Semantic composition does not match its rooted capability resolution"
+                      {:error :semantic-composition/resolution-binding-mismatch
+                       :fields mismatches})))
+    composition))
+
 (defn- build*
   "Unchecked constructor backing build. Normalizes module descriptors,
    derives the composition root over the canonical-safe projection of the
@@ -556,14 +553,7 @@
   (let [selected (set capabilities)
         actions (expand-modules action-modules)
         state-regions-selected (expand-modules state-region-modules)
-        ;; Stored state modules use the canonical [::force-authorisation k]
-        ;; pair shape consumed by validate-modules and compose-authoritative.
-        state-mods (vec (distinct
-                         (mapcat (fn [m]
-                                   (if (set? m)
-                                     (map (fn [k] [::force-authorisation k]) m)
-                                     [m]))
-                                 state-region-modules)))
+        state-mods state-regions-selected
         invariants (expand-modules invariant-modules)
         base {:semantic-composition/version semantic-composition-version
               :semantic-composition/profile profile
@@ -579,7 +569,7 @@
     (-> (->SemanticComposition
          profile [] resolution-root nil nil nil selected nil
          actions state-mods invariants
-         {:force-authorisation (get policy-bindings :force-authorisation)}
+         policy-bindings
          root)
         ;; validate reads these keys directly off the composition value.
         (assoc :root root
@@ -606,30 +596,25 @@
   (build* m))
 
 (defn state-regions-selected?
-  "True when the composition selects any force-authorisation live-state
-   region. Under validate's module consistency rules this is equivalent to
-   selecting :custody-execution-capability."
-  [composition]
-  (boolean
-   (and (map? composition)
-        (seq (filter #(= ::force-authorisation (first %))
-                     (:state-modules composition))))))
+  "True when a composition selects every region in the supplied module.
+   Region identities are declared by the owning capability, not by core."
+  [composition region-keys]
+  (let [active (set (:state-modules composition))]
+    (and (map? composition)
+         (seq region-keys)
+         (every? active region-keys))))
 
 (defn state-region-invalidation
-  "Report force-authorisation live-state regions present in `world` that the
-   composition does not select. Returns a vector of violations, each carrying
-   the offending region under :state-key. A nil or non-selecting composition
-   reports every present region as a violation — absence selects nothing;
-   callers that require a composition enforce that separately."
-  [composition world]
-  (let [present (filter #(contains? world %)
-                        force-authorisation-state-regions)]
-    (if (or (empty? present) (state-regions-selected? composition))
-      []
-      (mapv (fn [k]
-              {:violation/id :composition/error-force-auth-state-region-not-selected
-               :state-key k})
-            present))))
+  "Report present, capability-owned state regions that are absent from the
+   composition's selected state modules. The owning extension supplies the
+   region identities; core applies the same check to any module."
+  [composition world region-keys]
+  (let [active (set (:state-modules composition))
+        present (filter #(contains? world %) region-keys)]
+    (mapv (fn [key]
+            {:violation/id :composition/error-unselected-state-region
+             :state-key key})
+          (remove active present))))
 
 ;; ── legacy unchecked constructor (test-only) ──────────────────────────
 

@@ -28,6 +28,8 @@
 (def scope-hash-missing? force-auth/scope-hash-missing?)
 (def scope-hash-mismatch? force-auth/scope-hash-mismatch?)
 (def verify-authorisation-usable force-auth/verify-authorisation-usable)
+;; One-arity queries classify core-owned operations only. Extension operation
+;; classes require the verified rooted resolution as the second argument.
 (def semantic-operation-class held-admission/semantic-operation-class)
 (def valid-configuration-head-state? configuration-head/valid-head-state?)
 

@@ -6,17 +6,12 @@
             [resolver-sim.extensions.resolution :as resolution]))
 
 (def schemas
-  {:sew/force-authorisation-command.v2 "sha256:command"
-   :sew/force-authorisation-record.v2 "sha256:record"
-   :sew/force-authorisation-governed-provenance.v1 "sha256:provenance"
-   :resolver-sim/governed-authority-input.v1 "sha256:authority-input"
+  {:resolver-sim/governed-authority-input.v1 "sha256:authority-input"
    :resolver-sim/governed-authority-report.v1 "sha256:authority-report"
    :prf/force-authorisation-scope.v1 "sha256:scope-input"
    :prf/force-authorisation-scope-verification.v1 "sha256:scope-output"
    :prf/governed-force-authorisation-permit-input.v1 "sha256:permit-input"
    :prf/governed-force-authorisation-permit.v1 "sha256:permit-output"
-   :sew/force-authorised-custody-execution-input.v1 "sha256:custody-input"
-   :sew/force-authorised-custody-execution-result.v1 "sha256:custody-output"
    :force-authorisation/effect-evidence-input.v1 "sha256:effect-input"
    :force-authorisation/effect-evidence-output.v1 "sha256:effect-output"})
 
@@ -25,7 +20,7 @@
    :capability/id :held-custody/mutation
    :capability/version 1
    :capability/contract-version 1
-   :entrypoint 'resolver-sim.protocols.sew/effect-evidence
+   :entrypoint 'prf.extensions.force-authorisation/scope-verification
    :input-schema :force-authorisation/effect-evidence-input.v1
    :output-schema :force-authorisation/effect-evidence-output.v1
    :composition-contract {:composition-contract/version 1
@@ -52,50 +47,35 @@
   [extension-map]
   (reg/register-package extension-map effect-evidence-package))
 
-(deftest governed-dependency-is-required-at-installation
-  (is (thrown-with-msg? clojure.lang.ExceptionInfo
-                        #"governed authority dependency"
-                        (fa/install (reg/empty-extension-map))))
-  (let [emap (-> (reg/empty-extension-map)
-                 fa/install-governed-authority
-                 register-effect-evidence
-                 fa/install)
+(deftest protocol-neutral-package-registration-is-explicit
+  (let [emap (fa/install (reg/empty-extension-map))
         resolved (resolution/resolve-requested
-                  emap [[(fa/capability-kind) (fa/capability-id)]] {:schemas schemas})]
+                  emap [[:prf/force-authorisation
+                         :force-authorisation/scope-verification]]
+                  {:schemas schemas})]
     (is (fa/installed? emap))
     (is (:valid? resolved))))
 
-(deftest wrong-governed-provider-identity-version-or-profile-is-rejected
-  (doseq [bad-cap [(assoc @fa/governed-authority-capability :capability/id :resolver-sim/other-authority)
-                   (assoc @fa/governed-authority-capability :capability/version 2)
-                   (assoc @fa/governed-authority-capability :capability/profile :local-compatibility)]]
-    (let [bad-package (assoc @fa/governed-authority-package :extension/capabilities [bad-cap])
-          emap (reg/register-package (reg/empty-extension-map) bad-package)]
-      (is (thrown? clojure.lang.ExceptionInfo (fa/install emap))))))
-
-(deftest component-identity-commits-capability-and-dependency-identity
+(deftest component-identity-commits-capability-identity
   (let [base (fa/component-root)
+        cap (fa/scope-verification-capability)
         changed-id (manifest/package-root
                     (assoc @fa/package :extension/capabilities
-                           [(assoc @fa/capability :capability/id :sew/force-authorisation-v2)]))
-        changed-dependency (manifest/package-root
+                           [(assoc cap :capability/id :prf/other-scope-verification)]))
+        changed-entrypoint (manifest/package-root
                             (assoc @fa/package :extension/capabilities
-                                   [(assoc-in @fa/capability
-                                              [:declared-dependencies 0 :capability/id]
-                                              :resolver-sim/other-authority-v1)]))]
+                                   [(assoc cap :entrypoint 'prf.extensions.alt/verify-scope)]))]
     (is (not= base changed-id))
-    (is (not= base changed-dependency))))
+    (is (not= base changed-entrypoint))))
 
 (deftest facade-preserves-physical-identity
   (let [physical? @(ns-resolve 'resolver-sim.extensions.force-authorisation 'physical-available?)]
     (testing "capability and package are aligned with physical manifest when available"
       (when physical?
-        (is (= @(ns-resolve 'prf.extensions.force-authorisation.manifest 'custody-execution-capability)
-               @fa/capability))
+        (is (= @(ns-resolve 'prf.extensions.force-authorisation.manifest 'scope-verification-capability)
+               (fa/scope-verification-capability)))
         (is (= @fa/package @(ns-resolve 'prf.extensions.force-authorisation.manifest 'package)))))
-    (testing "governed-authority package presents legacy identity in physical mode"
-      (when physical?
-        (let [governed-cap @fa/governed-authority-capability]
-          (is (= (:capability/kind governed-cap) :assurance/governed-authority))
-          (is (= (:capability/id governed-cap) :resolver-sim/three-member-v1))
-          (is (nil? (:declared-dependencies governed-cap))))))))
+    (testing "local governed-authority compatibility provider has an explicit identity"
+      (let [governed-cap @fa/governed-authority-capability]
+        (is (= :assurance/governed-authority (:capability/kind governed-cap)))
+        (is (= :resolver-sim/three-member-v1 (:capability/id governed-cap)))))))
