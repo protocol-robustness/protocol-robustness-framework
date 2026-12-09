@@ -8,10 +8,18 @@
 
 (defn- read-catalog
   []
-  (let [catalog-file (paths/scenarios-catalog)]
-    (when-let [path (rp/resolve-path catalog-file)]
-      (try (edn/read-string (slurp path))
-           (catch Exception _ nil)))))
+  (let [catalog-file (paths/scenarios-catalog)
+        loader (.getContextClassLoader (Thread/currentThread))
+        package-catalogs (enumeration-seq
+                          (.getResources loader "sew/scenarios/catalog.edn"))
+        local (when-let [path (rp/resolve-path catalog-file)]
+                (try (edn/read-string (slurp path)) (catch Exception _ nil)))
+        external (keep (fn [url]
+                         (try (edn/read-string (slurp url))
+                              (catch Exception _ nil)))
+                       package-catalogs)]
+    {:scenarios (vec (concat (:scenarios local)
+                             (mapcat :scenarios external)))}))
 
 (defn- prompt-for-numbers
   [^long max]

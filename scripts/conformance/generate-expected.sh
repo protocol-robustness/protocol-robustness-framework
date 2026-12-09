@@ -5,7 +5,7 @@ set -euo pipefail
 
 DEMO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCENARIO="$DEMO_ROOT/scenarios/allocation/a-vs-b-plus-c"
-PRF_RUNNER="$DEMO_ROOT/prf-runner/run-prf.sh"
+PRF_RUNNER="$DEMO_ROOT/scripts/prf-runner/run-prf.sh"
 OUT="$SCENARIO/expected-public-values.json"
 
 python3 - "$SCENARIO" "$OUT" "$PRF_RUNNER" <<'PYEOF'

@@ -1,5 +1,6 @@
 (ns scripts.scenarios.generate-missing-traces
-  (:require [clojure.java.io :as io]
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.data.json :as json]
             [resolver-sim.io.scenario-export :as export]
@@ -30,6 +31,26 @@
     (str "s" num "-" rest)
     sid))
 
+(defn- catalog-scenario-paths []
+  (let [loader (.getContextClassLoader (Thread/currentThread))
+        package-catalogs (enumeration-seq
+                          (.getResources loader "sew/scenarios/catalog.edn"))
+        local-catalog (io/file "evaluation/scenarios/catalog.edn")
+        catalogs (concat (when (.isFile local-catalog) [local-catalog])
+                         package-catalogs)]
+    (->> catalogs
+         (mapcat (fn [source]
+                   (try
+                     (let [catalog (edn/read-string (slurp source))]
+                       (mapcat (fn [scenario]
+                                 (or (seq (map :path (:scenario/files scenario)))
+                                     (when-let [path (:scenario/path scenario)] [path])))
+                               (:scenarios catalog)))
+                     (catch Exception _ []))))
+         (filter #(str/ends-with? % ".edn"))
+         distinct
+         sort)))
+
 (defn- find-scenario-file
   [trace-id]
   (let [public-name (export/scenario-id->public-json-filename trace-id)
@@ -38,33 +59,17 @@
         (let [up (str "evaluation/scenarios/" (str/upper-case (first (str trace-id)))
                       (subs trace-id 1) ".json")]
           (when (.exists (io/file up)) up))
-        ;; EDN scenarios live under evaluation/scenarios/edn/ (post-JSON-migration).
-        ;; Filenames use the S-DR-* public convention; the trace-id is the
-        ;; lowercase golden id (e.g. s-dr-010-missing-evidence).  Match the
-        ;; EDN file whose scenario-id equals the trace-id case-insensitively.
-        (let [edn-dir (io/file "evaluation/scenarios/edn")]
-          (when (.isDirectory edn-dir)
-            (some (fn [f]
-                    (when (.endsWith (.getName f) ".edn")
-                      (try
-                        (let [data (io-sc/load-scenario-file (.getPath f))]
-                          (when (and (map? data)
-                                     (= (str/lower-case (str (:scenario-id data)))
-                                        (str/lower-case trace-id)))
-                            (.getPath f)))
-                        (catch Exception _ nil))))
-                  (.listFiles edn-dir))))
-        (let [dir (io/file "evaluation/scenarios")]
-          (when (.isDirectory dir)
-            (some (fn [f]
-                    (when (.endsWith (.getName f) ".json")
-                      (try
-                        (let [data (json/read-str (slurp f) :key-fn keyword)]
-                          (when (and (map? data)
-                                     (= (:scenario-id data) trace-id))
-                            (.getPath f)))
-                        (catch Exception _ nil))))
-                  (.listFiles dir)))))))
+        ;; Catalog paths include resources supplied by the Sew package, so
+        ;; this lookup works in both source-tree and packaged classpaths.
+        (some (fn [path]
+                (try
+                  (let [data (io-sc/load-scenario-file path)]
+                    (when (and (map? data)
+                               (= (str/lower-case (str (:scenario-id data)))
+                                  (str/lower-case trace-id)))
+                      path))
+                  (catch Exception _ nil)))
+              (catalog-scenario-paths)))))
 
 (defn- normalize-trace-file!
   "Rewrite the trace file so its scenario-id matches the golden trace-id convention."

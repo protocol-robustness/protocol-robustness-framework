@@ -11,7 +11,7 @@
 set -euo pipefail
 
 DEMO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PRF_RUNNER="$DEMO_ROOT/prf-runner/run-prf.sh"
+PRF_RUNNER="$DEMO_ROOT/scripts/prf-runner/run-prf.sh"
 
 "$PRF_RUNNER" allocation vectors 2>/dev/null | python3 -c '
 import json, sys, hashlib
