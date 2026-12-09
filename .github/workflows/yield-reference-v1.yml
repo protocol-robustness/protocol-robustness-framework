@@ -43,7 +43,7 @@ jobs:
           restore-keys: ${{ runner.os }}-maven-
 
       - name: Clean previous artifacts
-        run: rm -rf suites/yield-reference-v1/actual
+        run: rm -rf evaluation/suites/yield-reference-v1/actual
 
       - name: Run yield reference suite
         run: make yield-reference-v1
@@ -51,16 +51,16 @@ jobs:
       - name: Verify yield reference outputs
         run: |
           echo "Checking actual/ exists..."
-          ls -la suites/yield-reference-v1/actual/ || true
+          ls -la evaluation/suites/yield-reference-v1/actual/ || true
           echo "Running verify..."
-          ./suites/yield-reference-v1/scripts/verify.sh
+          ./evaluation/suites/yield-reference-v1/scripts/verify.sh
       - name: Publish validation summary to step summary
         if: always()
         run: |
           python3 scripts/ci/emit-step-summary.py \
             --label "Yield Reference Suite v1" \
-            --summary suites/yield-reference-v1/actual/summary.json \
-            --file suites/yield-reference-v1/actual/ \
+            --summary evaluation/suites/yield-reference-v1/actual/summary.json \
+            --file evaluation/suites/yield-reference-v1/actual/ \
             --gating || true
 
       - name: Upload yield reference artifacts
@@ -68,4 +68,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: yield-reference-artifacts
-          path: suites/yield-reference-v1/actual/
+          path: evaluation/suites/yield-reference-v1/actual/

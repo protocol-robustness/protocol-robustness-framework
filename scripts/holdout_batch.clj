@@ -39,7 +39,7 @@
     {:status (if (= :pass (:verification/status (crypto/verify-signature m))) "pass" "rejected")
      :claimable (boolean (= :pass (:verification/status (crypto/verify-signature m))))}))
 
-(def dir (or (first *command-line-args*) "etc/conformance/holdout"))
+(def dir (or (first *command-line-args*) "evaluation/conformance/holdout"))
 (def manifest (json/read-str (slurp (str dir "/manifest.json")) :key-fn keyword))
 
 (doseq [c manifest

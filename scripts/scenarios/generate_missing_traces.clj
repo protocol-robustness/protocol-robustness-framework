@@ -33,16 +33,16 @@
 (defn- find-scenario-file
   [trace-id]
   (let [public-name (export/scenario-id->public-json-filename trace-id)
-        std-path (when public-name (str "scenarios/" public-name))]
+        std-path (when public-name (str "evaluation/scenarios/" public-name))]
     (or (and std-path (.exists (io/file std-path)) std-path)
-        (let [up (str "scenarios/" (str/upper-case (first (str trace-id)))
+        (let [up (str "evaluation/scenarios/" (str/upper-case (first (str trace-id)))
                       (subs trace-id 1) ".json")]
           (when (.exists (io/file up)) up))
-        ;; EDN scenarios live under scenarios/edn/ (post-JSON-migration).
+        ;; EDN scenarios live under evaluation/scenarios/edn/ (post-JSON-migration).
         ;; Filenames use the S-DR-* public convention; the trace-id is the
         ;; lowercase golden id (e.g. s-dr-010-missing-evidence).  Match the
         ;; EDN file whose scenario-id equals the trace-id case-insensitively.
-        (let [edn-dir (io/file "scenarios/edn")]
+        (let [edn-dir (io/file "evaluation/scenarios/edn")]
           (when (.isDirectory edn-dir)
             (some (fn [f]
                     (when (.endsWith (.getName f) ".edn")
@@ -54,7 +54,7 @@
                             (.getPath f)))
                         (catch Exception _ nil))))
                   (.listFiles edn-dir))))
-        (let [dir (io/file "scenarios")]
+        (let [dir (io/file "evaluation/scenarios")]
           (when (.isDirectory dir)
             (some (fn [f]
                     (when (.endsWith (.getName f) ".json")
@@ -77,7 +77,7 @@
         (when (and normalized (not= normalized (str sid)))
           (spit file (json/write-str (assoc data
                                             :scenario-id normalized
-                                            :id (str "scenarios/" normalized))
+                                            :id (str "evaluation/scenarios/" normalized))
                                      :indent true :key-fn name))
           (println (str "    normalized scenario-id: " sid " → " normalized)))))))
 

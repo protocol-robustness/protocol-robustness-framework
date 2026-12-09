@@ -16,9 +16,9 @@ This allows SPEDS/story tooling to generalize beyond Sew-specific scenario sets.
 
 Semantic definitions are centralized and reused across runtime and narrative layers:
 
-- Registry: `src/resolver_sim/definitions/registry.clj`
-- Replay/schema assumptions: `src/resolver_sim/scenario/schema_profile.clj`
-- Outcome interpretation: `src/resolver_sim/scenario/outcome_semantics.clj`
+- Registry: `framework/src/resolver_sim/definitions/registry.clj`
+- Replay/schema assumptions: `framework/src/resolver_sim/scenario/schema_profile.clj`
+- Outcome interpretation: `framework/src/resolver_sim/scenario/outcome_semantics.clj`
 
 Pipeline intent:
 

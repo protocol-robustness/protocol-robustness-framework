@@ -18,15 +18,15 @@
 
 (defn- namespace-for-file
   "Map a source file path to its probable test namespace.
-   src/resolver_sim/foo/bar.clj → resolver-sim.foo.bar-test
-   handles src/, test/, and .clj/.cljc extensions."
+   framework/src/resolver_sim/foo/bar.clj → resolver-sim.foo.bar-test
+   handles framework/src/, framework/test/, and .clj/.cljc extensions."
   [path]
   (let [no-ext (str/replace path #"\.[^.]*$" "")
         no-src (str/replace no-ext #"^(src|test)/" "")
         ns-sym (symbol (str/replace no-src "/" "-"))]
     ;; Check if a corresponding test namespace exists
     (let [test-ns (symbol (str ns-sym "-test"))
-          test-file (str "test/" (str/replace (name test-ns) "-" "_") ".clj")]
+          test-file (str "framework/test/" (str/replace (name test-ns) "-" "_") ".clj")]
       (when (.exists (io/file test-file))
         test-ns))))
 
@@ -35,10 +35,10 @@
   ([]
    (changed-files "origin/main"))
   ([git-ref]
-   (let [result (sh "git" "diff" "--name-only" git-ref "--" "src/" "test/")]
+   (let [result (sh "git" "diff" "--name-only" git-ref "--" "framework/src/" "framework/test/")]
      (if (zero? (:exit result))
        (str/split-lines (str/trim (:out result)))
-       (let [result2 (sh "git" "diff" "--name-only" "HEAD~1" "--" "src/" "test/")]
+       (let [result2 (sh "git" "diff" "--name-only" "HEAD~1" "--" "framework/src/" "framework/test/")]
          (if (zero? (:exit result2))
            (str/split-lines (str/trim (:out result2)))
            []))))))

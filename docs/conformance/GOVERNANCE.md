@@ -7,7 +7,7 @@ go through this lightweight review before landing.
 ## Change proposal
 
 Any change to the conformance framework MUST be described by a change proposal
-(`etc/conformance/change-proposal.edn` is the template).  A proposal MUST state:
+(`evaluation/conformance/change-proposal.edn` is the template).  A proposal MUST state:
 
 - affected normative sections of `SPECIFICATION.md`;
 - affected schemas and roots (which envelope/root values change);
@@ -42,7 +42,7 @@ text without a proposal.
 ## Frozen features
 
 The following MUST remain frozen behind their committed promotion triggers in
-`etc/conformance/maturity.edn`; a proposal promoting one is a protocol review,
+`evaluation/conformance/maturity.edn`; a proposal promoting one is a protocol review,
 not a routine change:
 
 - receipt DAG (promote only when committed ancestry, not merely prerequisites,

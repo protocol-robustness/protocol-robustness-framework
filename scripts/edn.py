@@ -1,7 +1,7 @@
 """Minimal EDN reader for the small, committed conformance descriptors.
 
-Supports the subset of EDN used by etc/conformance/claims.edn and
-etc/conformance/profiles/*.edn:
+Supports the subset of EDN used by evaluation/conformance/claims.edn and
+evaluation/conformance/profiles/*.edn:
   - maps {...}, vectors [...], sets #{...}
   - keywords (:foo, :foo/bar  -> kept as the string ":foo/bar")
   - strings, integers

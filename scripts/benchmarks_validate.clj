@@ -32,7 +32,7 @@
                    :scoring/shortfall-allocation-v0 "shortfall-allocation-v0.edn"
                    nil)]
     (when filename
-      (str "benchmarks/scoring/" filename))))
+      (str "evaluation/benchmarks/scoring/" filename))))
 
 (defn validate-file-exists! [errors path label]
   (if (file-exists? path)
@@ -42,9 +42,9 @@
 
 (defn validate-reference-validation-manifest! [errors]
   (println "  Checking reference-validation manifest...")
-  (let [[manifest parse-err] (parse-edn (io/file "suites/reference-validation-v1/manifest.edn"))]
+  (let [[manifest parse-err] (parse-edn (io/file "evaluation/suites/reference-validation-v1/manifest.edn"))]
     (if parse-err
-      (do (swap! errors conj (str "suites/reference-validation-v1/manifest.edn: " parse-err))
+      (do (swap! errors conj (str "evaluation/suites/reference-validation-v1/manifest.edn: " parse-err))
           (println "    FAIL manifest -" parse-err))
       (let [by-id (set (map :id (:scenarios manifest)))
             by-path (set (map :simulator/scenario-path (:scenarios manifest)))]
@@ -54,9 +54,9 @@
           (when-not (by-id id)
             (swap! errors conj (str "reference-validation manifest missing public scenario id " id))
             (println "    FAIL public scenario id missing:" id)))
-        (doseq [path ["scenarios/edn/S25_profit-maximizer-slash-lifecycle.edn"
-                      "scenarios/edn/S62_resolver-throughput-exhaustion.edn"
-                      "scenarios/edn/S05_pending-settlement-execute.edn"]]
+        (doseq [path ["evaluation/scenarios/edn/S25_profit-maximizer-slash-lifecycle.edn"
+                      "evaluation/scenarios/edn/S62_resolver-throughput-exhaustion.edn"
+                      "evaluation/scenarios/edn/S05_pending-settlement-execute.edn"]]
           (when-not (by-path path)
             (swap! errors conj (str "reference-validation manifest missing simulator path " path))
             (println "    FAIL simulator path missing:" path)))))))
@@ -73,18 +73,18 @@
 
 (defn suite-scenario-ids
   "Return the set of expected scenario IDs for a given suite key.
-   For manifest-backed suites (those with a suites/<suite-name>/manifest.edn),
+   For manifest-backed suites (those with a evaluation/suites/<suite-name>/manifest.edn),
    returns the manifest's public scenario IDs. For path-list suites, derives
    IDs by stripping directory and known extensions from each path."
   [suite-key]
   (let [suite-name (name suite-key)
-        manifest-path (str "suites/" suite-name "/manifest.edn")]
+        manifest-path (str "evaluation/suites/" suite-name "/manifest.edn")]
     (if (file-exists? manifest-path)
       ;; Manifest-backed suite: use public scenario IDs
       (let [manifest (read-edn-file manifest-path)]
         (set (map :id (:scenarios manifest))))
       ;; Path-list suite: derive from file name stems
-      (let [paths (suites/suite-paths suite-key)]
+      (let [paths (evaluation/suites/suite-paths suite-key)]
         (set (map (fn [p]
                     (let [f (io/file p)
                           name (.getName f)]
@@ -129,7 +129,7 @@
 
   (let [suite-key (:benchmark/scenario-suite benchmark)
         scoring-id (:benchmark/scoring-rule benchmark)]
-    (when-not (suites/suite-paths suite-key)
+    (when-not (evaluation/suites/suite-paths suite-key)
       (swap! errors conj (str "unknown suite " suite-key " in " benchmark-path))
       (println "    FAIL unknown suite" suite-key))
 
@@ -251,8 +251,8 @@
           (println "    FAIL" registry-path "missing :pack/id"))
         (let [pack-domain (:pack/domain data)]
           (when (and domain-ids pack-domain (not (contains? domain-ids pack-domain)))
-            (swap! errors conj (str registry-path " pack domain " pack-domain " is not registered in benchmarks/registry.edn"))
-            (println "    FAIL pack domain" pack-domain "not registered in benchmarks/registry.edn")))
+            (swap! errors conj (str registry-path " pack domain " pack-domain " is not registered in evaluation/benchmarks/registry.edn"))
+            (println "    FAIL pack domain" pack-domain "not registered in evaluation/benchmarks/registry.edn")))
 
         ;; ── Check active benchmark IDs are keywords ──────────────
         (doseq [benchmark-ref (:benchmarks data)]
@@ -264,7 +264,7 @@
             ;; ── Check benchmark domain resolves ──────────────
             (let [bdomain (:benchmark/domain benchmark-ref)]
               (when (and domain-ids bdomain (not (contains? domain-ids bdomain)))
-                (swap! errors conj (str "benchmark domain " bdomain " for " bid " is not registered in benchmarks/registry.edn"))
+                (swap! errors conj (str "benchmark domain " bdomain " for " bid " is not registered in evaluation/benchmarks/registry.edn"))
                 (println "    FAIL benchmark domain" bdomain "for" bid "not registered")))))
         (doseq [benchmark-ref (:benchmarks data)]
             (let [status (:benchmark/status benchmark-ref)]
@@ -350,14 +350,14 @@
    explicitly (manifest resolution), without asserting any slug-naming
    convention, so it is robust to pack-name drift (e.g. prf vs prf-core)."
   (println "  Checking catalogue <-> registry identifier mapping...")
-  (let [[catalogue parse-err] (parse-edn (io/file "benchmarks/BENCHMARKS.edn"))]
+  (let [[catalogue parse-err] (parse-edn (io/file "evaluation/benchmarks/BENCHMARKS.edn"))]
     (if parse-err
-      (do (swap! errors conj (str "benchmarks/BENCHMARKS.edn: " parse-err))
+      (do (swap! errors conj (str "evaluation/benchmarks/BENCHMARKS.edn: " parse-err))
           (println "    FAIL BENCHMARKS.edn -" parse-err))
       (let [;; Registry: [pack file] -> {:registry-id status}
             registry (into {}
-                           (for [registry-path ["benchmarks/packs/prf-core/registry.edn"
-                                                "benchmarks/packs/sew/registry.edn"]
+                           (for [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
+                                                "evaluation/benchmarks/packs/sew/registry.edn"]
                                  :let [data (read-edn-file registry-path)]
                                  :when data
                                  :let [pack (str/replace (name (:pack/id data)) "pack/" "")
@@ -377,7 +377,7 @@
         ;; 1. Every catalogue manifest resolves to exactly one registered (pack,file)
         (doseq [entry catalog-entries]
           (let [manifest (:manifest entry)
-                m (or (re-find #"benchmarks/packs/([^/]+)/([^/]+)$" manifest) [])
+                m (or (re-find #"evaluation/benchmarks/packs/([^/]+)/([^/]+)$" manifest) [])
                 pack (nth m 1 nil) file (nth m 2 nil)]
             (if (and pack file (contains? registry [pack file]))
               (println "    OK catalogue" (:id entry) "->" pack "/" file)
@@ -389,9 +389,9 @@
         (doseq [[[pack file] {:keys [registry-id status]}] registry
                 :when (#{:active :experimental} status)]
           (when-not (contains? (set (map :manifest catalog-entries))
-                               (str "benchmarks/packs/" pack "/" file))
+                               (str "evaluation/benchmarks/packs/" pack "/" file))
             (swap! errors conj (str "registry " registry-id " (" status ") has no catalogue entry "
-                                    "(manifest benchmarks/packs/" pack "/" file ") in BENCHMARKS.edn"))
+                                    "(manifest evaluation/benchmarks/packs/" pack "/" file ") in BENCHMARKS.edn"))
             (println "    FAIL registry" registry-id "missing catalogue entry")))
 
         ;; 3. Duplicate manifest references are allowed only when an alias is present
@@ -447,12 +447,12 @@
   (println "▶ benchmarks:validate\n")
   (let [errors (atom [])]
     (println "  Checking benchmark registry...")
-    (let [[registry parse-err] (parse-edn (io/file "benchmarks/registry.edn"))]
+    (let [[registry parse-err] (parse-edn (io/file "evaluation/benchmarks/registry.edn"))]
       (if parse-err
-        (do (swap! errors conj (str "benchmarks/registry.edn: " parse-err))
-            (println "    FAIL benchmarks/registry.edn -" parse-err))
+        (do (swap! errors conj (str "evaluation/benchmarks/registry.edn: " parse-err))
+            (println "    FAIL evaluation/benchmarks/registry.edn -" parse-err))
         (doseq [pack (:packs registry)]
-          (validate-file-exists! errors (str "benchmarks/" (:pack/registry pack)) "pack registry"))))
+          (validate-file-exists! errors (str "evaluation/benchmarks/" (:pack/registry pack)) "pack registry"))))
 
     (println "  Checking benchmark concepts...")
     (let [concept-files (vec (benchmark-concepts/benchmark-concept-files))
@@ -519,33 +519,33 @@
       )
 
        (println "  Checking scoring definitions...")
-      (doseq [path ["benchmarks/scoring/robustness-dimensions-v0.edn"
-                    "benchmarks/scoring/binary-claims-v1.edn"
-                    "benchmarks/scoring/severity-weighted-robustness-v1.edn"
-                    "benchmarks/scoring/shortfall-allocation-v0.edn"]]
+      (doseq [path ["evaluation/benchmarks/scoring/robustness-dimensions-v0.edn"
+                    "evaluation/benchmarks/scoring/binary-claims-v1.edn"
+                    "evaluation/benchmarks/scoring/severity-weighted-robustness-v1.edn"
+                    "evaluation/benchmarks/scoring/shortfall-allocation-v0.edn"]]
         (validate-file-exists! errors path "scoring"))
 
       (validate-reference-validation-manifest! errors)
 
       (println "  Checking claim registry...")
-      (let [[claim-registry-data parse-err] (parse-edn (io/file "benchmarks/claim-registry.edn"))]
+      (let [[claim-registry-data parse-err] (parse-edn (io/file "evaluation/benchmarks/claim-registry.edn"))]
         (if parse-err
-          (do (swap! errors conj (str "benchmarks/claim-registry.edn: " parse-err))
+          (do (swap! errors conj (str "evaluation/benchmarks/claim-registry.edn: " parse-err))
               (println "    FAIL claim-registry.edn -" parse-err))
           (println "    OK" (count (:claims claim-registry-data)) "claims registered"))
         (let [claim-registry (when-not parse-err
                                (into {} (map (fn [c] [(:claim/id c) c]) (:claims claim-registry-data))))]
-          (let [domain-ids (registered-domain-ids "benchmarks/registry.edn")]
-            (doseq [registry-path ["benchmarks/packs/prf-core/registry.edn"
-                                   "benchmarks/packs/sew/registry.edn"]]
+          (let [domain-ids (registered-domain-ids "evaluation/benchmarks/registry.edn")]
+            (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
+                                   "evaluation/benchmarks/packs/sew/registry.edn"]]
               (validate-pack-registry! errors concept-idx claim-registry registry-path domain-ids)
               (validate-pack-capabilities! errors claim-registry registry-path)))
 
           ;; ── Duplicate active benchmark detection ───────────────────
           (println "  Checking for duplicate active benchmark structures...")
           (let [active-manifests (atom [])]
-            (doseq [registry-path ["benchmarks/packs/prf-core/registry.edn"
-                                   "benchmarks/packs/sew/registry.edn"]]
+            (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
+                                   "evaluation/benchmarks/packs/sew/registry.edn"]]
               (when-let [data (read-edn-file registry-path)]
                 (let [pack-dir (.getParent (io/file registry-path))]
                   (doseq [benchmark-ref (:benchmarks data)]

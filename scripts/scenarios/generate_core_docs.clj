@@ -42,7 +42,7 @@
 
 (defn- evidence-semantics-md []
   (str "# Evidence Semantics Reference (Generated)\n\n"
-       "Source of truth: `src/resolver_sim/definitions/registry.clj`, `src/resolver_sim/scenario/outcome_semantics.clj`.\n\n"
+       "Source of truth: `framework/src/resolver_sim/definitions/registry.clj`, `framework/src/resolver_sim/scenario/outcome_semantics.clj`.\n\n"
        "Definitions hash: `" (defs/definitions-hash) "`\n\n"
        "## Statuses\n\n"
        "| Status ID | Label | Story Family Mapping |\n"
@@ -76,10 +76,10 @@
                 (str "| `" (name k) "` | " (:label v) " |\n")))))
 
 (defn- load-scenario-schema []
-  (json/read-str (slurp "schemas/scenario-v1.json") :key-fn keyword))
+  (json/read-str (slurp "framework/schemas/scenario-v1.json") :key-fn keyword))
 
 (defn- load-scenario-examples []
-  (->> (file-seq (io/file "scenarios"))
+  (->> (file-seq (io/file "evaluation/scenarios"))
        (filter #(.isFile ^java.io.File %))
        (filter #(str/ends-with? (.getName ^java.io.File %) ".json"))
        (take 5)
@@ -118,7 +118,7 @@
         props (-> schema :properties keys sort)
         supported (sort (:supported-versions schema-profile/default-profile))]
     (str "# Scenario Contract Reference (Generated)\n\n"
-         "Source of truth: `src/resolver_sim/scenario/schema_profile.clj`, `schemas/scenario-v1.json`, replay validation rules.\n\n"
+         "Source of truth: `framework/src/resolver_sim/scenario/schema_profile.clj`, `framework/schemas/scenario-v1.json`, replay validation rules.\n\n"
          "## Supported Schema Versions\n\n"
          "- " (str/join "\n- " (map #(str "`" % "`") supported)) "\n\n"
          "Enriched/default reporting version: `" (schema-profile/enriched-version) "`\n\n"
@@ -145,7 +145,7 @@
 (defn- invariant-catalog-md []
   (let [invs (sort-by key defs/invariants)]
     (str "# Invariant Catalog (Generated)\n\n"
-         "Source of truth: `src/resolver_sim/definitions/registry.clj` (`invariants`).\n\n"
+         "Source of truth: `framework/src/resolver_sim/definitions/registry.clj` (`invariants`).\n\n"
          "Definitions hash: `" (defs/definitions-hash) "`\n\n"
          "| Invariant ID | Label | Default Severity | Class | Related Transitions | Related Scenario Families | Artifact Field(s) |\n"
          "|---|---|---|---|---|---|---|\n"
@@ -174,7 +174,7 @@
 (defn- claim-registry-md []
   (let [claims (sort-by key defs/claims)]
     (str "# Claim Registry (Generated)\n\n"
-         "Source of truth: `src/resolver_sim/definitions/registry.clj` (`claims`, `claim-scenario-map`).\n\n"
+         "Source of truth: `framework/src/resolver_sim/definitions/registry.clj` (`claims`, `claim-scenario-map`).\n\n"
          "Definitions hash: `" (defs/definitions-hash) "`\n\n"
          "| Claim ID | Title | Type | Evidence mode | Supporting scenarios | Falsifying scenarios | Related invariants |\n"
          "|---|---|---|---|---|---|---|\n"
@@ -235,10 +235,10 @@
         coverage (read-json-file (evcfg/artifact-path :coverage))
         findings (read-json-file (evcfg/artifact-path :findings))
         issues (read-json-file (evcfg/artifact-path :issues))
-        cdrs-trace-schema (read-json-file "schemas/cdrs-trace-v0.2.schema.json")
-        cdrs-event-schema (read-json-file "schemas/cdrs-event-v0.2.schema.json")]
+        cdrs-trace-schema (read-json-file "framework/schemas/cdrs-trace-v0.2.schema.json")
+        cdrs-event-schema (read-json-file "framework/schemas/cdrs-event-v0.2.schema.json")]
     (str "# Evidence Artifact Contract (Generated)\n\n"
-         (str "Source of truth: current emitted artifacts under `" (evcfg/artifact-dir) "`, CDRS schemas under `schemas/`, and semantic registry hash.\n\n")
+         (str "Source of truth: current emitted artifacts under `" (evcfg/artifact-dir) "`, CDRS schemas under `framework/schemas/`, and semantic registry hash.\n\n")
          "Definitions hash: `" (defs/definitions-hash) "`\n\n"
          "## Canonical Artifact Set\n\n"
          (str "- `" (evcfg/artifact-path :test-summary) "`\n"

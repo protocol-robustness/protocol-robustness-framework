@@ -1,6 +1,6 @@
 # Scenario Contract Reference (Generated)
 
-Source of truth: `src/resolver_sim/scenario/schema_profile.clj`, `schemas/scenario-v1.json`, replay validation rules.
+Source of truth: `framework/src/resolver_sim/scenario/schema_profile.clj`, `framework/schemas/scenario-v1.json`, replay validation rules.
 
 ## Supported Schema Versions
 

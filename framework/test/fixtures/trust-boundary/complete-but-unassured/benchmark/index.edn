@@ -1,0 +1,1 @@
+{:executions [{:dir "framework/test/fixtures/trust-boundary/complete-but-unassured/event-evidence" :artifacts {:evidence-registry {:path "framework/test/fixtures/trust-boundary/complete-but-unassured/event-evidence/evidence-registry.json"} :chain-cursor {:path "framework/test/fixtures/trust-boundary/complete-but-unassured/event-evidence/chain-cursor-final.json"}}}]}

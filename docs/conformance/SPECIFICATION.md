@@ -22,7 +22,7 @@ The framework covers three supported profiles:
 
 A profile is a committed EDN/JSON document that declares its core schema,
 schema validators, claim schema, claim classes, coverage dimensions, and
-implementation references.  See `etc/conformance/profiles/`.
+implementation references.  See `evaluation/conformance/profiles/`.
 
 ## 2. Profile lifecycle
 
@@ -289,5 +289,5 @@ The following are current implementation details, NOT normative requirements.
 | Root hashing | `resolver-sim.conformance.canonical` | `scripts/bundle_verify.py` |
 | Bundle verifier | `resolver-sim.conformance.bundle` | `scripts/bundle_verify.py` |
 | Signatures | `resolver-sim.conformance.crypto` (JDK Ed25519) | n/a (vectors only) |
-| Corpus | `etc/conformance/corpus/` + `corpus-test` | `bundle_verify.py` |
+| Corpus | `evaluation/conformance/corpus/` + `corpus-test` | `bundle_verify.py` |
 | CLI | `clojure -M:conformance-cli bundle verify ...` | `python3 scripts/bundle_verify.py <bundle>` |

@@ -6,18 +6,18 @@ probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/prf-extension-api-v1.XXXXXX")
 trap 'rm -rf "$probe_dir"' EXIT
 cd "$repo_root"
 
-manifest="packages/prf-extension-api-v1/DEPENDENCIES.edn"
+manifest="framework/packages/prf-extension-api-v1/DEPENDENCIES.edn"
 actual_closure=$(clojure -M:check -e '
   (require (quote clojure.java.io)
            (quote clojure.string)
            (quote clojure.tools.namespace.find)
            (quote clojure.tools.namespace.parse))
-  (let [dirs ["src"
+  (let [dirs ["framework/src"
               "../../prf-extensions/packages/force-authorisation/src"
               "../../prf-extensions/packages/held-custody/src"
               "../../prf-extensions/packages/force-authorisation/test"
               "../../prf-extensions/packages/held-custody/test"
-              "test"]
+              "framework/test"]
         forms (mapcat #(clojure.tools.namespace.find/find-ns-decls-in-dir
                         (clojure.java.io/file %)) dirs)
         deps (into {} (map (fn [form]
@@ -54,7 +54,7 @@ fi
 
 while IFS= read -r namespace; do
   relative_path=$(printf '%s' "$namespace" | tr '.' '/' | tr '-' '_').clj
-  source_path="src/$relative_path"
+  source_path="framework/src/$relative_path"
   if [[ ! -f "$source_path" ]]; then
     printf 'missing extension API source dependency: %s (%s)\n' \
       "$namespace" "$source_path" >&2

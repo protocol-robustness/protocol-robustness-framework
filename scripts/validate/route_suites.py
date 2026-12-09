@@ -41,8 +41,8 @@ def get_suite_traces(suite_file):
 
 def main():
     changed_files = get_changed_files()
-    # If src/ changes, we are conservative and run all suites.
-    if any(f.startswith("src/") for f in changed_files):
+    # If framework/src/ changes, we are conservative and run all suites.
+    if any(f.startswith("framework/src/") for f in changed_files):
         print("all")
         return
 

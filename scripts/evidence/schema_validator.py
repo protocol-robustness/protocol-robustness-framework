@@ -21,7 +21,7 @@ import sys
 import jsonschema
 from jsonschema import Draft202012Validator, ValidationError
 
-_SCHEMAS_DIR = pathlib.Path(__file__).resolve().parent.parent.parent / "schemas"
+_SCHEMAS_DIR = pathlib.Path(__file__).resolve().parent.parent.parent / "framework" / "schemas"
 
 # Versions that are explicitly supported by validation.
 _SUPPORTED = frozenset({"test-artifacts.v1.2"})

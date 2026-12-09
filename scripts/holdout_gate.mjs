@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-const dir = process.argv[2] || "etc/conformance/holdout";
+const dir = process.argv[2] || "evaluation/conformance/holdout";
 const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
 
 function norm(s) {

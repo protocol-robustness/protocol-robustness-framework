@@ -1,6 +1,6 @@
 .PHONY: reference-validation-v1
 reference-validation-v1:
-	./suites/reference-validation-v1/scripts/run.sh
+	./evaluation/suites/reference-validation-v1/scripts/run.sh
 
 .PHONY: speds-check
 speds-check:
@@ -65,15 +65,15 @@ docs-as-code-check-framework:
 
 .PHONY: verify-reference-validation-v1
 verify-reference-validation-v1:
-	./suites/reference-validation-v1/scripts/verify.sh
+	./evaluation/suites/reference-validation-v1/scripts/verify.sh
 
 .PHONY: clean-reference-validation-v1
 clean-reference-validation-v1:
-	./suites/reference-validation-v1/scripts/clean.sh
+	./evaluation/suites/reference-validation-v1/scripts/clean.sh
 
 .PHONY: report-reference-validation-v1
 report-reference-validation-v1:
-	./suites/reference-validation-v1/scripts/generate-report.sh
+	./evaluation/suites/reference-validation-v1/scripts/generate-report.sh
 
 .PHONY: reference-validation-v1-check
 reference-validation-v1-check:
@@ -88,19 +88,19 @@ refresh-reference-validation-v1:
 
 .PHONY: yield-reference-v1
 yield-reference-v1:
-	./suites/yield-reference-v1/scripts/run.sh
+	./evaluation/suites/yield-reference-v1/scripts/run.sh
 
 .PHONY: verify-yield-reference-v1
 verify-yield-reference-v1:
-	./suites/yield-reference-v1/scripts/verify.sh
+	./evaluation/suites/yield-reference-v1/scripts/verify.sh
 
 .PHONY: clean-yield-reference-v1
 clean-yield-reference-v1:
-	./suites/yield-reference-v1/scripts/clean.sh
+	./evaluation/suites/yield-reference-v1/scripts/clean.sh
 
 .PHONY: report-yield-reference-v1
 report-yield-reference-v1:
-	./suites/yield-reference-v1/scripts/generate-report.sh
+	./evaluation/suites/yield-reference-v1/scripts/generate-report.sh
 
 .PHONY: yield-reference-v1-check
 yield-reference-v1-check:
@@ -111,7 +111,7 @@ yield-reference-v1-check:
 
 .PHONY: refresh-yield-reference-v1
 refresh-yield-reference-v1:
-	clojure -M:reference-validation --suite-root suites/yield-reference-v1 --protocol yield --refresh-expected
+	clojure -M:reference-validation --suite-root evaluation/suites/yield-reference-v1 --protocol yield --refresh-expected
 
 # ---------------------------------------------------------------------------
 # XTDB

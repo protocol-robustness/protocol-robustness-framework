@@ -15,15 +15,16 @@ WORKDIR /src
 # Dependency prefetch. Cached independently of source edits; includes the
 # tools.build git dependency selected by the :build alias.
 COPY deps.edn ./
+COPY framework/packages/ framework/packages/
 RUN clojure -P -M:build
 
 # Inputs consumed by scripts/build.clj for the runnable CLI distribution.
 COPY scripts/ scripts/
-COPY src/ src/
+COPY framework/src/ framework/src/
 COPY yield_runtime_src/ yield_runtime_src/
 COPY pro-rata/contract-source/ pro-rata/contract-source/
-COPY resources/ resources/
-COPY scenarios/ scenarios/
+COPY framework/resources/ framework/resources/
+COPY evaluation/scenarios/ evaluation/scenarios/
 COPY data/ data/
 COPY config/ config/
 

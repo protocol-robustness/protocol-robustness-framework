@@ -27,11 +27,11 @@
     resolver-sim.extensions.api.protocol.v1]
    :component/material
    [{:path "config" :kind :runtime-configuration}
-    {:path "test/prf/extensions/api/protocol_interface_v1_test.clj"
+    {:path "framework/test/prf/extensions/api/protocol_interface_v1_test.clj"
      :kind :test-source}
-    {:path "test/prf/extensions/api/protocol_v1_test.clj"
+    {:path "framework/test/prf/extensions/api/protocol_v1_test.clj"
      :kind :test-source}
-    {:path "test/resolver_sim/protocols/registry_test.clj"
+    {:path "framework/test/resolver_sim/protocols/registry_test.clj"
      :kind :test-source}]}
 
   ;; Runnable/application assembly is deliberately separate from the portable
@@ -95,16 +95,16 @@
     resolver-sim.lab.validation]
    :component/material
    [
-    {:path "benchmarks"
+    {:path "evaluation/benchmarks"
      :view-path "resources/benchmarks"
      :kind :benchmark-corpus}
-    {:path "scenarios"
+    {:path "evaluation/scenarios"
      :view-path "resources/scenarios"
      :kind :scenario-corpus}
     {:path "data/fixtures/traces"
      :view-path "resources/data/fixtures/traces"
      :kind :scenario-fixture}
-    {:path "resources/test-vectors/negative-corpus"
+    {:path "framework/resources/test-vectors/negative-corpus"
      :kind :test-fixture}
     
     
@@ -150,11 +150,11 @@
     
     {:path "docs/forensic/FORENSIC_CLAIMS_SPEC_V1.md"
      :kind :documentation}
-    {:path "test/resolver_sim/contract_model/replay/analysis_test.clj"
+    {:path "framework/test/resolver_sim/contract_model/replay/analysis_test.clj"
      :kind :test-source}
-    {:path "test/resolver_sim/io/scenario_fixture_parity_test.clj"
+    {:path "framework/test/resolver_sim/io/scenario_fixture_parity_test.clj"
      :kind :test-source}
-    {:path "test/resolver_sim/validation/scenario_registry_test.clj"
+    {:path "framework/test/resolver_sim/validation/scenario_registry_test.clj"
      :kind :test-source}
     
     
@@ -248,8 +248,8 @@
     resolver-sim.yield.schedule
     resolver-sim.yield.transition-basis]
    :component/material
-   [{:path "test/resolver_sim/yield" :kind :test-source}
-    {:path "test/resolver_sim/protocols/yield_test.clj" :kind :test-source}]}
+   [{:path "framework/test/resolver_sim/yield" :kind :test-source}
+    {:path "framework/test/resolver_sim/protocols/yield_test.clj" :kind :test-source}]}
 
   ;; kernel. The full reference protocol composes this with optional systems.
   
@@ -264,9 +264,9 @@
    [resolver-sim.pro-rata.allocation
     resolver-sim.pro-rata.evidence]
    :component/material
-   [{:path "resources/test-vectors/pro-rata" :kind :conformance-vector}
-    {:path "test/fixtures/pro-rata" :kind :test-fixture}
-    {:path "test/resolver_sim/pro_rata/allocation_test.clj" :kind :test-source}]}
+   [{:path "framework/resources/test-vectors/pro-rata" :kind :conformance-vector}
+    {:path "framework/test/fixtures/pro-rata" :kind :test-fixture}
+    {:path "framework/test/resolver_sim/pro_rata/allocation_test.clj" :kind :test-source}]}
 
   :prf/pro-rata-evaluation-v1
   {:component/plane :assurance
@@ -278,8 +278,8 @@
    [resolver-sim.pro-rata.evaluation
     resolver-sim.extensions.api.pro-rata.v1]
    :component/material
-   [{:path "test/resolver_sim/pro_rata/programme_test.clj" :kind :test-source}
-    {:path "test/prf/extensions/api/pro_rata_v1_test.clj" :kind :test-source}]}
+   [{:path "framework/test/resolver_sim/pro_rata/programme_test.clj" :kind :test-source}
+    {:path "framework/test/prf/extensions/api/pro_rata_v1_test.clj" :kind :test-source}]}
 
   ;; evaluated evidence. Slash operations request it through model capabilities.
   
@@ -310,7 +310,7 @@
    :component/entry-namespaces
    [resolver-sim.economics.with-bounty.composition]
    :component/material
-   [{:path "test/resolver_sim/economics/with_bounty" :kind :test-source}]}
+   [{:path "framework/test/resolver_sim/economics/with_bounty" :kind :test-source}]}
 
   
 
@@ -324,7 +324,7 @@
    :component/entry-namespaces
    [resolver-sim.pro-rata.exact-verifier]
    :component/material
-   [{:path "test/resolver_sim/pro_rata/exact_verifier_test.clj"
+   [{:path "framework/test/resolver_sim/pro_rata/exact_verifier_test.clj"
      :kind :test-source}]}}
 
  ;; Claimant options is an implemented runtime capability, but not a source or

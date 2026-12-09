@@ -151,13 +151,13 @@
           (json/write-str {:accountingRatificationRoot (str "0x" (subs (:artifact/root (last (:allocation histories))) 7))
                            :recordFileSha256 (str "0x" (subs (a/file-root (Files/readAllBytes (.toPath (io/file directory "accounting-ratification.edn")))) 7))}
                           :indent true))
-    (doseq [[output input] {"subject-decisions.clj" "src/resolver_sim/assurance/subject_decisions.clj"
-                           "partial-fill-review.clj" "src/resolver_sim/accounting/partial_fill_review.clj"
+    (doseq [[output input] {"subject-decisions.clj" "framework/src/resolver_sim/assurance/subject_decisions.clj"
+                           "partial-fill-review.clj" "framework/src/resolver_sim/accounting/partial_fill_review.clj"
                            "run.clj" "examples/partial-fill/accounting-review/run.clj"
                            "README.md" "examples/partial-fill/accounting-review/README.md"
                            "ui-description.md" "examples/partial-fill/accounting-review/ui-description.md"
-                           "subject-decisions-test.clj" "test/resolver_sim/assurance/subject_decisions_test.clj"
-                           "partial-fill-review-test.clj" "test/resolver_sim/accounting/partial_fill_review_test.clj"
+                           "subject-decisions-test.clj" "framework/test/resolver_sim/assurance/subject_decisions_test.clj"
+                           "partial-fill-review-test.clj" "framework/test/resolver_sim/accounting/partial_fill_review_test.clj"
                            "architecture.md" "docs/architecture/subject-decisions-and-accounting.md"}]
       (io/copy (io/file input) (io/file directory output)))
     (let [files (into (sorted-map) (for [file (.listFiles (io/file directory))

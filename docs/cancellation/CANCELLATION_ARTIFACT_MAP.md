@@ -93,7 +93,7 @@ there is **no cancellation wrapper/scope construct** to bind today.
     through `domain-tags` (`hash/canonical.clj`). Historical admission keeps
     its existing string domain (`admission.clj:13`); prefix-free tag validation guards ambiguity
     (`hash/canonical.clj:2893+`).
-  - **def-inventory** — `checks/ns-defs.edn` regenerated via
+  - **def-inventory** — `scripts/checks/ns-defs.edn` regenerated via
     `bb check:defs --generate`; the retrospective and prospective cancellation
     namespaces, canonical transition seam, and certified allocation adapter
     are listed.

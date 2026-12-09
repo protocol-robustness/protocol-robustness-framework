@@ -753,11 +753,11 @@ run_contracts() {
 
 
   # Clojure server must expose same RPC names and snake_case↔kebab-case bridge
-  grep -q 'SimulationEngine' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "StartSession"' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "Step"' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "DestroySession"' src/resolver_sim/server/grpc.clj
-  grep -q 'snake_case' src/resolver_sim/server/grpc.clj
+  grep -q 'SimulationEngine' framework/src/resolver_sim/server/grpc.clj
+  grep -q 'make-method "StartSession"' framework/src/resolver_sim/server/grpc.clj
+  grep -q 'make-method "Step"' framework/src/resolver_sim/server/grpc.clj
+  grep -q 'make-method "DestroySession"' framework/src/resolver_sim/server/grpc.clj
+  grep -q 'snake_case' framework/src/resolver_sim/server/grpc.clj
 
   # Scenario naming convention sanity checks (supports legacy + canonical ids)
   python scripts/validate/validate_scenario_naming.py

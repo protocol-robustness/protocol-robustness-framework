@@ -132,7 +132,7 @@ confidence levels:
 All scenarios backed by artifact files:
 
 - Deterministic invariant scenarios: `data/fixtures/` (EDN fixture files)
-- Adversarial scenarios: canonical EDN fixtures under `scenarios/edn/`
+- Adversarial scenarios: canonical EDN fixtures under `evaluation/scenarios/edn/`
 - Golden replay reports: `data/fixtures/traces/` (expected trace outputs)
 - Evidence pack: `docs/evidence/` (reproducibility artifacts for external review)
 

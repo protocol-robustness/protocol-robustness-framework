@@ -2,7 +2,7 @@
 
 Protocol: `sew`
 
-Source of truth: `src/resolver_sim/definitions/registry.clj` (`transitions`).
+Source of truth: `framework/src/resolver_sim/definitions/registry.clj` (`transitions`).
 
 | Transition ID | Label |
 |---|---|

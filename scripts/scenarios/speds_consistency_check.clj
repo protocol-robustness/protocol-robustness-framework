@@ -27,7 +27,7 @@
                                        :value "ok"
                                        :source-artifact "script"
                                        :source-path [:sample :path]}]}]
-                    :files ["src/resolver_sim/notebook_support/speds/story.clj"
+                    :files ["framework/src/resolver_sim/notebook_support/speds/story.clj"
                            (notebook-source-path "notebooks/dispute_resolution.clj")
                            (notebook-source-path "notebooks/workbench_v2.clj")]
                    :artifacts artifacts

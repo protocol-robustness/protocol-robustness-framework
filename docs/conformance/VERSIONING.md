@@ -51,7 +51,7 @@ of the classes below.  The classification determines the version impact.
    historical signature decision.
 6. **Deferred promotion**: receipt DAG, named coverage dimensions, symmetric
    comparison, and schema migration MUST NOT be introduced unless their
-   committed promotion triggers in `etc/conformance/maturity.edn` are met.
+   committed promotion triggers in `evaluation/conformance/maturity.edn` are met.
 7. **Unsupported versions fail closed**: an unknown envelope, bundle, or
    profile version MUST produce a typed non-claimable result; a verifier MUST
    NOT guess.

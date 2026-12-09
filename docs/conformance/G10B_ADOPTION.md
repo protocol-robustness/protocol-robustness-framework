@@ -77,6 +77,6 @@ reason to reopen the conformance core)
 
 ## Status
 
-The package skeleton lives under `etc/conformance/reviewer-package/`; the real
+The package skeleton lives under `evaluation/conformance/reviewer-package/`; the real
 Sew trace-equivalence bundle is the G10b adoption deliverable and depends on
 the live trace pipeline (10 included / 8 excluded subjects).

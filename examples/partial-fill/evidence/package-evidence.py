@@ -18,11 +18,11 @@ def archive(name,base,paths,external_sources=()):
                     tf.add(path,arcname=arcname,recursive=False,filter=lambda info:None if any(x in pathlib.PurePosixPath(info.name).parts for x in ['target','.jj','.git','.cpcache','node_modules','__pycache__']) else info)
 pending=['resolver-sim.genesis','resolver-sim.allocation.source-bound-entitlement','resolver-sim.allocation.persisted-statement-admission','resolver-sim.hash.canonical']; source_paths=set()
 while pending:
-    ns=pending.pop(); relative='src/'+ns.replace('.','/').replace('-','_')+'.clj'; file=root/relative
+    ns=pending.pop(); relative='framework/src/'+ns.replace('.','/').replace('-','_')+'.clj'; file=root/relative
     if relative in source_paths or not file.exists():continue
     source_paths.add(relative)
     pending.extend(re.findall(r'\bresolver-sim\.[a-zA-Z0-9_.-]+',file.read_text()))
-archive('prf-source.tar.gz',root,sorted(source_paths)+['test/resolver_sim/allocation/source_bound_entitlement_test.clj','deps.edn','config/defaults.edn','config/evidence.json','resources','packages/pro-rata-allocation','packages/canonical','etc/conformance','etc/deployments/eae-controlled-entitlement-demo/protocol-genesis-package.edn','examples/partial-fill/README.md','examples/partial-fill/run-local.sh','examples/partial-fill/materialize.clj','examples/partial-fill/report.py','examples/partial-fill/qualify-source.py','examples/partial-fill/package-evidence.py'],[('prf-coprocessor',coprocessor_root)])
+archive('prf-source.tar.gz',root,sorted(source_paths)+['framework/test/resolver_sim/allocation/source_bound_entitlement_test.clj','deps.edn','config/defaults.edn','config/evidence.json','framework/resources','framework/packages/pro-rata-allocation','framework/packages/canonical','evaluation/conformance','etc/deployments/eae-controlled-entitlement-demo/protocol-genesis-package.edn','examples/partial-fill/README.md','examples/partial-fill/run-local.sh','examples/partial-fill/materialize.clj','examples/partial-fill/report.py','examples/partial-fill/qualify-source.py','examples/partial-fill/package-evidence.py'],[('prf-coprocessor',coprocessor_root)])
 archive('evm-source.tar.gz',evm,['src','test/PartialFillControlled.t.sol','test/fixtures/partial-fill','foundry.toml','remappings.txt','.gitmodules'])
 def command(args,cwd=None):
     r=subprocess.run(args,cwd=cwd,capture_output=True,text=True);return r.stdout.strip() or r.stderr.strip()

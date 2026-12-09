@@ -16,7 +16,7 @@
 
 (def repo-root (fs/path (System/getProperty "user.dir")))
 (def profiles-dir (fs/path repo-root "profiles"))
-(def source-roots ["yield_runtime_src" "src"
+(def source-roots ["yield_runtime_src" "framework/src"
                    "protocols_src"
                    "pro-rata/contract-source"])
 
@@ -405,9 +405,9 @@
   (let [base (read-edn (fs/path repo-root "deps.edn"))]
     (spit (str (fs/path view-root "deps.edn"))
           (pr-str (assoc (select-keys base [:mvn/repos :deps])
-                         :paths (vec (concat (source-roots-for-view) ["resources"]))
+                         :paths (vec (concat (source-roots-for-view) ["framework/resources"]))
                          :aliases {:profile/check
-                                   {:extra-paths ["test"]}})))))
+                                   {:extra-paths ["framework/test"]}})))))
 
 (defn symlink-local-dependencies! [view-root]
   (let [deps (:deps (read-edn (fs/path repo-root "deps.edn")))]

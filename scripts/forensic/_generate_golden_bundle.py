@@ -30,7 +30,7 @@ from nacl.signing import SigningKey
 from nacl.encoding import Base64Encoder, HexEncoder
 
 
-FIXTURE_DIR = _project_root / "test" / "forensic_python" / "fixtures"
+FIXTURE_DIR = _project_root / "framework" / "test" / "forensic_python" / "fixtures"
 BUNDLE_NAME = "golden-bundle.tar.gz"
 PUBKEY_NAME = "golden-ed25519.pub"
 
@@ -83,7 +83,7 @@ def generate(tmpdir: Path) -> tuple[Path, bytes, bytes]:
         "source/dirty?": False,
         "source/hash": "b" * 64,
         "source/hash-algorithm": "sha256",
-        "source/hash-roots": ["src"],
+        "source/hash-roots": ["framework/src"],
     }, indent=2))
 
     # Environment

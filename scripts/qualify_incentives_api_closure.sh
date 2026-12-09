@@ -11,7 +11,7 @@ while IFS= read -r namespace; do
   if [[ "$namespace" == prf.* ]]; then
     continue # resolved from the immutable prf/canonical Git dependency
   else
-    source_path="src/$relative_path"
+    source_path="framework/src/$relative_path"
   fi
   if [[ ! -f "$source_path" ]]; then
     printf 'missing incentive dependency source: %s (%s)\n' \
@@ -23,7 +23,7 @@ while IFS= read -r namespace; do
 done < <(clojure -M:test -e '
   (require (quote clojure.edn))
   (let [manifest (clojure.edn/read-string
-                  (slurp "packages/prf-incentives/DEPENDENCIES.edn"))]
+                  (slurp "framework/packages/prf-incentives/DEPENDENCIES.edn"))]
     (doseq [namespace (:current-transitive-source-closure manifest)]
       (println namespace)))')
 

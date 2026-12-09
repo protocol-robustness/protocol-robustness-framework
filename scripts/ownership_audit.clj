@@ -282,11 +282,11 @@
       (str/starts-with? ns "prf.extensions.")))
 
 (defn- core-dependencies
-  "Namespace requires found in src/resolver_sim files that resolve outside the
+  "Namespace requires found in framework/src/resolver_sim files that resolve outside the
    core namespace prefix. Advisory in P0 (becomes a gate in P1). Returns a map
    of file → non-empty offender vector for files that have any."
   [manifest]
-  (let [roots ["src/resolver_sim" "yield_runtime_src/resolver_sim"]
+  (let [roots ["framework/src/resolver_sim" "yield_runtime_src/resolver_sim"]
         files (for [root roots
                     file (file-seq (io/file root))
                     :when (and (.isFile file) (str/ends-with? (.getName file) ".clj"))]
@@ -310,8 +310,8 @@
    file's embedded registrations into PRF-intrinsic vs protocol-specific
    buckets by keyword shape."
   []
-  (let [canonical (slurp "src/resolver_sim/hash/canonical.clj")
-        passive (slurp "src/resolver_sim/definitions/passive_registries.clj")
+  (let [canonical (slurp "framework/src/resolver_sim/hash/canonical.clj")
+        passive (slurp "framework/src/resolver_sim/definitions/passive_registries.clj")
         protocol-ish? (fn [kw]
                         (boolean (re-find #"(?i)pro-rata|slash|bounty|pool-|award|check-set|priority|with-bounty|fail-action|lab-|yield" (str kw))))
         intent-ids (map second (re-seq #":intent/name\s+:([a-z0-9-]+)" canonical))

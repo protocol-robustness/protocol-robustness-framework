@@ -61,7 +61,7 @@ def has_collusive_actor(document: dict[str, Any]) -> bool:
 
 
 def main() -> int:
-    root = Path("scenarios/edn")
+    root = Path("evaluation/scenarios/edn")
     errors: list[str] = []
 
     for path in sorted(root.glob("*.edn")):

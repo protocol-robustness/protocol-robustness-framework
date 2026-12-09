@@ -1,6 +1,6 @@
 # Transition Coverage (Generated)
 
-Derived from scenario events in `scenarios/edn/*.edn` and canonical transition IDs in registry.
+Derived from scenario events in `evaluation/scenarios/edn/*.edn` and canonical transition IDs in registry.
 
 | Transition ID | Label | Covered by scenarios | Count |
 |---|---|---|---:|

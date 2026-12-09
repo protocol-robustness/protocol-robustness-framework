@@ -12,8 +12,8 @@
 
 (def scan-paths
   "Directories to scan for term occurrences."
-  ["docs" "protocols_src" "extensions" "src" "yield_runtime_src"
-   "scenarios" "scripts" "schemas" "data" "suites"])
+  ["docs" "protocols_src" "extensions" "framework/src" "yield_runtime_src"
+   "evaluation/scenarios" "scripts" "framework/schemas" "data" "evaluation/suites"])
 
 (def queries-path
   "scripts/search_docs_sentinel/queries.edn")
@@ -196,7 +196,7 @@
    Fixture-based goldens (eq-, spe-, governance-, etc.) without standalone
    scenario JSONs are expected — they come from fixture suites, not scenario files."
   [root-dir]
-  (let [scenarios-dir (io/file root-dir "scenarios")
+  (let [scenarios-dir (io/file root-dir "evaluation/scenarios")
         golden-dir    (io/file root-dir "data/fixtures/golden")
         scenario-names (->> (.listFiles scenarios-dir)
                             (filter #(str/ends-with? (.getName %) ".json"))
@@ -228,7 +228,7 @@
    Checks both scenario JSON files and golden reports (fixture-based scenarios).
    Matches on normalized names (case-insensitive, underscore/hyphen agnostic)."
   [root-dir]
-  (let [scenarios-dir (io/file root-dir "scenarios")
+  (let [scenarios-dir (io/file root-dir "evaluation/scenarios")
         golden-dir    (io/file root-dir "data/fixtures/golden")
         scenario-ids (set
                       (concat
@@ -260,7 +260,7 @@
   [root-dir]
   (let [suites-dir (io/file root-dir "data/fixtures/suites")
         suite-files (filter #(str/ends-with? (.getName %) ".edn") (.listFiles suites-dir))
-        scenario-names (->> (io/file root-dir "scenarios")
+        scenario-names (->> (io/file root-dir "evaluation/scenarios")
                             (.listFiles)
                             (filter #(str/ends-with? (.getName %) ".json"))
                             (map #(-> (.getName %) normalize-name))

@@ -1,4 +1,4 @@
-{:paths ["." "src" "yield_runtime_src" "pro-rata/contract-source" "resources"]
+{:paths ["." "framework/src" "yield_runtime_src" "pro-rata/contract-source" "framework/resources"]
 
  :mvn/repos {"central" {:url "https://repo1.maven.org/maven2/"}
              "clojars" {:url "https://repo.clojars.org/"}
@@ -11,7 +11,7 @@
         prf/pro-rata-allocation          {:git/url "https://github.com/protocol-robustness/prf-pro-rata-allocation.git"
                                            :git/sha "cf38de1ea4ef03654ee3de8bead56c32ef078b10"
                                            :deps/root "clj"}
-        prf/accounting-reductions        {:local/root "packages/accounting-reductions/clj"}
+        prf/accounting-reductions        {:local/root "framework/packages/accounting-reductions/clj"}
         org.clojure/tools.logging         {:mvn/version "1.2.4"}
         org.slf4j/slf4j-api               {:mvn/version "1.7.36"}
         org.slf4j/slf4j-simple            {:mvn/version "1.7.36"}
@@ -39,20 +39,20 @@
     ;; They are not intended to be selected directly with -M.
     ;; tools.deps resolves keyword entries recursively, preserving order.
 
-    :paths/test          ["test"]
+    :paths/test          ["framework/test"]
     :paths/scripts       ["scripts"]
     :paths/protocols-src ["protocols_src"]
     :paths/protocols     ["protocols_src" "protocols_src/test"]
     :paths/protocols-runtime ["protocols_src"]
-    :paths/dev           ["dev" "test"]              ;; = dev + test
-     :paths/src           ["src" "yield_runtime_src"]
+    :paths/dev           ["dev" "framework/test"]    ;; = dev + test
+     :paths/src           ["framework/src" "yield_runtime_src"]
      :paths/pro-rata-contract ["pro-rata/contract-source"]
     ;; First-party PRF packages are developed in the sibling prf-extensions checkout.
     :paths/held-custody          ["../../prf-extensions/packages/held-custody/src" "../../prf-extensions/packages/held-custody/test"]
     :paths/held-custody-rt       ["../../prf-extensions/packages/held-custody/src"]
     :paths/force-authorisation   ["../../prf-extensions/packages/force-authorisation/src" "../../prf-extensions/packages/force-authorisation/test"]
     :paths/force-authorisation-rt ["../../prf-extensions/packages/force-authorisation/src"]
-    :paths/all           ["src" "yield_runtime_src" "test"
+    :paths/all           ["framework/src" "yield_runtime_src" "framework/test"
                           "protocols_src" "protocols_src/test" "dev" "scripts"
                           :paths/held-custody :paths/force-authorisation]
     ;; Researchers: opt-in local paths (defined in ~/.clojure/deps.edn as
@@ -299,12 +299,12 @@
    :fmt
    {:mvn/repos {"clojars" {:url "https://repo.clojars.org/"}}
     :extra-deps {dev.weavejester/cljfmt {:mvn/version "0.16.4"}}
-   :main-opts ["-m" "cljfmt.main" "fix" "src" "yield_runtime_src" "test"]}
+   :main-opts ["-m" "cljfmt.main" "fix" "framework/src" "yield_runtime_src" "framework/test"]}
 
    :fmt/check
    {:mvn/repos {"clojars" {:url "https://repo.clojars.org/"}}
     :extra-deps {dev.weavejester/cljfmt {:mvn/version "0.16.4"}}
-   :main-opts ["-m" "cljfmt.main" "check" "src" "yield_runtime_src" "test"]}
+   :main-opts ["-m" "cljfmt.main" "check" "framework/src" "yield_runtime_src" "framework/test"]}
 
    :run
    {:extra-paths [:paths/protocols-runtime]
@@ -414,7 +414,7 @@
            org.slf4j/slf4j-simple            {:mvn/version "1.7.36"}
            org.clojure/tools.cli             {:mvn/version "1.0.219"}
            org.clojure/data.json             {:mvn/version "2.4.0"}}
-    :paths ["src" "yield_runtime_src" "resources" "scenarios"]}
+    :paths ["framework/src" "yield_runtime_src" "framework/resources" "evaluation/scenarios"]}
 
    ;; Intentionally not path-grouped: base-replacing runner classpath.
    ;; See #NNN for normalization constraints.

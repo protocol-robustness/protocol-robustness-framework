@@ -50,7 +50,7 @@
       nil)))
 
 (defn- scenario-files []
-  (->> (file-seq (io/file "scenarios/edn"))
+  (->> (file-seq (io/file "evaluation/scenarios/edn"))
        (filter #(.isFile ^java.io.File %))
        (filter #(str/ends-with? (.getName ^java.io.File %) ".edn"))
        (sort-by #(.getName ^java.io.File %))))
@@ -76,7 +76,7 @@
   (let [rows (sort-by key defs/transitions)]
     (str "# State Machine (Generated)\n\n"
          "Protocol: `" protocol-id "`\n\n"
-         "Source of truth: `src/resolver_sim/definitions/registry.clj` (`transitions`).\n\n"
+         "Source of truth: `framework/src/resolver_sim/definitions/registry.clj` (`transitions`).\n\n"
          "| Transition ID | Label |\n"
          "|---|---|\n"
          (apply str
@@ -87,7 +87,7 @@
 
 (defn- transition-coverage-markdown [coverage]
   (str "# Transition Coverage (Generated)\n\n"
-       "Derived from scenario events in `scenarios/edn/*.edn` and canonical transition IDs in registry.\n\n"
+       "Derived from scenario events in `evaluation/scenarios/edn/*.edn` and canonical transition IDs in registry.\n\n"
        "| Transition ID | Label | Covered by scenarios | Count |\n"
        "|---|---|---|---:|\n"
        (apply str

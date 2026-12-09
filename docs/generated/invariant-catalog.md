@@ -1,6 +1,6 @@
 # Invariant Catalog (Generated)
 
-Source of truth: `src/resolver_sim/definitions/registry.clj` (`invariants`).
+Source of truth: `framework/src/resolver_sim/definitions/registry.clj` (`invariants`).
 
 Definitions hash: `743884729`
 

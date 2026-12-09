@@ -1,9 +1,9 @@
 # Conformance Core 1 — External-Assurance Report
 
 Scope: `:conformance/core-version 1` release `:conformance-core-1.0.0`
-(`etc/conformance/release.v1.edn`, release root `a93d1e12…`).
+(`evaluation/conformance/release.v1.edn`, release root `a93d1e12…`).
 
-The milestone record `etc/conformance/milestone.v1.edn`
+The milestone record `evaluation/conformance/milestone.v1.edn`
 (`:conformance-core-v1-author-assurance-complete`) carries the formal status:
 protocol `:feature-complete`, internal assurance `:complete`, cross-language
 `:three-implementations-pass`, clean-room independence and real-world adoption
