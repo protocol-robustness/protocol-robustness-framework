@@ -7,7 +7,6 @@
 #   ./scripts/test.sh generators # Generator + equilibrium regression tests (pinned seeds)
 #   ./scripts/test.sh invariants # S01–S100 deterministic invariant scenarios only
 #   ./scripts/test.sh yield-provider-scenarios # Standalone yield-v1 file-backed scenarios
-#   ./scripts/test.sh sew-yield-scenarios      # Sew escrow + yield integration file-backed scenarios
 #   ./scripts/test.sh yield-scenarios          # Compatibility alias: runs both yield path suites (deprecated)
 #   ./scripts/test.sh lint:cleanup          # Clean up lint warnings (interactive)
 #   ./scripts/test.sh contracts  # Cross-layer contract checks (proto/service/wire compatibility)
@@ -696,12 +695,6 @@ run_yield_provider_scenarios() {
   return $?
 }
 
-run_sew_yield_scenarios() {
-  echo "ERROR: Sew yield scenarios are owned by the extracted Sew package." >&2
-  echo "Run from that repository: cd extensions/sew-yield-integration && clojure -Srepro -M:test" >&2
-  return 2
-}
-
 run_yield_scenarios() {
   echo "WARN: test.sh yield-scenarios is deprecated. Use bb test:yield-scenarios instead." >&2
   echo "yield-scenarios is a compatibility alias for the PRF-owned provider suite."
@@ -1181,9 +1174,6 @@ case "$MODE" in
     ;;
   yield-provider-scenarios)
     run_yield_provider_scenarios || FAILURES=$((FAILURES + 1))
-    ;;
-  sew-yield-scenarios)
-    run_sew_yield_scenarios || FAILURES=$((FAILURES + 1))
     ;;
   yield-scenarios)
     run_yield_scenarios || FAILURES=$((FAILURES + 1))
