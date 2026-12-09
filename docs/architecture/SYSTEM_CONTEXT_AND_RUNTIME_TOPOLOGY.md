@@ -92,7 +92,7 @@ results/             generated local output, not source
 | Variant | Default entry point | Intended runtime boundary |
 |---|---|---|
 | `core` | `resolver-sim.replay-core` | Core replay verification without protocol-specific implementation paths. |
-| `sew` | `resolver-sim.sew-bootstrap` | Sew scenario and suite replay. |
+| `sew` | `resolver-sim.sew-bootstrap` from the Sew reference-validation package | Sew scenario and suite replay. |
 | `benchmark` | `resolver-sim.benchmark.main` | Portable benchmark execution with embedded benchmark resources. |
 | `cli` | `resolver-sim.cli.main` via bootstrap | Registry-backed PRF command interface. |
 
@@ -130,7 +130,7 @@ sequenceDiagram
     Artifacts-->>User: stdout exit code and generated files
 ```
 
-The protocol registry in `src/resolver_sim/protocols/registry.clj` resolves adapters lazily by symbol. Current registered IDs are `sew-v1`, `yield-v1`, and `dummy`; the default is `sew-v1`.
+The protocol registry in `src/resolver_sim/protocols/registry.clj` resolves adapters lazily by symbol. Core IDs are `yield-v1` and `dummy`; the Sew package registers `sew-v1` through its optional bootstrap. The default is `sew-v1`.
 
 The mandatory `SimulationAdapter` contract is defined in `src/resolver_sim/protocols/protocol.clj`. It supports initialization, action dispatch, single-state and transition checks, snapshots, available-action discovery, ID aliasing, created-ID extraction, open-entity reporting, and state projections. `EconomicModel` and `AnalysisModule` are optional capabilities used for specialized metrics and analysis.
 
@@ -161,7 +161,7 @@ The evidence architecture is described by `EVIDENCE_CHAIN_ARCHITECTURE.md`, `EVI
 
 ### 6.1 XTDB
 
-XTDB is optional. `config/docker-compose.yaml` exposes a PostgreSQL-wire endpoint on port `5432`; CI may also provide it as a service. Event-time remains the protocol-semantic clock, while XTDB valid-time and host record time serve persistence and operational purposes. See `ARCHITECTURE.md` for the temporal contract.
+XTDB is optional. `tooling/config/docker-compose.yaml` exposes a PostgreSQL-wire endpoint on port `5432`; CI may also provide it as a service. Event-time remains the protocol-semantic clock, while XTDB valid-time and host record time serve persistence and operational purposes. See `ARCHITECTURE.md` for the temporal contract.
 
 ### 6.2 Solidity / Foundry
 
