@@ -28,7 +28,7 @@
 (defn- base-node-spec
   ([] (base-node-spec {}))
   ([overrides]
-   (merge {:execution-id :execution/diff
+   (merge {:execution-id :execution/validation
            :policy-id :evidence-policy/computed
            :timestamp "2026-06-23T00:00:00Z"
            :status :pass
@@ -55,7 +55,7 @@
   (let [node (node/build-execution-node (base-node-spec))]
     (is (= 1 (:schema-version node)))
     (is (= (:node-id node) (:node-hash node)))
-    (is (= :execution/diff (get-in node [:execution :execution-id])))
+    (is (= :execution/validation (get-in node [:execution :execution-id])))
     (is (string? (get-in node [:execution :registry-hash])))
     (is (string? (get-in node [:execution :policy-hash])))
     (is (string? (get-in node [:evidence :inputs-hash])))
@@ -329,7 +329,7 @@
         (testing "pass node"
           (is (= 0
                  (node/with-execution-node
-                   {:execution-id :execution/diff
+                   {:execution-id :execution/validation
                     :inputs {:baseline "a" :candidate "b"}
                     :status-fn #(if (zero? %) :pass :fail)}
                    (fn [] 0))))
@@ -338,7 +338,7 @@
           (let [pass-hash (:node-hash (last (node/all-nodes)))]
             (is (= 1
                    (node/with-execution-node
-                     {:execution-id :execution/diff
+                     {:execution-id :execution/validation
                       :inputs {:baseline "a" :candidate "b"}
                       :parent-hashes [pass-hash]
                       :status-fn #(if (zero? %) :pass :fail)
@@ -355,7 +355,7 @@
                  clojure.lang.ExceptionInfo
                  #"boom"
                  (node/with-execution-node
-                   {:execution-id :execution/diff
+                   {:execution-id :execution/validation
                     :inputs {:baseline "a" :candidate "b"}
                     :parent-hashes [fail-hash]}
                    (fn [] (throw (ex-info "boom" {}))))))
