@@ -5,6 +5,7 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [resolver-sim.evidence.chain :as chain]
+            [resolver-sim.definitions.runner-execution-registry]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.evidence.node :as node]
             [resolver-sim.hash.canonical :as hc]))
@@ -28,7 +29,7 @@
 (defn- base-node-spec
   ([] (base-node-spec {}))
   ([overrides]
-   (merge {:execution-id :execution/validation
+   (merge {:execution-id :execution/diff
            :policy-id :evidence-policy/computed
            :timestamp "2026-06-23T00:00:00Z"
            :status :pass
