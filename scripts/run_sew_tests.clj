@@ -79,6 +79,8 @@
             [scripts.test-summary :as summary]))
 
 ;; ── Fast unit test namespaces (pure domain logic, no evidence assertions) ───
+;; Component-owned tests stay in their owning repository's runner; this
+;; manifest only loads namespaces present in the pinned framework closure.
 
 (def unit-test-namespaces
   '[resolver-sim.protocols.sew.accounting-test
