@@ -4,8 +4,9 @@
 
 | JAR | Contents | Entry point | Use case |
 |-----|----------|-------------|---------|
-| `prf.jar` | Framework and unified CLI; no Sew implementation or corpus | `resolver-sim.cli.main` | Framework-compatible external inputs |
-| `prf-runner-sew-<version>-uber.jar` | Framework, Sew implementation, supported corpus, benchmarks, suites, and unified CLI | `resolver-sim.cli.main` | Canonical Sew scenario and benchmark execution |
+| `prf.jar` | Framework library; no Sew implementation, corpus, or executable entry point | None | Dependency for framework-compatible consumers |
+| `prf-runnable.jar` | Framework and unified CLI; no Sew implementation or corpus | `resolver-sim.cli-bootstrap` | Framework-compatible external inputs and commands |
+| `prf-runner-sew-<version>-uber.jar` | Framework, pinned Sew packages, supported corpus, benchmarks, suites, and unified CLI sources | `clojure.main`; invoke commands with `-m resolver-sim.cli.main` | Canonical Sew scenario and benchmark execution |
 
 ## Building
 
@@ -15,7 +16,8 @@ bb build:sew
 # or: bb build
 ```
 
-Outputs are `target/prf.jar` and `target/prf-runner-sew-<version>-uber.jar`.
+Outputs are `target/prf.jar`, `target/prf-runnable.jar`, and
+`target/prf-runner-sew-<version>-uber.jar`.
 
 ## Portable Usage
 
@@ -27,15 +29,15 @@ resources. It runs from any directory and does **not** require:
 
 ```bash
 # List available packaged benchmarks (works anywhere)
-java -jar prf-runner-sew-0.1.0-uber.jar benchmark list
+java -jar prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main benchmark list
 
 # Run a packaged benchmark into an exact fresh bundle root
-java -jar prf-runner-sew-0.1.0-uber.jar \
+java -jar prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   run-benchmark force-authorisation-custody-v1 \
   --run-root ./runs/benchmark
 
 # Run an external scenario input into an exact fresh bundle root
-java -jar prf-runner-sew-0.1.0-uber.jar \
+java -jar prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   run-scenario /absolute/path/scenario.edn \
   --run-root ./runs/scenario
 ```

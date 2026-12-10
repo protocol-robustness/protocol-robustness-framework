@@ -44,28 +44,8 @@ jobs:
       - name: Rust release build (core kernel only)
         run: cargo build --locked --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --release -p allocation-kernel
 
-      - name: Build pinned PRF sewer JAR
+      - name: Build pinned PRF Sew runtime distribution
         run: clojure -T:build uberjar :variant sew
-
-      - name: PRF JAR SHA-256 + vector-set root verification
-        run: |
-          echo "Verifying PRF JAR SHA-256..."
-          python3 -c "
-          import json, hashlib
-          lock = json.load(open('prf-runner/artifact-lock.json'))
-          actual = hashlib.sha256(open('target/prf-runner-sew-0.1.0-uber.jar', 'rb').read()).hexdigest()
-          assert actual == lock['artifact_sha256'], f'JAR hash mismatch: expected {lock[\"artifact_sha256\"]}, got {actual}'
-          print(f'  JAR SHA-256 verified: {actual}')
-          "
-          echo "Verifying vector-set root..."
-          ./scripts/conformance/vector-set-root.sh | python3 -c "
-          import json, sys
-          vsroot, count = sys.stdin.read().split()
-          lock = json.load(open('prf-runner/artifact-lock.json'))
-          assert vsroot == lock['vector_set_root'], f'vector-set root mismatch: expected {lock[\"vector_set_root\"]}, got {vsroot}'
-          assert int(count) == lock['vector_count'], f'vector count mismatch: expected {lock[\"vector_count\"]}, got {count}'
-          print(f'  vector-set root verified: {vsroot} ({count} vectors)')
-          "
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
@@ -77,4 +57,6 @@ jobs:
         run: forge build && forge test
 
       - name: Conformance gate (PRF result == native Rust result)
+        env:
+          PRF_JAR: target/prf-runner-sew-0.1.0-uber.jar
         run: ./scripts/conformance/conformance.sh

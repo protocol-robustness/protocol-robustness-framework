@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Compute the conformance vector-set root from the pinned PRF JAR.
+# Compute the conformance vector-set root from the pinned Sew distribution.
 #
 # The vector-set root identifies the exact corpus the native Rust kernel was
 # tested against. It is a SHA-256 over the vector suite ordered by vector_id,
 # committing each vector's vector_id and its full expected public-value
-# projection. The artifact lock stores this root so the executable and the
-# corpus it was validated against are bound together.
+# projection. Source and artifact identities are recorded separately by the
+# distribution provenance and strict workspace snapshot.
 #
 # Prints: <hex-root> <vector-count>
 set -euo pipefail
 
 DEMO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PRF_RUNNER="$DEMO_ROOT/prf-runner/run-prf.sh"
+PRF_JAR="${PRF_JAR:-$DEMO_ROOT/target/prf-runner-sew-0.1.0-uber.jar}"
 
-"$PRF_RUNNER" allocation vectors 2>/dev/null | python3 -c '
+java -jar "$PRF_JAR" -m resolver-sim.cli.main allocation vectors | python3 -c '
 import json, sys, hashlib
 
 vectors = json.load(sys.stdin)

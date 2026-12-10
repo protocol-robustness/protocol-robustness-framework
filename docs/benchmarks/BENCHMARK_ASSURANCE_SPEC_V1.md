@@ -64,7 +64,7 @@ hash, `final_ref`, registry commitments, and `input_set_root`.
 ## Verification
 
 ```bash
-java -jar target/prf-runner-sew-0.1.0-uber.jar \
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   verify-benchmark --run-root <completed-root>
 ```
 
