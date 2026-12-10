@@ -97,7 +97,7 @@ PROJECTION_KEYS = [
 ]
 
 def run_rust(input_doc):
-    p = subprocess.run([binary], input=json.dumps(input_doc),
+    p = subprocess.run([binary, "--evaluation-only"], input=json.dumps(input_doc),
                        capture_output=True, text=True)
     if p.returncode not in (0, 1):
         return None, f"rust exit {p.returncode}: {p.stderr}"
