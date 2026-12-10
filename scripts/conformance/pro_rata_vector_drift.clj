@@ -149,11 +149,19 @@
     (sha256 (apply str entries))))
 
 (defn- revision [dir]
-  (let [{:keys [exit out err]} (shell/sh "jj" "--ignore-working-copy" "log"
-                                        "-r" "@" "--no-graph" "-T" "commit_id" :dir (str dir))]
-    (when-not (zero? exit)
-      (fail! "Unable to identify package source revision" {:directory (str dir) :stderr err}))
-    (str/trim out)))
+  (let [jj-result (try
+                    (shell/sh "jj" "--ignore-working-copy" "log"
+                              "-r" "@" "--no-graph" "-T" "commit_id" :dir (str dir))
+                    (catch java.io.IOException _ nil))
+        git-result (when-not (and jj-result (zero? (:exit jj-result)))
+                     (shell/sh "git" "-C" (str dir) "rev-parse" "HEAD"))
+        result (if (and jj-result (zero? (:exit jj-result))) jj-result git-result)]
+    (when-not (and result (zero? (:exit result)))
+      (fail! "Unable to identify package source revision"
+             {:directory (str dir)
+              :jj-stderr (:err jj-result)
+              :git-stderr (:err git-result)}))
+    (str/trim (:out result))))
 
 (defn- required-record [records tag id field-count]
   (let [record (get (record-map records tag) id)]
