@@ -56,7 +56,7 @@
   (let [node (node/build-execution-node (base-node-spec))]
     (is (= 1 (:schema-version node)))
     (is (= (:node-id node) (:node-hash node)))
-    (is (= :execution/validation (get-in node [:execution :execution-id])))
+    (is (= :execution/diff (get-in node [:execution :execution-id])))
     (is (string? (get-in node [:execution :registry-hash])))
     (is (string? (get-in node [:execution :policy-hash])))
     (is (string? (get-in node [:evidence :inputs-hash])))
