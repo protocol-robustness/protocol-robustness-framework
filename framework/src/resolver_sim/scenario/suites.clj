@@ -254,7 +254,21 @@ OVERLAP WARNING:
                                                    Tests cancellation griefing protection, auto-cancel-time, same-timestamp
                                                    ordering, and extortion resistance.  All files are standalone .trace.json."
                                   :kind         :file-path-suite
-                                  :ci-tier      :reference}})
+                                  :ci-tier      :reference}
+   :eas-08-withdrawal-challenge   {:paths ["examples/researcher-incentive/eas-08/withdrawal-challenge-run.edn"
+                                           "examples/researcher-incentive/eas-08/withdrawal-negative-control.edn"]
+                                  :protocol-id "research-v1"
+                                  :title "EAS-08 withdrawal and challenge reference"
+                                  :description "Generic replay of withdrawal accounting, challenge closure, and a strict restricted-capital negative control."
+                                  :kind :file-path-suite
+                                  :ci-tier :reference}
+   :eas-09-researcher-strategies {:paths ["examples/researcher-incentive/eas-09/honest-challenge.edn"
+                                          "examples/researcher-incentive/eas-09/spam-challenge.edn"]
+                                  :protocol-id "research-v1"
+                                  :title "EAS-09 honest and adversarial challenge strategies"
+                                  :description "Generic replay of evidence-backed honest challenge and rejected manufactured-evidence spam with fixed-bond accounting."
+                                  :kind :file-path-suite
+                                  :ci-tier :reference}})
 
 (def pack-suites
   "Benchmark pack suite keywords — used by evaluation/benchmarks/packs/*/ manifests.

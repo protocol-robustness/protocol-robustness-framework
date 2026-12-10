@@ -3,12 +3,12 @@
             [clojure.java.io :as io]
             [resolver-sim.run.comparison :as comparison]))
 
-(defn run [{:keys [package-a package-b output json?]}]
+(defn run [{:keys [package-a package-b output json? mode]}]
   (if-not (and package-a package-b)
     {:exit-code 2 :message "Usage: compare-runs --package-a DIR --package-b DIR [--output DIR]"}
     (let [left (comparison/submission package-a)
           right (comparison/submission package-b)
-          result (comparison/compare left right)
+          result (comparison/compare left right (keyword (or mode "compatibility")))
           pass? (= :pass (:result result))]
       (when output
         (let [dir (io/file output)]

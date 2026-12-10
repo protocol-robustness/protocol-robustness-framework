@@ -1,0 +1,52 @@
+{:schema/version "prf/eas-concept-binding-status.v1"
+ :use-case-registry "examples/researcher-accountability-registry.edn"
+ :bindings
+ [{:concept :pro-rata :status :validated
+   :operation :resolver-sim.yield.exact-math/largest-remainder-alloc
+   :invariant :integer-conservation :evidence :eas-08-six-order-tests}
+  {:concept :accounting :status :validated
+   :operation :resolver-sim.accounting.partial-fill-review/verify-statement
+   :invariant :conservation-and-restricted-capital :evidence :eas-04-pinned-evidence-review}
+  {:concept :starting-statement :status :validated
+   :operation :resolver-sim.accounting.partial-fill-review/evidence-material
+   :invariant :manifest-pin-and-source-integrity :evidence :eas-04-source-manifest}
+  {:concept :progression :status :simulated
+   :operation :resolver-sim.research.withdrawal/settle
+   :invariant :failed-transfer-preserves-state :evidence :eas-08-model-tests}
+  {:concept :recovery :status :simulated
+   :operation :resolver-sim.research.withdrawal/account-recovery
+   :invariant :explicit-profile-and-idempotency :evidence :eas-08-model-tests}
+  {:concept :evidence :status :validated
+   :operation :resolver-sim.accounting.partial-fill-review/evidence-material
+   :invariant :pinned-files-recompute :evidence :eas-04-pinned-evidence-review}
+  {:concept :availability :status :partially-supported
+   :operation :unreadable-evidence-negative-control
+   :invariant :verification-fails-closed :evidence :eas-04-fixture-test}
+  {:concept :readability :status :partially-supported
+   :operation :EDN-and-JSON-decode
+   :invariant :parse-before-verification :evidence :eas-04-fixture-test}
+  {:concept :independence :status :validated
+   :operation :resolver-sim.research.interactions/eligibility-basis
+   :invariant :unknown-and-conflicted-reviewers-do-not-count :evidence :eas-02-tests}
+  {:concept :appeal-bond :status :validated
+   :operation :resolver-sim.research.appeal-bond/settle-challenge
+   :invariant :separate-ledger-and-exclusive-disposition :evidence :eas-03-tests}
+  {:concept :discussion :status :implemented
+   :operation :resolver-sim.research.interactions/append-interaction
+   :invariant :append-only-rooted-history :evidence :eas-02-tests}
+  {:concept :acceptance :status :validated
+   :operation :resolver-sim.assurance.subject-decisions/reconstruct
+   :invariant :mandatory-validation :evidence :eas-05-tests}
+  {:concept :consensus :status :validated
+   :operation :resolver-sim.research.ratification/reconstruct-ratification
+   :invariant :independent-exact-target-quorum :evidence :eas-05-tests}
+  {:concept :ratification :status :validated
+   :operation :resolver-sim.research.ratification/validate-ratification
+   :invariant :successor-round-and-history :evidence :eas-05-tests}
+  {:concept :accountability :status :simulated
+   :operation :resolver-sim.research.interactions/accountability-outcome
+   :invariant :accepted-responsibility-and-evidence :evidence :ca-06-fixture}
+  {:concept :finality :status :unsupported
+   :reason :no-deployment-or-external-decision-finality :evidence nil}
+  {:concept :operator-liveness :status :unsupported
+   :reason :local-model-does-not-execute-operator-or-permissionless-path :evidence nil}]}

@@ -462,10 +462,12 @@
     :command/runtime :jvm
     :command/options [{:name "--out" :type :string :doc "Output directory for run roots"
                        :default "results/trace-compare"}
-                      {:name "--json" :type :flag :doc "Output as JSON"}]
+                      {:name "--json" :type :flag :doc "Output as JSON"}
+                      {:name "--mode" :type :string :default "regression"
+                       :doc "Comparison semantics: regression fails on drift; research reports completed differences."}]
     :command/outputs []
     :command/positional-args {:min 2 :max 2}
-    :command/description "Execute both scenarios in separate output directories, then compare their replay traces and report the first structural divergence."}
+    :command/description "Execute both scenarios in separate output directories, then compare their replay traces and report the first structural divergence. Select --mode research to report completed differences as observations."}
 
    {:command/id :run-scenario
    :command/path ["run-scenario"]
@@ -1043,6 +1045,8 @@
    :command/options [{:name "--package-a" :type :string :required true :doc "First completion-sealed package directory"}
                      {:name "--package-b" :type :string :required true :doc "Second completion-sealed package directory"}
                      {:name "--output" :type :string :doc "Directory for the comparison report and normalized submissions"}
+                     {:name "--mode" :type :string :default "compatibility"
+                      :doc "compatibility preserves legacy results; regression fails on semantic failure; research reports observations"}
                      {:name "--json" :type :flag :doc "Emit the comparison report as JSON"}]
    :command/outputs ["run-comparison.json"]
    :command/positional-args {:min 0 :max 0}

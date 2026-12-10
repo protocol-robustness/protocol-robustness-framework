@@ -2,6 +2,9 @@
   (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.benchmark.researcher-force-authorisation :as decisions]
             [resolver-sim.benchmark.review.three-member-certificate :as certificate]
+            [resolver-sim.assurance.subject-decisions :as subject-decisions]
+            [resolver-sim.assurance.subject-decisions-test :as subject-decision-fixtures]
+            [resolver-sim.research.interactions :as interactions]
             [resolver-sim.research.ratification :as ratification]))
 
 (def ^:private private-key "framework/test/fixtures/signing-keys/test-researcher-signing-key")
@@ -35,7 +38,8 @@
                       {:target-root (:target/root target)
                        :principal-id principal :kind kind :evidence-root evidence-root*})
         decision (decisions/build-signed-decision-v2
-                  researcher (:target/root target) (:target/root target) round-root
+                  researcher (:target/root target) (:target/root target)
+                  (:target/round-root target)
                   subject-root outcome private-key
                   :signing-key-id "shared-test-key"
                   :dissent-reason (when (not= outcome :approve) "needs review"))]
@@ -181,3 +185,255 @@
                     {:target target :principal-id :principal/a :kind :approve
                      :decision (assoc (:contribution/decision approval)
                                       :schema-version "researcher-decision.v1")}))))))
+
+(defn- independence-check [target policy left right & [relationships]]
+  (let [refs (vec (sort [left right]))]
+    {:eligibility/researcher {:principal/kind :opaque-id :principal/ref left}
+     :eligibility/reviewer {:principal/kind :opaque-id :principal/ref right}
+     :eligibility/relationships (vec relationships)
+     :eligibility/assessment
+     {:assessment/activity-root (:target/root target)
+      :assessment/principal-refs refs
+      :assessment/root evidence-root
+      :assessment/admission-status :admitted
+      :assessment/result :independent}}))
+
+(deftest three-approval-policy-requires-all-pairs-to-be-independent
+  (let [principals ["principal/a" "principal/b" "principal/c"]
+        policy (ratification/build-policy
+                {:id :research/three-independent
+                 :authority-root subject-root
+                 :eligible-principals principals
+                 :threshold 3 :allow-dissent? true :challenges-block? true
+                 :require-independent? true})
+        target (ratification/build-target
+                {:domain :prf/research :subject-root subject-root
+                 :evidence-root evidence-root :round-root round-root
+                 :policy-root (:policy/root policy) :schema "claim.v1"})
+        contributions (mapv (fn [[researcher principal]]
+                              (contribution target researcher principal :approve :approve))
+                            [["researcher-a" "principal/a"]
+                             ["researcher-b" "principal/b"]
+                             ["researcher-c" "principal/c"]])
+        checks [(independence-check target policy "principal/a" "principal/b")
+                (independence-check target policy "principal/a" "principal/c")
+                (independence-check target policy "principal/b" "principal/c")]
+        accepted (ratification/reconstruct-ratification
+                  {:target target :policy policy :contributions contributions
+                   :key-bindings {"researcher-a" {:researcher/id "researcher-a"
+                                                   :principal/id "principal/a" :public-key-path public-key}
+                                  "researcher-b" {:researcher/id "researcher-b"
+                                                   :principal/id "principal/b" :public-key-path public-key}
+                                  "researcher-c" {:researcher/id "researcher-c"
+                                                   :principal/id "principal/c" :public-key-path public-key}}
+                   :independence-checks checks})
+        linked (interactions/build-relationship
+                {:type :common-control
+                 :subjects [{:principal/kind :opaque-id :principal/ref "principal/a"}
+                            {:principal/kind :opaque-id :principal/ref "principal/b"}]
+                 :activity-root (:target/root target) :provenance :fixture
+                 :evidence-roots [evidence-root] :status :verified
+                 :determination-root subject-root})
+        conflicted (ratification/reconstruct-ratification
+                    {:target target :policy policy :contributions contributions
+                     :key-bindings {"researcher-a" {:researcher/id "researcher-a"
+                                                     :principal/id "principal/a" :public-key-path public-key}
+                                    "researcher-b" {:researcher/id "researcher-b"
+                                                     :principal/id "principal/b" :public-key-path public-key}
+                                    "researcher-c" {:researcher/id "researcher-c"
+                                                     :principal/id "principal/c" :public-key-path public-key}}
+                     :independence-checks
+                     [(independence-check target policy "principal/a" "principal/b" [linked])
+                      (independence-check target policy "principal/a" "principal/c")
+                      (independence-check target policy "principal/b" "principal/c")]})
+        missing (ratification/reconstruct-ratification
+                 {:target target :policy policy :contributions contributions
+                  :key-bindings {"researcher-a" {:researcher/id "researcher-a"
+                                                  :principal/id "principal/a" :public-key-path public-key}
+                                 "researcher-b" {:researcher/id "researcher-b"
+                                                  :principal/id "principal/b" :public-key-path public-key}
+                                 "researcher-c" {:researcher/id "researcher-c"
+                                                  :principal/id "principal/c" :public-key-path public-key}}})]
+    (is (= :ratified (:ratification/status accepted)))
+    (is (= 3 (:ratification/independent-approval-count accepted)))
+    (is (= 3 (count (:ratification/eligibility-basis-roots accepted))))
+    (is (= :contested-unresolved (:ratification/status conflicted)))
+    (is (= 0 (:ratification/independent-approval-count conflicted)))
+    (is (= :contested-unresolved (:ratification/status missing)))
+    (is (= 0 (:ratification/independent-approval-count missing)))))
+
+(defn- closure-fixture [status]
+  (let [{:keys [target policy]} (fixture)
+        author {:principal/kind :opaque-id :principal/ref "principal/a"}
+        challenger {:principal/kind :opaque-id :principal/ref "principal/c"}
+        adjudicator {:principal/kind :opaque-id :principal/ref "principal/d"}
+        challenge (ratification/build-finding-challenge
+                   {:target target :author-principal author
+                    :challenger-principal challenger
+                    :assertion "The accounting claim does not match its evidence."
+                    :evidence-roots [evidence-root]})
+        unsigned {:schema/version "prf/research-finding-challenge-disposition.v1"
+                  :challenge/root (:challenge/root challenge)
+                  :challenge/target-root (:target/root target)
+                  :challenge/policy-root (:policy/root policy)
+                  :challenge/round-root (:target/round-root target)
+                  :challenge/status status :challenge/adjudicator adjudicator
+                  :challenge/evidence-root evidence-root
+                  :challenge/successor-target-root nil}
+        disposition-root (ratification/challenge-disposition-root unsigned)
+        signed (decisions/build-signed-decision-v2
+                "researcher-d" (:target/root target) (:target/root target)
+                (:target/round-root target) disposition-root :approve private-key
+                :signing-key-id "shared-test-key")
+        disposition (ratification/build-challenge-disposition
+                     {:challenge challenge :status status :adjudicator adjudicator
+                      :evidence-root evidence-root :decision signed})
+        approvals [(contribution target "researcher-a" :principal/a :approve :approve)
+                   (contribution target "researcher-b" :principal/b :approve :approve)]
+        challenged (contribution target "researcher-c" :principal/c :dissent :challenge
+                                 (:challenge/root challenge))
+        bindings (assoc key-bindings "researcher-d"
+                        {:researcher/id "researcher-d" :principal/id "principal/d"
+                         :public-key-path public-key})
+        independence-checks [(independence-check target policy "principal/d" "principal/a")
+                             (independence-check target policy "principal/d" "principal/c")]]
+    {:target target :policy policy :challenge challenge :disposition disposition
+     :contributions (conj approvals challenged) :key-bindings bindings
+     :independence-checks independence-checks}))
+
+(defn- evaluate-closure [fixture & [overrides]]
+  (let [{:keys [target policy challenge disposition contributions key-bindings
+                independence-checks]} fixture]
+    (ratification/reconstruct-ratification
+     (merge {:target target :policy policy :contributions contributions
+             :key-bindings key-bindings :challenge-records [challenge]
+             :challenge-dispositions [disposition]
+             :independence-checks independence-checks}
+            overrides))))
+
+(deftest verified-independent-challenge-dispositions-control-closure
+  (let [pending (closure-fixture :rejected)
+        rejected (evaluate-closure pending)
+        upheld (evaluate-closure (closure-fixture :upheld))
+        inconclusive (evaluate-closure (closure-fixture :inconclusive))
+        missing-independence (evaluate-closure
+                              pending {:independence-checks []})
+        unadmitted (ratification/reconstruct-ratification
+                    {:target (:target pending) :policy (:policy pending)
+                     :contributions (:contributions pending)
+                     :key-bindings (:key-bindings pending)})]
+    (is (= :ratified-with-dissent (:ratification/status rejected)))
+    (is (= :rejected (get-in rejected [:ratification/challenge-records 0 :status])))
+    (is (= :contested-unresolved (:ratification/status upheld)))
+    (is (= :upheld (get-in upheld [:ratification/challenge-records 0 :status])))
+    (is (= :contested-unresolved (:ratification/status inconclusive)))
+    (is (= :unadmitted (get-in missing-independence
+                               [:ratification/challenge-records 0 :status])))
+    (is (= :unadmitted (:ratification/challenge-status unadmitted)))
+    (is (= :contested-unresolved (:ratification/status unadmitted)))))
+
+(defn- mandatory-validation-fixture [valid?]
+  (let [{:keys [p subject subjects verifier] :as decision-fixture}
+        (subject-decision-fixtures/setup)
+        report (verifier subject)
+        subject (subject-decisions/rooted
+                 (:artifact/schema subject)
+                 (assoc (dissoc subject :artifact/root)
+                        :evidence/root (:evidence/root report)))
+        subjects {(:artifact/root subject) subject}
+        decision-fixture (assoc decision-fixture :subject subject :subjects subjects)
+        root (:artifact/root subject)
+        validation-history
+        (if valid?
+          (let [accept (subject-decision-fixtures/request decision-fixture [] :accept)]
+            [accept (subject-decision-fixtures/request decision-fixture [accept] :ratify)])
+          [(subject-decision-fixtures/request decision-fixture [] :reject)])
+        policy (ratification/build-policy
+                {:id :research/mandatory-accounting
+                 :authority-root subject-root
+                 :eligible-principals #{:principal/a :principal/b :principal/c}
+                 :threshold 2 :allow-dissent? true :challenges-block? true
+                 :require-validation? true :validation-policy-root (:artifact/root p)})
+        target (ratification/build-target
+                {:domain :accounting/research :subject-root root
+                 :evidence-root (:evidence/root report) :round-root round-root
+                 :policy-root (:policy/root policy) :schema "accounting.v1"})
+        approvals [(contribution target "researcher-a" :principal/a :approve :approve)
+                   (contribution target "researcher-b" :principal/b :approve :approve)]]
+    {:target target :policy policy :contributions approvals
+     :key-bindings key-bindings
+     :mandatory-validation-input {:policy p :subject subject :subjects subjects
+                                  :history validation-history :verifier verifier}}))
+
+(deftest mandatory-validation-gate-cannot-be-overridden-by-approvals
+  (let [valid-inputs (mandatory-validation-fixture true)
+        invalid-inputs (mandatory-validation-fixture false)
+        accepted (ratification/reconstruct-ratification valid-inputs)
+        rejected (ratification/reconstruct-ratification invalid-inputs)
+        missing (ratification/reconstruct-ratification
+                 (dissoc valid-inputs :mandatory-validation-input))]
+    (is (= :accepted (:ratification/validation-status accepted)))
+    (is (= :ratified (:ratification/status accepted)))
+    (is (= :rejected (:ratification/validation-status rejected)))
+    (is (= :rejected (:ratification/status rejected)))
+    (is (= :unresolved (:ratification/validation-status missing)))
+    (is (= :contested-unresolved (:ratification/status missing)))))
+
+(deftest unresolved-material-challenge-carries-into-successor-round
+  (let [old (closure-fixture :rejected)
+        prior-input {:target (:target old) :policy (:policy old)
+                     :contributions (:contributions old)
+                     :key-bindings (:key-bindings old)
+                     :challenge-records [(:challenge old)]
+                     :challenge-dispositions []}
+        prior (ratification/reconstruct-ratification prior-input)
+        old-target (:target old)
+        successor (ratification/build-target
+                   {:domain (:target/domain old-target)
+                    :subject-root (:target/subject-root old-target)
+                    :evidence-root (:target/evidence-root old-target)
+                    :round-root (str "sha256:" (apply str (take 64 (cycle "7"))))
+                    :policy-root (:policy/root (:policy old))
+                    :schema (:target/schema old-target)
+                    :predecessor-root (:target/root old-target)})
+        new-contributions [(contribution successor "researcher-a" :principal/a :approve :approve)
+                           (contribution successor "researcher-b" :principal/b :approve :approve)
+                           (contribution successor "researcher-c" :principal/c :dissent :challenge
+                                         (:challenge/root (:challenge old)))]
+        base {:target successor :policy (:policy old) :contributions new-contributions
+              :key-bindings (:key-bindings old) :challenge-records [(:challenge old)]
+              :challenge-dispositions [] :prior-ratification prior}
+        pending (ratification/reconstruct-ratification base)
+        adjudicator {:principal/kind :opaque-id :principal/ref "principal/d"}
+        unsigned {:schema/version "prf/research-finding-challenge-disposition.v1"
+                  :challenge/root (:challenge/root (:challenge old))
+                  :challenge/target-root (:target/root old-target)
+                  :challenge/policy-root (:policy/root (:policy old))
+                  :challenge/round-root (:target/round-root old-target)
+                  :challenge/status :superseded :challenge/adjudicator adjudicator
+                  :challenge/evidence-root evidence-root
+                  :challenge/successor-target-root (:target/root successor)}
+        signed (decisions/build-signed-decision-v2
+                "researcher-d" (:target/root old-target) (:target/root old-target)
+                (:target/round-root old-target)
+                (ratification/challenge-disposition-root unsigned) :approve private-key
+                :signing-key-id "shared-test-key")
+        disposition (ratification/build-challenge-disposition
+                     {:challenge (:challenge old) :status :superseded
+                      :adjudicator adjudicator :evidence-root evidence-root
+                      :successor-target-root (:target/root successor) :decision signed})
+        bindings (assoc (:key-bindings old) "researcher-d"
+                        {:researcher/id "researcher-d" :principal/id "principal/d"
+                         :public-key-path public-key})
+        checks [(independence-check successor (:policy old) "principal/d" "principal/a")
+                (independence-check successor (:policy old) "principal/d" "principal/c")]
+        closed (ratification/reconstruct-ratification
+                (assoc base :challenge-dispositions [disposition]
+                       :key-bindings bindings :independence-checks checks))]
+    (is (= :contested-unresolved (:ratification/status prior)))
+    (is (= :contested-unresolved (:ratification/status pending)))
+    (is (= :unadmitted (get-in pending [:ratification/challenge-records 0 :status])))
+    (is (= :ratified-with-dissent (:ratification/status closed)))
+    (is (= :superseded (get-in closed [:ratification/challenge-records 0 :status])))
+    (is (= (:ratification/root prior)
+           (:ratification/root (ratification/reconstruct-ratification prior-input))))))

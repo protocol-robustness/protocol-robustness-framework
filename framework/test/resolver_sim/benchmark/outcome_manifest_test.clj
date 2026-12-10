@@ -171,6 +171,39 @@
                   :execution/generated-case-set-root (h "c2")))]
     (is (= :independent-sampling (om/classify-outcome-compatibility a b)))))
 
+(deftest declared-controlled-variation-requires-fixed-inputs-and-changed-inputs
+  (let [baseline {:baseline/id :baseline/pro-rata-v1
+                  :baseline/version 1 :baseline/type :baseline/mechanism
+                  :baseline/root (h "b")
+                  :baseline/rationale "Pinned mechanism baseline"
+                  :baseline/objective "Measure order sensitivity"
+                  :baseline/fixed-variables {:variable/claims (h "c")}
+                  :baseline/changed-variables [:variable/allocation-policy]
+                  :baseline/measures [:measure/variance]
+                  :baseline/comparison-policy :comparison/controlled-variation}
+        mk (fn [content policy]
+             (om/build-manifest
+              (assoc base-manifest :benchmark/content-root content
+                     :execution/parameter-domain-root (h "d")
+                     :execution/sampling-policy-root (h "e")
+                     :execution/baseline baseline
+                     :execution/variation-roots {:variable/claims (h "c")
+                                                 :variable/allocation-policy policy})))
+        a (mk (h "1") (h "2"))
+        b (mk (h "1") (h "3"))
+        changed-fixed (om/build-manifest
+                       (assoc base-manifest :benchmark/content-root (h "2")
+                              :execution/parameter-domain-root (h "d")
+                              :execution/sampling-policy-root (h "e")
+                              :execution/baseline baseline
+                              :execution/variation-roots {:variable/claims (h "f")
+                                                          :variable/allocation-policy (h "3")}))]
+    (is (om/manifest-valid? a))
+    (is (om/manifest-valid? b))
+    (is (= :controlled-variation (om/classify-outcome-compatibility a b)))
+    (is (= :incompatible-scope
+           (om/classify-outcome-compatibility a changed-fixed)))))
+
 (deftest compatible-outcomes-model-corroboration
   (let [a (om/build-manifest
            (assoc base-manifest

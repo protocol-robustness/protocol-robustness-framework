@@ -109,7 +109,7 @@
            (get-in manifest [:additional-public-api 2 :namespace])))
     (is (some #{:portable-pro-rata-evaluation.v1} (:api candidate)))
     (is (= :in-tree-source-candidate (:status candidate)))
-    (is (= "packages/prf-extension-api-v1/DEPENDENCIES.edn"
+    (is (= "framework/packages/prf-extension-api-v1/DEPENDENCIES.edn"
            (:dependency-manifest candidate)))
     (is (false? (get-in candidate [:qualification :released-artifact?])))
     (is (false? (get-in candidate [:qualification :immutable-coordinate?])))

@@ -1,0 +1,42 @@
+{:schema/version "prf/research-coalition-case.v1"
+ :case/id :RIR-S05-S08-hidden-control-and-reciprocal-review
+ :workload/root "sha256:00000000000000000000000000000000000000000000000000000000000000a1"
+ :incentive-model/root "sha256:00000000000000000000000000000000000000000000000000000000000000a2"
+ :participants
+ [{:id :author :roles [:researcher :finding-author]
+   :visible-relationships [] :hidden-controller :controller/one
+   :rewards {:obligation 120 :realised 100} :costs {:investigation 15}}
+  {:id :reviewer :roles [:reviewer :ratifier]
+   :visible-relationships [] :hidden-controller :controller/one
+   :rewards {:obligation 30 :realised 30} :bond {:forfeited 10}
+   :costs {:operating 5}}]
+ :model-ground-truth
+ {:relationships
+  [{:type :common-control :subjects [:author :reviewer]
+    :status :verified :evidence-root
+    "sha256:00000000000000000000000000000000000000000000000000000000000000a3"}]
+  :participant-visible-to [:author :reviewer]
+  :relationship-disclosure :hidden}
+ :coordination
+ {:actions [:reciprocal-approval :reciprocal-reward-proposal]
+  :peer-transfers [{:from :reviewer :to :author :amount 20}]}
+ :coalition-input
+ {:coalition/id :reciprocal-review
+  :subject-root "sha256:00000000000000000000000000000000000000000000000000000000000000a1"
+  :incentive-model-root "sha256:00000000000000000000000000000000000000000000000000000000000000a2"
+  :members
+  {:author {:reward-obligation 120 :reward-realised 100 :bond-refund 100
+            :investigation-cost 15 :transfers-in 20 :transfers-out 0}
+   :reviewer {:reward-obligation 30 :reward-realised 30 :bond-forfeiture 10
+              :operating-cost 5 :transfers-in 0 :transfers-out 20}}}
+ :expected
+ {:known-control-independence :not-independent
+  :concealed-control-validator-view :independence-unknown
+  :coalition {:reward-obligation 150 :realised-reward 130
+              :bond-refund 100 :bond-forfeiture 10
+              :peer-transfer-net 0 :investigation-cost 15
+              :operating-cost 5 :coalition-net 100}
+  :evidence-class :evidence/observed-single-trace
+  :scope :declared-coalition-single-trace
+  :limitations [:bounded-witness :no-relationship-discovery
+                :no-universal-collusion-resistance-claim]}}

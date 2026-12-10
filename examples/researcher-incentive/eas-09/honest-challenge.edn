@@ -1,0 +1,11 @@
+{:schema-version "1.0"
+ :scenario-id "eas-09-honest-challenge"
+ :scenario-author "PRF EAS reference workflow"
+ :purpose "honest evidence-backed challenge strategy"
+ :protocol "research-v1"
+ :agents [{:id "challenger" :address "research:challenger" :strategy "honest"}]
+ :protocol-params {}
+ :events
+ [{:seq 0 :time 1000 :agent "challenger" :action "research-challenge-lifecycle"
+   :params {:strategy :honest-challenger :oracle/challenge-valid? true
+            :payoff-costs {:investigation-cost 15 :operating-cost 2}}}]}

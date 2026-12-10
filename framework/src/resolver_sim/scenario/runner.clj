@@ -110,7 +110,8 @@
   (if (nil? theory-result)
     true
     (let [purpose               (:purpose scenario)
-          require-conclusive?   (boolean (or strict-theory? (:require-theory? opts)))
+          require-conclusive?   (boolean (or strict-theory? (:require-theory? opts)
+                                              (:strict-qualification? opts)))
           eval-opts             {:require-conclusive? require-conclusive?}
           mech-status           (get theory-result :mechanism-status :not-checked)
           eq-status             (get theory-result :equilibrium-status :not-checked)
@@ -136,23 +137,26 @@
    `opts` may include :require-theory? — when true, a scenario with :theory
    must have an evaluated theory check in :checks (see build-entry-result)."
   [{:keys [outcome expected-fail? expected-halt-reason halt-reason checks replay-result scenario]} opts]
-  (let [outcome-ok? (if expected-fail?
+  (let [strict?     (boolean (:strict-qualification? opts))
+        outcome-ok? (if expected-fail?
                       (= :fail outcome)
                       (= :pass outcome))
-        halt-ok?    (or (nil? expected-halt-reason)
-                        (= expected-halt-reason halt-reason))
+        halt-ok?    (and (or (not strict?) (not expected-fail?) (some? expected-halt-reason))
+                        (or (nil? expected-halt-reason)
+                         (= expected-halt-reason halt-reason)))
         expected-outcomes (or (:expected-outcomes checks)
                               (:expected-outcomes replay-result))
         expectations     (:expectations checks)
         theory-check     (:theory checks)
         thresholds       (:thresholds checks)
         golden           (:golden checks)
-        checks-ok?       (and (or (nil? expected-outcomes) (:ok? expected-outcomes true))
-                              (or (nil? expectations) (:ok? expectations true))
-                              (or (nil? theory-check) (:ok? theory-check true))
-                              (or (nil? thresholds) (:ok? thresholds true))
-                              (or (nil? golden) (:ok? golden true)))
-        theory-required? (and (:require-theory? opts)
+        check-ok?        (fn [check] (or (nil? check) (true? (:ok? check))))
+        checks-ok?       (and (check-ok? expected-outcomes)
+                              (check-ok? expectations)
+                              (check-ok? theory-check)
+                              (check-ok? thresholds)
+                              (check-ok? golden))
+        theory-required? (and (or (:require-theory? opts) strict?)
                               (:theory scenario)
                               (nil? theory-check))]
     (and outcome-ok? halt-ok? checks-ok? (not theory-required?))))
@@ -184,45 +188,16 @@
       (theory/evaluate-theory replay-result (:theory scenario) theory-opts))))
 
 (defn- derive-resolution-attributes
-  "Extract resolution attributes from a replay result's world state.
-   Scans all escrow-transfers for :resolution metadata and produces
-   a flat attribute map. Includes dispute level progression, module,
-   and scenario purpose when available."
+  "Return only framework-neutral scenario annotations.
+
+   Domain projections belong to the selected adapter. Reading Sew escrow,
+   resolution-module, or dispute-level keys here made generic reports depend
+   on one protocol's internal state shape."
   [replay-result scenario]
-  (let [world    (:world replay-result)
-        escrows  (get world :escrow-transfers {})
-        escrows  (if (map? escrows) escrows {})
-        ;; Derive global attributes from world state
-        mod-attr (when-let [m (get-in world [:params :resolution-module])]
-                   {:resolution/module (keyword (str/replace m "0x" ""))})
-        lvl-attr (let [levels (get world :dispute-levels {})]
-                   (when (seq levels)
-                     (let [max-lvl (apply max (vals levels))
-                           path   (vec (range 0 (inc max-lvl)))]
-                       (merge {:dispute/max-level max-lvl
-                               :escalation/path path}
-                              (if (= 1 (count levels))
-                                {}
-                                (into {} (map (fn [[wf lvl]] [(keyword (str "wf-" wf "-level")) lvl]) levels)))))))
-        purpose-attr (when-let [p (:purpose scenario)]
-                       {:scenario/purpose (keyword p)})]
-    (merge mod-attr lvl-attr purpose-attr
-           ;; Resolution-specific attributes per escrow
-           (let [resolutions (keep (fn [[wf-id et]]
-                                     (when-let [r (:resolution et)]
-                                       [wf-id r]))
-                                   escrows)]
-             (when (seq resolutions)
-               (if (= 1 (count resolutions))
-                 (let [[_ r] (first resolutions)]
-                   {:resolution/type (if (:is-release r) :release :refund)
-                    :resolved-by (:resolved-by r)})
-                 (apply merge (map (fn [[wf-id r]]
-                                     {(keyword (str "wf-" wf-id "-resolution"))
-                                      (if (:is-release r) :release :refund)
-                                      (keyword (str "wf-" wf-id "-resolved-by"))
-                                      (:resolved-by r)})
-                                   (filter (fn [[_ r]] (map? r)) resolutions)))))))))
+  (cond-> {}
+    (:purpose scenario) (assoc :scenario/purpose (:purpose scenario))
+    (or (:protocol/id replay-result) (:protocol scenario))
+    (assoc :protocol/id (or (:protocol/id replay-result) (:protocol scenario)))))
 
 (defn build-entry-result
   "Build one collection entry from a replay result.
@@ -236,7 +211,7 @@
    Automatically enriches the entry with resolution attributes derived
    from the replay result's world state."
   ([input] (build-entry-result input {}))
-  ([{:keys [name replay-result scenario source expected-fail?]}
+  ([{:keys [name replay-result scenario source expected-fail? expected-halt-reason]}
     opts]
    (let [expected-fail? (or expected-fail? (boolean (:expected-fail? scenario false)))
          expectations  (expectation-checks replay-result scenario)
@@ -247,14 +222,14 @@
                          expectations (assoc :expectations expectations)
                          theory-res   (assoc :theory {:ok? (theory-check-ok? theory-res scenario opts)
                                                       :result theory-res}))
-         violations    (if expected-fail?
-                         0
-                         (get-in replay-result [:metrics :invariant-violations] 0))
+         violations    (get-in replay-result [:metrics :invariant-violations] 0)
          entry         (cond-> {:name           name
                                 :scenario-id    (:scenario-id replay-result)
                                 :source         (or source :replay)
                                 :outcome        (:outcome replay-result)
                                 :halt-reason    (:halt-reason replay-result)
+                                :expected-halt-reason (or expected-halt-reason
+                                                          (:expected-halt-reason scenario))
                                 :expected-fail? expected-fail?
                                 :steps          (:events-processed replay-result 0)
                                 :reverts        (get-in replay-result [:metrics :reverts] 0)
@@ -296,7 +271,8 @@
                      (:evaluate-theory? suite-opts)
                      default-eval?)]
     (merge {:require-theory? false
-            :strict-theory? false}
+            :strict-theory? false
+            :strict-qualification? true}
            suite-opts
            {:evaluate-theory? evaluate?})))
 

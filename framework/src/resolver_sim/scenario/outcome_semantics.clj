@@ -43,7 +43,7 @@
   [status purpose {:keys [require-conclusive?] :or {require-conclusive? false}}]
   (case status
     nil            true
-    :not-evaluated true
+    :not-evaluated (not require-conclusive?)
     :not-falsified true
     :falsified     (negative-test-purpose? purpose)
     :inconclusive  (not require-conclusive?)
@@ -80,7 +80,8 @@
     (and
      (or (not (hard-failure-results? results)) neg-test?)
      (or (not require-conclusive?)
-         (not (inconclusive-status? status))))))
+         (and (not (inconclusive-status? status))
+              (not (contains? #{nil :not-checked :unknown} status)))))))
 
 (defn purpose-label
   "Human-readable purpose label with stable fallback for unknown purposes."

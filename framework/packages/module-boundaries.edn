@@ -83,7 +83,7 @@
   :prf-extension-api-v1
   {:owner :prf-core
    :status :in-tree-source-candidate
-   :dependency-manifest "packages/prf-extension-api-v1/DEPENDENCIES.edn"
+   :dependency-manifest "framework/packages/prf-extension-api-v1/DEPENDENCIES.edn"
    :qualification {:isolated-source-closure-load? true
                    :released-artifact? false
                    :immutable-coordinate? false}

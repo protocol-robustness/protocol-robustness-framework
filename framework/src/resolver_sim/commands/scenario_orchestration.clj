@@ -500,12 +500,19 @@
 (defn default-write-package-index!
   [c execution]
   (let [root (io/file (p (:run/root c)))
+        relative-ref (fn [file]
+                       (str (.relativize (.toPath root) (.toPath (io/file file)))))
         ref (fn [relative]
               (let [file (io/file root relative)]
                 {:ref relative
                  :sha256 (when (.isFile file) (hash-ref/sha256-ref (lifecycle/sha256-file file)))
                  :bytes (when (.isFile file) (.length file))}))]
-    (let [dag-relative (str (cfg-paths/scenarios-root) "/" (:scenario/slug c) "/execution/execution-dag.json")
+    (let [dag-relative (relative-ref (io/file (p (:execution/dir c)) "execution-dag.json"))
+          scenario-finalization-relative
+          (relative-ref (io/file (p (:forensic/dir c)) "finalizations" "scenarios"
+                                 (:scenario/slug c) "evidence-finalization.json"))
+          runner-finalization-relative
+          (relative-ref (io/file (p (:execution/dir c)) "runner-finalization.json"))
           dag-file (io/file root dag-relative)]
       (when-not (.isFile dag-file)
         (throw (ex-info "Canonical package requires a persisted execution DAG"
@@ -520,14 +527,14 @@
         :run-type :single-scenario
         :bundle-root-hash (get-in execution [:bundle-root :bundle/hash])
         :input-snapshot (ref (get-in execution [:input/provenance :input/snapshot-relative]))
-        :scenario-finalization (ref (str (cfg-paths/scenarios-root) "/" (:scenario/slug c) "/forensic/finalizations/scenarios/" (:scenario/slug c) "/evidence-finalization.json"))
-        :runner-finalization (ref (str (cfg-paths/scenarios-root) "/" (:scenario/slug c) "/execution/runner-finalization.json"))
+        :scenario-finalization (ref scenario-finalization-relative)
+        :runner-finalization (ref runner-finalization-relative)
         :run-finalization (ref "evidence/finalizations/run/evidence-finalization.json")
         :canonical-assurance (ref "manifest/canonical-integrity.json")
         :verdict-policy (ref "manifest/verdict-policy.json")
         :artifact-registry (ref paths/artifacts-registry)
         :registry-validation (ref "manifest/artifact-registry-validation.json")
-        :execution-dag (ref (str (cfg-paths/scenarios-root) "/" (:scenario/slug c) "/execution/execution-dag.json"))
+        :execution-dag (ref dag-relative)
         :pro-rata-mechanism-nodes (when (.isFile (io/file root "manifest/pro-rata-mechanism-nodes.json"))
                                     (ref "manifest/pro-rata-mechanism-nodes.json"))}))))
 (defn default-write-diagnostic! [c execution] (diagnostics/write! c execution))

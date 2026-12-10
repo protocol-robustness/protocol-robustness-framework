@@ -1,0 +1,19 @@
+{:schema-version "1.0"
+ :scenario-id "eas-08-restricted-capital-negative-control"
+ :scenario-author "PRF EAS reference workflow"
+ :purpose "strict qualification negative control"
+ :protocol "research-v1"
+ :expected-fail? true
+ :expected-halt-reason :invariant-violation
+ :initial-block-time 1000
+ :agents [{:id "eas-runner" :address "research:eas-runner" :strategy "reference"}]
+ :protocol-params
+ {:research-case {:gross 80 :available 70 :restricted 10
+                   :claims [{:owner :alice :requested 50}
+                            {:owner :bob :requested 30}
+                            {:owner :carol :requested 20}]}}
+ :events
+ [{:seq 0 :time 1000 :agent "eas-runner" :action "research-withdrawal-allocate"
+   :params {}}
+  {:seq 1 :time 1010 :agent "eas-runner"
+   :action "research-withdrawal-corrupt-restricted" :params {:delta -1}}]}

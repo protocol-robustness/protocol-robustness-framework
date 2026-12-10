@@ -36,18 +36,35 @@
                                         :hash-algorithm (get-in p ["evaluator_implementation" "source_tree_hash_algorithm"])}
                             :distribution (get p "distribution_provenance")}}))
     (catch Exception _ {:valid? false :reason :comparison/unreadable-package})))
-(defn compare [left right]
-  (cond (and (not (:valid? left)) (not (:valid? right))) {:classification :invalid-both-packages}
-        (not (:valid? left)) {:classification :invalid-left-package}
-        (not (:valid? right)) {:classification :invalid-right-package}
-        :else (let [a (:submission left) b (:submission right)
-                    cats {:semantic-outcome? (= (get-in a [:verdict :semantic-outcome]) (get-in b [:verdict :semantic-outcome]))
-                          :verdict-policy? (= (get-in a [:verdict :policy-hash]) (get-in b [:verdict :policy-hash]))
-                          :evaluator-implementation? (= (:evaluator a) (:evaluator b))
-                          :distribution-integrity? (= (:distribution a) (:distribution b))}
-                    agreed? (every? true? (vals cats))
-                    failed? (= "fail" (get-in a [:verdict :semantic-outcome]))]
-                {:schema-version "run-comparison.v1" :left-submission a :right-submission b
-                 :classification (if agreed? (if failed? :semantic-failure-agreement :agreement) :unexpected-divergence)
-                 :agreement cats :differences (vec (for [[k v] cats :when (not v)] k))
-                 :result (if agreed? :pass :fail)})))
+(defn compare
+  ([left right] (compare left right :compatibility))
+  ([left right mode]
+   (when-not (#{:compatibility :regression :research} mode)
+     (throw (ex-info "Unknown run comparison mode" {:mode mode})))
+   (cond (and (not (:valid? left)) (not (:valid? right))) {:classification :invalid-both-packages}
+         (not (:valid? left)) {:classification :invalid-left-package}
+         (not (:valid? right)) {:classification :invalid-right-package}
+         :else (let [a (:submission left) b (:submission right)
+                     cats {:semantic-outcome? (= (get-in a [:verdict :semantic-outcome]) (get-in b [:verdict :semantic-outcome]))
+                           :verdict-policy? (= (get-in a [:verdict :policy-hash]) (get-in b [:verdict :policy-hash]))
+                           :evaluator-implementation? (= (:evaluator a) (:evaluator b))
+                           :distribution-integrity? (= (:distribution a) (:distribution b))}
+                     agreed? (every? true? (vals cats))
+                     failed? (or (= "fail" (get-in a [:verdict :semantic-outcome]))
+                                 (= "fail" (get-in b [:verdict :semantic-outcome])))
+                     classification (if agreed?
+                                      (if failed? :semantic-failure-agreement :agreement)
+                                      :unexpected-divergence)
+                     result (case mode
+                              :compatibility (if agreed? :pass :fail)
+                              :regression (if (and agreed? (not failed?)) :pass :fail)
+                              :research :pass)]
+                 {:schema-version "run-comparison.v1" :mode mode
+                  :left-submission a :right-submission b
+                  :classification classification :agreement cats
+                  :differences (vec (for [[k v] cats :when (not v)] k))
+                  :observed/equal? agreed?
+                  :hypothesis/verdict (case mode
+                                       :research :not-provided
+                                       (if (and agreed? (not failed?)) :supported :rejected))
+                  :result result}))))

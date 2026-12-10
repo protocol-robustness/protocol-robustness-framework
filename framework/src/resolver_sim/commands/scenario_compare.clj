@@ -23,14 +23,41 @@
                       "/" (name (:scenario/outcome result)) ")"))
         {:replay-path (when (.exists (io/file replay-file)) replay-file)
          :run/root (:run/root result)
+         :command/status (:command/status result)
+         :scenario/outcome (:scenario/outcome result)
          :exit-code (:exit-code result)}))))
+
+(defn comparison-result
+  "Separate completed semantic differences from failed executions. Research
+   mode reports observations without claiming a hypothesis verdict; regression
+   mode keeps drift as a failing result."
+  [mode status-a status-b outcome-a outcome-b trace-a trace-b divergence]
+  (let [completed? (and (= :completed status-a) (= :completed status-b))
+        complete-traces? (and (seq trace-a) (seq trace-b))
+        equal? (and (not divergence) (= outcome-a outcome-b))]
+    (cond
+      (not completed?) {:status :execution-failed :execution/status :failed
+                        :comparability :not-comparable :hypothesis/verdict :not-evaluated
+                        :exit-code 1}
+      (not complete-traces?) {:status :incomplete-trace :execution/status :completed
+                              :comparability :not-comparable :hypothesis/verdict :not-evaluated
+                              :exit-code 1}
+      (= mode :research) {:status (if equal? :equal :completed-difference)
+                          :execution/status :completed :comparability :comparable
+                          :observed/equal? equal? :hypothesis/verdict :not-provided
+                          :exit-code 0}
+      :else {:status (if equal? :equal :regression-detected)
+             :execution/status :completed :comparability :comparable
+             :observed/equal? equal?
+             :hypothesis/verdict (if equal? :supported :rejected)
+             :exit-code (if equal? 0 1)})))
 
 (defn- emit-json! [stdout value]
   (binding [*out* stdout]
     (println (json/write-str value :indent true))))
 
 (defn compare-scenarios
-  [{:keys [out json? cmd/args]}]
+  [{:keys [out json? cmd/args comparison-mode mode]}]
   (let [stdout *out*]
     (binding [*out* (if json? *err* *out*)]
       (let [[scenario-a scenario-b] args]
@@ -55,21 +82,29 @@
                 run-b-dir (str base-dir "/scenario-b")]
             (println (str "Comparing:\n  A: " scenario-a "\n  B: " scenario-b "\n"))
             (try
-              (let [result-a (run-and-capture scenario-a run-a-dir)
+              (let [mode (or comparison-mode
+                             (when mode (keyword mode))
+                             :regression)
+                    _ (when-not (#{:regression :research} mode)
+                        (throw (ex-info "Comparison mode must be :regression or :research"
+                                        {:comparison/mode mode})))
+                    result-a (run-and-capture scenario-a run-a-dir)
                     result-b (run-and-capture scenario-b run-b-dir)
-                    exit-a (:exit-code result-a)
-                    exit-b (:exit-code result-b)]
+                    status-a (:command/status result-a)
+                    status-b (:command/status result-b)]
                 (println)
                 (cond
-                  (or (not (zero? exit-a)) (not (zero? exit-b)))
+                  (or (not= :completed status-a) (not= :completed status-b))
                   (do (println "Cannot compare - one or both scenarios failed:")
-                      (println (str "  " scenario-a ": exit " exit-a))
-                      (println (str "  " scenario-b ": exit " exit-b))
+                      (println (str "  " scenario-a ": " status-a))
+                      (println (str "  " scenario-b ": " status-b))
                       (when json?
                         (emit-json! stdout {:schema-version "scenario-trace-comparison.v1"
                                             :status "execution-failed"
                                             :run-a run-a-dir :run-b run-b-dir
-                                            :exit-a exit-a :exit-b exit-b}))
+                                            :execution-a status-a :execution-b status-b
+                                            :semantic-outcome-a (:scenario/outcome result-a)
+                                            :semantic-outcome-b (:scenario/outcome result-b)}))
                       {:exit-code 1 :message "Scenario execution failed"})
 
                   (or (nil? (:replay-path result-a)) (nil? (:replay-path result-b)))
@@ -83,18 +118,30 @@
                   :else
                   (let [trace-a (diff-runner/trace-from-replay-json (:replay-path result-a))
                         trace-b (diff-runner/trace-from-replay-json (:replay-path result-b))
-                        divergence (diff/diff-traces trace-a trace-b)]
+                        divergence (diff/diff-traces trace-a trace-b)
+                        judgement (comparison-result mode status-a status-b
+                                                     (:scenario/outcome result-a)
+                                                     (:scenario/outcome result-b)
+                                                     trace-a trace-b divergence)]
                     (if json?
                       (emit-json! stdout {:schema-version "scenario-trace-comparison.v1"
-                                          :status (if divergence "diverged" "equal")
+                                          :status (name (:status judgement))
                                           :divergence? (some? divergence)
                                           :divergence divergence
+                                          :execution/status (:execution/status judgement)
+                                          :comparability (:comparability judgement)
+                                          :observed/equal? (:observed/equal? judgement)
+                                          :hypothesis/verdict (:hypothesis/verdict judgement)
+                                          :semantic-outcome-a (:scenario/outcome result-a)
+                                          :semantic-outcome-b (:scenario/outcome result-b)
                                           :run-a run-a-dir
                                           :run-b run-b-dir})
                       (diff/print-diff-report divergence))
-                    (if divergence
+                    (if (zero? (:exit-code judgement))
+                      {:exit-code 0 :message (if divergence "Research difference observed" "Traces match")}
+                      (if divergence
                       {:exit-code 1 :message "Traces diverged"}
-                      {:exit-code 0 :message "Traces match"}))))
+                      {:exit-code 1 :message "Trace comparison incomplete"})))))
               (catch Exception e
                 (println "Comparison failed:" (.getMessage e))
                 (when json?

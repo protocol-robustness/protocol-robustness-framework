@@ -35,17 +35,21 @@
      :status   — \"PASS\" | \"FAIL\" | \"PARTIAL\" (derived from :passed? if omitted)
      :results  — seq of per-trial result maps (default [])
      :summary  — aggregated stats map (default {})
-     :class    — :protocol-kernel-evidence | :analytic (default :protocol-kernel-evidence)
+     :class    — explicit :protocol-kernel-evidence | :analytic classification
                 Used by evidence packs to distinguish protocol-exercising phases from
                 analytic sanity checks. Phases that do not call resolve-dispute or
                 replay-with-protocol should declare :class :analytic."
   [{:keys [benchmark-id label hypothesis passed? status results summary class]}]
+  (when-not (contains? #{:protocol-kernel-evidence :analytic} class)
+    (throw (ex-info "Benchmark evidence classification must be explicit"
+                    {:reason :benchmark/missing-or-invalid-evidence-class
+                     :class class})))
   {:benchmark-id  benchmark-id
    :label         label
    :hypothesis    hypothesis
    :passed?       (boolean passed?)
    :status        (or status (if passed? "PASS" "FAIL"))
-   :class         (or class :protocol-kernel-evidence)
+   :class         class
    :results       (or results [])
    :summary       (or summary {})})
 

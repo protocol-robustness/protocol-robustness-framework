@@ -1,0 +1,113 @@
+{:concept/id :research/withdrawal
+ :concept/type :use-case
+ :concept/layer :stakeholder
+ :concept/name "Research withdrawal under shortfall"
+ :concept/summary
+ "An application-scoped request to release value against an established
+  entitlement. It keeps allocation, settlement, accounting and recovery as
+  distinct transitions and labels modelled, retained and unsupported evidence."
+ :concept/stakeholder-question
+ "Can eligible owners withdraw against the same bounded liquidity state while
+  preserving funded entitlements, restricted capital and auditable recovery?"
+ :concept/protocols #{:protocol/prf}
+ :concept/maturity :bounded-research
+ :concept/support-status :partially-supported
+ :concept/roles
+ {:claimant {:description "Requests payment against an established entitlement."
+             :maps-to [:protocol.actor/beneficiary]}
+  :liquidity-provider {:description "Supplies the available and restricted capital basis."
+                       :maps-to [:protocol.actor/funder]}
+  :settlement-operator {:description "Submits or triggers a withdrawal within policy authority."
+                       :maps-to []}
+  :independent-reviewer {:description "Examines evidence and challenge dispositions."
+                         :maps-to [:protocol.actor/verifier]}}
+ :concept/entities
+ {:withdrawal-operation {:description "Fixed request, cutoff, policy, asset and opening state."
+                         :maps-to [:protocol.entity/allocation-request]}
+  :funded-entitlement {:description "An owner-scoped claim established by allocation."
+                       :maps-to [:protocol.entity/allocation-result]}
+  :settlement {:description "A payment observation or explicit simulated payment."
+               :maps-to []}
+  :restricted-reserve {:description "Capital unavailable to general claimants."
+                       :maps-to [:protocol.entity/restricted-capital]}
+  :recovery-credit {:description "An exogenous credit admitted under a selected recovery profile."
+                    :maps-to []}}
+ :concept/actions
+ {:validate-opening-basis {:description "Check gross = available + restricted before a run."
+                           :maps-to [:protocol.action/check-conservation]}
+  :allocate-protected {:description "Compute fixed integer pro-rata entitlements."
+                       :maps-to [:protocol.action/pro-rata-allocation]}
+  :withdraw {:description "Model payment against the funded owner entitlement."
+             :maps-to []}
+  :recover {:description "Apply a once-only recovery credit only under rolling-residual policy."
+            :maps-to []}}
+ :concept/outcomes
+ {:settled {:description "All funded entitlement rows are paid and reconciled."
+            :maps-to [:protocol.outcome/admitted]}
+  :partial {:description "Some eligible value is funded; unmet request is not automatically liability."
+            :maps-to [:protocol.outcome/shortfall]}
+  :rejected {:description "Invalid basis, authority or restricted-capital use has no accepted effect."
+             :maps-to [:protocol.outcome/rejected]}
+  :pending {:description "A funded entitlement remains unpaid or has unresolved recovery state."
+            :maps-to []}}
+ :concept/failure-modes
+ [{:failure/id :restricted-capital-spend
+   :failure/name "Restricted reserve spent"
+   :failure/summary "A candidate payment uses capital excluded from claimant liquidity."
+   :protocol-mechanisms [:allocation/proof-admission]
+   :stakeholder-impact "An owner or protected purpose loses reserved value."}
+  {:failure/id :premature-entitlement-consumption
+   :failure/name "Failed transfer consumes claim"
+   :failure/summary "A transfer failure reduces the funded outstanding claim."
+   :protocol-mechanisms []
+   :stakeholder-impact "A claimant cannot retry a payment already treated as spent."}
+  {:failure/id :replayed-recovery-credit
+   :failure/name "Recovery credit counted twice"
+   :failure/summary "The same recovery identifier changes funded claims more than once."
+   :protocol-mechanisms []
+   :stakeholder-impact "Liabilities or payments are overstated."}]
+ :concept/metrics
+ {:requested {:description "Total owner request, independent of funding."
+              :source :withdrawal-operation :domain {:kind :integer :unit :base-units}}
+  :funded-entitlement {:description "Committed owner funded claim."
+                       :source :allocation-result :domain {:kind :integer :unit :base-units}}
+  :unmet-request {:description "Request not funded at allocation; not presumed enforceable."
+                  :source :derived :domain {:kind :integer :unit :base-units}}
+  :outstanding-liability {:description "Funded entitlement less actual payments."
+                          :source :derived :domain {:kind :integer :unit :base-units}}
+  :restricted-cash {:description "Restricted reserve preserved from general allocation."
+                    :source :opening-basis :domain {:kind :integer :unit :base-units}}}
+ :concept/assumptions
+ ["Amounts are exact integer units; the fixture is synthetic unless separately identified as retained local evidence."
+  "The fixed-entitlement profile does not make unmet requests residual claims."
+  "Rolling recovery is a separate profile and requires once-only exogenous credits."
+  "Modelled payments do not move real funds or qualify deployment behaviour."]
+ :concept/out-of-scope
+ ["Production payment authorization or chain finality."
+  "Universal fairness or Sybil resistance."
+  "Unsupported operator liveness or generic concurrency guarantees."]
+ :concept/known-gaps
+ ["This registry binds the existing pro-rata allocator; payment, recovery, forensic and challenge adapters are explicit model evidence, not registered production capabilities."
+  "WD-13 operator-unavailability liveness remains unsupported by the local model."]
+ :concept/evidence
+ {:claims #{:pro-rata/conservation :pro-rata/permutation-invariant
+            :withdrawal/entitlement-conservation :withdrawal/restricted-capital}
+  :examples #{:wd-02-six-order-shortfall :wd-08-restricted-capital-negative-control
+              :wd-09-largest-remainder-owner-split-gain}}
+ :use-case/allowed-capabilities
+ [{:capability/kind :economics/allocation
+   :capability/id :prf/pro-rata-allocation
+   :capability/version 1}]
+ :use-case/step-capabilities
+ [{:sequence.step/id :protected-allocation
+   :capability {:capability/kind :economics/allocation
+                :capability/id :prf/pro-rata-allocation
+                :capability/version 1}}]
+ :use-case/sequence
+ {:sequence/schema :prf/sequence.v1
+  :sequence/id :research/withdrawal
+  :sequence/version 1
+  :sequence/steps
+  [{:sequence.step/id :protected-allocation
+    :sequence.step/examination :fixed-entitlement-pro-rata
+    :sequence.step/evidence #{:allocation-context/root :allocation-result/root}}]}}

@@ -98,6 +98,34 @@
     (is (= (:model/hash a) (:model/hash b))
         "capability ordering must not affect hash")))
 
+;; ── Pinned baselines ──────────────────────────────────────────────────────
+
+(deftest baseline-references-are-pinned-versioned-and-selectable
+  (let [root-a (str "sha256:" (apply str (repeat 64 "a")))
+        root-b (str "sha256:" (apply str (repeat 64 "b")))
+        baseline (fn [version root]
+                   {:baseline/id :baseline/accounting-v1
+                    :baseline/version version :baseline/type :baseline/accounting
+                    :baseline/root root
+                    :baseline/rationale "Retained historical accounting reference"
+                    :baseline/objective "Compare funded liability and restricted capital"
+                    :baseline/fixed-variables {:variable/policy root-a}
+                    :baseline/changed-variables [:variable/liquidity]
+                    :baseline/measures [:measure/funded-liability :measure/restricted-capital]
+                    :baseline/comparison-policy :comparison/controlled-variation})
+        model (rbm/build-model
+               (assoc sample-model-input :model/baselines
+                      [(baseline 1 root-a) (baseline 2 root-b)]))]
+    (is (:valid? (rbm/validate-model model)))
+    (is (= root-a (:baseline/root (rbm/select-baseline model :baseline/accounting-v1 1))))
+    (is (= root-b (:baseline/root (rbm/select-baseline model :baseline/accounting-v1 2))))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (rbm/select-baseline model :baseline/accounting-v1 :latest)))
+    (is (not (:valid? (rbm/validate-model
+                       (rbm/build-model
+                        (assoc sample-model-input :model/baselines
+                               [(baseline 1 "unrooted")]))))))))
+
 ;; ── Uniqueness tests ──────────────────────────────────────────────────────
 
 (deftest duplicate-actor-id-rejected

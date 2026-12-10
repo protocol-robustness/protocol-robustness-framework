@@ -1,0 +1,11 @@
+{:schema-version "1.0"
+ :scenario-id "eas-09-unprofitable-spam-challenge"
+ :scenario-author "PRF EAS reference workflow"
+ :purpose "manufactured-evidence challenge under fixed bond and no bonus"
+ :protocol "research-v1"
+ :agents [{:id "challenger" :address "research:challenger" :strategy "spam"}]
+ :protocol-params {}
+ :events
+ [{:seq 0 :time 1000 :agent "challenger" :action "research-challenge-lifecycle"
+   :params {:strategy :spam-challenger :oracle/challenge-valid? false
+            :payoff-costs {:investigation-cost 2 :operating-cost 2}}}]}

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from decimal import Decimal
 from pathlib import Path
 
 from trace_compare import (
@@ -18,6 +19,50 @@ from trace_compare import (
 
 
 class TraceCompareTests(unittest.TestCase):
+    def test_metric_delta_preserves_fraction_and_marks_absence_unknown(self) -> None:
+        from trace_compare import metric_delta
+
+        result = metric_delta({"fraction": (0.15, "ratio"), "missing": (None, None),
+                               "units": (4, "usd"), "zero": (0, None)},
+                              {"fraction": (0.25, "ratio"), "missing": (100, None),
+                               "units": (5, "token"), "zero": (None, None)})
+        self.assertEqual(Decimal("0.10"), result["fraction"]["delta"])
+        self.assertFalse(result["missing"]["comparable"])
+        self.assertIsNone(result["missing"]["delta"])
+        self.assertEqual("incompatible-units", result["units"]["reason"])
+        self.assertFalse(result["zero"]["comparable"])
+
+    def test_metric_delta_covers_signed_fractional_examples_and_large_integers(self) -> None:
+        from trace_compare import metric_delta
+
+        large = 2**80 + 123
+        result = metric_delta(
+            {"up": (0.15, "ratio"), "down": (0.8, "ratio"),
+             "large": (large, "unit")},
+            {"up": (0.25, "ratio"), "down": (0.6, "ratio"),
+             "large": (large + 7, "unit")},
+        )
+        self.assertEqual(Decimal("0.10"), result["up"]["delta"])
+        self.assertEqual(Decimal("-0.2"), result["down"]["delta"])
+        self.assertEqual(7, result["large"]["delta"])
+        self.assertEqual(large, result["large"]["baseline"])
+
+    def test_true_zero_is_distinct_from_an_absent_metric(self) -> None:
+        from trace_compare import metric_delta
+
+        zero = metric_delta({"count": (0, "items")}, {"count": (0, "items")})
+        absent = metric_delta({"count": (0, "items")}, {})
+        self.assertTrue(zero["count"]["comparable"])
+        self.assertEqual(0, zero["count"]["delta"])
+        self.assertFalse(absent["count"]["comparable"])
+        self.assertIsNone(absent["count"]["delta"])
+        self.assertEqual("missing-value", absent["count"]["reason"])
+
+    def test_empty_traces_are_not_equal_complete_reproductions(self) -> None:
+        summary = build_structural_summary({"trace": []}, {"trace": []})
+        self.assertFalse(summary["worlds_identical"])
+        self.assertFalse(summary["trace_comparable"])
+
     def test_structural_diff_detects_map_change(self) -> None:
         only_a, only_b = structural_diff({"a": 1, "b": {"c": 2}}, {"a": 1, "b": {"c": 3}})
         self.assertEqual(only_a, {"b": {"c": 2}})

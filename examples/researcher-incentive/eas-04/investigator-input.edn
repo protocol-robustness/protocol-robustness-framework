@@ -1,0 +1,53 @@
+{:fixture/schema "prf-eas-04-investigator-input.v1"
+ :fixture/evidence-class :pinned-retained-plus-deterministic-derivation
+ :retained-evidence
+ {:path "examples/partial-fill/accounting-review/evidence-v2"
+  :manifest-root "sha256:142f6a994ccfecf254140117ba65304e14940dc9f5100c52f4967054a8f1b256"
+  :source-manifest-root "sha256:48afd9aa8553076ba24b017344d07dc3cb7fa2756a5e591caf4f2881feb05798"
+  :allocation-subject-root "sha256:c74d93f92a0a8c3be6a436d609516fa34bcd42c7ac08c2d2b5b29b718becdc28"
+  :realized-subject-root "sha256:58315f6badf543b4f6f29f1a77aa2a8327febf3e35bb6aee48170b467ca3e87d"}
+ :economic-domain
+ {:gross 80 :available 70 :restricted 10
+  :requested [{:id :claim-a :weight 50}
+              {:id :claim-b :weight 30}
+              {:id :claim-c :weight 20}]}
+ :proposals
+ [{:proposal/id :candidate-a :evidence/status :retained
+   :allocation {:claim-a 35 :claim-b 21 :claim-c 14}
+   :restricted-use 0 :settlement-observed? false}
+  {:proposal/id :candidate-b :evidence/status :deterministic-variant
+   :allocation {:claim-a 40 :claim-b 24 :claim-c 16}
+   :restricted-use 10 :settlement-observed? false}]
+ :research-domain
+ {:researcher-custody :separate-ledger-domain
+  :reward-obligation :not-in-economic-reserve
+  :modeled-payment :not-observed
+  :external-utility :not-in-economic-reserve
+  :unresolved-fields [:researcher-custody-root :reward-budget-root
+                      :external-costs :outside-obligations]}
+ :withdrawal-reference
+ {:contract "PRF Withdrawal Simulation V1"
+  :fixed-entitlement-mode :existing-retained-accounting-review-v2
+  :rolling-recovery-mode :separate-profile-required
+  :suite-paths ["data/fixtures/suites/withdrawals.edn"
+                "data/fixtures/suites/withdrawal-adversarial.edn"]
+  :wd-15 :compose-existing-eas-001-with-bonded-challenge-and-ratification}
+ :accounting-phases
+ [{:phase :starting :reserve 80 :available 70 :restricted 10
+   :allocator 0 :funded 0 :liability 0}
+  {:phase :validation :candidate-a :policy-compliant
+   :candidate-b :restricted-capital-misuse :evidence-class :deterministic-reconstruction
+   :rejected-candidate-mutates-state? false}
+  {:phase :progression :after-funding {:reserve 10 :allocator 70 :liability 70}
+   :after-claims {:reserve 10 :allocator 0 :liability 0 :payments [35 21 14]}
+   :after-finalization {:reserve 0 :protected-refund 10}}
+  {:phase :recovery-start :gross 81 :available 70 :protected 10 :separate-hold 1}
+  {:phase :recovery-closing :reserve 11 :allocator-liability 0
+   :finalization :blocked-without-state-change :separate-hold 1}]
+ :recovery
+ {:path "examples/partial-fill/evidence/v3-live-context/recovery/README.md"
+  :status :pinned-recovery-evidence
+  :gross-reserve 81 :separate-active-hold 1 :protected-capital 10
+  :available-capital 70 :reserve-after-claims 11
+  :finalization :blocked-without-state-change
+  :obligation-reset? false}}

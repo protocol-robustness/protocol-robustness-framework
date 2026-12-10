@@ -41,8 +41,17 @@
 
 (def ^:const known-top-level-keys
   #{:schema-version :model/id :model/version :model/state
-    :model/actors :model/actions :model/transitions
+    :model/actors :model/actions :model/transitions :model/baselines
     :model/invariants :model/hash})
+
+(def ^:const baseline-types
+  #{:baseline/mechanism :baseline/implementation :baseline/scenario
+    :baseline/policy :baseline/accounting :baseline/research-assurance
+    :baseline/golden :baseline/historical})
+
+(def ^:const baseline-comparison-policies
+  #{:comparison/exact-replication :comparison/controlled-variation
+    :comparison/independent-sampling :comparison/model-corroboration})
 
 (def ^:const known-state-keys
   #{:entities :variables :authority-policies})
@@ -56,6 +65,11 @@
 
 (def ^:const known-predicate-keys
   #{:kind :predicate})
+
+(def ^:const known-baseline-keys
+  #{:baseline/id :baseline/version :baseline/type :baseline/root
+    :baseline/rationale :baseline/objective :baseline/fixed-variables
+    :baseline/changed-variables :baseline/measures :baseline/comparison-policy})
 
 ;; ── Qualified-keyword validation ──────────────────────────────────────────
 
@@ -78,7 +92,7 @@
 
 (defn- canonicalise-model
   [{:keys [model/state model/actors model/actions
-           model/transitions model/invariants] :as m}]
+           model/transitions model/baselines model/invariants] :as m}]
   (let [state (when state
                 (merge state
                        {:entities (sort-vector (:entities state))
@@ -91,6 +105,12 @@
                           (sort-by-key actors :actor/id)))
       actions (assoc :model/actions (sort-vector actions))
       transitions (assoc :model/transitions (sort-by-key transitions :transition/id))
+      (seq baselines) (assoc :model/baselines
+                             (mapv (fn [baseline]
+                                     (-> baseline
+                                         (update :baseline/changed-variables #(vec (sort %)))
+                                         (update :baseline/measures #(vec (sort %)))))
+                                   (sort-by (juxt :baseline/id :baseline/version) baselines)))
       invariants (assoc :model/invariants (sort-vector invariants)))))
 
 ;; ── Predicate validation (narrow profile for transitions) ─────────────────
@@ -161,7 +181,7 @@
    
    Returns the complete artifact with :model/hash computed."
   [{:keys [model/id model/version model/state model/actors
-           model/actions model/transitions model/invariants]}]
+           model/actions model/transitions model/baselines model/invariants]}]
   (when-not id
     (throw (ex-info "Model requires :model/id" {})))
   (when-not (qualified-model-keyword? id)
@@ -169,14 +189,15 @@
   (when-not (and (integer? version) (pos? version))
     (throw (ex-info ":model/version must be a positive integer" {:version version})))
   (let [canonical-input
-        {:schema-version schema-version
-         :model/id id
-         :model/version version
-         :model/state state
-         :model/actors (vec (or actors []))
-         :model/actions (vec (or actions []))
-         :model/transitions (vec (or transitions []))
-         :model/invariants (vec (or invariants []))}
+        (cond-> {:schema-version schema-version
+                 :model/id id
+                 :model/version version
+                 :model/state state
+                 :model/actors (vec (or actors []))
+                 :model/actions (vec (or actions []))
+                 :model/transitions (vec (or transitions []))
+                 :model/invariants (vec (or invariants []))}
+          (seq baselines) (assoc :model/baselines (vec baselines)))
         preimage (canonicalise-model canonical-input)
         model-hash (hash-ref/sha256-ref (hc/domain-hash :research-benchmark-model preimage))]
     (assoc preimage :model/hash model-hash)))
@@ -351,6 +372,51 @@
                  " references undeclared variable " var-id
                  " — must be one of " declared-vars)))))))
 
+(defn valid-baseline-reference?
+  "Validate one immutable, named baseline reference embedded in a model.
+   The `:baseline/root` pins an already existing scenario, benchmark,
+   accounting, or assurance artifact; it does not resolve aliases."
+  [baseline]
+  (and (map? baseline)
+       (empty? (unknown-keys baseline known-baseline-keys))
+       (qualified-model-keyword? (:baseline/id baseline))
+       (integer? (:baseline/version baseline)) (pos? (:baseline/version baseline))
+       (baseline-types (:baseline/type baseline))
+       (hash-ref/valid-sha256-ref? (:baseline/root baseline))
+       (string? (:baseline/rationale baseline)) (not-empty (:baseline/rationale baseline))
+       (string? (:baseline/objective baseline)) (not-empty (:baseline/objective baseline))
+       (map? (:baseline/fixed-variables baseline))
+       (every? (fn [[variable root]]
+                 (and (qualified-model-keyword? variable)
+                      (hash-ref/valid-sha256-ref? root)))
+               (:baseline/fixed-variables baseline))
+       (vector? (:baseline/changed-variables baseline))
+       (= (count (:baseline/changed-variables baseline))
+          (count (distinct (:baseline/changed-variables baseline))))
+       (every? qualified-model-keyword? (:baseline/changed-variables baseline))
+       (vector? (:baseline/measures baseline))
+       (seq (:baseline/measures baseline))
+       (= (count (:baseline/measures baseline)) (count (distinct (:baseline/measures baseline))))
+       (every? qualified-model-keyword? (:baseline/measures baseline))
+       (baseline-comparison-policies (:baseline/comparison-policy baseline))))
+
+(defn select-baseline
+  "Select a pinned baseline by its exact ID and version. There is deliberately
+   no latest/current alias, so historical choices remain addressable."
+  [model baseline-id version]
+  (let [matches (filter #(and (= baseline-id (:baseline/id %))
+                              (= version (:baseline/version %)))
+                        (:model/baselines model))]
+    (when-not (= 1 (count matches))
+      (throw (ex-info "Baseline selection must identify exactly one pinned version"
+                      {:baseline/id baseline-id :baseline/version version
+                       :matches (count matches)})))
+    (let [baseline (first matches)]
+      (when-not (valid-baseline-reference? baseline)
+        (throw (ex-info "Selected baseline reference is invalid"
+                        {:baseline/id baseline-id :baseline/version version})))
+      baseline)))
+
 ;; ── Standalone validator ──────────────────────────────────────────────────
 
 (defn validate-model
@@ -380,6 +446,17 @@
     (let [unknown (unknown-keys model known-top-level-keys)]
       (when (seq unknown)
         (swap! errors conj (str "unknown top-level keys: " unknown))))
+    ;; Explicit, immutable baseline references. Selection is by id+version;
+    ;; invalid or duplicate pins cannot be promoted to a comparison scope.
+    (let [baselines (:model/baselines model [])
+          identities (map (juxt :baseline/id :baseline/version) baselines)]
+      (doseq [baseline baselines]
+        (when-not (valid-baseline-reference? baseline)
+          (swap! errors conj (str "invalid or unpinned baseline reference: "
+                                  (pr-str (select-keys baseline
+                                                       [:baseline/id :baseline/version :baseline/root]))))))
+      (when-not (= (count identities) (count (set identities)))
+        (swap! errors conj "duplicate baseline/id and baseline/version")))
     ;; Required fields
     (when-not (qualified-model-keyword? (:model/id model))
       (swap! errors conj ":model/id must be a qualified keyword"))

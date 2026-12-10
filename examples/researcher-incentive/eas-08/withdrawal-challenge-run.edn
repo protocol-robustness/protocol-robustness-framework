@@ -1,0 +1,24 @@
+{:schema-version "1.0"
+ :scenario-id "eas-08-complete-withdrawal-and-challenge"
+ :scenario-author "PRF EAS reference workflow"
+ :protocol "research-v1"
+ :initial-block-time 1000
+ :agents [{:id "eas-runner" :address "research:eas-runner" :strategy "reference"}]
+ :protocol-params
+ {:research-case {:gross 80 :available 70 :restricted 10
+                   :claims [{:owner :alice :requested 50}
+                            {:owner :bob :requested 30}
+                            {:owner :carol :requested 20}]}}
+ :events
+ [{:seq 0 :time 1000 :agent "eas-runner" :action "research-withdrawal-allocate" :params {}}
+  {:seq 1 :time 1010 :agent "eas-runner" :action "research-withdrawal-reproduce" :params {}}
+  {:seq 2 :time 1020 :agent "eas-runner" :action "research-withdrawal-settle"
+   :params {:owner :alice :recipient :alice :amount 35 :authorized? true
+            :transfer-result :success :operation-id "withdraw-alice"}}
+  {:seq 3 :time 1030 :agent "eas-runner" :action "research-withdrawal-settle"
+   :params {:owner :bob :recipient :bob :amount 21 :authorized? true
+            :transfer-result :success :operation-id "withdraw-bob"}}
+  {:seq 4 :time 1040 :agent "eas-runner" :action "research-withdrawal-settle"
+   :params {:owner :carol :recipient :carol :amount 14 :authorized? true
+            :transfer-result :success :operation-id "withdraw-carol"}}
+  {:seq 5 :time 1050 :agent "eas-runner" :action "research-challenge-lifecycle" :params {}}]}

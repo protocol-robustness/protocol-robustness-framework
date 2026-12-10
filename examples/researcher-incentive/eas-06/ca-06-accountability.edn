@@ -1,0 +1,40 @@
+{:schema/version "prf/ca-06-accountability-fixture.v1"
+ :scenario/id :ca-06/consensus-accountability
+ :scenario/version 1
+ :activity-root "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ :policy-root "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+ :consent {:researcher-a :accepted
+           :researcher-b :accepted
+           :reviewer-c :accepted
+           :reviewer-d :accepted
+           :reviewer-e :accepted
+           :reviewer-f :accepted
+           :reviewer-g :accepted}
+ :responsibility {:principal :researcher-b
+                  :role :investigator
+                  :scope :finding/withdrawal-defect
+                  :obligations [:independent-reproduction :conflict-disclosure
+                                :respond-to-challenge]}
+ :relationships [{:type :authorship :subjects [:researcher-a :researcher-b]
+                  :status :verified}
+                 {:type :collaborator :subjects [:researcher-b :reviewer-c]
+                  :status :verified}]
+ :eligibility {:researcher-a :excluded-author
+               :researcher-b :author-not-reviewer
+               :reviewer-c :excluded-collaborator
+               :reviewer-d :independence-unknown
+               :reviewer-e :independent-admitted
+               :reviewer-f :independent-admitted
+               :reviewer-g :independent-admitted}
+ :required-independent-approvals 3
+ :outcomes {:fulfilled {:status :fulfilled :evidence-root
+                        "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+            :breached {:status :breached :evidence-root
+                       "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+            :unresolved {:status :unresolved :evidence-root nil}}
+ :consequences {:fulfilled {:effect :none :authorization :not-requested}
+                :breached {:effect :separate-review-action :authorization :required}
+                :unresolved {:effect :none :authorization :not-established}}
+ :evidence-roots ["sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                  "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"]
+ :operational-authority? false}

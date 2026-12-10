@@ -4,8 +4,10 @@
    This module consumes existing signed researcher-decision.v2 artifacts. It
    does not issue governance authority, Sew rulings, settlement, or rewards."
   (:require [resolver-sim.benchmark.researcher-force-authorisation :as decisions]
+            [resolver-sim.assurance.subject-decisions :as subject-decisions]
             [resolver-sim.hash.canonical :as canonical]
-            [resolver-sim.hash.reference :as ref]))
+            [resolver-sim.hash.reference :as ref]
+            [resolver-sim.research.interactions :as interactions]))
 
 (def target-schema "prf/research-target.v1")
 (def policy-schema "prf/research-ratification-policy.v1")
@@ -86,19 +88,31 @@
                  (conj :threshold-exceeds-eligible-principals)
                  (not (boolean? (:policy/allow-dissent? policy))) (conj :invalid-dissent-policy)
                  (not (boolean? (:policy/challenges-block? policy))) (conj :invalid-challenge-policy)
+                 (not (boolean? (:policy/require-independent? policy)))
+                 (conj :invalid-independence-policy)
+                 (not (boolean? (:policy/require-validation? policy)))
+                 (conj :invalid-validation-policy)
+                 (and (:policy/require-validation? policy)
+                      (not (sha256? (:policy/validation-policy-root policy))))
+                 (conj :missing-validation-policy-root)
                  (and (:policy/root policy) (not= (:policy/root policy) (policy-root policy)))
                  (conj :policy-root-mismatch))]
     {:valid? (empty? errors) :errors errors}))
 
 (defn build-policy
-  [{:keys [id authority-root eligible-principals threshold allow-dissent? challenges-block?]}]
+  [{:keys [id authority-root eligible-principals threshold allow-dissent?
+           challenges-block? require-independent? require-validation?
+           validation-policy-root]}]
   (let [policy {:schema/version policy-schema
                 :policy/id id
                 :policy/authority-root authority-root
                 :policy/eligible-principals (vec (sort (set eligible-principals)))
                 :policy/threshold threshold
                 :policy/allow-dissent? (boolean allow-dissent?)
-                :policy/challenges-block? (boolean challenges-block?)}
+                :policy/challenges-block? (boolean challenges-block?)
+                :policy/require-independent? (boolean require-independent?)
+                :policy/require-validation? (boolean require-validation?)
+                :policy/validation-policy-root validation-policy-root}
         validation (validate-policy policy)]
     (when-not (:valid? validation)
       (throw (ex-info "Research ratification policy is invalid" validation)))
@@ -202,6 +216,338 @@
       (not= (:target/round-root target) (:review-round/hash decision))
       (conj :round-mismatch))))
 
+(defn- pairwise-independence [target policy approvals checks]
+  (if-not (:policy/require-independent? policy)
+    {:status :not-required :count (count approvals) :basis-roots []}
+    (let [principals (vec (sort (distinct (map :contribution/principal-id approvals))))
+          required-pairs (for [i (range (count principals))
+                               j (range (inc i) (count principals))]
+                           [(nth principals i) (nth principals j)])
+          evaluated (mapv
+                     (fn [[left right]]
+                       (let [check (some (fn [c]
+                                           (let [refs (set (map :principal/ref
+                                                                [(:eligibility/researcher c)
+                                                                 (:eligibility/reviewer c)]))]
+                                             (when (= refs #{(str left) (str right)}) c)))
+                                         checks)
+                             basis (when check
+                                     (interactions/eligibility-basis
+                                      {:activity-root (:target/root target)
+                                       :policy-root (:policy/root policy)
+                                       :researcher (:eligibility/researcher check)
+                                       :reviewer (:eligibility/reviewer check)
+                                       :relationships (:eligibility/relationships check)
+                                       :eligibility-assessment (:eligibility/assessment check)}))]
+                         {:pair [left right]
+                          :basis basis
+                          :valid? (and basis
+                                       (= #{(str left) (str right)}
+                                          #{(get-in basis [:eligibility/researcher :principal/ref])
+                                            (get-in basis [:eligibility/reviewer :principal/ref])})
+                                       (= :independent (:eligibility/result basis)))}))
+                     required-pairs)
+          status (cond
+                   (empty? required-pairs) :independent
+                   (every? :valid? evaluated) :independent
+                   :else :unresolved)]
+      {:status status
+       :count (if (= :independent status) (count approvals) 0)
+       :basis-roots (->> evaluated (keep #(get-in % [:basis :eligibility/root]))
+                         distinct sort vec)})))
+
+(def challenge-disposition-statuses #{:upheld :rejected :inconclusive :closed :superseded})
+
+(defn finding-challenge-root [challenge]
+  (ref/sha256-ref
+   (canonical/domain-hash :research-contribution-v1
+                          (dissoc challenge :challenge/root))))
+
+(defn build-finding-challenge
+  "Create an append-only formal challenge bound to one exact target and round.
+   Discussion and ordinary dissent remain contribution kinds without this
+   bonded, adjudicated challenge record."
+  [{:keys [target author-principal challenger-principal assertion evidence-roots]}]
+  (let [challenge {:schema/version "prf/research-finding-challenge.v1"
+                   :challenge/target-root (:target/root target)
+                   :challenge/policy-root (:target/policy-root target)
+                   :challenge/round-root (:target/round-root target)
+                   :challenge/author-principal author-principal
+                   :challenge/challenger-principal challenger-principal
+                   :challenge/assertion assertion
+                   :challenge/evidence-roots (vec (sort (distinct evidence-roots)))
+                   :challenge/status :pending}]
+    (when-not (and (:valid? (validate-target target))
+                   (interactions/valid-principal? author-principal)
+                   (interactions/valid-principal? challenger-principal)
+                   (not= (:principal/ref author-principal)
+                         (:principal/ref challenger-principal))
+                   (string? assertion) (seq assertion)
+                   (vector? evidence-roots) (seq evidence-roots)
+                   (every? sha256? evidence-roots))
+      (throw (ex-info "Invalid finding challenge" {:error :invalid-finding-challenge})))
+    (assoc challenge :challenge/root (finding-challenge-root challenge))))
+
+(defn challenge-disposition-root [disposition]
+  (ref/sha256-ref
+   (canonical/domain-hash :research-ratification-v1
+                          (dissoc disposition :challenge/disposition-root
+                                  :challenge/disposition-decision))))
+
+(defn build-challenge-disposition
+  "Bind a verified adjudication to the challenge, target, policy and round.
+   `decision` is the existing signed researcher-decision.v2 artifact; its
+   outcome/root commits this complete disposition."
+  [{:keys [challenge status adjudicator evidence-root successor-target-root
+           decision]}]
+  (let [disposition {:schema/version "prf/research-finding-challenge-disposition.v1"
+                     :challenge/root (:challenge/root challenge)
+                     :challenge/target-root (:challenge/target-root challenge)
+                     :challenge/policy-root (:challenge/policy-root challenge)
+                     :challenge/round-root (:challenge/round-root challenge)
+                     :challenge/status status
+                     :challenge/adjudicator adjudicator
+                     :challenge/evidence-root evidence-root
+                     :challenge/successor-target-root successor-target-root}
+        root (challenge-disposition-root disposition)]
+    (when-not (and (= root (:outcome/root decision))
+                   (= (:challenge/target-root challenge) (:authorisation/request-root decision))
+                   (= (:challenge/round-root challenge) (:review-round/hash decision))
+                   (= :approve (:decision decision))
+                   (contains? challenge-disposition-statuses status)
+                   (sha256? (:challenge/root challenge))
+                   (= (:challenge/root challenge) (finding-challenge-root challenge))
+                   (sha256? evidence-root)
+                   (if (= :superseded status)
+                     (sha256? successor-target-root)
+                     (nil? successor-target-root))
+                   (map? adjudicator)
+                   (string? (:principal/ref adjudicator))
+                   (seq (:principal/ref adjudicator)))
+      (throw (ex-info "Challenge disposition is not bound to its signed decision"
+                      {:error :invalid-challenge-disposition})))
+    (assoc disposition :challenge/disposition-root root
+           :challenge/disposition-decision decision)))
+
+(defn- independent-adjudicator? [target policy adjudicator party checks]
+  (let [check (some (fn [candidate]
+                      (let [refs (set (map :principal/ref
+                                           [(:eligibility/researcher candidate)
+                                            (:eligibility/reviewer candidate)]))]
+                        (when (= refs #{(:principal/ref adjudicator)
+                                        (:principal/ref party)}) candidate)))
+                    checks)
+        basis (when check
+                (interactions/eligibility-basis
+                 {:activity-root (:target/root target)
+                  :policy-root (:policy/root policy)
+                  :researcher (:eligibility/researcher check)
+                  :reviewer (:eligibility/reviewer check)
+                  :relationships (:eligibility/relationships check)
+                  :eligibility-assessment (:eligibility/assessment check)}))
+        observed-refs (when basis (remove nil? [(get-in basis [:eligibility/researcher :principal/ref])
+                                                 (get-in basis [:eligibility/reviewer :principal/ref])]))]
+    (when (and check (= 2 (count observed-refs))
+               (= #{(:principal/ref adjudicator) (:principal/ref party)} (set observed-refs))
+               (= :independent (:eligibility/result basis)))
+      (:eligibility/root basis))))
+
+(defn validate-challenge-disposition
+  "Reconstruct a disposition from its signed decision and two scoped
+   independence bases: adjudicator versus author, and adjudicator versus
+   challenger. Missing independence leaves the challenge unresolved."
+  [target policy challenge disposition key-bindings independence-checks]
+  (let [decision (:challenge/disposition-decision disposition)
+        superseded? (= :superseded (:challenge/status disposition))
+        expected-target-root (if superseded?
+                               (:target/predecessor-root target)
+                               (:target/root target))
+        binding (get key-bindings (:researcher/id decision))
+        author-basis (independent-adjudicator? target policy
+                                               (:challenge/adjudicator disposition)
+                                               (:challenge/author-principal challenge)
+                                               independence-checks)
+        challenger-basis (independent-adjudicator? target policy
+                                                   (:challenge/adjudicator disposition)
+                                                   (:challenge/challenger-principal challenge)
+                                                   independence-checks)
+        errors (cond-> []
+                 (not= expected-target-root (:challenge/target-root challenge))
+                 (conj :challenge-target-mismatch)
+                 (not= (:challenge/root challenge) (finding-challenge-root challenge))
+                 (conj :challenge-root-mismatch)
+                 (not= (:challenge/root challenge) (:challenge/root disposition))
+                 (conj :disposition-challenge-mismatch)
+                 (not= (:challenge/target-root challenge) (:challenge/target-root disposition))
+                 (conj :disposition-target-mismatch)
+                 (not= (:policy/root policy) (:challenge/policy-root disposition))
+                 (conj :disposition-policy-mismatch)
+                 (not= (:challenge/round-root challenge) (:challenge/round-root disposition))
+                 (conj :disposition-round-mismatch)
+                 (not (contains? challenge-disposition-statuses (:challenge/status disposition)))
+                 (conj :unsupported-challenge-status)
+                 (not= (:challenge/disposition-root disposition)
+                       (challenge-disposition-root disposition))
+                 (conj :disposition-root-mismatch)
+                 (not= (:challenge/disposition-root disposition) (:outcome/root decision))
+                 (conj :disposition-signature-binding-mismatch)
+                 (not= (:challenge/target-root challenge) (:authorisation/request-root decision))
+                 (conj :disposition-request-mismatch)
+                 (not= (:challenge/round-root challenge) (:review-round/hash decision))
+                 (conj :disposition-round-signature-mismatch)
+                 (not= (:principal/ref (:challenge/adjudicator disposition))
+                       (:principal/id binding))
+                 (conj :adjudicator-principal-mismatch)
+                 (not= :approve (:decision decision)) (conj :disposition-not-approved)
+                 (not (decision-signature-valid? decision binding))
+                 (conj :invalid-disposition-signature)
+                 (nil? author-basis) (conj :adjudicator-not-independent-of-author)
+                 (nil? challenger-basis) (conj :adjudicator-not-independent-of-challenger)
+                 (and (= :superseded (:challenge/status disposition))
+                      (not (and (= (:target/predecessor-root target)
+                                   (:challenge/target-root challenge))
+                                (= (:policy/root policy) (:challenge/policy-root challenge))
+                                (= (:target/root target)
+                                   (:challenge/successor-target-root disposition)))))
+                 (conj :invalid-challenge-supersession))]
+    {:valid? (empty? errors) :errors errors
+     :basis-roots (vec (sort (remove nil? [author-basis challenger-basis])))}))
+
+(declare ratification-root)
+
+(defn- challenge-review [target policy challenges challenge-records
+                         challenge-dispositions key-bindings independence-checks
+                         prior-ratification]
+  (let [records (into {} (map (juxt :challenge/root identity) challenge-records))
+        dispositions (group-by :challenge/root challenge-dispositions)
+        successor? (some? (:target/predecessor-root target))
+        prior-valid? (if-not successor?
+                       true
+                       (and prior-ratification
+                            (= (:target/predecessor-root target)
+                               (:ratification/target-root prior-ratification))
+                            (= (:policy/root policy)
+                               (:ratification/policy-root prior-ratification))
+                            (= (:ratification/root prior-ratification)
+                               (ratification-root prior-ratification))))
+        carried-roots (if prior-valid?
+                        (->> (:ratification/challenge-records prior-ratification)
+                             (filter :blocking?) (map :challenge/root)
+                             (filter sha256?) distinct vec)
+                        [])
+        current-roots (set (map :contribution/evidence-root challenges))
+        all-challenges (vec (concat challenges
+                                    (for [root carried-roots
+                                          :when (not (contains? current-roots root))]
+                                      {:contribution/evidence-root root
+                                       :contribution/kind :challenge})))
+        reviewed
+        (mapv (fn [contribution]
+                (let [root (:contribution/evidence-root contribution)
+                      challenge (get records root)
+                      ds (get dispositions root [])
+                      prior-target? (= (:target/predecessor-root target)
+                                       (:challenge/target-root challenge))
+                      current-target? (= (:target/root target)
+                                         (:challenge/target-root challenge))]
+                  (cond
+                    (nil? challenge) {:challenge/root root :status :unadmitted
+                                      :blocking? true :reason :challenge-record-missing}
+                    (or (not= root (finding-challenge-root challenge))
+                        (not= (:policy/root policy) (:challenge/policy-root challenge))
+                        (not (or current-target? (and prior-target? (= 1 (count ds)))))
+                        (not= :pending (:challenge/status challenge)))
+                    {:challenge/root root :status :unadmitted :blocking? true
+                     :reason :challenge-context-mismatch}
+                    (> (count ds) 1)
+                    {:challenge/root root :status :unadmitted :blocking? true
+                     :reason :competing-dispositions}
+                    (empty? ds) {:challenge/root root :status :pending :blocking? true}
+                    :else
+                    (let [disposition (first ds)
+                          validation (validate-challenge-disposition
+                                      target policy challenge disposition key-bindings
+                                      independence-checks)
+                          status (:challenge/status disposition)
+                          valid? (:valid? validation)]
+                      {:challenge/root root :status (if valid? status :unadmitted)
+                       :blocking? (or (not valid?) (contains? #{:upheld :inconclusive} status))
+                       :reason (when-not valid? (:errors validation))
+                       :disposition/root (:challenge/disposition-root disposition)
+                       :eligibility-basis-roots (:basis-roots validation)}))))
+              all-challenges)
+        reviewed (cond-> reviewed
+                   (and successor? (not prior-valid?))
+                   (conj {:challenge/root (:target/predecessor-root target)
+                          :status :unadmitted :blocking? true
+                          :reason :predecessor-ratification-missing-or-invalid}))]
+    {:status (cond
+               (empty? reviewed) :none
+               (some #(= :unadmitted (:status %)) reviewed) :unadmitted
+               (some #(= :upheld (:status %)) reviewed) :upheld
+               (some #(= :inconclusive (:status %)) reviewed) :inconclusive
+               (some #(= :pending (:status %)) reviewed) :pending
+               :else :closed)
+     :blocking-roots (->> reviewed (filter :blocking?) (map :challenge/root) sort vec)
+     :records reviewed}))
+
+(defn- valid-interaction-record? [target record]
+  (try
+    (let [event (dissoc record :interaction/sequence :interaction/previous-root)
+          rebuilt (interactions/build-interaction
+                   {:activity-root (:interaction/activity-root event)
+                    :actor (:interaction/actor event)
+                    :role (:interaction/role event)
+                    :action (:interaction/action event)
+                    :subject-root (:interaction/subject-root event)
+                    :evidence-roots (:interaction/evidence-roots event)
+                    :response-to (:interaction/response-to event)
+                    :responsibility (:interaction/responsibility event)
+                    :outcome (:interaction/outcome event)
+                    :disposition (:interaction/disposition event)})]
+      (and (= (:target/root target) (:interaction/activity-root event))
+           (= (:interaction/root rebuilt) (:interaction/root event))
+           (or (nil? (:interaction/sequence record))
+               (and (integer? (:interaction/sequence record))
+                    (not (neg? (:interaction/sequence record)))))
+           (or (nil? (:interaction/previous-root record))
+               (sha256? (:interaction/previous-root record)))))
+    (catch Exception _ false)))
+
+(defn- mandatory-validation [target policy validation]
+  (if-not (:policy/require-validation? policy)
+    {:status :not-required}
+    (try
+      (let [{validation-policy :policy :keys [subject subjects history verifier]} validation
+            subject-root (:target/subject-root target)
+            state (when (and validation-policy subject subjects (vector? history)
+                             (ifn? verifier))
+                    (subject-decisions/reconstruct validation-policy verifier subjects history))
+            decision (get-in state [:decisions subject-root])
+            bound-subject? (and (= subject-root (:artifact/root subject))
+                                (= subject-root (subject-decisions/artifact-root subject))
+                                (= (:target/evidence-root target)
+                                   (or (:evidence/root subject)
+                                       (:validation/evidence-root subject))))
+            policy-bound? (= (:policy/validation-policy-root policy)
+                             (:artifact/root validation-policy))]
+        (cond
+          (not (and bound-subject? policy-bound?))
+          {:status :unresolved :reason :validation-subject-or-policy-mismatch}
+
+          (= :reject (:decision decision))
+          {:status :rejected :decision/root (:artifact/root decision)}
+
+          (and (= :accept (:decision decision))
+               (= subject-root (get-in state [:authoritative :subject/root]))
+               (sha256? (get-in state [:authoritative :ratification/root])))
+          {:status :accepted :decision/root (:artifact/root decision)
+           :ratification/root (get-in state [:authoritative :ratification/root])}
+
+          :else {:status :unresolved :reason :mandatory-validation-not-ratified}))
+      (catch Exception _
+        {:status :unresolved :reason :mandatory-validation-reconstruction-failed}))))
+
 (defn ratification-root [ratification]
   (ref/sha256-ref
    (canonical/domain-hash :research-ratification-v1
@@ -211,10 +557,13 @@
   "Independently evaluate contributions against a target and policy. Key
    bindings map researcher IDs to {:principal/id ... :public-key-path ...}.
    Returns a deterministic artifact or throws with typed validation errors."
-  [{:keys [target policy contributions key-bindings]}]
+  [{:keys [target policy contributions key-bindings independence-checks
+           challenge-records challenge-dispositions mandatory-validation-input
+           interaction-records prior-ratification]}]
   (let [target-errors (:errors (validate-target target))
         policy-errors (:errors (validate-policy policy))
         contributions (vec contributions)
+        interaction-records (vec interaction-records)
         per-contribution (mapv #(contribution-errors target policy % key-bindings)
                                contributions)
         errors (cond-> []
@@ -228,29 +577,61 @@
                  (conj :duplicate-researcher)
                  (not= (count contributions)
                        (count (set (map :contribution/principal-id contributions))))
-                 (conj :duplicate-principal))]
+                 (conj :duplicate-principal)
+                 (not-every? #(valid-interaction-record? target %) interaction-records)
+                 (conj :invalid-interaction-record)
+                 (not= (count interaction-records)
+                       (count (set (map :interaction/root interaction-records))))
+                 (conj :duplicate-interaction-root))]
     (when (seq errors)
       (throw (ex-info "Research ratification inputs failed verification"
                       {:errors errors :contribution-errors per-contribution})))
     (let [approvals (filter #(= :approve (get-in % [:contribution/decision :decision])) contributions)
           dissents (filter #(= :dissent (get-in % [:contribution/decision :decision])) contributions)
           challenges (filter #(= :challenge (:contribution/kind %)) contributions)
+          challenge-result (challenge-review target policy challenges
+                                             (vec challenge-records)
+                                             (vec challenge-dispositions)
+                                             key-bindings (vec independence-checks)
+                                             prior-ratification)
+          validation-result (mandatory-validation target policy mandatory-validation-input)
           complete? (= (set (:policy/eligible-principals policy))
                        (set (map :contribution/principal-id contributions)))
+          independence-result (pairwise-independence target policy approvals
+                                                     (vec independence-checks))
           status (cond
-                   (< (count approvals) (:policy/threshold policy))
+                   (= :rejected (:status validation-result)) :rejected
+                   (= :unresolved (:status validation-result)) :contested-unresolved
+                   (and (:policy/require-independent? policy)
+                        (= :unresolved (:status independence-result)))
+                   :contested-unresolved
+                   (< (:count independence-result) (:policy/threshold policy))
                    (if complete? :rejected :contested-unresolved)
-                   (and (:policy/challenges-block? policy) (seq challenges)) :contested-unresolved
+                   (and (:policy/challenges-block? policy)
+                        (seq (:blocking-roots challenge-result))) :contested-unresolved
                    (and (seq dissents) (not (:policy/allow-dissent? policy))) :contested-unresolved
                    (seq dissents) :ratified-with-dissent
                    :else :ratified)
           base {:schema/version ratification-schema
                 :ratification/target-root (:target/root target)
                 :ratification/policy-root (:policy/root policy)
+                :ratification/prior-round-root (:target/predecessor-root target)
                 :ratification/contribution-roots (vec (sort (map :contribution/root contributions)))
                 :ratification/approval-count (count approvals)
+                :ratification/independent-approval-count (:count independence-result)
+                :ratification/independence-status (:status independence-result)
+                :ratification/eligibility-basis-roots (:basis-roots independence-result)
                 :ratification/dissent-count (count dissents)
                 :ratification/challenge-roots (vec (sort (keep :contribution/evidence-root challenges)))
+                :ratification/challenge-status (:status challenge-result)
+                :ratification/challenge-records (:records challenge-result)
+                :ratification/validation-status (:status validation-result)
+                :ratification/validation-decision-root (:decision/root validation-result)
+                :ratification/validation-ratification-root (:ratification/root validation-result)
+                :ratification/interaction-roots
+                (vec (sort (map :interaction/root interaction-records)))
+                :ratification/interaction-records
+                (vec (sort-by :interaction/sequence interaction-records))
                 :ratification/status status
                 :ratification/operational-authority? false}]
       (assoc base :ratification/root (ratification-root base)))))

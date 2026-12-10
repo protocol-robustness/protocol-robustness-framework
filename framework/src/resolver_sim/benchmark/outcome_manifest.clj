@@ -32,6 +32,7 @@
             [resolver-sim.benchmark.research-command :as command]
             [resolver-sim.benchmark.research-theorem-outcome :as theorem]
             [resolver-sim.benchmark.research-conclusion :as conclusion]
+            [resolver-sim.benchmark.research-benchmark-model :as benchmark-model]
             [resolver-sim.hash.reference :as hash-ref]))
 
 (def ^:const schema-version "benchmark-outcome.v1")
@@ -64,6 +65,7 @@
     :execution/model-instance-root :execution/plan-root
     :execution/parameter-domain-root :execution/sampling-policy-root
     :execution/generated-case-set-root :execution/realised-parameter-set-root
+    :execution/baseline :execution/variation-roots
     :execution/command-root :execution/force-authorisation
     :results/operational :results/incentives :results/claims
     :results/model-coverage-root
@@ -183,6 +185,8 @@
            execution/parameter-domain-root
            execution/sampling-policy-root
            execution/generated-case-set-root
+           execution/baseline
+           execution/variation-roots
            execution/command-root
            results/operational
            results/incentives
@@ -215,6 +219,11 @@
         base (if (some? command-root)
                (assoc base :execution/command-root command-root)
                base)
+        base (cond-> base
+               (some? (:execution/baseline options))
+               (assoc :execution/baseline (:execution/baseline options))
+               (some? (:execution/variation-roots options))
+               (assoc :execution/variation-roots (:execution/variation-roots options)))
         ;; ── Force-authorisation (optional) ──────────────────────────
         base (if (some? force-authorisation)
                (assoc base :execution/force-authorisation force-authorisation)
@@ -279,6 +288,16 @@
   (and (= schema-version (:schema-version manifest))
        (some? (:benchmark/content-root manifest))
        (some? (:benchmark/model-root manifest))
+       (or (nil? (:execution/baseline manifest))
+           (and (benchmark-model/valid-baseline-reference? (:execution/baseline manifest))
+                (map? (:execution/variation-roots manifest))
+                (= (set (keys (:execution/variation-roots manifest)))
+                   (set (concat (keys (get-in manifest [:execution/baseline :baseline/fixed-variables]))
+                                (get-in manifest [:execution/baseline :baseline/changed-variables]))))
+                (every? hash-ref/valid-sha256-ref?
+                        (vals (:execution/variation-roots manifest)))))
+       (or (some? (:execution/baseline manifest))
+           (nil? (:execution/variation-roots manifest)))
        (some? (:benchmark-outcome/hash manifest))
        (let [projection (hash-projection manifest)
              computed (hash-ref/sha256-ref (hc/domain-hash :benchmark-outcome projection))]
@@ -324,6 +343,8 @@
                  root-keys)
          (hash-prefix-valid? (executed-content-root a))
          (hash-prefix-valid? (executed-content-root b))
+         (= (:execution/baseline a) (:execution/baseline b))
+         (= (:execution/variation-roots a) (:execution/variation-roots b))
          (every? #(= (get a %) (get b %)) exact-scope-keys)
          (= (executed-content-root a) (executed-content-root b)))))
 
@@ -365,6 +386,47 @@
        (= (:execution/sampling-policy-root a) (:execution/sampling-policy-root b))
        (not= (:execution/generated-case-set-root a) (:execution/generated-case-set-root b))))
 
+(defn controlled-variation-scope?
+  "Recognize an explicitly declared controlled variation over one pinned
+   baseline. Every fixed-variable root must match; at least one declared
+   changed-variable root must differ. The baseline identity and policy are
+   exact and versioned, never resolved through a moving alias."
+  [a b]
+  (let [baseline (:execution/baseline a)
+        changed (:baseline/changed-variables baseline)
+        fixed (:baseline/fixed-variables baseline)
+        va (:execution/variation-roots a)
+        vb (:execution/variation-roots b)]
+    (and (benchmark-model/valid-baseline-reference? baseline)
+         (= baseline (:execution/baseline b))
+         (= :comparison/controlled-variation (:baseline/comparison-policy baseline))
+         (seq changed)
+         (every? #(and (hash-ref/valid-sha256-ref? (get va %))
+                       (hash-ref/valid-sha256-ref? (get vb %))) changed)
+         (every? #(= (get va %) (get vb %)) (keys fixed))
+         (some #(not= (get va %) (get vb %)) changed)
+         (= (:benchmark/model-root a) (:benchmark/model-root b))
+         (= (:execution/parameter-domain-root a) (:execution/parameter-domain-root b))
+         (= (:execution/sampling-policy-root a) (:execution/sampling-policy-root b)))))
+
+(defn- baseline-scope-valid?
+  [a b]
+  (let [ba (:execution/baseline a) bb (:execution/baseline b)]
+    (cond
+      (and (nil? ba) (nil? bb)) true
+      (or (nil? ba) (nil? bb)) false
+      (not= ba bb) false
+      :else
+      (let [fixed (keys (:baseline/fixed-variables ba))
+            variables (set (concat fixed (:baseline/changed-variables ba)))
+            va (:execution/variation-roots a)
+            vb (:execution/variation-roots b)]
+        (and (benchmark-model/valid-baseline-reference? ba)
+             (= variables (set (keys va)) (set (keys vb)))
+             (every? hash-ref/valid-sha256-ref? (vals va))
+             (every? hash-ref/valid-sha256-ref? (vals vb))
+             (every? #(= (get va %) (get vb %)) fixed))))))
+
 (defn related-model-scope?
   "True when two manifests share the same primary model root but may
    differ in any other component. Outcomes must not be grouped as
@@ -376,11 +438,13 @@
   "Classify the comparison scope between two outcome manifests.
    Symmetric: (classify-outcome-compatibility a b) == (classify b a).
    
-   Returns :exact-replication | :independent-sampling | :model-corroboration
+   Returns :exact-replication | :controlled-variation | :independent-sampling | :model-corroboration
            | :incompatible-scope"
   [a b]
   (cond
+    (not (baseline-scope-valid? a b)) :incompatible-scope
     (exact-replication-scope? a b) :exact-replication
+    (controlled-variation-scope? a b) :controlled-variation
     (sampling-comparison-scope? a b) :independent-sampling
     (and (related-model-scope? a b)
          (some? (:benchmark/evaluation-policy-root a))
