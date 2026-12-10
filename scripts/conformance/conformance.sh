@@ -102,7 +102,7 @@ def run_rust(input_doc):
     if p.returncode not in (0, 1):
         return None, f"rust exit {p.returncode}: {p.stderr}"
     try:
-        return json.loads(p.stdout), None
+        return json.loads(p.stdout), p.stderr.strip() or None
     except Exception as e:
         return None, f"rust stdout not JSON: {e}"
 
@@ -120,8 +120,10 @@ for v in vectors:
     missing = [k for k in expected if k not in rust]
     extra = [k for k in rust if k not in expected]
     if missing or extra:
-        failures.append((vid, "key set mismatch",
-                         {"missing": sorted(missing), "extra": sorted(extra)}))
+        details = {"missing": sorted(missing), "extra": sorted(extra)}
+        if err:
+            details["rust_stderr"] = err
+        failures.append((vid, "key set mismatch", details))
         continue
 
     diffs = []
