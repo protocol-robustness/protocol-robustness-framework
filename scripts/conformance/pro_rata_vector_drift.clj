@@ -79,9 +79,13 @@
     reference)))
 
 (defn- run-command [dir env command]
-  (let [{:keys [exit out err]} (apply shell/sh
+  ;; Rust's native linker must remain discoverable by the child process. Keep
+  ;; the host PATH when adding the drift-mode flag; replacing the environment
+  ;; with only PRF_VECTOR_DRIFT makes Cargo unable to invoke `cc`.
+  (let [process-env (assoc env "PATH" (System/getenv "PATH"))
+        {:keys [exit out err]} (apply shell/sh
                                       (concat command
-                                              [:dir (str dir) :env env]))]
+                                              [:dir (str dir) :env process-env]))]
     (when-not (zero? exit)
       (fail! "Rust conformance test command failed"
              {:directory (str dir) :command command :exit exit :stdout out :stderr err}))

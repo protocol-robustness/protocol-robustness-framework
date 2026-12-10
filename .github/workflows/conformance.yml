@@ -53,7 +53,7 @@ jobs:
           version: stable
 
       - name: Forge build + mock verifier tests
-        working-directory: contracts/allocation
+        working-directory: examples/assured-operations
         run: forge build && forge test
 
       - name: Conformance gate (PRF result == native Rust result)
