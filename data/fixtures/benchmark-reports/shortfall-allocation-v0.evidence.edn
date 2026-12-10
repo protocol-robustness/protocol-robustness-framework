@@ -370,8 +370,9 @@
    :dirty? true,
    :remotes nil,
    :lockfiles {}}},
+ :evidence/commitment-version "bundle-root.v2"
  :evidence/hash
- "98801c2f4afa0b1b8d8e60b2b4e9fb8d830916afa41f49acba823b03f3d3be2f",
+ "d2c9a86b177160fc4474243c6aca5f711d16dca1d275cc400b79767dae970db6",
  :invariant-summary
  {:per-invariant
   {:bond-slash-bounded {:passed 3, :total 3},

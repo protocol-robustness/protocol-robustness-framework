@@ -1,6 +1,7 @@
 (ns resolver-sim.sim.result-display-test
   (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.sim.result-display :as display]
+            [resolver-sim.protocols.registry :as protocols]
             [resolver-sim.io.fixtures :as fixtures]))
 
 (def ^:private pass-entry
@@ -135,8 +136,9 @@
       "missing :pass? is treated as fail for display gating only"))
 
 (deftest run-suite-return-map-excludes-display-only-keys
-  (let [result (fixtures/run-suite-from-key :suites/equivalence-escalation-boundaries
-                                            nil nil {:silent? true})]
+  (let [protocol (protocols/get-protocol "sew-v1")
+        result (fixtures/run-suite-from-key :suites/equivalence-escalation-boundaries
+                                            nil protocol {:silent? true})]
     (is (map? result))
     (is (contains? result :ok?))
     (is (contains? result :results))

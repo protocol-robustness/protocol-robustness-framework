@@ -552,6 +552,7 @@
    :conformance-validator-implementation-v1 "conformance.validator-implementation.v1"
    :evidence-package-admission-v1 "evidence-package-admission.v1"
    :benchmark-execution-descriptor-v1 "BENCHMARK_EXECUTION_DESCRIPTOR_V1"
+   :benchmark-execution-descriptor-v4 "BENCHMARK_EXECUTION_DESCRIPTOR_V4"
    :benchmark-execution-parameters-v1 "BENCHMARK_EXECUTION_PARAMETERS_V1"
    :benchmark-execution-protocol-config-v1 "BENCHMARK_EXECUTION_PROTOCOL_CONFIG_V1"
    :claim-outcome-v1 "CLAIM_OUTCOME_V1"

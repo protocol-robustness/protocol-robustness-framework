@@ -1,7 +1,16 @@
 (ns resolver-sim.research.interactions-test
   (:require [clojure.test :refer [deftest is testing]]
+            [resolver-sim.assurance.subject-decisions :as subject-decisions]
             [resolver-sim.hash.reference :as ref]
-            [resolver-sim.research.interactions :as interactions]))
+            [resolver-sim.research.interactions :as interactions])
+  (:import [java.security KeyPairGenerator]
+           [java.util Base64]))
+
+(defn keypair [] (.generateKeyPair (KeyPairGenerator/getInstance "Ed25519")))
+(defn public-pem [pair]
+  (str "-----BEGIN PUBLIC KEY-----\n"
+       (.encodeToString (Base64/getEncoder) (.getEncoded (.getPublic pair)))
+       "\n-----END PUBLIC KEY-----\n"))
 
 (defn root [n]
   (ref/sha256-ref (apply str (repeat 64 (str n)))))
@@ -52,6 +61,51 @@
     (is (thrown? clojure.lang.ExceptionInfo
                  (interactions/build-relationship (assoc base :subjects [a a]))))))
 
+(deftest superseded-and-expired-relationships-do-not-remain-active-conflicts
+  (let [activity (root "a")
+        a (principal "researcher-a")
+        b (principal "researcher-b")
+        assessment {:assessment/activity-root activity
+                    :assessment/principal-refs ["researcher-a" "researcher-b"]
+                    :assessment/root (root "e")
+                    :assessment/admission-status :admitted
+                    :assessment/result :independent}
+        old (interactions/build-relationship
+             {:type :common-control :subjects [a b] :activity-root activity
+              :provenance :adjudicated :evidence-roots [(root "c")]
+              :status :verified :determination-root (root "d")})
+        correction (interactions/build-relationship
+                    {:type :common-control :subjects [a b] :activity-root activity
+                     :provenance :adjudicated :evidence-roots [(root "f")]
+                     :status :declared :supersedes-root (:relationship/root old)})
+        forged-correction (assoc correction :relationship/root (root "9"))
+        request {:activity-root activity :researcher a :reviewer b
+                 :eligibility-assessment assessment}]
+    (testing "a retained supersession chain excludes the old verified conflict"
+      (let [relationships [old correction]
+            result (interactions/independence-result
+                    (assoc request :relationships relationships))
+            basis (interactions/eligibility-basis
+                   (assoc request :relationships relationships :policy-root (root "b")))]
+        (is (= :independent (:status result)))
+        (is (= (vec (sort [(:relationship/root old)
+                           (:relationship/root correction)]))
+               (:eligibility/relationship-roots basis)))))
+    (testing "an invalid supersession root cannot erase the verified conflict"
+      (is (= :not-independent
+             (:status (interactions/independence-result
+                       (assoc request :relationships [old forged-correction]))))))
+    (testing "an expired verified conflict is not current at the requested time"
+      (let [expired (interactions/build-relationship
+                     {:type :financial-interest :subjects [a b]
+                      :activity-root activity :provenance :adjudicated
+                      :evidence-roots [(root "1")] :status :verified
+                      :determination-root (root "2")
+                      :valid-from 1 :valid-until 10})]
+        (is (= :independent
+               (:status (interactions/independence-result
+                         (assoc request :relationships [expired] :as-of 10)))))))))
+
 (deftest responsibility-needs-an-exact-explicit-subject-acceptance
   (let [activity (root "a")
         policy (root "b")
@@ -61,18 +115,64 @@
                          :principal actor :role :reviewer :scope "round/one"
                          :obligations [:disclose-conflicts :respond-to-challenges]
                          :valid-from 10 :valid-until 20})
-        accepted {:subject/root (:responsibility/root responsibility)
+        subject (interactions/responsibility-subject responsibility)
+        accepted {:subject/root (:artifact/root subject)
                   :decision :accept :policy/root policy
                   :authority/id "researcher-a"
                   :verification/root (root "c")}
-        state {:decisions {(:responsibility/root responsibility) accepted}}]
+        state {:decisions {(:artifact/root subject) accepted}}]
     (is (interactions/accepted-responsibility? state responsibility))
     (is (not (interactions/accepted-responsibility?
               state (assoc responsibility :responsibility/scope "round/two"))))
     (is (not (interactions/accepted-responsibility?
-              {:decisions {(:responsibility/root responsibility)
+              {:decisions {(:artifact/root subject)
                            (assoc accepted :decision :ratify)}}
               responsibility)))))
+
+(deftest signed-responsibility-acceptance-is-reconstructed-from-history
+  (let [reviewer (keypair)
+        ratifier (keypair)
+        activity (root "a")
+        evidence-root (root "c")
+        p (subject-decisions/policy
+           {:domain :prf/research :purpose :prf/accountability
+            :scope "accountability/eas-02"
+            :subject-schema "researcher-responsibility.v1"
+            :validation-root (root "d")
+            :reviewer {:id "researcher-a" :public-key (public-pem reviewer)}
+            :ratifier {:id "independent-ratifier" :public-key (public-pem ratifier)}})
+        responsibility (interactions/build-responsibility
+                        {:activity-root activity :policy-root (:artifact/root p)
+                         :principal (principal "researcher-a") :role :reviewer
+                         :scope "accountability/eas-02"
+                         :obligations [:disclose-conflicts :respond-to-challenges]
+                         :valid-from 10 :valid-until 20})
+        subject (interactions/responsibility-subject responsibility)
+        ;; The domain verifier rechecks the canonical responsibility and the
+        ;; scope/validity fields from the resolved subject.
+        verifier (with-meta (fn [resolved]
+                             (let [body (:responsibility/body resolved)
+                                   valid? (and (= (:responsibility/root responsibility)
+                                                  (:responsibility/root resolved))
+                                               (= (:responsibility/activity-root responsibility)
+                                                  (:responsibility/activity-root body))
+                                               (= "accountability/eas-02"
+                                                  (:responsibility/scope body)))]
+                               {:verified? valid? :eligible? valid?
+                                :scope "accountability/eas-02"
+                                :evidence/root evidence-root}))
+                    {:validation/root (:validation-root p)})
+        subjects {(:artifact/root subject) subject}
+        request (subject-decisions/decision p (subject-decisions/initial-state p)
+                                            verifier subject :accept)
+        history [(subject-decisions/sign-decision request (.getPrivate reviewer))]
+        state (subject-decisions/reconstruct p verifier subjects history)]
+    (is (interactions/accepted-responsibility? state responsibility))
+    (is (not (interactions/accepted-responsibility? state
+                                                    (assoc responsibility
+                                                           :responsibility/scope "other"))))
+    (is (not (interactions/accepted-responsibility?
+              (subject-decisions/reconstruct p verifier subjects []) responsibility)))))
 
 (deftest accountability-outcomes-remain-evidence-bound-and-have-no-implicit-consequences
   (let [activity (root "a") policy (root "b")
@@ -81,10 +181,11 @@
                         {:activity-root activity :policy-root policy :principal actor
                          :role :researcher :scope "finding/one"
                          :obligations [:reproduce :disclose-conflicts]})
-        accepted {:subject/root (:responsibility/root responsibility)
+        subject (interactions/responsibility-subject responsibility)
+        accepted {:subject/root (:artifact/root subject)
                   :decision :accept :policy/root policy :authority/id "researcher-a"
                   :verification/root (root "c")}
-        state {:decisions {(:responsibility/root responsibility) accepted}}
+        state {:decisions {(:artifact/root subject) accepted}}
         fulfilled [{:evidence/obligation :reproduce :evidence/status :admitted
                     :evidence/conclusion :fulfilled :evidence/root (root "d")}
                    {:evidence/obligation :disclose-conflicts :evidence/status :admitted

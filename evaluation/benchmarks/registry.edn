@@ -14,13 +14,10 @@
    :domain/description "Allocation shortfall detection, pro-rata handling, deferred claim recording"}
   {:domain/id :domain/prf-core
    :domain/description "Core PRF benchmark infrastructure: registries, evidence policies, runner policies, scoring rules, and concept mappings"}
-  {:domain/id :domain/protocol-sew
-   :domain/description "Sew escrow protocol benchmarks covering dispute resolution, yield shortfall, resolver slashing, and escrow safety."}]
+  {:domain/id :domain/researcher-incentive
+   :domain/description "Bounded researcher withdrawal, accounting, challenge, and ratification workflows"}]
 
  :packs
  [{:pack/id :pack/prf-core
    :pack/description "Core PRF benchmark infrastructure pack"
-   :pack/registry "packs/prf-core/registry.edn"}
-  {:pack/id :pack/sew
-   :pack/description "Sew protocol benchmark pack"
-   :pack/registry "packs/sew/registry.edn"}]}
+   :pack/registry "packs/prf-core/registry.edn"}]}

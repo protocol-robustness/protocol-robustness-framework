@@ -11,12 +11,13 @@ that validate, list, or resolve the benchmark registry (`registry.edn`,
 
 | Item                          | Classification     | Notes                        |
 |-------------------------------|--------------------|------------------------------|
-| original `benchmarks/dispute-liveness.edn` | legacy prototype | ID preserved for backward compat; migrated to `packs/sew/` |
+| `dispute-liveness.edn` | legacy prototype | Retained as historical source; its former Sew pack destination is no longer registered. |
+| `eas-08-reference-run-2026-12-11/` | local synthetic reference evidence | Retained canonical benchmark package for `prf-core/researcher-withdrawal-challenge-v1`; see its README for roots, verification, and scope limits. |
 
 ## Policy
 
 To archive material:
 1. Place under `archived/<descriptive-name>/`.
 2. Include a brief README explaining origin and migration path.
-3. Reference the replacement location in the canonical tree.
+3. Reference a replacement only when an equivalent current manifest exists; otherwise state that no replacement is registered.
 4. Add an exclusion note to `benchmarks/README.md` if adding a new directory.

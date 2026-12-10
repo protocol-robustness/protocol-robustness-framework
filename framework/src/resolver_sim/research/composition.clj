@@ -100,6 +100,8 @@
    word alone is not authority."
   [{:keys [application-result phases economic-root source-evidence-roots]}]
   (let [app-validation (get-in application-result [:validation :valid?])
+        carried-evidence-roots (set (mapcat :evidence-roots phases))
+        missing-source-roots (vec (remove carried-evidence-roots source-evidence-roots))
         issues (vec (concat (when-not app-validation [[:invalid-use-case-application]])
                             (when-not (ref/valid-sha256-ref? economic-root)
                               [[:invalid-economic-root]])
@@ -108,11 +110,8 @@
                                            (every? ref/valid-sha256-ref? source-evidence-roots))
                               [[:invalid-source-evidence-roots]])
                             (phase-errors phases economic-root)
-                            (keep-indexed
-                             (fn [index phase]
-                               (when-not (every? (set (:evidence-roots phase))
-                                                 source-evidence-roots)
-                                 [:pinned-source-not-carried index])) phases)))
+                            (when (seq missing-source-roots)
+                              [[:pinned-source-not-carried missing-source-roots]])))
         body {:schema/version "prf/accountable-withdrawal-composition.v1"
               :composition/use-case-root
               (get-in application-result [:application :application/root])

@@ -1,10 +1,8 @@
 (ns resolver-sim.benchmark.report-test
   (:require [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
-            [resolver-sim.benchmark.claims :as benchmark-claims]
             [resolver-sim.benchmark.integrity :as integrity]
-            [resolver-sim.benchmark.report :as rpt]
-            [resolver-sim.hash.canonical :as hc]))
+            [resolver-sim.benchmark.report :as rpt]))
 
 (defn- temp-evidence-file
   "Create a temporary EDN file with the given evidence map, returning the path."
@@ -16,11 +14,9 @@
 
 (defn- commit-bundle
   "Attach a valid :bundle-root :evidence/hash so build-report's integrity gate
-   accepts the bundle (mirrors the runner's hash-over-normalized commitment)."
+   accepts the bundle using the same canonical commitment function as the runner."
   [evidence]
-  (assoc evidence :evidence/hash
-         (hc/hash-with-intent {:hash/intent :bundle-root}
-                              (integrity/hashable-evidence evidence))))
+  (assoc evidence :evidence/hash (integrity/bundle-root-hash evidence)))
 
 (defn- make-evidence
   "Build a minimal evidence map from a benchmark pack file path, committed
@@ -41,14 +37,14 @@
     (commit-bundle evidence)))
 
 (deftest build-report-has-no-implicit-use-case-projection
-  (let [evidence (make-evidence "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn" [] :metrics {:total 0 :passed 0})
+  (let [evidence (make-evidence "evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn" [] :metrics {:total 0 :passed 0})
         report (rpt/build-report (temp-evidence-file evidence) nil
                                  "evaluation/benchmarks/scoring/severity-weighted-robustness-v1.edn")]
     (is (nil? (:stakeholder/use-case-results report)))
     (is (nil? (:use-case-registry report)))))
 
 (deftest build-report-binds-explicit-use-case-registry-root
-  (let [evidence (-> (make-evidence "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn" [])
+  (let [evidence (-> (make-evidence "evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn" [])
                      (assoc-in [:benchmark :benchmark/concepts] [:ecommerce/purchase])
                      commit-bundle)
         report (rpt/build-report (temp-evidence-file evidence)
@@ -137,23 +133,15 @@
              (mapv :scenario/id (:dimensions report)))))))
 
 (deftest severity-weighted-classification-uses-scoring-severity
-  (let [manifest (edn/read-string (slurp "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn"))
-        scoring (edn/read-string (slurp "evaluation/benchmarks/scoring/severity-weighted-robustness-v1.edn"))
-        claim-results (benchmark-claims/evaluate-manifest-claims
-                       manifest
-                       [{:scenario/id "scenario-1"
-                         :file "scenario-1.edn"
-                         :outcome :pass
-                         :scenario/evidence-root (apply str (repeat 64 "a"))
-                         :invariant-results [{:id :conservation-of-funds
-                                              :result :fail}
-                                             {:id :released-monotonic
-                                              :result :pass}]}])
-        failed-critical (first (filter #(= :claim/no-unauthorized-release (:claim/id %))
-                                       claim-results))
+  (let [scoring (edn/read-string (slurp "evaluation/benchmarks/scoring/severity-weighted-robustness-v1.edn"))
+        claim-results [{:claim/id :claim/no-unauthorized-release
+                        :claim/outcome :fail
+                        :claim/severity :critical}]
+        manifest {:benchmark/claims [{:claim/id :claim/no-unauthorized-release
+                                      :claim/severity :critical}]}
         classification (rpt/classify-result 1 1 (:scoring/rules scoring) claim-results manifest)]
-    (is (= :critical (:claim/severity failed-critical)))
-    (is (= :fail (:claim/outcome failed-critical)))
+    (is (= :critical (:claim/severity (first claim-results))))
+    (is (= :fail (:claim/outcome (first claim-results))))
     (is (= "Critical claim failed — semantic claim violation detected"
            (:classification-label classification)))))
 
@@ -327,10 +315,10 @@
     (is (:all-pass? report))
     (is (every? :pass-condition-met? (:dimensions report)))))
 
-;; ── Severity-weighted Sew pack report tests ────────────────────────────────────
+;; ── Severity-weighted benchmark report tests ───────────────────────────────────
 
 (deftest build-report-severity-weighted-sew-classifies-correctly
-  (let [ev (make-evidence "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn"
+  (let [ev (make-evidence "evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn"
                           []
                           :metrics {:total 53 :passed 53}
                           :claim-results
@@ -351,7 +339,7 @@
         (is (re-find #"(?i)critical" (:classification-label cls)))))))
 
 (deftest build-report-severity-weighted-all-claims-pass
-  (let [ev (make-evidence "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn"
+  (let [ev (make-evidence "evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn"
                           []
                           :metrics {:total 53 :passed 53}
                           :claim-results

@@ -1,24 +1,220 @@
-{:schema-version "1.0"
- :scenario-id "eas-08-complete-withdrawal-and-challenge"
- :scenario-author "PRF EAS reference workflow"
- :protocol "research-v1"
- :initial-block-time 1000
- :agents [{:id "eas-runner" :address "research:eas-runner" :strategy "reference"}]
+{:schema-version "1.0",
+ :scenario-id "eas-08-complete-withdrawal-and-challenge",
+ :scenario-author "PRF EAS reference workflow",
+ :protocol "research-v1",
+ :initial-block-time 1000,
+ :agents
+ [{:id "eas-runner",
+   :address "research:eas-runner",
+   :strategy "reference"}],
  :protocol-params
- {:research-case {:gross 80 :available 70 :restricted 10
-                   :claims [{:owner :alice :requested 50}
-                            {:owner :bob :requested 30}
-                            {:owner :carol :requested 20}]}}
+ {:research-case
+  {:gross 80,
+   :available 70,
+   :restricted 10,
+   :claims
+   [{:owner :alice, :requested 50}
+    {:owner :bob, :requested 30}
+    {:owner :carol, :requested 20}]},
+  :independence-relationship-specs
+  [{:type :common-control,
+    :subjects ["principal/d" "principal/a"],
+    :status :verified}
+   {:type :common-control,
+    :subjects ["principal/d" "principal/a"],
+    :status :declared,
+    :supersedes-index 0}
+   {:type :financial-interest,
+    :subjects ["principal/d" "principal/a"],
+    :status :verified,
+    :valid-from 100,
+    :valid-until 900}],
+  :independence-as-of 1000,
+  :independence-assessment
+  {:admission-status :admitted, :result :independent},
+  :ratification-organisation-quotas #:organisation{:a 1, :b 1},
+  :ratification-principal-organisations
+  {"principal/a" :organisation/a,
+   "principal/b" :organisation/b,
+   "principal/c" :organisation/a,
+   "principal/d" :organisation/b},
+  :challenge-after-ratification? true,
+  :responsibility-consent
+  {:policy
+   {:revocation :immutable-decisions-successor-only,
+    :purpose :prf/accountability,
+    :subject-schema "researcher-responsibility.v1",
+    :ratifier
+    {:id "independent-ratifier",
+     :public-key
+     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQYkiCQ66sVesTd22XOR1nuTLStIICfxJgOANY2ihhsw=\n-----END PUBLIC KEY-----\n"},
+    :artifact/root
+    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+    :scope "research/challenge-adjudication",
+    :validation-root
+    "sha256:7e1820fddba485696769a1775d401616590a21d2e77a34e5b546462ea53184b0",
+    :artifact/schema "subject-decision-policy.v1",
+    :effects :content-adoption-only,
+    :domain :prf/research,
+    :reviewer
+    {:id "principal/d",
+     :public-key
+     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQMFQaR/nCuF0iGQZFyD+l4DwzWEyoQa+yX4ir0C4cPM=\n-----END PUBLIC KEY-----\n"},
+    :version 1},
+   :responsibility
+   #:responsibility{:scope "research/challenge-adjudication",
+                    :root
+                    "sha256:f7078ea618c08f048d150c944ea7fc47ad9d8f9b2a6b946174ee7f5d9be8bcb9",
+                    :predecessor-root nil,
+                    :valid-until 2000,
+                    :principal
+                    #:principal{:kind :opaque-id, :ref "principal/d"},
+                    :role :reviewer,
+                    :schema "researcher-responsibility.v1",
+                    :activity-root
+                    "sha256:0807f874205ad98c62976c1eeb6be06e99e6437349231b0b0f70279b0f2cd8af",
+                    :policy-root
+                    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+                    :obligations
+                    [:adjudicate-challenge :disclose-conflicts],
+                    :valid-from 1000},
+   :history
+   [{:supersedes/root nil,
+     :history/predecessor-root
+     "sha256:17dcc3ee2c90a791febd967a9516293023594d83fc5d35693b9fb92f1d805ddd",
+     :subject/root
+     "sha256:b400d998400cc9eb8162905cd6d4bc375b272396791e65314225e27e1cf04d91",
+     :purpose :prf/accountability,
+     :authorization
+     {:schema-version "subject-decision-authorization.v1",
+      :payload
+      {:schema-version "subject-decision.v2",
+       :payload-type "application/vnd.prf.subject-decision.v1",
+       :payload-hash
+       "sha256:f71d029313aef2bc18c8e336cac6ad59a494227980fddc4f8d9dd25dfc898a85",
+       :subject
+       {:kind "subject-decision.v2",
+        :hash
+        "sha256:f71d029313aef2bc18c8e336cac6ad59a494227980fddc4f8d9dd25dfc898a85"}},
+      :signature
+      {:algorithm "Ed25519",
+       :key-id "principal/d",
+       :value
+       "045575cfcd27f8c99a4ebea936c853c86f226bdac2ae4b9b59354e1dc4a14feccbf21004b16dafe614530805331854ad7816a8749390a63efbacddfcc8dd920f"}},
+     :acceptance/root nil,
+     :policy/root
+     "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+     :artifact/root
+     "sha256:f71d029313aef2bc18c8e336cac6ad59a494227980fddc4f8d9dd25dfc898a85",
+     :authority/id "principal/d",
+     :artifact/schema "subject-decision.v2",
+     :sequence 0,
+     :verification/root
+     "sha256:a8e62f88f72e918756c89ec3de415db205415384ae21172ec848a75919e5b8c4",
+     :domain :prf/research,
+     :decision :accept}],
+   :checkpoint
+   {:history/root
+    "sha256:e1a4ea041f472c98f926b5e3017a3e720cee1d83a7b5b53def50ca41fa9962ec",
+    :sequence 1},
+   :as-of 1050}},
  :events
- [{:seq 0 :time 1000 :agent "eas-runner" :action "research-withdrawal-allocate" :params {}}
-  {:seq 1 :time 1010 :agent "eas-runner" :action "research-withdrawal-reproduce" :params {}}
-  {:seq 2 :time 1020 :agent "eas-runner" :action "research-withdrawal-settle"
-   :params {:owner :alice :recipient :alice :amount 35 :authorized? true
-            :transfer-result :success :operation-id "withdraw-alice"}}
-  {:seq 3 :time 1030 :agent "eas-runner" :action "research-withdrawal-settle"
-   :params {:owner :bob :recipient :bob :amount 21 :authorized? true
-            :transfer-result :success :operation-id "withdraw-bob"}}
-  {:seq 4 :time 1040 :agent "eas-runner" :action "research-withdrawal-settle"
-   :params {:owner :carol :recipient :carol :amount 14 :authorized? true
-            :transfer-result :success :operation-id "withdraw-carol"}}
-  {:seq 5 :time 1050 :agent "eas-runner" :action "research-challenge-lifecycle" :params {}}]}
+ [{:seq 0,
+   :time 1000,
+   :agent "eas-runner",
+   :action "research-withdrawal-allocate",
+   :params {}}
+  {:seq 1,
+   :time 1010,
+   :agent "eas-runner",
+   :action "research-withdrawal-reproduce",
+   :params {}}
+  {:seq 2,
+   :time 1020,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :alice,
+    :recipient :alice,
+    :amount 35,
+    :authorized? true,
+    :transfer-result :failed,
+    :operation-id "withdraw-alice"}}
+  {:seq 3,
+   :time 1025,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :alice,
+    :recipient :alice,
+    :amount 35,
+    :authorized? true,
+    :transfer-result :success,
+    :operation-id "withdraw-alice"}}
+  {:seq 4,
+   :time 1027,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :alice,
+    :recipient :alice,
+    :amount 35,
+    :authorized? true,
+    :transfer-result :success,
+    :operation-id "withdraw-alice"}}
+  {:seq 5,
+   :time 1030,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :bob,
+    :recipient :bob,
+    :amount 21,
+    :authorized? true,
+    :transfer-result :success,
+    :operation-id "withdraw-bob"}}
+  {:seq 6,
+   :time 1040,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :carol,
+    :recipient :carol,
+    :amount 14,
+    :authorized? true,
+    :transfer-result :success,
+    :operation-id "withdraw-carol"}}
+  {:seq 7,
+   :time 1045,
+   :agent "eas-runner",
+   :action "research-accounting-review",
+   :params
+   {:evidence-directory
+    "examples/partial-fill/evidence/v3-live-context",
+    :expected-manifest
+    "sha256:48afd9aa8553076ba24b017344d07dc3cb7fa2756a5e591caf4f2881feb05798"}}
+  {:seq 8,
+   :time 1048,
+   :agent "eas-runner",
+   :action "research-ratification-confirm",
+   :params {}}
+  {:seq 9,
+   :time 1050,
+   :agent "eas-runner",
+   :action "research-challenge-admit",
+   :params {}}
+  {:seq 10,
+   :time 1055,
+   :agent "eas-runner",
+   :action "research-challenge-adjudicate",
+   :params {}}
+  {:seq 11,
+   :time 1060,
+   :agent "eas-runner",
+   :action "research-challenge-settle",
+   :params {}}
+  {:seq 12,
+   :time 1070,
+   :agent "eas-runner",
+   :action "research-composition-validate",
+   :params {}}]}

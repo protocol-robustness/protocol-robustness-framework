@@ -66,7 +66,7 @@
     (is (= 100 (get-in spam [:bond/post :bond :gross-amount])))
     (is (= 0 (get-in spam [:bond/post :bond :fee])))
     (is (= {:challenger/opening 500 :challenger/after-post 400
-            :challenger/closing 400 :reserve/closing 100}
+            :challenger/closing 400 :reserve/closing 100 :bond/held 0}
            (:accounting spam)))
     (is (every? true? (vals (:invariants spam))))
     (is (= (get-in spam [:challenge :challenge/root])

@@ -93,6 +93,7 @@
                   (str "{:scenario-id \"" id "\" :protocol \"test-v1\"}")))
         _ (spit manifest-file
                 (pr-str {:benchmark/id :benchmark/hermetic-parallel-runner
+                         :benchmark/evidence-class :protocol-kernel-evidence
                          :scenario-suites [(.getPath scenarios-dir)]
                          :benchmark/claims []}))
         serial-output (.getPath (io/file root "serial-output"))
@@ -104,7 +105,7 @@
                  (with-redefs-fn {#'repo/metadata (fn [] {:repo {:commit "test" :dirty? false}})
                                   #'vcs/source-provenance clean-source-provenance
                                   #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites!
-                                  (fn [_] true)
+                                  (fn [_ _] true)
                                   #'resolver-sim.benchmark.runner/execute-scenario
                                   (partial deterministic-worker threads start-barrier)}
                    #(runner/run-benchmark (.getPath manifest-file) runner/default-adapter
@@ -149,6 +150,7 @@
                   (str "{:scenario-id \"" id "\" :protocol \"test-v1\"}")))
         _ (spit manifest-file
                 (pr-str {:benchmark/id :benchmark/forced-completion-order
+                         :benchmark/evidence-class :protocol-kernel-evidence
                          :scenario-suites [(.getPath scenarios-dir)]
                          :benchmark/claims []}))
         serial-output (.getPath (io/file root "serial-output"))
@@ -172,7 +174,7 @@
         run-serial! (fn []
                       (with-redefs-fn {#'repo/metadata (fn [] {:repo {:commit "test" :dirty? false}})
                                        #'vcs/source-provenance clean-source-provenance
-                                       #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites! (fn [_] true)
+                                       #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites! (fn [_ _] true)
                                        #'resolver-sim.benchmark.runner/execute-scenario
                                        (partial deterministic-worker (atom #{}) nil)}
                         #(runner/run-benchmark (.getPath manifest-file) runner/default-adapter
@@ -200,7 +202,7 @@
             parallel (with-redefs-fn
                        {#'repo/metadata (fn [] {:repo {:commit "test" :dirty? false}})
                         #'vcs/source-provenance clean-source-provenance
-                        #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites! (fn [_] true)
+                        #'resolver-sim.benchmark.runner/validate-and-freeze-global-prerequisites! (fn [_ _] true)
                         #'resolver-sim.benchmark.runner/execute-scenario controlled-worker}
                        #(runner/run-benchmark (.getPath manifest-file) runner/default-adapter
                                               {:scenario-output-dir reverse-output
@@ -252,6 +254,7 @@
             (spit (io/file scenarios-dir (str id ".edn")) (pr-str (scenario id))))
         _ (spit manifest-file
                 (pr-str {:benchmark/id :benchmark/hermetic-dummy-parallel-runner
+                         :benchmark/evidence-class :protocol-kernel-evidence
                          :scenario-suites [(.getPath scenarios-dir)]
                          :benchmark/claims []}))
         serial-output (.getPath (io/file root "serial-output"))
@@ -278,6 +281,13 @@
           (is (= [1 2] (mapv :execution/ordinal (:results parallel))))
           (is (every? #(= :pass (:outcome %)) (:results parallel))))
         (testing "canonical evidence retains protocol identity, not the JVM adapter"
+          (is (= :protocol-kernel-evidence
+                 (get-in serial [:benchmark :benchmark/evidence-class])))
+          (is (= :protocol-kernel-evidence
+                 (get-in serial [:run/manifest :benchmark/evidence-class])))
+          (is (every? #(= :protocol-kernel-evidence
+                          (get-in % [:execution/descriptor :benchmark/evidence-class]))
+                      (:results serial)))
           (is (= {:protocol/id "dummy" :protocol/version 1}
                  (:scenario/protocol (first (:results serial)))))
           (is (not (re-find #"DummyProtocol|#object" (pr-str serial)))))

@@ -358,8 +358,11 @@
      :format   — :edn, :json, or :both (default :both)
 
    Returns {:exit-code int :summary map :output-files [str] :checks-skipped [...]}."
-  [& {:keys [suite out-dir _format]
+  [& {:keys [suite out-dir _format protocol]
       :or {out-dir "./prf-out/game-theory"}}]
+  (when-not protocol
+    (throw (ex-info "Game-theory suite execution requires an explicit protocol adapter"
+                    {:error :protocol-required})))
   (let [suites-to-run (if suite
                         (filter #(= (:suite-key %) suite) equilibrium-suites)
                         equilibrium-suites)
@@ -373,7 +376,7 @@
         _ (io/make-parents (io/file effective-out-dir "placeholder"))
         results (mapv (fn [sk]
                         (try
-                          (let [suite-result (fixtures/run-suite-from-key sk nil nil {:silent? true})]
+                          (let [suite-result (fixtures/run-suite-from-key sk nil protocol {:silent? true})]
                             (assoc suite-result :suite-key sk))
                           (catch Exception e
                             {:suite-key sk :error (.getMessage e) :ok? false :results []})))

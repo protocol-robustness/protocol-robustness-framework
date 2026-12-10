@@ -5,9 +5,11 @@
    compatibility. Ownership is execution-level: consumers delegate here rather
    than maintaining local distribution verifiers."
   (:require [clojure.java.io :as io]
+            [clojure.string :as str]
             [resolver-sim.execution.context :as execution]
             [resolver-sim.hash.canonical :as hc]
-            [resolver-sim.hash.reference :as hash-ref])
+            [resolver-sim.hash.reference :as hash-ref]
+            [resolver-sim.forensic.source-hash :as source-hash])
   (:import [java.math BigInteger]
            [java.net JarURLConnection]
            [java.security MessageDigest]))
@@ -92,21 +94,57 @@
           (hash-ref/sha256-ref
            (format "%064x" (BigInteger. 1 (.digest digest)))))))))
 
-(defn current-runtime-artifact-root
-  "Hash the packaged JAR that supplies the PRF runner metadata resource.
-   Returns nil when running from loose source or class files."
+(defn- source-runtime-artifact-root
+  "Commit the existing source-tree provenance and resolved dependency jars
+   when execution runs from a loose source checkout."
   []
-  (when-let [metadata-url (io/resource hash-ref/prf-runner-edn-path)]
-    (try
-      (let [connection (.openConnection metadata-url)]
-        (when (instance? JarURLConnection connection)
-          (file-artifact-root
-           (io/file (.toURI (.getJarFileURL connection))))))
-      (catch Exception _ nil))))
+  (when-let [provenance (source-hash/source-hash)]
+    (let [repo-root (:vcs/root provenance)
+          source-root (:source/hash provenance)
+          source-roots (:source/hash-roots provenance)
+          dependency-descriptor-root (file-artifact-root (io/file repo-root "deps.edn"))
+          classpath-jars (->> (str/split (System/getProperty "java.class.path" "")
+                                          (re-pattern (java.util.regex.Pattern/quote
+                                                       java.io.File/pathSeparator)))
+                              (map io/file)
+                              (filter #(.isFile ^java.io.File %))
+                              (filter #(str/ends-with? (str/lower-case (.getName ^java.io.File %)) ".jar"))
+                              (keep file-artifact-root)
+                              sort
+                              vec)]
+      (when (and (string? source-root)
+                 (re-matches #"[0-9a-f]{64}" source-root)
+                 (seq source-roots)
+                 dependency-descriptor-root)
+        (hash-ref/sha256-ref
+         (hc/domain-hash "PRF_SOURCE_EXECUTABLE_DISTRIBUTION_V1"
+                         {:source/tree-hash source-root
+                          :source/tree-hash-algorithm (:source/hash-algorithm provenance)
+                          :source/hash-roots source-roots
+                          :dependency-descriptor/root dependency-descriptor-root
+                          :dependency-jars/roots classpath-jars
+                          :runtime/java-version (System/getProperty "java.version")
+                          :runtime/os-name (System/getProperty "os.name")
+                          :runtime/os-arch (System/getProperty "os.arch")}))))))
+
+(defn current-runtime-artifact-root
+  "Identify the executing PRF distribution.
+   Packaged runs bind the runner JAR bytes. Loose-source runs bind the existing
+   source-tree hash, dependency descriptor and resolved dependency JARs.
+   Returns nil if neither form can be identified completely."
+  []
+  (or (when-let [metadata-url (io/resource hash-ref/prf-runner-edn-path)]
+        (try
+          (let [connection (.openConnection metadata-url)]
+            (when (instance? JarURLConnection connection)
+              (file-artifact-root
+               (io/file (.toURI (.getJarFileURL connection))))))
+          (catch Exception _ nil)))
+      (source-runtime-artifact-root)))
 
 (defn observe-current-runtime-distribution
-  "Re-read the packaged runner JAR and build its distribution identity for
-   benchmark execution preflight."
+  "Observe the current packaged or source distribution for benchmark
+   execution preflight."
   [_runtime-context]
   (when-let [artifact-root (current-runtime-artifact-root)]
     (build-distribution {:executable-artifact/root artifact-root})))

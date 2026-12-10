@@ -4,4 +4,5 @@
             [resolver-sim.protocols.research-withdrawal]))
 
 (registry/register-extension! "research-v1"
-                              'resolver-sim.protocols.research-withdrawal/protocol)
+                              'resolver-sim.protocols.research-withdrawal/protocol
+                              "research-withdrawal-adapter.v1")

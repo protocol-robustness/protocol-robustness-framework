@@ -1,4 +1,6 @@
 {:benchmark/id              :benchmark/prf-deterministic-replay-v1
+ :benchmark/evidence-class  :protocol-kernel-evidence
+ :benchmark/execution-protocol "sew-v1"
   :benchmark/version         1
   :benchmark/status          :active
   :benchmark/coverage-status :demonstrated

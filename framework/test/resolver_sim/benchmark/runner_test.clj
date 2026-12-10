@@ -49,26 +49,144 @@
                (.delete)
                (.mkdirs))
         scenario-file (java.io.File. root "S03_dr3-dispute-refund.edn")
-        _ (spit scenario-file "{:scenario-id \"S03\"}")
+        _ (spit scenario-file
+                "{:scenario-id \"S03\" :protocol \"sew-v1\" :model-params {:rate 0.1}}")
+        missing-protocol-file (java.io.File. root "missing-protocol.edn")
+        _ (spit missing-protocol-file "{:scenario-id \"S03\"}")
         source (input-source/source (.getPath scenario-file))
+        missing-protocol-source (input-source/source (.getPath missing-protocol-file))
         descriptor (execution-identity/descriptor source {:scenario-id "S03" :protocol "sew-v1"} 0)
+        classified-plan (runner/build-execution-plan
+                         {:benchmark/runs 1
+                          :benchmark/evidence-class :protocol-kernel-evidence}
+                         [source])
+        analytic-plan (runner/build-execution-plan
+                       {:benchmark/runs 1 :benchmark/evidence-class :analytic}
+                       [source])
+        missing-protocol (try
+                           (execution-identity/descriptor source {:scenario-id "S03"} 0)
+                           nil
+                           (catch clojure.lang.ExceptionInfo e e))
+        missing-plan-protocol (try
+                                (runner/build-execution-plan {:benchmark/runs 1}
+                                                             [missing-protocol-source])
+                                nil
+                                (catch clojure.lang.ExceptionInfo e e))
         run-1 (#'runner/execution-output-dir (.getPath root) 1 descriptor)
         run-2 (#'runner/execution-output-dir (.getPath root) 2 descriptor)]
     (try
+      (is (= :benchmark/missing-execution-protocol (:reason (ex-data missing-protocol))))
+      (is (= :benchmark/missing-execution-protocol
+             (:reason (ex-data missing-plan-protocol))))
+      (testing "resolved execution identity binds flags, model and required checks"
+        (let [base {:scenario-id "S03" :protocol "sew-v1" :seed 7
+                    :options {:flags {:evaluate-theory? true}}
+                    :checks {:expected-outcomes #{:completed}}}
+              changed-flags (assoc-in base [:options :flags :evaluate-theory?] false)
+              changed-checks (assoc-in base [:checks :expected-outcomes] #{:failed})
+              changed-model (assoc base :model-params {:rate 2})]
+          (doseq [changed [changed-flags changed-checks changed-model]]
+            (is (not= (execution-identity/execution-id
+                       (execution-identity/descriptor source base 0))
+                      (execution-identity/execution-id
+                       (execution-identity/descriptor source changed 0)))))
+          (is (= 4 (:execution/version descriptor)))
+          (is (= :protocol-kernel-evidence
+                 (get-in classified-plan [0 :execution/descriptor :benchmark/evidence-class])))
+          (is (not= (:execution/id (first classified-plan))
+                    (:execution/id (first analytic-plan)))
+              "Evidence class changes the bound execution identity")
+          (is (= {:seed 7 :repetition-index 0}
+                 (:seed-schedule (execution-identity/descriptor source base 0))))))
+      (testing "protocol revision is resolved from registration rather than scenario claims"
+        (let [scenario {:scenario-id "EAS-08" :protocol "research-v1"
+                        :protocol-revision "caller-forged"}
+              resolved (execution-identity/descriptor source scenario 0)]
+          (is (= "research-withdrawal-adapter.v1" (:protocol/revision resolved)))))
       (testing "each execution receives a stable descriptor-derived directory"
         (is (not= run-1 run-2))
         (is (re-find #"exec-0001-[0-9a-f]{16}$" run-1))
         (is (re-find #"exec-0002-[0-9a-f]{16}$" run-2)))
       (testing "a package retains input, raw result, and execution summary"
         (let [package (#'runner/write-execution-package!
-                       run-1 source {:protocol "sew-v1"}
+                       run-1 source {:protocol "sew-v1"
+                                     :benchmark/evidence-class :protocol-kernel-evidence}
                        {:outcome :pass :events-processed 3})]
           (is (.exists (java.io.File. (:scenario/input-path package))))
           (is (.exists (java.io.File. (:scenario/replay-output package))))
-          (is (.exists (java.io.File. (:scenario/summary package))))))
+          (is (.exists (java.io.File. (:scenario/summary package))))
+          (is (re-find #":benchmark/evidence-class :protocol-kernel-evidence"
+                       (slurp (:scenario/summary package))))))
       (finally
         (doseq [file (reverse (file-seq root))]
           (.delete file))))))
+
+(deftest run-manifest-retains-execution-and-persisted-evidence-roots
+  (let [root (doto (java.io.File/createTempFile "run-manifest-" "")
+               (.delete)
+               (.mkdirs))
+        replay-file (java.io.File. root "replay.edn")
+        _ (spit replay-file "{:outcome :completed}")
+        descriptor {:execution/version 4 :scenario/id "S" :seed-schedule {:seed 4 :repetition-index 0}}
+        evidence-root "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        artifact-root "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        run (runner/build-run-manifest
+             "benchmark.edn" {:benchmark/id "B"
+                              :benchmark/evidence-class :analytic} :adapter
+             [{:scenario/id "S" :execution/id "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+               :execution/descriptor descriptor :scenario/evidence-root evidence-root
+               :scenario/artifact-manifest {:artifact-manifest/root artifact-root}
+               :scenario/artifacts {:scenario/replay-output (.getPath replay-file)}}]
+             {:execution-count 1})]
+    (try
+       (is (= 4 (:execution-identity/version run)))
+      (is (= :analytic (:benchmark/evidence-class run)))
+      (is (= ["sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]
+             (:execution/ids run)))
+      (is (= descriptor (get-in run [:scenario-hashes 0 :execution/descriptor])))
+      (is (= evidence-root (get-in run [:scenario-hashes 0 :scenario/evidence-root])))
+      (is (= artifact-root (get-in run [:scenario-hashes 0 :scenario/artifact-manifest/root])))
+      (is (string? (get-in run [:scenario-hashes 0 :scenario/replay-output-sha256])))
+      (finally
+        (doseq [file (reverse (file-seq root))] (.delete file))))))
+
+(deftest canonical-benchmark-run-rejects-an-unclassified-manifest
+  (let [root (temp-dir!)
+        manifest (io/file root "benchmark.edn")]
+    (try
+      (spit manifest (pr-str {:benchmark/id :benchmark/unclassified
+                              :scenario-suites []}))
+      (let [error (try (runner/run-benchmark (.getPath manifest))
+                       nil
+                       (catch clojure.lang.ExceptionInfo e e))]
+        (is (= :benchmark-manifest/missing-or-invalid-evidence-class
+               (:reason (ex-data error)))))
+      (finally
+        (.delete manifest)
+        (.delete root)))))
+
+(deftest registered-suite-supplies-an-explicit-execution-protocol
+  (let [root (temp-dir!)
+        scenario-file (io/file root "suite-protocol.edn")]
+    (try
+      (spit scenario-file "{:scenario-id \"suite-protocol\" :model-params {:amount 1}}")
+      (let [source (input-source/source (.getPath scenario-file))
+            manifest {:benchmark/scenario-suite :suite/force-authorisation-custody-v1
+                      :benchmark/evidence-class :analytic}
+            plan (runner/build-execution-plan manifest [source])
+            descriptor (:execution/descriptor (first plan))]
+        (is (= "sew-v1" (:protocol/id descriptor)))
+        (is (= :analytic (:benchmark/evidence-class descriptor)))
+        (let [conflict (try
+                         (runner/build-execution-plan
+                          (assoc manifest :benchmark/execution-protocol "research-v1")
+                          [source])
+                         nil
+                         (catch clojure.lang.ExceptionInfo e e))]
+          (is (= :benchmark/protocol-conflict (:reason (ex-data conflict))))))
+      (finally
+        (doseq [file (reverse (file-seq root))] (.delete file))
+        (.delete root)))))
 
 (deftest frozen-plan-inputs-are-immutable-worker-sources
   (let [root (temp-dir!)
@@ -181,16 +299,10 @@
 (deftest test-pack-manifest-loading
   (testing "Canonical pack manifests load and reference registered suites"
     (doseq [[path expected-suite expected-count]
-            [["evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn"
-              :suite/sew-dispute-safety-v1 65]
-             ["evaluation/benchmarks/packs/sew/dispute-liveness-v1.edn"
-              :suite/sew-dispute-safety-v1 65]
-             ["evaluation/benchmarks/packs/sew/yield-shortfall-v1.edn"
-              :suite/sew-yield-safety-v1 15]
-             ["evaluation/benchmarks/packs/sew/resolver-slashing-v1.edn"
-              :suite/sew-dispute-safety-v1 65]
-             ["evaluation/benchmarks/packs/prf-core/deterministic-replay-v1.edn"
-              :suite/prf-replay-v1 65]]]
+            [["evaluation/benchmarks/packs/prf-core/deterministic-replay-v1.edn"
+              :suite/prf-replay-v1 65]
+             ["evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn"
+              :suite/reference-validation-v1 3]]]
       (let [manifest (edn/read-string (slurp path))
             suite-kw (:benchmark/scenario-suite manifest)
             paths (suites/suite-paths suite-kw)]
@@ -230,7 +342,7 @@
   (testing "Can run a benchmark (old format) and generate evidence"
     (with-redefs [repo/metadata (fn [] {:repo {:commit "test-commit" :dirty? false}})
                   vcs/source-provenance clean-source-provenance]
-      (let [manifest-path "evaluation/benchmarks/packs/sew/dispute-liveness-v1.edn"
+      (let [manifest-path "evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"
             evidence (runner/run-benchmark manifest-path runner/default-adapter
                                            {:scenario-output-dir (.getPath (temp-dir!))
                                             :benchmark/executable-artifact-root
@@ -244,7 +356,7 @@
   (testing "Can run a benchmark (new pack format) and generate evidence"
     (with-redefs [repo/metadata (fn [] {:repo {:commit "test-commit" :dirty? false}})
                   vcs/source-provenance clean-source-provenance]
-      (let [manifest-path "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn"
+      (let [manifest-path "evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"
             evidence (runner/run-benchmark manifest-path runner/default-adapter
                                            {:scenario-output-dir (.getPath (temp-dir!))
                                             :benchmark/executable-artifact-root
@@ -262,17 +374,17 @@
         (is (contains? (:repo evidence) :repo) ":repo should contain nested :repo metadata")))))
 
 (deftest test-suite-resolution-in-adapter
-  (testing "SewAdapter resolves :benchmark/scenario-suite keyword"
-    (let [manifest (edn/read-string (slurp "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn"))
+  (testing "Benchmark adapter resolves :benchmark/scenario-suite keyword"
+    (let [manifest (edn/read-string (slurp "evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"))
           adapter runner/default-adapter
           scenarios (adapter/load-scenarios adapter manifest)]
-      (is (= 65 (count scenarios))
-          "Adapter should resolve :suite/sew-dispute-safety-v1 to 65 scenarios")
+      (is (= 2 (count scenarios))
+          "Adapter should resolve the registered force-authorisation suite")
       (is (every? #(= :file (:input/type %)) scenarios)
           "All scenarios should be file-backed input sources")))
 
-  (testing "SewAdapter falls back to :scenario-suites (old format)"
-    (let [old-manifest {:scenario-suites ["scenarios"]}
+  (testing "Benchmark adapter falls back to :scenario-suites (old format)"
+    (let [old-manifest {:scenario-suites ["evaluation"]}
           adapter runner/default-adapter
           scenarios (adapter/load-scenarios adapter old-manifest)]
       (is (pos? (count scenarios))
@@ -283,7 +395,7 @@
     (with-redefs [repo/metadata (fn [] {:repo {:commit "test-commit" :dirty? false}})
                   vcs/source-provenance clean-source-provenance]
       (let [evidence (runner/run-benchmark
-                      "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn"
+                      "evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"
                       runner/default-adapter
                       {:scenario-output-dir (.getPath (temp-dir!))
                        :benchmark/executable-artifact-root
@@ -804,6 +916,18 @@
                                               #'runner/*frozen-protocol-adapters* {}}
                                 (#'runner/resolve-worker-adapter! "dummy"))))
         (is (zero? @calls))))))
+
+(deftest protocol-runner-capability-requires-its-post-invariant-capability
+  (let [get-capability protocols/get-capability]
+    (with-redefs [protocols/get-capability
+                  (fn [_ capability]
+                    (case capability
+                      :runner/replay identity
+                      :runner/post-invariants nil
+                      (get-capability "research-v1" capability)))]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                            #"requires its registered post-invariant capability"
+                            (#'runner/post-invariants "research-v1" {}))))))
 
 ;; ── Claim evaluation hardening ───────────────────────────────────────────────
 

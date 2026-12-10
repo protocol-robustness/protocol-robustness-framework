@@ -106,10 +106,14 @@
    execution result; only `:failed` denotes an execution failure."
   [{:keys [research-command research-assignment outcome-manifest
            semantic-composition origin classification interaction-root] :as context}]
+  (when-not (contains? supported-classifications classification)
+    (throw (ex-info "Research execution classification must be explicit"
+                    {:errors [:research/invalid-classification]
+                     :classification classification})))
   (let [trace (command-trace research-command)
         base {:schema-version schema-version
               :research-execution/origin (or origin :in-band)
-              :research-execution/classification (or classification :completed)
+              :research-execution/classification classification
               :research-execution/command-root (:command/hash research-command)
               :research-execution/assignment-root (:research-assignment/hash research-assignment)
               :research-execution/outcome-root (:benchmark-outcome/hash outcome-manifest)
@@ -194,6 +198,10 @@
   "Record research-execution.v2 with a verified CC3 provenance binding."
   [{:keys [research-command research-assignment outcome-manifest semantic-composition
            executable-command-provenance-input origin classification interaction-root] :as context}]
+  (when-not (contains? supported-classifications classification)
+    (throw (ex-info "Research execution classification must be explicit"
+                    {:errors [:research/invalid-classification]
+                     :classification classification})))
   (let [provenance (executable-provenance/verified-executable-command-provenance!
                     executable-command-provenance-input)
         trace (command/build-command-trace-v3
@@ -201,7 +209,7 @@
                 :executable-command-provenance provenance})
         base {:schema-version schema-version-v2
               :research-execution/origin (or origin :in-band)
-              :research-execution/classification (or classification :completed)
+              :research-execution/classification classification
               :research-execution/command-root (:command/hash research-command)
               :research-execution/executable-command-root (:command/root provenance)
               :research-execution/include-combination-root (:command/combination-root provenance)

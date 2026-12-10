@@ -7,6 +7,7 @@
             [resolver-sim.assurance.subject-decisions :as subject-decisions]
             [resolver-sim.hash.canonical :as canonical]
             [resolver-sim.hash.reference :as ref]
+            [clojure.set :as set]
             [resolver-sim.research.interactions :as interactions]))
 
 (def target-schema "prf/research-target.v1")
@@ -71,7 +72,12 @@
                               (update :policy/eligible-principals #(vec (sort %)))))))
 
 (defn validate-policy [policy]
-  (let [errors (cond-> []
+  (let [eligible (set (:policy/eligible-principals policy))
+        organisation-quotas (or (:policy/organisation-quotas policy) {})
+        principal-organisations (:policy/principal-organisations policy)
+        known-organisations (set (vals (if (map? principal-organisations)
+                                         principal-organisations {})))
+        errors (cond-> []
                  (not= policy-schema (:schema/version policy)) (conj :unsupported-policy-schema)
                  (not (keyword? (:policy/id policy))) (conj :invalid-policy-id)
                  (not (sha256? (:policy/authority-root policy))) (conj :invalid-policy-authority-root)
@@ -95,6 +101,34 @@
                  (and (:policy/require-validation? policy)
                       (not (sha256? (:policy/validation-policy-root policy))))
                  (conj :missing-validation-policy-root)
+                 (not (map? organisation-quotas)) (conj :invalid-organisation-quotas)
+                 (some (fn [[organisation quota]]
+                         (or (not (or (keyword? organisation)
+                                      (and (string? organisation) (not-empty organisation))))
+                             (not (and (integer? quota) (pos? quota)))))
+                       organisation-quotas)
+                 (conj :invalid-organisation-quota)
+                 (and (seq organisation-quotas)
+                      (not (map? principal-organisations)))
+                 (conj :missing-principal-organisations)
+                 (and (seq organisation-quotas)
+                      (not= eligible (set (keys (or principal-organisations {})))))
+                 (conj :principal-organisation-coverage-mismatch)
+                 (and (seq organisation-quotas)
+                      (some (fn [[_ organisation]]
+                              (not (or (keyword? organisation)
+                                       (and (string? organisation) (not-empty organisation)))))
+                            principal-organisations))
+                 (conj :invalid-principal-organisation)
+                 (and (seq organisation-quotas)
+                      (not (set/subset? (set (keys organisation-quotas)) known-organisations)))
+                 (conj :quota-organisation-without-principals)
+                 (and (seq organisation-quotas)
+                      (every? #(and (integer? %) (pos? %))
+                              (vals organisation-quotas))
+                      (> (reduce + 0 (vals organisation-quotas))
+                         (:policy/threshold policy)))
+                 (conj :organisation-quotas-exceed-threshold)
                  (and (:policy/root policy) (not= (:policy/root policy) (policy-root policy)))
                  (conj :policy-root-mismatch))]
     {:valid? (empty? errors) :errors errors}))
@@ -102,8 +136,8 @@
 (defn build-policy
   [{:keys [id authority-root eligible-principals threshold allow-dissent?
            challenges-block? require-independent? require-validation?
-           validation-policy-root]}]
-  (let [policy {:schema/version policy-schema
+           validation-policy-root organisation-quotas principal-organisations]}]
+  (let [policy (cond-> {:schema/version policy-schema
                 :policy/id id
                 :policy/authority-root authority-root
                 :policy/eligible-principals (vec (sort (set eligible-principals)))
@@ -113,6 +147,11 @@
                 :policy/require-independent? (boolean require-independent?)
                 :policy/require-validation? (boolean require-validation?)
                 :policy/validation-policy-root validation-policy-root}
+           (some? organisation-quotas)
+           (assoc :policy/organisation-quotas (into (sorted-map-by #(compare (str %1) (str %2)))
+                                                     organisation-quotas))
+           (some? principal-organisations)
+           (assoc :policy/principal-organisations principal-organisations))
         validation (validate-policy policy)]
     (when-not (:valid? validation)
       (throw (ex-info "Research ratification policy is invalid" validation)))
@@ -237,6 +276,7 @@
                                        :policy-root (:policy/root policy)
                                        :researcher (:eligibility/researcher check)
                                        :reviewer (:eligibility/reviewer check)
+                                       :as-of (:eligibility/as-of check)
                                        :relationships (:eligibility/relationships check)
                                        :eligibility-assessment (:eligibility/assessment check)}))]
                          {:pair [left right]
@@ -343,6 +383,7 @@
                   :policy-root (:policy/root policy)
                   :researcher (:eligibility/researcher check)
                   :reviewer (:eligibility/reviewer check)
+                  :as-of (:eligibility/as-of check)
                   :relationships (:eligibility/relationships check)
                   :eligibility-assessment (:eligibility/assessment check)}))
         observed-refs (when basis (remove nil? [(get-in basis [:eligibility/researcher :principal/ref])
@@ -589,6 +630,21 @@
     (let [approvals (filter #(= :approve (get-in % [:contribution/decision :decision])) contributions)
           dissents (filter #(= :dissent (get-in % [:contribution/decision :decision])) contributions)
           challenges (filter #(= :challenge (:contribution/kind %)) contributions)
+          organisation-quotas (or (:policy/organisation-quotas policy) {})
+          principal-organisations (or (:policy/principal-organisations policy) {})
+          organisation-approval-counts
+          (into (sorted-map-by #(compare (str %1) (str %2)))
+                (map (fn [[organisation quota]]
+                       [organisation
+                        {:required quota
+                         :approved (count (filter #(= organisation
+                                                       (get principal-organisations
+                                                            (:contribution/principal-id %)))
+                                                  approvals))}]))
+                organisation-quotas)
+          organisation-quorum-met?
+          (every? (fn [[_ {:keys [required approved]}]] (>= approved required))
+                  organisation-approval-counts)
           challenge-result (challenge-review target policy challenges
                                              (vec challenge-records)
                                              (vec challenge-dispositions)
@@ -602,6 +658,8 @@
           status (cond
                    (= :rejected (:status validation-result)) :rejected
                    (= :unresolved (:status validation-result)) :contested-unresolved
+                   (and (seq organisation-quotas) (not organisation-quorum-met?))
+                   (if complete? :rejected :contested-unresolved)
                    (and (:policy/require-independent? policy)
                         (= :unresolved (:status independence-result)))
                    :contested-unresolved
@@ -633,8 +691,12 @@
                 :ratification/interaction-records
                 (vec (sort-by :interaction/sequence interaction-records))
                 :ratification/status status
-                :ratification/operational-authority? false}]
-      (assoc base :ratification/root (ratification-root base)))))
+                :ratification/operational-authority? false}
+          artifact (cond-> base
+                     (seq organisation-quotas)
+                     (assoc :ratification/organisation-approval-counts
+                            organisation-approval-counts))]
+      (assoc artifact :ratification/root (ratification-root artifact)))))
 
 (defn validate-ratification
   "Reconstruct and compare the complete persisted result; a stored status is

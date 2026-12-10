@@ -1,26 +1,22 @@
 (ns resolver-sim.generators.scenario
-  "Sew Protocol scenario composition for deterministic generator output."
+  "Protocol-neutral scenario composition for deterministic generator output."
   (:require [resolver-sim.generators.stateful :as stateful]
-            [resolver-sim.protocols.protocol :as proto]
-            [resolver-sim.protocols.registry :as preg]))
-
-(def default-agents
-  [{:id "buyer" :strategy "honest" :address "0xBuyer"}
-   {:id "seller" :strategy "honest" :address "0xSeller"}
-   {:id "resolver" :role "resolver" :address "0xResolver"}])
-
-(def default-protocol-params
-  {:resolver-fee-bps 50
-   :appeal-window-duration 60
-   :max-dispute-duration 3600
-   :appeal-bond-protocol-fee-bps 0})
+            [resolver-sim.protocols.protocol :as proto]))
 
 (defn build-scenario
   "Build a deterministic replay-compatible scenario map."
-  [{:keys [seed max-steps initial-block-time profile protocol]
+  [{:keys [seed max-steps initial-block-time profile protocol agents protocol-params]
     :or {seed 42 max-steps 4 initial-block-time 1000 profile :phase1-lifecycle}}]
-  (let [protocol (or protocol (preg/get-protocol preg/default-protocol-id))
-        context (proto/build-execution-context protocol default-agents default-protocol-params)
+  (when-not protocol
+    (throw (ex-info "Generated scenarios require an explicit protocol adapter"
+                    {:reason :generator/missing-protocol})))
+  (when-not (vector? agents)
+    (throw (ex-info "Generated scenarios require an explicit agent roster"
+                    {:reason :generator/missing-agents})))
+  (when-not (map? protocol-params)
+    (throw (ex-info "Generated scenarios require explicit protocol parameters"
+                    {:reason :generator/missing-protocol-params})))
+  (let [context (proto/build-execution-context protocol agents protocol-params)
         world0  (proto/init-world protocol {:initial-block-time initial-block-time})
         {:keys [events]} (stateful/generate-event-sequence
                           {:seed seed
@@ -34,7 +30,7 @@
      :schema-version     "1.0"
      :seed               seed
      :generator-profile  profile
-     :agents             default-agents
-     :protocol-params    default-protocol-params
+     :agents             agents
+     :protocol-params    protocol-params
      :initial-block-time initial-block-time
      :events             events}))

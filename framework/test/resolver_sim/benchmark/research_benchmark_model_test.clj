@@ -119,8 +119,13 @@
     (is (:valid? (rbm/validate-model model)))
     (is (= root-a (:baseline/root (rbm/select-baseline model :baseline/accounting-v1 1))))
     (is (= root-b (:baseline/root (rbm/select-baseline model :baseline/accounting-v1 2))))
+    (is (= [1 2] (mapv :baseline/version (rbm/catalogue-baselines model))))
+    (is (= [:baseline/accounting-v1 :baseline/accounting-v1]
+           (mapv :baseline/id (rbm/catalogue-baselines model))))
     (is (thrown? clojure.lang.ExceptionInfo
                  (rbm/select-baseline model :baseline/accounting-v1 :latest)))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (rbm/catalogue-baselines (assoc model :model/hash "sha256:deadbeef"))))
     (is (not (:valid? (rbm/validate-model
                        (rbm/build-model
                         (assoc sample-model-input :model/baselines

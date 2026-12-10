@@ -5,7 +5,8 @@
    declarations and admitted determinations; it does not resolve identities or
    turn signatures/content roots into real-world independence evidence."
   (:require [resolver-sim.hash.canonical :as canonical]
-            [resolver-sim.hash.reference :as ref]))
+            [resolver-sim.hash.reference :as ref]
+            [resolver-sim.assurance.subject-decisions :as subject-decisions]))
 
 (def roles #{:researcher :investigator :challenger :reproducer :reviewer
              :ratifier :policy-authority})
@@ -64,6 +65,21 @@
 (defn responsibility-root [responsibility]
   (rooted "PRF_RESEARCHER_RESPONSIBILITY_V1" responsibility :responsibility/root))
 
+(defn responsibility-subject
+  "Adapt an immutable responsibility to the domain-neutral authenticated
+   subject-decision contract. Its subject root commits the responsibility root
+   and full content; it does not confer acceptance or create obligations."
+  [responsibility]
+  (when-not (= (:responsibility/root responsibility)
+               (responsibility-root responsibility))
+    (throw (ex-info "Responsibility identity mismatch"
+                    {:error :responsibility-identity-mismatch})))
+  (subject-decisions/rooted
+   "researcher-responsibility.v1"
+   {:domain :prf/research :purpose :prf/accountability
+    :responsibility/root (:responsibility/root responsibility)
+    :responsibility/body (dissoc responsibility :responsibility/root)}))
+
 (defn build-responsibility
   "Build an immutable responsibility subject for explicit acceptance through
    `resolver-sim.assurance.subject-decisions`. This function creates no
@@ -106,9 +122,12 @@
    principal; an approval does not imply acceptance."
   [decision-state responsibility]
   (let [root (:responsibility/root responsibility)
-        accepted (get-in decision-state [:decisions root])]
+        subject (try (responsibility-subject responsibility)
+                     (catch Exception _ nil))
+        subject-root (:artifact/root subject)
+        accepted (get-in decision-state [:decisions subject-root])]
     (and (= root (responsibility-root responsibility))
-         (= root (:subject/root accepted))
+         (= subject-root (:subject/root accepted))
          (= :accept (:decision accepted))
          (= (:responsibility/policy-root responsibility) (:policy/root accepted))
          (= (get-in responsibility [:responsibility/principal :principal/ref])
@@ -199,15 +218,22 @@
                                   (valid-principal? reviewer)
                                   (not= (:principal/ref researcher)
                                         (:principal/ref reviewer)))
-        applicable (filter #(and (= activity-root (:relationship/activity-root %))
-                                 (or (nil? as-of)
+        contextual (->> relationships
+                        (filter #(and (= activity-root (:relationship/activity-root %))
+                                      (= #{(:principal/ref researcher) (:principal/ref reviewer)}
+                                         (set (map :principal/ref
+                                                   (:relationship/subjects %))))))
+                        (filter #(= (:relationship/root %) (relationship-root %))))
+        superseded-roots (into #{} (keep :relationship/supersedes-root) contextual)
+        applicable (->> contextual
+                        (remove #(contains? superseded-roots (:relationship/root %)))
+                        (remove #(contains? #{:superseded :expired}
+                                            (:relationship/status %)))
+                        (filter #(or (nil? as-of)
                                      (and (or (nil? (:relationship/valid-from %))
                                               (<= (:relationship/valid-from %) as-of))
                                           (or (nil? (:relationship/valid-until %))
-                                              (< as-of (:relationship/valid-until %)))))
-                                 (= #{(:principal/ref researcher) (:principal/ref reviewer)}
-                                    (set (map :principal/ref (:relationship/subjects %)))))
-                           relationships)
+                                              (< as-of (:relationship/valid-until %)))))))
         conflicts (filter #(contains? #{:common-control :financial-interest
                                         :authorship :review-conflict}
                                       (:relationship/type %)) applicable)

@@ -26,11 +26,16 @@
         incomplete (compare/comparison-result :research :completed :completed
                                               :pass :pass [] [] nil)
         failed (compare/comparison-result :research :failed :completed
-                                          :unknown :pass [] [] nil)]
+                                          :unknown :pass [] [] nil)
+        no-replay (compare/comparison-result :research :completed :completed
+                                             :pass :pass nil nil nil)]
     (is (= :regression-detected (:status drift)))
     (is (= :rejected (:hypothesis/verdict drift)))
     (is (= 1 (:exit-code drift)))
     (is (= :incomplete-trace (:status incomplete)))
     (is (= :not-comparable (:comparability incomplete)))
+    (is (nil? (:observed/equal? incomplete)))
+    (is (= :not-evaluated (:hypothesis/verdict incomplete)))
+    (is (= incomplete no-replay))
     (is (= :execution-failed (:status failed)))
     (is (= :failed (:execution/status failed)))))

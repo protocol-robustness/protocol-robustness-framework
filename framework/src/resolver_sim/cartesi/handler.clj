@@ -56,8 +56,14 @@
 
 (def max-history (defaults/default [:cartesi :max-history] 10))
 
-(defn- default-protocol []
-  (preg/get-protocol preg/default-protocol-id))
+(defn- protocol-for-id [protocol-id]
+  (when (or (not (string? protocol-id)) (empty? protocol-id))
+    (throw (ex-info "Cartesi runtime requires PRF_PROTOCOL_ID"
+                    {:reason :protocol/missing-runtime-selection})))
+  (preg/get-protocol protocol-id))
+
+(defn- configured-protocol []
+  (protocol-for-id (System/getenv "PRF_PROTOCOL_ID")))
 
 (defn update-state! [result]
   (swap! state (fn [s]
@@ -86,7 +92,7 @@
       (println "Scenario string: " scenario-str)
       (let [scenario (json/read-str scenario-str :key-fn keyword)
             _ (println "Executing scenario: " (:scenario-id scenario))
-            result (replay/replay-with-protocol (default-protocol) scenario)]
+            result (replay/replay-with-protocol (configured-protocol) scenario)]
         (println "Simulation result outcome: " (:outcome result))
         (update-state! result)
         (emit-notice result)

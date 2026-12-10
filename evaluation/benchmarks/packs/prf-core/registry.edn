@@ -58,4 +58,10 @@
      :benchmark/domain :domain/protocol-value-conservation
      :benchmark/file "force-authorisation-custody-v1.edn"
      :benchmark/status :experimental
-     :benchmark/status-updated "2026-07-12"}]}
+     :benchmark/status-updated "2026-07-12"}
+
+   {:benchmark/id :benchmark/researcher-withdrawal-challenge-v1
+    :benchmark/domain :domain/researcher-incentive
+    :benchmark/file "researcher-withdrawal-challenge-v1.edn"
+    :benchmark/status :experimental
+    :benchmark/status-updated "2026-12-11"}]}

@@ -68,6 +68,78 @@
     (is (false? (:ratification/operational-authority? result)))
     (is (:valid? (ratification/validate-ratification result inputs)))))
 
+(deftest organisation-approval-quotas-are-enforced-and-reconstructable
+  (let [principals [:principal/a :principal/b :principal/c :principal/d]
+        policy (ratification/build-policy
+                {:id :research/multi-organisation
+                 :authority-root subject-root
+                 :eligible-principals principals
+                 :threshold 2 :allow-dissent? true :challenges-block? true
+                 :require-independent? false
+                 :organisation-quotas {:organisation/north 1
+                                       :organisation/south 1}
+                 :principal-organisations
+                 {:principal/a :organisation/north
+                  :principal/b :organisation/north
+                  :principal/c :organisation/south
+                  :principal/d :organisation/south}})
+        target (ratification/build-target
+                {:domain :prf/research :subject-root subject-root
+                 :evidence-root evidence-root :round-root round-root
+                 :policy-root (:policy/root policy) :schema "claim.v1"})
+        north-only [(contribution target "researcher-a" :principal/a :approve :approve)
+                    (contribution target "researcher-b" :principal/b :approve :approve)]
+        missing-org (ratification/reconstruct-ratification
+                     {:target target :policy policy :contributions north-only
+                      :key-bindings key-bindings})
+        complete-but-unratified
+        (ratification/reconstruct-ratification
+         {:target target :policy policy
+          :contributions (into north-only
+                               [(contribution target "researcher-c" :principal/c :dissent :dissent)
+                                (contribution target "researcher-d" :principal/d :dissent :dissent)])
+          :key-bindings key-bindings})
+        cross-contributions
+        [(contribution target "researcher-a" :principal/a :approve :approve)
+         (contribution target "researcher-b" :principal/b :dissent :dissent)
+         (contribution target "researcher-c" :principal/c :approve :approve)
+         (contribution target "researcher-d" :principal/d :dissent :dissent)]
+        cross-organisation
+        (ratification/reconstruct-ratification
+         {:target target :policy policy
+          :contributions cross-contributions
+          :key-bindings key-bindings})
+        accepted-inputs {:target target :policy policy
+                         :contributions cross-contributions
+                         :key-bindings key-bindings}]
+    (is (= :contested-unresolved (:ratification/status missing-org)))
+    (is (= {:required 1 :approved 0}
+           (get-in missing-org [:ratification/organisation-approval-counts
+                                :organisation/south])))
+    (is (= :rejected (:ratification/status complete-but-unratified)))
+    (is (= :ratified-with-dissent (:ratification/status cross-organisation)))
+    (is (= {:required 1 :approved 1}
+           (get-in cross-organisation [:ratification/organisation-approval-counts
+                                       :organisation/north])))
+    (is (= {:required 1 :approved 1}
+           (get-in cross-organisation [:ratification/organisation-approval-counts
+                                       :organisation/south])))
+    (is (:valid? (ratification/validate-ratification
+                  cross-organisation accepted-inputs)))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (ratification/build-policy
+                  {:id :research/invalid-organisation-map
+                   :authority-root subject-root
+                   :eligible-principals principals
+                   :threshold 2 :allow-dissent? true :challenges-block? true
+                   :require-independent? false
+                   :organisation-quotas {:organisation/unknown 1}
+                   :principal-organisations
+                   {:principal/a :organisation/north
+                    :principal/b :organisation/north
+                    :principal/c :organisation/south
+                    :principal/d :organisation/south}})))))
+
 (deftest favorable-descriptive-consensus-does-not-satisfy-policy-quorum
   (let [{:keys [target policy]} (fixture)
         descriptive-consensus

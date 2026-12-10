@@ -403,7 +403,10 @@
          (seq changed)
          (every? #(and (hash-ref/valid-sha256-ref? (get va %))
                        (hash-ref/valid-sha256-ref? (get vb %))) changed)
-         (every? #(= (get va %) (get vb %)) (keys fixed))
+         (every? (fn [[variable pinned-root]]
+                   (and (= pinned-root (get va variable))
+                        (= pinned-root (get vb variable))))
+                 fixed)
          (some #(not= (get va %) (get vb %)) changed)
          (= (:benchmark/model-root a) (:benchmark/model-root b))
          (= (:execution/parameter-domain-root a) (:execution/parameter-domain-root b))
@@ -425,7 +428,11 @@
              (= variables (set (keys va)) (set (keys vb)))
              (every? hash-ref/valid-sha256-ref? (vals va))
              (every? hash-ref/valid-sha256-ref? (vals vb))
-             (every? #(= (get va %) (get vb %)) fixed))))))
+             (every? (fn [variable]
+                       (let [pinned-root (get-in ba [:baseline/fixed-variables variable])]
+                         (and (= pinned-root (get va variable))
+                              (= pinned-root (get vb variable)))))
+                     fixed))))))
 
 (defn related-model-scope?
   "True when two manifests share the same primary model root but may
@@ -838,6 +845,35 @@
                                     (pr-str (:outcome-hashes manifest))
                                     " derived " (pr-str derived)))))))
     {:valid? (empty? @errors) :errors @errors}))
+
+(defn validate-manifest-against-model
+  "Validate a manifest in the context of the exact selected model artifact.
+
+   Structural validation alone can verify that a baseline descriptor is
+   well-formed, but cannot prove that its id, version, and root belong to the
+   selected model. This contextual check resolves only the exact id/version;
+   it does not accept moving aliases such as :latest."
+  [manifest model]
+  (let [base-result (validate-manifest manifest)
+        model-result (benchmark-model/validate-model model)
+        baseline (:execution/baseline manifest)
+        selected (when baseline
+                   (try
+                     (benchmark-model/select-baseline model
+                                                      (:baseline/id baseline)
+                                                      (:baseline/version baseline))
+                     (catch Exception _ nil)))
+        errors (cond-> (into (vec (:errors base-result))
+                             (when-not (:valid? model-result)
+                               ["selected benchmark model artifact is invalid"]))
+                 (not= (:model/hash model) (:benchmark/model-root manifest))
+                 (conj "manifest model root does not match selected model")
+                 (and baseline (nil? selected))
+                 (conj "execution baseline id/version does not resolve in selected model")
+                 (and baseline selected (not= baseline selected))
+                 (conj "execution baseline descriptor differs from selected model pin"))]
+    {:valid? (empty? errors) :errors errors
+     :resolved-baseline selected}))
 
 (defn semantic-commitment
   "Lookup a semantic commitment from the evidence section by key."

@@ -168,8 +168,10 @@ up adapters by ID at runtime.
  "dummy"    resolver-sim.protocols.dummy/protocol}
 ```
 
-`default-protocol-id` is `"sew-v1"`. The Sew package registers that adapter
-when available; `yield-v1` currently uses file-backed yield scenarios.
+The generic registry has no default protocol. Generic entry points must
+receive a protocol ID explicitly; the Sew package registers that adapter when
+available. `yield-v1` currently uses file-backed yield
+scenarios.
 
 ---
 
@@ -331,7 +333,7 @@ side effects.
 |------|-----------|
 | `all` (default) | unit tests + deterministic invariant suite + fixture suites |
 | `unit` | Clojure unit tests only |
-| `invariants` | `clojure -M:run -- --invariants` (S01–S41, ~1 s, no server required) |
+| `invariants` | `clojure -M:run -- --invariants --protocol sew-v1` (S01–S41, ~1 s, no server required) |
 | `suites` | Fixture suites (all-invariants + equilibrium-validation) |
 
 Unit test namespaces:
@@ -415,7 +417,7 @@ tests without a live XTDB instance.
 | `resolver-sim.yield.registry` | Sew Protocol Model | Sew-integrated module registry/policy assumptions. |
 | `resolver-sim.yield.modules.*` | Sew Protocol Model | Current yield modules integrated to Sew semantics. |
 | `resolver-sim.sim.minimizer` | Framework Substrate | Protocol-agnostic minimization harness. |
-| `resolver-sim.sim.phase-z-scenarios` | Research Track | Phase/scenario study module. |
+| `resolver-sim.sew.phase-z-scenarios` | Sew | Sew-owned Phase Z scenario study module. |
 | `resolver-sim.sim.adversarial.*` | Research Track | Exploratory adversarial studies. |
 | `resolver-sim.sim.phase_*` | Research Track | Hypothesis/phase experiments unless explicitly promoted. |
 | `resolver-sim.stochastic.*` | Research Track | Statistical/economic exploration models. |

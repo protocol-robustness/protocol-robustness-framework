@@ -545,8 +545,9 @@
   :total-checks 192,
   :passed-checks 192,
   :all-pass? true},
+ :evidence/commitment-version "bundle-root.v2"
  :evidence/hash
- "0abf5e6835ad8c400698edc5cd86de99eb06f43785d32ad9430f2960b5538983",
+ "4dd279ad08a6bb674ef07c86d42757b2a2e122c0795723358f7f217f20d718db",
  :reproduce
  {:command
   "bb benchmark:reproduce data/fixtures/benchmark-reports/protocol-robustness-v0.evidence.edn"},

@@ -1,6 +1,7 @@
 (ns resolver-sim.research.eas04-forensic-fixture-test
   (:require [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
+            [clojure.data.json :as json]
             [resolver-sim.accounting.partial-fill-review :as accounting]
             [resolver-sim.pro-rata.exact-verifier :as exact]))
 
@@ -45,11 +46,31 @@
     (is (= (seq manifest-before) (seq manifest-after)))
     (is (= disk-manifest-before disk-manifest-after))))
 
-(deftest recovery-fixture-keeps-the-existing-hold-and-failed-close
+(deftest retained-recovery-fixture-distinguishes-semantic-and-byte-replay-equality
   (let [recovery (:recovery @investigator-input)
         phases (:accounting-phases @investigator-input)
         retained-readme (String. ^bytes (get-in @retained-evidence
-                                                [:files "recovery/README.md"]) "UTF-8")]
+                                                [:files "recovery/README.md"]) "UTF-8")
+        rust-replay (json/read-str (String. ^bytes (get-in @retained-evidence
+                                                          [:files "recovery/recovery-replay.json"])
+                                           "UTF-8")
+                                   :key-fn keyword)
+        clojure-replay (json/read-str (String. ^bytes (get-in @retained-evidence
+                                                              [:files "recovery/recovery-clojure-replay.json"])
+                                               "UTF-8")
+                                      :key-fn keyword)
+        proof-verification (json/read-str (String. ^bytes (get-in @retained-evidence
+                                                                  [:files "recovery/proof-verification.json"])
+                                                   "UTF-8")
+                                          :key-fn keyword)
+        foundry-source (String. ^bytes (get-in @retained-evidence
+                                               [:files "PartialFillV3Controlled.t.sol"])
+                                "UTF-8")
+        blocked-finalization-log (String. ^bytes
+                                         (get-in @retained-evidence
+                                                 [:files "recovery/blocked-finalization-test.log"])
+                                         "UTF-8")
+        assessment (accounting/recovery-assessment @retained-evidence)]
     (is (= [:starting :validation :progression :recovery-start :recovery-closing]
            (mapv :phase phases)))
     (is (= 81 (:gross-reserve recovery)))
@@ -58,7 +79,35 @@
     (is (= :blocked-without-state-change (:finalization recovery)))
     (is (false? (:obligation-reset? recovery)))
     (is (re-find #"captured state digest is unchanged" retained-readme))
-    (is (re-find #"11 units remain in reserve custody" retained-readme))))
+    (is (re-find #"11 units remain in reserve custody" retained-readme))
+    (is (= rust-replay clojure-replay))
+    ;; The replay maps are semantically equal while their serialized bytes
+    ;; differ. The retained flag matches byte identity, but does not declare
+    ;; whether that or semantic equality is intended.
+    (is (re-find #"beforeBlockedFinalization = _digest\(\)" foundry-source))
+    (is (re-find #"operator\.finalizeProtectedCapital\(\);" foundry-source))
+    (is (re-find #"assertEq\(_digest\(\), beforeBlockedFinalization\)" foundry-source))
+    (is (re-find #"\[PASS\] test_RecoveryWithFreshV3Proof\(\)" blocked-finalization-log))
+    (is (false? (get-in proof-verification [:sourceReplay :equal])))
+    (is (= :unresolved (:status assessment)))
+    (is (true? (get-in assessment [:checks :context-and-witness])))
+    (is (true? (get-in assessment [:checks :reserve-binding])))
+    (is (true? (get-in assessment [:checks :proof-snapshot])))
+    (is (true? (get-in assessment [:checks :replay-operation])))
+    (is (true? (get-in assessment [:checks :replay-reserve-commitment])))
+    (is (true? (get-in assessment [:checks :replay-entitlements])))
+    (is (true? (get-in assessment [:checks :rust-clojure-replay-semantic-equal])))
+    (is (false? (get-in assessment [:checks :rust-clojure-replay-byte-equal])))
+    (is (true? (get-in assessment [:checks :recorded-replay-equal-matches-byte-identity])))
+    (is (true? (get-in assessment [:checks :foundry-qualification-passed])))
+    (is (true? (:foundry-finalization-attempted? assessment)))
+    (is (true? (:actual-source-replay-equal? assessment)))
+    (is (false? (:actual-source-replay-byte-equal? assessment)))
+    (is (false? (:recorded-source-replay-equal? assessment)))
+    (is (true? (:recorded-source-replay-matches-byte-identity? assessment)))
+    (is (false? (:recorded-source-replay-matches-semantic-equality? assessment)))
+    (is (contains? (set (:issues assessment)) :source-replay-equality-semantics-ambiguous))
+    (is (contains? (set (:issues assessment)) :recovery-outcome-scope-ambiguous))))
 
 (deftest missing-and-unreadable-evidence-fail-closed
   (let [material @retained-evidence

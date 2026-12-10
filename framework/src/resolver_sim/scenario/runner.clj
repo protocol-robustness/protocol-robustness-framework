@@ -137,7 +137,9 @@
    `opts` may include :require-theory? — when true, a scenario with :theory
    must have an evaluated theory check in :checks (see build-entry-result)."
   [{:keys [outcome expected-fail? expected-halt-reason halt-reason checks replay-result scenario]} opts]
-  (let [strict?     (boolean (:strict-qualification? opts))
+  (let [strict?     (if (contains? opts :strict-qualification?)
+                      (true? (:strict-qualification? opts))
+                      true)
         outcome-ok? (if expected-fail?
                       (= :fail outcome)
                       (= :pass outcome))
@@ -351,7 +353,8 @@
 
    When :normalize? is true, applies `fixtures/normalize-scenario` before replay."
   [scenario {:keys [replay-fn normalize? name source] :as opts}]
-  (let [scenario* (if normalize? (normalize/normalize-scenario scenario) scenario)
+  (let [opts      (runner-opts-for-scenario scenario opts)
+        scenario* (if normalize? (normalize/normalize-scenario scenario) scenario)
         result    (replay-fn scenario*)
         display   (or name (:scenario-id scenario*) (str (:scenario-id scenario*)))]
     (build-entry-result {:name           display
@@ -398,6 +401,9 @@
       :type-meta-fn — optional (fn [scenario-id] → metadata map for entry)
 
    `opts` forwarded to build-entry-result / theory (e.g. :evaluate-theory?).
+   Strict qualification is on by default. A caller may explicitly set
+   `:strict-qualification? false` for exploratory runs; those results are not
+   qualification evidence.
    When `opts` includes `:parallel? true`, entries are run concurrently via an
    owned, benchmark-safe executor (ordered-bounded-mapv) with explicit
    cancellation/quiescence lifecycle.
@@ -408,7 +414,8 @@
    after each entry completes.  When `opts` includes `:event-log` (file path),
    JSON-line events are appended per entry."
   [{:keys [entries] :as collection} opts]
-  (let [t0         (System/currentTimeMillis)
+  (let [opts       (merge {:strict-qualification? true} (or opts {}))
+        t0         (System/currentTimeMillis)
         total      (count entries)
         parallel?  (:parallel? opts)
         event-log  (:event-log opts)

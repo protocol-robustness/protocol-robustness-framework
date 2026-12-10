@@ -16,6 +16,9 @@
 (defonce ^:private extension-protocol-symbol-registry
   (atom {}))
 
+(defonce ^:private extension-protocol-revision-registry
+  (atom {}))
+
 (defonce ^:private extension-capability-registry
   (atom {}))
 
@@ -24,18 +27,28 @@
 
 (defn register-extension!
   "Register an optional protocol adapter without loading its implementation.
-   Extension namespaces call this during their explicit protocol bootstrap."
-  [protocol-id adapter-symbol]
-  (when-not (and (string? protocol-id) (symbol? adapter-symbol))
-    (throw (ex-info "Protocol extension registration requires a string ID and symbol"
-                    {:protocol-id protocol-id :adapter-symbol adapter-symbol})))
-  (swap! extension-protocol-symbol-registry assoc protocol-id adapter-symbol)
-  protocol-id)
+   Extension namespaces call this during their explicit protocol bootstrap.
+   The optional revision is package-owned identity metadata included in
+   benchmark execution descriptors."
+  ([protocol-id adapter-symbol]
+   (register-extension! protocol-id adapter-symbol nil))
+  ([protocol-id adapter-symbol revision]
+   (when-not (and (string? protocol-id) (symbol? adapter-symbol)
+                  (or (nil? revision) (and (string? revision) (not-empty revision))))
+     (throw (ex-info "Protocol extension registration requires an ID, adapter symbol, and optional non-empty revision"
+                     {:protocol-id protocol-id :adapter-symbol adapter-symbol
+                      :revision revision})))
+   (swap! extension-protocol-symbol-registry assoc protocol-id adapter-symbol)
+   (if revision
+     (swap! extension-protocol-revision-registry assoc protocol-id revision)
+     (swap! extension-protocol-revision-registry dissoc protocol-id))
+   protocol-id))
 
 (defn unregister-extension!
   "Remove an optional adapter registration. Intended for isolated tests."
   [protocol-id]
   (swap! extension-protocol-symbol-registry dissoc protocol-id)
+  (swap! extension-protocol-revision-registry dissoc protocol-id)
   (swap! extension-capability-registry dissoc protocol-id)
   protocol-id)
 
@@ -61,10 +74,21 @@
       (catch java.io.FileNotFoundException _ nil))))
 
 (def default-protocol-id
-  "sew-v1")
+  "Compatibility symbol for optional extensions. Nil means callers must supply an adapter ID."
+  nil)
 
 (defn known-protocol-ids []
   (keys (protocol-symbol-registry)))
+
+(declare bootstrap-extension!)
+
+(defn protocol-revision
+  "Return the implementation revision declared by the selected adapter
+   registration. Nil means the adapter is resolvable but has no revision
+   contract; callers must not substitute a scenario-provided value."
+  [protocol-id]
+  (bootstrap-extension! protocol-id nil)
+  (get @extension-protocol-revision-registry protocol-id))
 
 (defn known-protocol-namespaces
   "Return the list of protocol implementation namespace symbols (without the -protocol var suffix).

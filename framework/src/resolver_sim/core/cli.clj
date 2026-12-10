@@ -3,7 +3,6 @@
    Knows nothing about phases or simulation logic."
   (:require [clojure.string :as str]
             [clojure.tools.cli :refer [parse-opts]]
-            [resolver-sim.protocols.registry :as preg]
             [resolver-sim.config.paths :as paths]))
 
 (def cli-options
@@ -55,8 +54,7 @@
    [nil "--diff-traces" "Structural world diff between two replay JSON files"]
    [nil "--baseline PATH" "Baseline replay JSON (use with --diff-traces)"]
    [nil "--candidate PATH" "Candidate replay JSON (use with --diff-traces)"]
-   [nil "--protocol ID" (str "Protocol to use for --invariants (default: " preg/default-protocol-id ")")
-    :default preg/default-protocol-id]
+   [nil "--protocol ID" "Required protocol ID for --invariants"]
    [nil "--port PORT" "gRPC server port (used with --serve, default: 7070)"
     :default 7070
     :parse-fn #(Integer/parseInt %)]
@@ -75,10 +73,10 @@
         "  clojure -M:run -p data/params/cartel.edn -s  # sweep strategies"
         "  clojure -M:run -S                        # start gRPC server on port 7070"
         "  clojure -M:run -S --port 9090            # start gRPC server on port 9090"
-        "  clojure -M:run -- --invariants           # S01–S100 invariant registry"
-        "  clojure -M:run -- --invariants --suite yield-provider-scenarios"
-        "  clojure -M:run -- --invariants --fixture-suite evaluation/suites/all-invariants"
-        "  clojure -M:run -- --invariants --scenario evaluation/scenarios/edn/S62_load-gradual-fallback.edn"
+        "  clojure -M:run -- --invariants --protocol sew-v1  # S01–S100 invariant registry"
+        "  clojure -M:run -- --invariants --protocol research-v1 --suite yield-provider-scenarios"
+        "  clojure -M:run -- --invariants --protocol sew-v1 --fixture-suite evaluation/suites/all-invariants"
+        "  clojure -M:run -- --invariants --protocol sew-v1 --scenario evaluation/scenarios/edn/S62_load-gradual-fallback.edn"
         "  clojure -M:run -- --diff-traces --baseline results/a.json --candidate results/b.json"
         "  clojure -M:diff-traces --baseline results/a.json --candidate results/b.json"]
        (str/join "\n")))
@@ -92,4 +90,6 @@
     (cond
       (:help options) {:exit-message (usage summary) :ok? true}
       errors {:exit-message (error-msg errors)}
+      (and (:invariants options) (not (some? (:protocol options))))
+      {:exit-message (error-msg ["--protocol is required when --invariants is used"])}
       :else {:options options})))

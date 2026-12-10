@@ -1,4 +1,5 @@
 {:benchmark/id              :benchmark/prf-redistribution-fairness-v0
+ :benchmark/evidence-class  :protocol-kernel-evidence
  :benchmark/version         0
  :benchmark/solidity-binding :none
  :benchmark/status          :experimental

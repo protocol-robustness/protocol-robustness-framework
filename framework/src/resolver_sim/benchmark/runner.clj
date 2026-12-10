@@ -131,6 +131,39 @@
   [benchmark]
   (if (deterministic-replay-benchmark? benchmark) 2 1))
 
+(defn- scenario-for-benchmark [benchmark scenario-source]
+  (let [scenario (load-scenario scenario-source)
+        suite-protocol (when-let [suite-key (:benchmark/scenario-suite benchmark)]
+                         (suites/suite-protocol-id suite-key))
+        execution-protocol (:benchmark/execution-protocol benchmark)
+        declared-protocol (or execution-protocol suite-protocol)
+        scenario-protocol (:protocol scenario)
+        declared-class (:benchmark/evidence-class benchmark)
+        scenario-class (:benchmark/evidence-class scenario)]
+    (when (and execution-protocol suite-protocol
+               (not= execution-protocol suite-protocol))
+      (throw (ex-info "Benchmark execution protocol conflicts with its registered scenario suite"
+                      {:reason :benchmark/protocol-conflict
+                       :scenario-suite (:benchmark/scenario-suite benchmark)
+                       :suite-protocol suite-protocol
+                       :benchmark-protocol execution-protocol})))
+    (when (and declared-protocol scenario-protocol
+               (not= declared-protocol scenario-protocol))
+      (throw (ex-info "Scenario protocol conflicts with benchmark execution protocol"
+                      {:reason :benchmark/protocol-conflict
+                       :scenario-id (or (:scenario/id scenario) (:scenario-id scenario))
+                       :scenario-protocol scenario-protocol
+                       :benchmark-protocol declared-protocol})))
+    (when (and declared-class scenario-class (not= declared-class scenario-class))
+      (throw (ex-info "Scenario evidence class conflicts with benchmark manifest"
+                      {:reason :benchmark/evidence-class-conflict
+                       :scenario-id (or (:scenario/id scenario) (:scenario-id scenario))
+                       :scenario-evidence-class scenario-class
+                       :benchmark-evidence-class declared-class})))
+    (cond-> scenario
+      (and declared-protocol (nil? scenario-protocol))
+      (assoc :protocol declared-protocol))))
+
 (defn- unique-scenario-count
   [results]
   (->> results
@@ -154,7 +187,10 @@
   [benchmark scenarios]
   (let [run-count (benchmark-run-count benchmark)
         planned (mapv (fn [ordinal [repetition-index scenario-source]]
-                        (let [scenario (load-scenario scenario-source)
+                        (let [scenario (cond-> (scenario-for-benchmark benchmark scenario-source)
+                                         (:benchmark/evidence-class benchmark)
+                                         (assoc :benchmark/evidence-class
+                                                (:benchmark/evidence-class benchmark)))
                               descriptor (execution-identity/descriptor scenario-source scenario repetition-index)
                               execution-id (execution-identity/execution-id descriptor)]
                           {:execution/ordinal (inc ordinal)
@@ -214,15 +250,21 @@
    frozen inputs before workers exist, and re-run the canonical intent registry
    invariant at the same boundary. Workers therefore never win a namespace-load
    or extension-registration race while determining canonical results."
-  [source-by-id]
+  [source-by-id plan]
   ;; Namespace loading may register protocol extensions, hash intents, or other
   ;; canonical prerequisites. Complete that bootstrap first, then validate and
   ;; freeze the registry state that workers will rely on.
   (doseq [protocol-ns (protocols/known-protocol-namespaces)]
     (require protocol-ns))
   (hc/validate-registry!)
-  (let [protocol-ids (->> (vals source-by-id)
-                          (map #(or (:protocol (load-scenario %)) protocols/default-protocol-id))
+  (let [missing-sources (->> plan (map :execution/id)
+                             (remove (set (keys source-by-id))) sort vec)
+        _ (when (seq missing-sources)
+            (throw (ex-info "Frozen execution plan has unresolved scenario sources"
+                            {:reason :execution/missing-frozen-source
+                             :execution/ids missing-sources})))
+        protocol-ids (->> plan
+                          (map (comp :protocol/id :execution/descriptor))
                           distinct
                           sort
                           vec)]
@@ -232,16 +274,19 @@
                         {:reason :unavailable-frozen-protocol
                          :protocol protocol-id
                          :known-protocols (vec (protocols/known-protocol-ids))}))))
-    ;; Built-in adapters are zero-field implementations: every replay method
-    ;; derives its state from the scenario/world arguments. They are safe to
-    ;; share between isolated scenario workers. Unknown extension adapters are
-    ;; conservative/exclusive until they declare a safe execution contract.
-    (let [shared-protocols #{"sew-v1" "yield-v1" "dummy"}
-          adapter-safety (into {} (map (fn [id]
-                                         [id (if (contains? shared-protocols id)
-                                               :stateless-shared
-                                               :exclusive-unknown-adapter)])
-                                       protocol-ids))]
+    ;; Worker safety is owned by the adapter registration. Unknown extensions
+    ;; remain exclusive until they declare a safe execution contract.
+    (let [adapter-safety
+          (into {}
+                (map (fn [id]
+                       (let [declared (protocols/get-capability id :runner/worker-safety)]
+                         (when (and (some? declared)
+                                    (not (#{:stateless-shared :exclusive} declared)))
+                           (throw (ex-info "Protocol adapter declared an unsupported worker-safety mode"
+                                           {:reason :protocol/invalid-worker-safety
+                                            :protocol id :worker-safety declared})))
+                         [id (or declared :exclusive-unknown-adapter)]))
+                     protocol-ids))]
       {:preflight/protocol-ids protocol-ids
        :preflight/protocol-adapters (into {} (map (fn [id] [id (protocols/get-protocol id)]) protocol-ids))
        :preflight/adapter-safety adapter-safety
@@ -539,6 +584,7 @@
       (spit replay-file (ppedn/ppr-str result))
       (spit summary-file (ppedn/ppr-str {:scenario/source-path (:input/ref scenario-source)
                                          :scenario/protocol (:protocol scenario)
+                                         :benchmark/evidence-class (:benchmark/evidence-class scenario)
                                          :outcome (:outcome result)
                                          :halt-reason (:halt-reason result)
                                          :events-processed (:events-processed result)}))
@@ -555,17 +601,14 @@
   "Return protocol-native post-replay invariant results without making the
    benchmark core depend on a concrete protocol namespace."
   [protocol world]
-  (case protocol
-    "sew-v1" (if-let [check (protocols/get-capability protocol :runner/post-invariants)]
-               (check world)
-               (throw (ex-info "Sew runner invariant adapter is unavailable"
-                               {:protocol protocol
-                                :capability :runner/post-invariants})))
-    "yield-v1" (let [catalog @(requiring-resolve 'resolver-sim.yield.invariant-catalog/catalog)
-                     run-invariants (requiring-resolve 'resolver-sim.yield.invariants/run-invariants)
-                     ids (sort (keys catalog))]
-                 {:ids ids :results (run-invariants world ids)})
-    {:ids [] :results {}}))
+  (if-let [check (protocols/get-capability protocol :runner/post-invariants)]
+    (check world)
+    (if (protocols/get-capability protocol :runner/replay)
+      (throw (ex-info "Protocol runner replay requires its registered post-invariant capability"
+                      {:reason :protocol/missing-post-invariants
+                       :protocol protocol
+                       :capability :runner/post-invariants}))
+      {:ids [] :results {}})))
 
 (defn- resolve-worker-adapter!
   "Resolve an adapter at the worker boundary. Canonical executor tasks receive
@@ -589,27 +632,25 @@
    function deliberately does not publish into the canonical executions root."
   [suite-kw scenario-source plan-entry run-count staging-root]
   (let [path (:input/ref scenario-source)
-        scenario (load-scenario scenario-source)
+        scenario (cond-> (scenario-for-benchmark
+                          {:benchmark/execution-protocol
+                           (get-in plan-entry [:execution/descriptor :protocol/id])}
+                          scenario-source)
+                   (get-in plan-entry [:execution/descriptor :benchmark/evidence-class])
+                   (assoc :benchmark/evidence-class
+                          (get-in plan-entry [:execution/descriptor :benchmark/evidence-class])))
         ordinal (:execution/ordinal plan-entry)
         repetition-index (get-in plan-entry [:execution/descriptor :repetition-index])
         descriptor (require-plan-match! plan-entry scenario-source scenario)
         execution-id (:execution/id plan-entry)
-        protocol (or (:protocol scenario) protocols/default-protocol-id)
+        protocol (:protocol scenario)
         adapter (resolve-worker-adapter! protocol)
         output-dir (staging-execution-dir staging-root plan-entry)
         run-replay (fn []
-                     (if (= "sew-v1" protocol)
-                       (if-let [replay (protocols/get-capability protocol :runner/replay)]
-                         (replay scenario {:allow-dirty? (or chain/*allow-dirty* false)})
-                         (throw (ex-info "Sew runner replay adapter is unavailable"
-                                         {:protocol protocol
-                                          :capability :runner/replay})))
-                       (replay/replay-events
-                        adapter scenario
-                        (cond-> {:allow-dirty? (or chain/*allow-dirty* false)}
-                          (= "yield-v1" protocol)
-                          (assoc :flags {:yield-dt-validation? true
-                                         :metrics-profile :yield-provider})))))
+                     (let [replay-opts {:allow-dirty? (or chain/*allow-dirty* false)}]
+                       (if-let [replay-adapter (protocols/get-capability protocol :runner/replay)]
+                         (replay-adapter scenario replay-opts)
+                         (replay/replay-events adapter scenario replay-opts))))
         raw-replay-result (if output-dir
                             (binding [evidence-config/*artifact-dir* output-dir]
                               (run-replay))
@@ -785,8 +826,7 @@
         proto-of (fn [source]
                    (let [ref (:input/ref source)]
                      (or (get @proto-cache ref)
-                         (let [p (or (:protocol (load-scenario source))
-                                     protocols/default-protocol-id)]
+                         (let [p (:protocol (load-scenario source))]
                            (swap! proto-cache assoc ref p)
                            p))))]
     (into {} (map (fn [entry]
@@ -1209,12 +1249,19 @@
                                  :file (:file r)
                                  :benchmark/run-index (:benchmark/run-index r)
                                  :benchmark/run-count (:benchmark/run-count r)
+                                 :execution/id (:execution/id r)
+                                 :execution/descriptor (:execution/descriptor r)
                                  :outcome (:outcome r)
-                                 :scenario/evidence-root (:scenario/evidence-root r)})
+                                 :scenario/evidence-root (:scenario/evidence-root r)
+                                 :scenario/artifact-manifest/root
+                                 (get-in r [:scenario/artifact-manifest :artifact-manifest/root])
+                                 :scenario/replay-output-sha256
+                                 (some-> r :scenario/artifacts :scenario/replay-output sha256-file)})
                               results)]
     {:manifest/version "run-manifest.v1"
      :manifest/at (str (java.time.Instant/now))
      :benchmark/id (:benchmark/id manifest)
+     :benchmark/evidence-class (:benchmark/evidence-class manifest)
      :benchmark/manifest-source manifest-path
      :adapter (str (type adapter))
      :scenario-count (count results)
@@ -1222,6 +1269,8 @@
      :unique-scenario-count (:unique-scenario-count metrics)
      :declared-run-count (:declared-run-count metrics)
      :scenario-hashes scenario-hashes
+     :execution-identity/version 4
+     :execution/ids (mapv :execution/id scenario-hashes)
      :metrics metrics}))
 
 (defn load-manifest
@@ -1440,6 +1489,12 @@
          _ (when-not (:benchmark/id manifest)
              (throw (ex-info "Benchmark manifest missing :benchmark/id"
                              {:manifest manifest-path})))
+         _ (when-not (benchmark-manifest/valid-evidence-class?
+                      (:benchmark/evidence-class manifest))
+             (throw (ex-info "Benchmark manifest requires an explicit supported evidence class"
+                             {:reason :benchmark-manifest/missing-or-invalid-evidence-class
+                              :benchmark/id (:benchmark/id manifest)
+                              :benchmark/evidence-class (:benchmark/evidence-class manifest)})))
          repo-meta (repo/metadata)
          staging-root (when scenario-output-dir
                         (str (io/file (.getParentFile (io/file scenario-output-dir))
@@ -1508,7 +1563,7 @@
                                       {:benchmark-id (:benchmark/id manifest)
                                        :scenario-count (count scenarios)
                                        :execution-count (count plan)})
-         preflight (validate-and-freeze-global-prerequisites! source-by-id)
+         preflight (validate-and-freeze-global-prerequisites! source-by-id plan)
          exclusive-protocol-ids (or (:preflight/exclusive-protocols preflight) [])
          _ (report-operational-phase! :global-preflight-complete
                                       {:exclusive-protocols (vec (sort (map str exclusive-protocol-ids)))
@@ -1648,7 +1703,8 @@
                    :benchmark-outcome outcome
                    :verification/coverage {:pro-rata-allocation-application
                                            pro-rata-coverage}
-                   :reproduce {:command (str "bb benchmark:reproduce " (or manifest-path hash-ref/escrow-dispute-pack-path))}
+                   :reproduce (when manifest-path
+                                {:command (str "bb benchmark:reproduce " manifest-path)})
                    :invariant-summary {:per-invariant inv-summary
                                        :total-checks total-inv-checks
                                        :passed-checks passed-inv-checks

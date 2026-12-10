@@ -93,12 +93,12 @@
         (is (empty? @id-errors)
             (str "Duplicate IDs: " (pr-str @id-errors))))
       (testing "minimum corpus size"
-        (is (>= (count manifests) 10)
-            (str "Expected at least 10 benchmarks in corpus, got " (count manifests))))
-      (testing "both packs represented"
+        (is (= 8 (count manifests))
+            (str "Expected the eight entries in the current pack registry, got " (count manifests))))
+      (testing "only registered current pack represented"
         (let [packs (set (map :pack manifests))]
-          (is (contains? packs :pack/sew) "Sew pack must be present")
-          (is (contains? packs :pack/prf-core) "PRF core pack must be present"))))))
+          (is (= #{:pack/prf-core} packs)
+              "Retired or missing pack registries must not enter the canonical catalogue"))))))
 
 (deftest yield-partial-fill-v1-is-additive-coverage-not-a-performance-claim
   (let [v0 (rp/edn-read "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v0.edn")
@@ -117,10 +117,9 @@
     (is (re-find #"not a throughput workload" (:benchmark/scenario-suite-description v1)))))
 
 (def bounded-candidates
-  "Benchmarks with small suites selected for bounded end-to-end execution.
-   Selected from the Sew pack because the runner's default SewAdapter handles
-   :protocol/sew benchmarks.  PRF-core benchmarks require a separate adapter
-   or protocol-agnostic lifecycle and are not exercised here.
+  "Small registered benchmark suites selected for bounded end-to-end execution.
+   The manifest declares its protocol and the runner resolves the registered
+   adapter for that protocol.
    Each entry is [manifest-path expected-id expected-executions]."
   [["evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"
     :benchmark/force-authorisation-custody-v1
@@ -136,8 +135,13 @@
         (let [out-dir (str (System/getProperty "java.io.tmpdir")
                            "/benchmark-smoke-" (name expected-id) "-"
                            (System/currentTimeMillis))
+              ;; Bounded test execution still binds a deterministic executable
+              ;; artifact root through the runner's standard option.
               evidence (runner/run-benchmark manifest-path
-                                             (runner/->SewAdapter out-dir 1 1) {})]
+                                             (runner/->SewAdapter out-dir 1 1)
+                                             {:scenario-output-dir out-dir
+                                              :benchmark/executable-artifact-root
+                                              "sha256:1111111111111111111111111111111111111111111111111111111111111111"})]
           (is (contains? evidence :benchmark) ":benchmark key present")
           (is (contains? evidence :results) ":results key present")
           (is (contains? evidence :metrics) ":metrics key present")

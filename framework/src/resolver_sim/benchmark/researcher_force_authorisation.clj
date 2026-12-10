@@ -337,7 +337,7 @@
    without a reason."
   [researcher-id authorisation-id request-root review-round-hash outcome-root
    decision private-key-path
-   & {:keys [dissent-reason password signing-key-id]}]
+   & {:keys [dissent-reason password signing-key-id signed-at]}]
   (when-not (valid-decision? decision)
     (throw (ex-info "Invalid decision value" {:decision decision
                                               :allowed decision-vocabulary})))
@@ -365,7 +365,7 @@
              :decision/hash d-hash
              :signature {:algorithm :ed25519
                          :value signature
-                         :signed-at (str (java.time.Instant/now))}}
+                         :signed-at (or signed-at (str (java.time.Instant/now)))}}
       signing-key-id (assoc :signing-key/id signing-key-id)
       dissent-reason (assoc :dissent/reason dissent-reason))))
 

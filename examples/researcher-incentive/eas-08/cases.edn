@@ -23,12 +23,13 @@
   {:id :WD-10 :status :modelled-bounded :check :stale-liquidity-basis}
   {:id :WD-11 :status :modelled :check :fixed-vs-rolling-recovery}
   {:id :WD-12 :status :modelled-negative-control :check :recovery-idempotency}
-  {:id :WD-13 :status :unsupported :reason :operator-liveness-not-executed}
+  {:id :WD-13 :status :modelled-bounded :check :owner-self-service-after-operator-timeout}
   {:id :WD-14 :status :reused :source :eas-04-pinned-accounting-review}
-  {:id :WD-15 :status :composition-pending-eas-06
+  {:id :WD-15 :status :composed-eas-06
    :source :existing-eas-02-eas-03-eas-05}
   ]
  :bounds {:claimants 3 :permutations 6 :recovery-rounds 2
+          :operator-timeout-deadline 1010 :owner-fallback-max-delay 20
           :random-seed nil :random-search? false}
  :accounting {:opening-gross 80 :available 70 :restricted 10
               :requested 100 :unmet-request 30

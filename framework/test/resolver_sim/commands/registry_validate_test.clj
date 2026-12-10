@@ -112,10 +112,10 @@
                   [:dev :native] 1
                   [:community :native] 9
                   [:researcher :native] 21
-                  [:bb :external] 9
-                  [:bb :none] 12}]
+                  [:bb :external] 8
+                  [:bb :none] 11}]
     (testing "every declared command appears exactly once"
-      (is (= 136 (count (set ids))))
+      (is (= 134 (count (set ids))))
       (is (= (count ids) (count (set ids)))))
     (testing "every (surface, jar-availability, runtime) combination is a
               recognized availability case"
@@ -124,7 +124,7 @@
                        cmds))))
     (testing "generated matrix equals the checked-in documentation artifact"
       (is (= expected distribution))
-      (is (= 136 (apply + (vals distribution)))))))
+      (is (= 134 (apply + (vals distribution)))))))
 
 (deftest registry-internally-consistent
   (testing "every command passes registry validation (structure, paths,
@@ -167,9 +167,9 @@
         bb-cmds (filter #(= :bb (:command/surface %)) cmds)
         bb-ids (set (map :command/id bb-cmds))
         handler-ids (set (keys (dispatch/get-command-handlers)))]
-    (is (= 21 (count bb-cmds)) "expected 9 :external + 12 pure-bb tasks")
+    (is (= 19 (count bb-cmds)) "expected 8 :external + 11 pure-bb tasks")
     (is (every? :command/bb-task bb-cmds) "every :bb command must declare :command/bb-task")
-    (is (= 9 (count (filter #(= :external (:command/jar-availability %)) bb-cmds))))
-    (is (= 12 (count (filter #(= :none (:command/jar-availability %)) bb-cmds))))
+    (is (= 8 (count (filter #(= :external (:command/jar-availability %)) bb-cmds))))
+    (is (= 11 (count (filter #(= :none (:command/jar-availability %)) bb-cmds))))
     (is (empty? (filter bb-ids handler-ids))
         "pure-bb commands must not dispatch through the JVM command entry point")))

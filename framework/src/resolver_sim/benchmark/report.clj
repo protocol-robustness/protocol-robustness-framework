@@ -66,7 +66,13 @@
                            (catch Exception _ nil))]
     (some (fn [scenario]
             (when (= scenario-id (:id scenario))
-              (:simulator/scenario-path scenario)))
+              (let [path (:simulator/scenario-path scenario)]
+                (when path
+                  (if (or (str/starts-with? path "evaluation/")
+                          (str/starts-with? path "resource:")
+                          (str/starts-with? path "file:"))
+                    path
+                    (str "evaluation/" path))))))
           (:scenarios manifest))))
 
 ;; ── Concept lookup ───────────────────────────────────────────────────────────
@@ -422,6 +428,7 @@
          inv-summary (:invariant-summary evidence)
          dimensions (build-dimension-results results (:claim-results evidence) manifest concepts scoring)]
      {:benchmark/id (:benchmark/id manifest)
+      :benchmark/evidence-class (:benchmark/evidence-class manifest)
       :benchmark/domain (:benchmark/domain manifest)
       :benchmark/domain-description (:domain/description domain-entry)
       :benchmark/concepts (benchmark-concept-provenance (:resolved-entries concept-resolution))

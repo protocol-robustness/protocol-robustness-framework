@@ -38,6 +38,13 @@
       (finally
         (shell/sh "rm" "-rf" (.getPath dir))))))
 
+(deftest reproduction-requires-the-manifest-recorded-in-evidence
+  (with-temp-evidence "{}"
+    (fn [path]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                            #"does not identify the benchmark manifest"
+                            (sharing/reproduce path))))))
+
 (deftest reads-evidence-with-object-tagged-literals
   (testing "Evidence bundles containing #object tagged literals (e.g. yield-module fns) can be read back for reproduction"
     (let [dir (.toFile (java.nio.file.Files/createTempDirectory
@@ -48,14 +55,14 @@
         (spit evidence-path
               "{:evidence/hash \"abc\"
                 :repo {:repo {:commit \"deadbeef\"}}
-                :benchmark {:benchmark/id :benchmark/sew-yield-shortfall-v1
-                            :manifest \"evaluation/benchmarks/packs/sew/yield-shortfall-v1.edn\"}
+                :benchmark {:benchmark/id :benchmark/prf-yield-partial-fill-v1
+                            :manifest \"evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn\"}
                 :metrics {:passed 15 :total 15}
                 :results [{:scenario/id :s108-negative-yield-mild
                            :module #object[resolver_sim.yield.modules.liquid_lending$accrue 0x1 \"x\"]}]}")
         (let [evidence (sharing/read-evidence-file evidence-path)]
           (is (= "abc" (:evidence/hash evidence)))
-          (is (= :benchmark/sew-yield-shortfall-v1
+          (is (= :benchmark/prf-yield-partial-fill-v1
                  (get-in evidence [:benchmark :benchmark/id]))))
         (finally
           (shell/sh "rm" "-rf" (.getPath dir)))))))

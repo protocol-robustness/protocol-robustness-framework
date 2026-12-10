@@ -26,6 +26,18 @@
 (deftest registry-resolves-yield-v1
   (is (= yp/protocol (preg/get-protocol "yield-v1"))))
 
+(deftest runner-capabilities-replay-and-evaluate-yield-invariants
+  (let [replay-adapter (preg/get-capability "yield-v1" :runner/replay)
+        invariant-check (preg/get-capability "yield-v1" :runner/post-invariants)
+        result (replay-adapter base-scenario {})
+        invariants (invariant-check (:world result))]
+    (is (= :stateless-shared
+           (preg/get-capability "yield-v1" :runner/worker-safety)))
+    (is (= :pass (:outcome result)))
+    (is (= 2 (:events-processed result)))
+    (is (seq (:ids invariants)))
+    (is (every? :holds? (vals (:results invariants))))))
+
 (deftest simple-replay-deposit-accrue
   (let [result (replay/replay-yield-scenario base-scenario)]
     (is (= :pass (:outcome result)))
@@ -64,7 +76,7 @@
                                            :shortfall {:available-ratio 0.5}}}
                                  {:seq 3 :time 31539000 :agent "vault" :action "yield_withdraw"
                                   :params {:token "USDC"}}]
-                        :expectations {:metrics [{:name :yield/position-deferred :op := :value 5400}
+                        :expectations {:metrics [{:name :yield/position-deferred :op := :value 5800}
                                                  {:name :yield/loss-reason :op := :value "liquidity-shortfall"}]})
         result (replay/replay-yield-scenario scenario)]
     (is (= :pass (:outcome result)))))

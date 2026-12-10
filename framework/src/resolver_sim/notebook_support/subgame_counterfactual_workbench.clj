@@ -53,7 +53,10 @@
                               (when (map? (:protocol sc))
                                 (or (get-in sc [:protocol :id])
                                     (get-in sc [:protocol :protocol-id]))))
-        protocol-id (or protocol-id declared-protocol preg/default-protocol-id)
+        protocol-id (or protocol-id declared-protocol)
+        _ (when-not (and (string? protocol-id) (not-empty protocol-id))
+            (throw (ex-info "Counterfactual workbench requires an explicit scenario protocol"
+                            {:reason :workbench/missing-protocol :path path})))
         p  (preg/get-protocol protocol-id)
         r  (replay/replay-with-protocol p sc
                                         {:flags {:world-checkpoint-policy :retain-all}})]

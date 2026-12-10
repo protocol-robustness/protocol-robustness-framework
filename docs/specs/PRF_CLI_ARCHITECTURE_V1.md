@@ -268,9 +268,9 @@ Every command falls into exactly one (surface × jar-availability) case:
 | `:dev` | `:native` | `:jvm` | 1 | Developer-only JAR command (`run-invariants`) |
 | `:community` | `:native` | `:jvm` | 9 | Community task commands shipped in the JAR |
 | `:researcher` | `:native` | `:jvm` | 21 | Researcher interaction commands (`disagree`/`approve`/`check` and research review workflows) |
-| `:bb` | `:external` | `:bb` | 9 | `bb` task requiring an external JAR artifact |
-| `:bb` | `:none` | `:bb` | 12 | Pure `bb` task; not a JAR command |
-| **Total** | | | **136** | All registered commands |
+| `:bb` | `:external` | `:bb` | 8 | `bb` task requiring an external JAR artifact |
+| `:bb` | `:none` | `:bb` | 11 | Pure `bb` task; not a JAR command |
+| **Total** | | | **134** | All registered commands |
 
 `jar-availability` describes **registry/implementation availability**, not
 inclusion in every build artifact. `:native` means the command is implemented

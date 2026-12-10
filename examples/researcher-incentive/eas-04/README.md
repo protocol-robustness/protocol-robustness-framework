@@ -40,8 +40,23 @@ and do not alter the retained source evidence.
 Focused fixture assertions are in
 `framework/test/resolver_sim/research/eas04_forensic_fixture_test.clj`; the
 underlying signed accounting and pin checks remain in
-`framework/test/resolver_sim/accounting/partial_fill_review_test.clj`. Together
-they cover independent 35/21/14 reconstruction, gross conservation for both
-candidates, restricted-capital rejection, missing/unreadable evidence,
-source-manifest immutability, and non-resetting recovery. They do not turn the
-local Foundry evidence into external or production qualification.
+`framework/test/resolver_sim/accounting/partial_fill_review_test.clj`. They
+cover independent 35/21/14 reconstruction, gross conservation for both
+candidates, restricted-capital rejection, missing/unreadable evidence, and
+source-manifest immutability. The recovery fixture test checks the declared
+phase values, unchanged-obligation field, and retained README statements. It
+does not execute recovery. The EAS-08 workflow now checks retained recovery
+context, witness, reserve snapshot, entitlement outputs, replay equality, and
+Foundry run-log presence through the existing partial-fill verifier, then
+persists the assessment. The Rust and Clojure replay files parse to equal JSON
+objects, while their serialized bytes differ. The pinned
+`sourceReplay.equal: false` matches byte inequality but does not state whether
+equality means bytes or parsed values, so that comparison scope remains
+unresolved. The proof summary says terminal finalization was “not attempted”;
+the manifest-bound Foundry test source and passing log show a call that reverts
+while preserving the state digest. The summary does not say whether it
+describes the proof replay or the later Foundry qualification. The assessment
+now records both equality measures and the test attempt separately, and leaves
+those scope questions unresolved rather than treating either value as
+authoritative. The local Foundry evidence is not public-chain or production
+qualification.

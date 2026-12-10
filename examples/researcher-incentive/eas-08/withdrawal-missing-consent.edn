@@ -1,0 +1,110 @@
+{:protocol-params
+ {:research-case
+  {:gross 80,
+   :available 70,
+   :restricted 10,
+   :claims
+   [{:owner :alice, :requested 50}
+    {:owner :bob, :requested 30}
+    {:owner :carol, :requested 20}]},
+  :independence-relationship-specs
+  [{:type :common-control,
+    :subjects ["principal/d" "principal/a"],
+    :status :verified}
+   {:type :common-control,
+    :subjects ["principal/d" "principal/a"],
+    :status :declared,
+    :supersedes-index 0}
+   {:type :financial-interest,
+    :subjects ["principal/d" "principal/a"],
+    :status :verified,
+    :valid-from 100,
+    :valid-until 900}],
+  :independence-as-of 1000,
+  :independence-assessment
+  {:admission-status :admitted, :result :independent},
+  :responsibility-consent nil},
+ :protocol "research-v1",
+ :events
+ [{:seq 0,
+   :time 1000,
+   :agent "eas-runner",
+   :action "research-withdrawal-allocate",
+   :params {}}
+  {:seq 1,
+   :time 1010,
+   :agent "eas-runner",
+   :action "research-withdrawal-reproduce",
+   :params {}}
+  {:seq 2,
+   :time 1020,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :alice,
+    :recipient :alice,
+    :amount 35,
+    :authorized? true,
+    :transfer-result :failed,
+    :operation-id "withdraw-alice"}}
+  {:seq 3,
+   :time 1025,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :alice,
+    :recipient :alice,
+    :amount 35,
+    :authorized? true,
+    :transfer-result :success,
+    :operation-id "withdraw-alice"}}
+  {:seq 4,
+   :time 1027,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :alice,
+    :recipient :alice,
+    :amount 35,
+    :authorized? true,
+    :transfer-result :success,
+    :operation-id "withdraw-alice"}}
+  {:seq 5,
+   :time 1030,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :bob,
+    :recipient :bob,
+    :amount 21,
+    :authorized? true,
+    :transfer-result :success,
+    :operation-id "withdraw-bob"}}
+  {:seq 6,
+   :time 1040,
+   :agent "eas-runner",
+   :action "research-withdrawal-settle",
+   :params
+   {:owner :carol,
+    :recipient :carol,
+    :amount 14,
+    :authorized? true,
+    :transfer-result :success,
+    :operation-id "withdraw-carol"}}
+  {:seq 7,
+   :time 1050,
+   :agent "eas-runner",
+   :action "research-challenge-admit",
+   :params {}}],
+ :schema-version "1.0",
+ :scenario-author "PRF EAS reference workflow",
+ :scenario-id "eas-08-missing-adjudicator-consent",
+ :expected-errors
+ [{:seq 7,
+   :action "research-challenge-admit",
+   :error :research-transition-rejected}],
+ :agents
+ [{:id "eas-runner",
+   :address "research:eas-runner",
+   :strategy "reference"}],
+ :initial-block-time 1000}

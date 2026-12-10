@@ -6,7 +6,6 @@
             [resolver-sim.benchmark.signing :as signing]
             [resolver-sim.benchmark.dag :as dag]
             [resolver-sim.hash.canonical :as hc]
-            [resolver-sim.hash.reference :as hash-ref]
             [clojure.java.shell :as shell]
             [clojure.java.io :as io]
             [clojure.data.json :as json]
@@ -71,10 +70,11 @@
       (println "Repository state matches."))
 
     (println "Rerunning benchmark...")
-    ;; We need to make sure we use the same manifest. 
-    ;; Manifest might have changed, so ideally we'd use the one in evidence.
-    ;; But for now let's use manifest-path if available.
-    (let [new-evidence (runner/run-benchmark (or manifest-path hash-ref/escrow-dispute-pack-path))
+    ;; Reproduction must use the manifest captured in the evidence.
+    (when-not manifest-path
+      (throw (ex-info "Evidence does not identify the benchmark manifest required for reproduction"
+                      {:error :reproduction/missing-manifest})))
+    (let [new-evidence (runner/run-benchmark manifest-path)
           new-hash (:evidence/hash new-evidence)
           old-hash (:evidence/hash evidence)]
       (println "Recomputed Hash: " new-hash)

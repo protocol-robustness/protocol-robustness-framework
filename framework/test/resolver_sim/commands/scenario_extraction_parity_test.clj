@@ -120,9 +120,9 @@
                         (json/read-str (json/write-str yield-replay) :key-fn keyword)
                         "run-yield")]
     (is (map? classification))
-    ;; Claimable classification is Clojure-authoritative and uses the
-    ;; established underscore-keyed taxonomy document contract.
-    (is (some? (:schema_version classification)))))
+    (is (= "claimable-classification.v2" (get classification "schema_version")))
+    (is (= "not-applicable" (get classification "status")))
+    (is (= "unknown" (get classification "protocol_id")))))
 
 (deftest normalize-replay-extracts-bundle-root-v2-projections
   (let [bundle {:bundle/schema-version "bundle-root.v2"

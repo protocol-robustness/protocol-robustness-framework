@@ -71,13 +71,13 @@
       3600000))
 
 (defn- run-one-suite
-  [suite-key artifact-dir]
+  [suite-key artifact-dir protocol]
   (chain/with-fresh-evidence-context*
     (fn []
       (ar/with-fresh-registry*
         (fn []
           (binding [evcfg/*artifact-dir* artifact-dir]
-            (let [result (try (io-fix/run-suite-from-key suite-key :save nil {})
+            (let [result (try (io-fix/run-suite-from-key suite-key :save protocol {})
                               (catch Throwable t
                                 (when (instance? InterruptedException t)
                                   (.interrupt (Thread/currentThread)))
@@ -95,9 +95,13 @@
   [& args]
   (let [suite-keys (mapv parse-suite-key args)
         n (count suite-keys)
-        default-id preg/default-protocol-id
-        _ (println (str "Pre-loading default protocol: " default-id "..."))
-        _ (preg/get-protocol default-id)
+        protocol-id (System/getenv "PRF_PROTOCOL_ID")
+        _ (when-not (seq protocol-id)
+            (throw (ex-info "Set PRF_PROTOCOL_ID to select suite protocols" {})))
+        protocol (or (preg/get-protocol protocol-id)
+                     (throw (ex-info "Suite protocol is not registered"
+                                     {:protocol-id protocol-id})))
+        _ (println (str "Pre-loading selected protocol: " protocol-id "..."))
         _ (println "Pre-loading protocol namespaces...")
         _ (doseq [ns-sym (preg/known-protocol-namespaces)]
             (require ns-sym))
@@ -127,7 +131,7 @@
                           (future
                             (.acquire sem)
                             (try
-                              (run-one-suite sk suite-dir)
+                              (run-one-suite sk suite-dir protocol)
                               (finally
                                 (.release sem))))))
                       (range)

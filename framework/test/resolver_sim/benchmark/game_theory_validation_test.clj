@@ -241,6 +241,7 @@
        clojure.lang.ExceptionInfo
        #"Unknown game-theory validation suite"
        (sut/run-equilibrium-validation :suite :suites/not-registered
+                                       :protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
                                        :out-dir (str (System/getProperty "java.io.tmpdir")
                                                      "/prf-game-theory-invalid-suite")))))
 

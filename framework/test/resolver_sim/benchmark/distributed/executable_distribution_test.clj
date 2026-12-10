@@ -2,6 +2,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.benchmark.distributed.executable-distribution :as sut]
             [resolver-sim.execution.executable-distribution :as shared]
+            [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.benchmark.distributed.execution-binding :as binding]))
 
 (defn- root [digit] (str "sha256:" (apply str (repeat 64 digit))))
@@ -102,6 +103,13 @@
              (shared/file-artifact-root artifact)))
       (finally
         (.delete artifact)))))
+
+(deftest current-runtime-exposes-a-verifiable-distribution-binding
+  (let [artifact-root (shared/current-runtime-artifact-root)
+        observed (shared/observe-current-runtime-distribution nil)]
+    (is (hash-ref/valid-sha256-ref? artifact-root))
+    (is (shared/verify-distribution observed))
+    (is (= artifact-root (:executable-artifact/root observed)))))
 
 (deftest preflight-projection-remains-verifiable-by-chunk-consumers
   (let [preflight (sut/distribution-preflight {:expected (sut/expected-shape distribution) :observed distribution})]

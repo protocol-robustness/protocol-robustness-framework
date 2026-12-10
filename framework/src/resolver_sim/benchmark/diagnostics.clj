@@ -157,8 +157,6 @@
     :label "Cancellation equilibrium validation suite"}
    {:path hash-ref/scoring-robustness-dimensions-path
     :label "Scoring rule: robustness dimensions"}
-   {:path (str hash-ref/resource-prefix hash-ref/sew-pack-registry-path)
-    :label "Sew benchmark pack registry"}
    {:path (str hash-ref/resource-prefix hash-ref/evidence-config-path)
     :label "Evidence config"}
    {:path "resource:scenarios/edn/S01_baseline-happy-path.edn"

@@ -53,6 +53,7 @@ Use `.env.example` as a template for required runtime variables:
 
 - `APP_ENV` (`dev`, `staging`, `prod`)
 - `ROLLUP_HTTP_SERVER_URL` (Rollups HTTP endpoint)
+- `PRF_PROTOCOL_ID` (protocol adapter selected by the trusted deployment configuration, e.g. `sew-v1`)
 - `RPC_URL` (L1/L2 RPC used by verification scripts)
 - `DAPP_ADDRESS`
 - `INPUT_BOX_ADDRESS`

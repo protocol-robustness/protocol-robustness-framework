@@ -85,10 +85,10 @@
  :concept/out-of-scope
  ["Production payment authorization or chain finality."
   "Universal fairness or Sybil resistance."
-  "Unsupported operator liveness or generic concurrency guarantees."]
+  "General operator liveness, production availability, or generic concurrency guarantees."]
  :concept/known-gaps
  ["This registry binds the existing pro-rata allocator; payment, recovery, forensic and challenge adapters are explicit model evidence, not registered production capabilities."
-  "WD-13 operator-unavailability liveness remains unsupported by the local model."]
+  "WD-13 is bounded to the configured owner self-service fallback after an operator timeout; it does not establish general or production operator liveness."]
  :concept/evidence
  {:claims #{:pro-rata/conservation :pro-rata/permutation-invariant
             :withdrawal/entitlement-conservation :withdrawal/restricted-capital}

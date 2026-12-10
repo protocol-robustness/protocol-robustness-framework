@@ -84,6 +84,7 @@
                  :deviation-domain deviation-domain
                  :research-assignment research-assignment
                  :outcome-manifest manifest
+                 :classification :completed
                  :semantic-composition semantic-composition}
         execution (workflow/record-execution context)]
     (assoc context :execution execution)))
@@ -97,6 +98,15 @@
     (is (= :out-of-band (:submission/origin result)))
     (is (= :accepted (:submission/status result)))
     (is (not (:submission/execution-failed? result)))))
+
+(deftest execution-recording-requires-an-explicit-supported-classification
+  (let [context (dissoc (fixture) :execution)]
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #"classification must be explicit"
+                          (workflow/record-execution (dissoc context :classification))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #"classification must be explicit"
+                          (workflow/record-execution (assoc context :classification :unknown))))))
 
 (deftest submission-fails-closed-on-output-or-extension-substitution
   (let [context (fixture)
@@ -193,10 +203,22 @@
   (let [context (dissoc (fixture) :execution)
         source (cc3-provenance-source)
         execution (workflow/record-execution-v2
-                   (assoc context :executable-command-provenance-input source))]
+                   (assoc context :classification :completed
+                          :executable-command-provenance-input source))]
     (assoc context
            :executable-command-provenance-input source
            :execution execution)))
+
+(deftest cc3-execution-recording-requires-explicit-supported-classification
+  (let [context (dissoc (fixture) :execution)
+        source (cc3-provenance-source)
+        input (assoc context :executable-command-provenance-input source)]
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #"classification must be explicit"
+                          (workflow/record-execution-v2 (dissoc input :classification))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #"classification must be explicit"
+                          (workflow/record-execution-v2 (assoc input :classification :unknown))))))
 
 (deftest cc3-provenance-is-bound-into-research-execution-v2
   (let [context (v2-context)

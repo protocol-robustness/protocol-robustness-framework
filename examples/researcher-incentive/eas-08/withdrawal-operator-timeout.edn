@@ -1,0 +1,47 @@
+{:protocol "research-v1"
+ :schema-version "1.0"
+ :scenario-author "PRF EAS reference workflow"
+ :scenario-id "eas-08-withdrawal-after-operator-timeout"
+ :initial-block-time 1000
+ :protocol-params
+ {:research-case
+  {:gross 80
+   :available 70
+   :restricted 10
+   :claims [{:owner :alice :requested 50}
+            {:owner :bob :requested 30}
+            {:owner :carol :requested 20}]}
+  :operator-liveness-policy
+  {:deadline 1010
+   :fallback :owner-self-service-after-timeout
+   :max-delay 20}}
+ :agents [{:id "operator" :address "research:operator" :strategy "withheld"}
+          {:id "alice" :address "research:alice" :strategy "self-service"}
+          {:id "bob" :address "research:bob" :strategy "self-service"}
+          {:id "carol" :address "research:carol" :strategy "self-service"}]
+ :events
+ [{:seq 0 :time 1000 :agent "operator"
+   :action "research-withdrawal-allocate" :params {}}
+  {:seq 1 :time 1010 :agent "operator"
+   :action "research-withdrawal-operator-timeout"
+   :params {:operator-status :unavailable}}
+  {:seq 2 :time 1015 :agent "alice"
+   :action "research-withdrawal-settle"
+   :params {:owner :alice :recipient :alice :amount 35
+            :authorized? false
+            :settlement-mode :owner-self-service-after-timeout
+            :transfer-result :success :operation-id "self-service-alice"}}
+  {:seq 3 :time 1020 :agent "bob"
+   :action "research-withdrawal-settle"
+   :params {:owner :bob :recipient :bob :amount 21
+            :authorized? false
+            :settlement-mode :owner-self-service-after-timeout
+            :transfer-result :success :operation-id "self-service-bob"}}
+  {:seq 4 :time 1025 :agent "carol"
+   :action "research-withdrawal-settle"
+   :params {:owner :carol :recipient :carol :amount 14
+            :authorized? false
+            :settlement-mode :owner-self-service-after-timeout
+            :transfer-result :success :operation-id "self-service-carol"}}
+  {:seq 5 :time 1030 :agent "alice"
+   :action "research-withdrawal-liveness-close" :params {}}]}

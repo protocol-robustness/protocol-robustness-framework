@@ -47,14 +47,20 @@
           replay-file (child-file execution-root "replay" "result.edn")
           summary-file (child-file execution-root "summary.edn")
           artifact-dir (child-file execution-root "evidence")
-          _ (.mkdirs artifact-dir)
-          provenance (lifecycle/snapshot-input! run-root source input-file)
-          protocol (or (:protocol scenario) protocols/default-protocol-id)
+          protocol (:protocol scenario)
+          _ (when-not (and (string? protocol) (not-empty protocol))
+              (throw (ex-info "Child execution requires an explicit scenario protocol"
+                              {:reason :execution/missing-protocol
+                               :scenario-id (or (:scenario/id scenario)
+                                                (:scenario-id scenario)
+                                                (:id scenario))})))
           adapter (protocols/get-protocol protocol)
           _ (when-not adapter
               (throw (ex-info "Scenario protocol extension is unavailable"
                               {:protocol protocol
                                :known-protocols (vec (protocols/known-protocol-ids))})))
+          provenance (lifecycle/snapshot-input! run-root source input-file)
+          _ (.mkdirs artifact-dir)
           run-replay (fn []
                        (replay/replay-events
                         adapter scenario

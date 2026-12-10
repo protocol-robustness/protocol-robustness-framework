@@ -12,6 +12,11 @@
 
 (deftest strict-qualification-requires-intended-negative-control
   (is (false? (runner/scenario-pass?
+               {:outcome :fail :expected-fail? true :checks {}} {})))
+  (is (true? (runner/scenario-pass?
+              {:outcome :fail :expected-fail? true :checks {}}
+              {:strict-qualification? false})))
+  (is (false? (runner/scenario-pass?
                {:outcome :fail :expected-fail? true :checks {}}
                {:strict-qualification? true})))
   (is (false? (runner/scenario-pass?
@@ -24,6 +29,20 @@
                :expected-halt-reason :invariant-violation
                :halt-reason :invariant-violation}
               {:strict-qualification? true}))))
+
+(deftest collection-qualification-is-strict-unless-explicitly-disabled
+  (let [scenario {:scenario-id "expected-failure" :expected-fail? true}
+        collection {:entries [{:name "expected-failure" :scenario scenario}]
+                    :replay-fn (constantly {:scenario-id "expected-failure"
+                                            :outcome :fail
+                                            :halt-reason nil})}
+        default-result (runner/run-collection collection {})
+        exploratory-result (runner/run-collection
+                            collection {:strict-qualification? false})]
+    (is (false? (:ok? default-result)))
+    (is (false? (:pass? (first (:results default-result)))))
+    (is (true? (:ok? exploratory-result)))
+    (is (true? (:pass? (first (:results exploratory-result)))))))
 
 (deftest strict-theory-rejects-not-evaluated-and-unknown-domain-state
   (is (false? (semantics/theory-result-ok? {:status :not-evaluated} :ordinary

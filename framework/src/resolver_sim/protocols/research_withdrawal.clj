@@ -4,7 +4,9 @@
    Every mutation enters through SimulationAdapter/dispatch-action; the normal
    replay engine owns event ordering, trace capture, and invariant checks."
   (:require [resolver-sim.protocols.protocol :as proto]
+            [resolver-sim.accounting.partial-fill-review :as partial-fill-review]
             [resolver-sim.research.challenge-reference :as challenge]
+            [resolver-sim.research.composition :as composition]
             [resolver-sim.research.withdrawal :as withdrawal]
             [resolver-sim.hash.canonical :as canonical]
             [resolver-sim.hash.reference :as ref]))
@@ -79,9 +81,18 @@
                                       :closing-available (:cash settlement)
                                       :closing-restricted (:restricted settlement)}))))
                  (conj :settlement-accounting-invalid)
+                 (and (:research/operator-liveness world)
+                      (not (get-in world [:research/operator-liveness :valid?])))
+                 (conj :operator-liveness-invalid)
                  (and challenge
                       (not (every? true? (vals (:invariants challenge)))))
-                 (conj :research-challenge-lifecycle-invariant-failed))]
+                 (conj :research-challenge-lifecycle-invariant-failed)
+                 (and (:research/accounting-review world)
+                      (not (get-in world [:research/accounting-review :valid?])))
+                 (conj :research-accounting-review-invalid)
+                 (and (:research/composition world)
+                      (not (get-in world [:research/composition :composition/valid?])))
+                 (conj :research-composition-invalid))]
     {:ok? (empty? errors)
      :violations (when (seq errors)
                    (into {} (map (fn [error] [error {:holds? false}]) errors)))}))
@@ -94,6 +105,25 @@
      :params {:scenario-id (:scenario-id scenario)}
      :research/case (or (get-in scenario [:protocol-params :research-case])
                         withdrawal/reference-case)
+     :research/independence-relationship-specs
+     (get-in scenario [:protocol-params :independence-relationship-specs] [])
+     :research/independence-assessment
+     (get-in scenario [:protocol-params :independence-assessment])
+     :research/independence-as-of
+     (get-in scenario [:protocol-params :independence-as-of])
+     :research/responsibility-consent
+     (get-in scenario [:protocol-params :responsibility-consent])
+     :research/ratification-organisation-quotas
+     (get-in scenario [:protocol-params :ratification-organisation-quotas])
+     :research/ratification-principal-organisations
+     (get-in scenario [:protocol-params :ratification-principal-organisations])
+     :research/challenge-after-ratification?
+     (get-in scenario [:protocol-params :challenge-after-ratification?] false)
+     :research/successor-vote-plan
+     (get-in scenario [:protocol-params :research/successor-vote-plan])
+     :research/prior-ratification nil
+     :research/operator-liveness-policy
+     (get-in scenario [:protocol-params :operator-liveness-policy])
      :research/transitions []})
   (build-execution-context [_ agents protocol-params]
     {:agent-index (into {} (map (juxt :id identity) agents))
@@ -103,9 +133,64 @@
           params (:params event)
           record-transition (fn [next kind evidence]
                               (update next :research/transitions conj
-                                      {:seq (:seq event) :kind kind :evidence evidence}))]
+                                      {:seq (:seq event) :kind kind :evidence evidence}))
+          challenge-input
+          (fn []
+            {:subject-root (root {:scenario (get-in world [:params :scenario-id])
+                                  :withdrawal (:research/allocation world)})
+             :evidence-root (root {:allocation (:research/allocation world)
+                                   :reproduction (:research/reproduction world)})
+             :accounting-review-root
+             (get-in world [:research/accounting-review :evidence/root])
+             :strategy (:strategy params)
+             :challenge-valid? (:oracle/challenge-valid? params)
+             :adjudication (:adjudication params)
+             :initial-interaction-activity-root
+             (:initial-interaction-activity-root params)
+             :independence-relationship-specs
+             (:research/independence-relationship-specs world)
+             :independence-assessment
+             (:research/independence-assessment world)
+             :independence-as-of (:research/independence-as-of world)
+             :responsibility-consent (:research/responsibility-consent world)
+             :organisation-quotas (:research/ratification-organisation-quotas world)
+             :principal-organisations (:research/ratification-principal-organisations world)
+             :prior-ratified? (:research/challenge-after-ratification? world)
+             :prior-ratification (:research/prior-ratification world)
+             :successor-vote-plan (:research/successor-vote-plan world)
+             :payoff-costs (:payoff-costs params)})
+          challenge-stage (fn [stage]
+                            (challenge/execute-reference
+                             (assoc (challenge-input) :stop-after stage)))
+          same-challenge? (fn [left right]
+                            (and (= (:workflow/input-root left)
+                                    (:workflow/input-root right))
+                                 (= (get-in left [:target :target/root])
+                                    (get-in right [:target :target/root]))
+                                 (= (get-in left [:challenge :challenge/root])
+                                    (get-in right [:challenge :challenge/root]))))]
       (try
         (case action
+          "research-ratification-confirm"
+          (let [stage (challenge-stage :prior-ratified)
+                prior (:prior-ratification stage)]
+            (if (and (:research/challenge-after-ratification? world)
+                     (nil? (:research/prior-ratification world))
+                     (:prior-ratification-valid? stage)
+                     (= :ratified (:ratification/status prior)))
+              (let [next (assoc world :research/prior-ratification prior)]
+                {:ok true :world (record-transition
+                                  next :research/prior-ratification-confirmed
+                                  {:ratification/root (:ratification/root prior)
+                                   :target/root (:ratification/target-root prior)
+                                   :approval-count (:ratification/approval-count prior)
+                                   :status (:ratification/status prior)
+                                   :workflow/input-root (:workflow/input-root stage)})})
+              {:ok false :error :research-prior-ratification-invalid
+               :extra {:expected-ratified? (:research/challenge-after-ratification? world)
+                       :prior-ratification-valid? (:prior-ratification-valid? stage)
+                       :prior-status (:ratification/status prior)}}))
+
           "research-withdrawal-allocate"
           (let [allocation (withdrawal/protected-allocation (:research/case world))
                 operation-root (root {:scenario (get-in world [:params :scenario-id])
@@ -125,19 +210,108 @@
             {:ok true :world (record-transition next :withdrawal/independently-reproduced
                                                 reproduction)})
 
+          "research-withdrawal-operator-timeout"
+          (let [{:keys [deadline fallback max-delay] :as policy}
+                (:research/operator-liveness-policy world)
+                observed-at (:time event)
+                valid? (and (= :owner-self-service-after-timeout fallback)
+                            (integer? deadline) (integer? max-delay) (pos? max-delay)
+                            (>= observed-at deadline)
+                            (= :unavailable (:operator-status params))
+                            (nil? (:research/operator-service world)))]
+            (if valid?
+              (let [service {:status :unavailable :deadline deadline
+                             :observed-at observed-at :fallback fallback
+                             :max-delay max-delay}
+                    next (assoc world :research/operator-service service)]
+                {:ok true :world (record-transition
+                                  next :withdrawal/operator-timeout service)})
+              {:ok false :error :research-operator-timeout-invalid
+               :extra {:policy-present? (some? policy)
+                       :observed-at observed-at :deadline deadline
+                       :operator-status (:operator-status params)}}))
+
           "research-withdrawal-settle"
           (let [owner (:owner params)
                 amount (:amount params)
+                self-service? (= :owner-self-service-after-timeout
+                                 (:settlement-mode params))
+                caller (if (keyword? (:agent event))
+                         (name (:agent event))
+                         (str (:agent event)))
+                self-service-authorized?
+                (and self-service?
+                     (= :owner-self-service-after-timeout
+                        (get-in world [:research/operator-service :fallback]))
+                     (= :unavailable
+                        (get-in world [:research/operator-service :status]))
+                     (= (name owner) caller)
+                     (<= (get-in world [:research/operator-service :observed-at])
+                         (:time event))
+                     (<= (- (:time event)
+                            (get-in world [:research/operator-service :observed-at]))
+                         (get-in world [:research/operator-service :max-delay])))
                 result (withdrawal/settle
                         (:research/settlement world)
                         {:id (:operation-id params) :owner owner :recipient (:recipient params)
                          :amount amount :basis-root (:research/operation-root world)
-                         :authorized? (:authorized? params)
+                         :authorized? (if self-service?
+                                        self-service-authorized?
+                                        (:authorized? params))
                          :transfer-result (:transfer-result params)})]
             (if (#{:paid :replayed} (:status result))
-              (let [next (assoc world :research/settlement (:state result))]
+              (let [next (cond-> (assoc world :research/settlement (:state result))
+                           (and self-service-authorized? (= :paid (:status result)))
+                           (update :research/self-service-payments (fnil conj [])
+                                   {:owner owner :amount amount :at (:time event)
+                                    :operation-id (:operation-id params)}))]
                 {:ok true :world (record-transition next :withdrawal/settled result)})
-              {:ok false :error (:reason result) :extra result}))
+              (if (#{:transfer-failed :pending} (:status result))
+                (let [attempt (select-keys result [:status :reason :payment :economic-effect?])
+                      next (update world :research/withdrawal-attempts (fnil conj [])
+                                   (assoc attempt :request
+                                          (select-keys params [:operation-id :owner :recipient :amount])))]
+                  {:ok true :world (record-transition next :withdrawal/attempted attempt)})
+                {:ok false :error (:reason result) :extra result})))
+
+          "research-withdrawal-liveness-close"
+          (let [service (:research/operator-service world)
+                settlement (:research/settlement world)
+                policy (:research/operator-liveness-policy world)
+                payments (:research/self-service-payments world [])
+                all-funded-paid? (and (seq (:rows settlement))
+                                      (every? (fn [[owner row]]
+                                                (= (:funded-entitlement row)
+                                                   (get-in settlement [:paid owner] 0)))
+                                              (:rows settlement)))
+                bounded? (and service
+                              (every? (fn [{:keys [at]}]
+                                        (and (<= (:observed-at service) at)
+                                             (<= (- at (:observed-at service))
+                                                 (:max-delay service))))
+                                      payments))
+                valid? (and (= :unavailable (:status service))
+                            (= :owner-self-service-after-timeout (:fallback policy))
+                            (= (set (keys (:rows settlement)))
+                               (set (map :owner payments)))
+                            all-funded-paid? bounded?)]
+            (if valid?
+              (let [proof {:status :completed :valid? true
+                           :operator-status (:status service)
+                           :fallback (:fallback service)
+                           :max-delay (:max-delay service)
+                           :payments payments
+                           :funded-total (reduce + 0 (map :funded-entitlement
+                                                         (vals (:rows settlement))))
+                           :paid-total (reduce + 0 (vals (:paid settlement)))}
+                    next (assoc world :research/operator-liveness proof)]
+                {:ok true :world (record-transition
+                                  next :withdrawal/liveness-demonstrated proof)})
+              {:ok false :error :research-operator-liveness-incomplete
+               :extra {:service-status (:status service)
+                       :payment-count (count payments)
+                       :all-funded-paid? all-funded-paid?
+                       :within-bound? bounded?}}))
 
           "research-withdrawal-corrupt-restricted"
           (let [delta (or (:delta params) -1)
@@ -149,20 +323,218 @@
               {:ok false :error :negative-control-requires-settlement
                :extra {:settlement-present? (some? settlement) :delta delta}}))
 
+          "research-accounting-review"
+          (let [evidence (partial-fill-review/load-evidence!
+                          (:evidence-directory params) (:expected-manifest params))
+                allocation (partial-fill-review/statement evidence :allocation)
+                realized (partial-fill-review/statement evidence :realized)
+                candidate-b (partial-fill-review/statement evidence :allocation true nil)
+                verifier (partial-fill-review/verifier evidence)
+                allocation-result (verifier allocation)
+                realized-result (verifier realized)
+                candidate-b-result (verifier candidate-b)
+                cross-history? (partial-fill-review/cross-history-consistent?
+                                allocation realized)
+                recovery (partial-fill-review/recovery-assessment evidence)
+                valid? (and (:verified? allocation-result)
+                            (:verified? realized-result)
+                            (not (:verified? candidate-b-result))
+                            cross-history?)
+                review {:valid? valid?
+                        :evidence/root (:evidence/root allocation-result)
+                        :allocation {:statement allocation :verification allocation-result}
+                        :realized {:statement realized :verification realized-result}
+                        :candidate-b {:statement candidate-b
+                                      :verification candidate-b-result}
+                        :retained-recovery recovery
+                        :cross-history-consistent? cross-history?}
+                next (assoc world :research/accounting-review review)]
+            (if valid?
+              {:ok true :world (record-transition
+                                next :research/accounting-evidence-reviewed
+                                (select-keys review [:valid? :evidence/root
+                                                     :allocation :realized :candidate-b
+                                                     :retained-recovery
+                                                     :cross-history-consistent?]))}
+              {:ok false :error :research-accounting-review-invalid
+               :extra (select-keys review [:valid? :evidence/root
+                                           :allocation :realized :candidate-b
+                                           :retained-recovery
+                                           :cross-history-consistent?])}))
+
+          "research-challenge-admit"
+          (let [stage (challenge-stage :admitted)]
+            (if (and (nil? (:research/challenge world))
+                     (= :admitted (:workflow/stage stage))
+                     (get-in stage [:bond/post :accepted?]))
+              (let [next (assoc world :research/challenge stage)]
+                {:ok true :world (record-transition
+                                  next :research/challenge-admitted
+                                  (select-keys stage [:workflow/stage
+                                                      :accounting-review/root :target :challenge
+                                                      :strategy/proposal :admission :bond/post
+                                                      :relationship-records
+                                                      :responsibility/consent]))})
+              {:ok false :error :research-challenge-admission-failed
+               :extra {:previous-stage (get-in world [:research/challenge :workflow/stage])
+                       :stage (:workflow/stage stage)
+                       :bond-posted? (get-in stage [:bond/post :accepted?])}}))
+
+          "research-challenge-adjudicate"
+          (let [previous (:research/challenge world)
+                accounting-review (:research/accounting-review world)]
+            (if-not (and accounting-review (:valid? accounting-review))
+              {:ok false :error :research-ratification-accounting-unqualified
+               :extra {:accounting-review-present? (some? accounting-review)
+                       :accounting-review-valid? (:valid? accounting-review)}}
+              (let [stage (challenge-stage :adjudicated)]
+                (if (and (= :admitted (:workflow/stage previous))
+                     (= :adjudicated (:workflow/stage stage))
+                     (same-challenge? previous stage)
+                     (:adjudication/valid? stage))
+                  (let [next (assoc world :research/challenge stage)]
+                    {:ok true :world (record-transition
+                                      next :research/challenge-adjudicated
+                                    (select-keys stage [:workflow/stage
+                                                        :accounting-review/root :challenge
+                                                          :prior-ratification :successor-target
+                                                          :challenge/disposition
+                                                          :successor-ratification
+                                                          :relationship-records
+                                                          :responsibility/consent]))})
+                  {:ok false :error :research-challenge-adjudication-invalid
+                   :extra {:previous-stage (:workflow/stage previous)
+                           :stage (:workflow/stage stage)
+                           :same-challenge? (same-challenge? previous stage)
+                           :adjudication-valid? (:adjudication/valid? stage)
+                           :successor-ratification
+                           (some-> (:successor-ratification stage)
+                                   (select-keys [:ratification/status
+                                                 :ratification/valid?
+                                                 :ratification/approval-count
+                                                 :ratification/organisation-approval-counts
+                                                 :ratification/validation-errors]))}}))))
+
+          "research-challenge-settle"
+          (let [previous (:research/challenge world)
+                workflow (challenge/execute-reference (challenge-input))
+                same-challenge-roots? (and (= :adjudicated (:workflow/stage previous))
+                                           (same-challenge? previous workflow))]
+            (if (and same-challenge-roots? (= :settled (:workflow/stage workflow)))
+              (let [next (assoc world :research/challenge workflow)]
+                {:ok true :world (record-transition
+                                  next (if (= :held (:workflow/status workflow))
+                                         :research/challenge-held
+                                         :research/challenge-settled)
+                                  (select-keys workflow
+                                               [:workflow/stage :root :workflow/status
+                                                :accounting-review/root
+                                                :challenge/adjudication
+                                                :challenge/disposition :prior-ratification
+                                                :successor-ratification :bond/settlement
+                                                :accounting :invariants :strategy/id
+                                                :strategy/payoff :relationship-records
+                                                :responsibility/consent]))})
+              {:ok false :error :research-challenge-settlement-invalid
+               :extra {:previous-stage (:workflow/stage previous)
+                       :same-challenge? same-challenge-roots?}}))
+
+          ;; Compatibility action retained for the EAS-09 direct challenge
+          ;; references. EAS-08 uses the explicit replay stages above.
           "research-challenge-lifecycle"
-          (let [workflow (challenge/execute-reference
-                          {:subject-root (root {:scenario (get-in world [:params :scenario-id])
-                                                :withdrawal (:research/allocation world)})
-                           :evidence-root (root {:allocation (:research/allocation world)
-                                                 :reproduction (:research/reproduction world)})
-                           :strategy (:strategy params)
-                           :challenge-valid? (:oracle/challenge-valid? params)
-                           :payoff-costs (:payoff-costs params)})
+          (let [workflow (challenge/execute-reference (challenge-input))
                 next (assoc world :research/challenge workflow)]
-            {:ok true :world (record-transition next :research/challenge-closed
+            {:ok true :world (record-transition next
+                                                (if (= :held (:workflow/status workflow))
+                                                  :research/challenge-held
+                                                  :research/challenge-closed)
                                                 (select-keys workflow
-                                                             [:root :accounting :invariants
-                                                              :strategy/id :strategy/payoff]))})
+                                                             [:root :workflow/status
+                                                              :challenge/adjudication
+                                                              :challenge/disposition :accounting
+                                                              :invariants :strategy/id
+                                                              :strategy/payoff]))})
+
+          "research-composition-validate"
+          (let [case (:research/case world)
+                allocation (:research/allocation world)
+                reproduction (:research/reproduction world)
+                settlement (:research/settlement world)
+                workflow (:research/challenge world)
+                _ (when-not (and allocation reproduction settlement workflow)
+                    (throw (ex-info "Composition requires completed withdrawal and challenge outputs"
+                                    {:allocation? (some? allocation)
+                                     :reproduction? (some? reproduction)
+                                     :settlement? (some? settlement)
+                                     :challenge? (some? workflow)})))
+                application-result
+                (composition/build-use-case-application
+                 {:registry-path "examples/researcher-accountability-registry.edn"
+                  :use-case-id :research/accountable-withdrawal
+                  :application-id :research/eas-001-reference
+                  :case case})
+                economic-root (root {:case case :allocation allocation})
+                source-roots (vec (distinct
+                                   [(root {:allocation allocation})
+                                    (root {:reproduction reproduction})
+                                    (root {:settlement (select-keys settlement [:cash :restricted :paid])})
+                                    (:root workflow)]))
+                accounting-result
+                (withdrawal/accounting-check
+                 {:opening-available (:available case)
+                  :opening-restricted (:restricted case) :credits 0
+                  :payments (reduce + 0 (vals (:paid settlement)))
+                  :closing-available (:cash settlement)
+                  :closing-restricted (:restricted settlement)})
+                phase-values
+                [{:phase :withdrawal :status :executed
+                  :value allocation
+                  :evidence-roots [(root {:allocation allocation})]}
+                 {:phase :investigation :status :reproduced
+                  :value reproduction
+                  :evidence-roots [(root {:reproduction reproduction})]}
+                 {:phase :bonded-challenge :status :disposed
+                  :value (select-keys workflow [:challenge/disposition :bond/settlement
+                                                :invariants])
+                  :evidence-roots [(:root workflow)]
+                  :challenge-outcome (if (:oracle/challenge-valid? workflow) :valid :invalid)
+                  :bond-disposition (get-in workflow [:bond/settlement :disposition])}
+                 {:phase :accounting-acceptance
+                  :status (if (:valid? accounting-result) :accepted :rejected)
+                  :value accounting-result
+                  :evidence-roots [(root {:settlement
+                                          (select-keys settlement [:cash :restricted :paid])})]
+                  :acceptance-status (if (:valid? accounting-result) :accepted :rejected)}
+                 {:phase :ratification :status :ratified
+                  :value (select-keys (:successor-ratification workflow)
+                                      [:ratification/status :ratification/root])
+                  :evidence-roots [(get-in workflow
+                                           [:successor-ratification :ratification/root])]
+                  :ratification-status (get-in workflow
+                                               [:successor-ratification :ratification/status])}]
+                phases (loop [remaining phase-values
+                              previous (root {:scenario (get-in world [:params :scenario-id])
+                                              :initial case})
+                              result []]
+                         (if-let [phase (first remaining)]
+                           (let [output (root {:phase (:phase phase) :value (:value phase)})
+                                 phase-result (merge (dissoc phase :value)
+                                                     {:input-root previous :output-root output
+                                                      :economic-root economic-root
+                                                      :evidence-roots (:evidence-roots phase)})]
+                             (recur (clojure.core/next remaining) output
+                                    (conj result phase-result)))
+                           result))
+                result (composition/compose-reference
+                        {:application-result application-result :phases phases
+                         :economic-root economic-root :source-evidence-roots source-roots})
+                next (assoc world :research/composition result)]
+            (if (:composition/valid? result)
+              {:ok true :world (record-transition next :research/composition-validated
+                                                  (select-keys result [:composition/root
+                                                                      :composition/phase-roots
+                                                                      :composition/valid?]))}
+              {:ok false :error :research-composition-invalid :extra result}))
 
           {:ok false :error :unknown-research-action :extra {:action action}})
         (catch Exception e
@@ -187,6 +559,42 @@
   (resolve-id-alias [_ event _aliases] {:ok true :event event})
   (created-id [_ _action _extra] nil)
   (open-entities [_ _world] [])
-  (project-state [_ world query] (get-in world query)))
+  (project-state [_ world query]
+    (case query
+      :public-world
+      (cond-> {:block-time (:block-time world)
+               :research/case (:research/case world)
+               :research/allocation (:research/allocation world)
+               :research/reproduction (:research/reproduction world)
+               :research/independence-assessment (:research/independence-assessment world)
+               :research/settlement (select-keys (:research/settlement world)
+                                                 [:cash :restricted :paid :rows :operation-root])
+               :research/withdrawal-attempts (:research/withdrawal-attempts world)
+               :research/operator-service (:research/operator-service world)
+               :research/self-service-payments (:research/self-service-payments world)}
+        (:research/operator-liveness world)
+        (assoc :research/operator-liveness (:research/operator-liveness world))
+        (:research/accounting-review world)
+        (assoc :research/accounting-review
+               (select-keys (:research/accounting-review world)
+                            [:valid? :evidence/root :cross-history-consistent?
+                             :allocation :realized :candidate-b :retained-recovery]))
+        (:research/challenge world)
+        (assoc :research/challenge
+               (select-keys (:research/challenge world)
+                            [:root :workflow/schema :workflow/stage :workflow/status
+                             :workflow/input-root :challenge/disposition :bond/initial
+                             :bond/post :bond/final :bond/settlement :accounting
+                             :invariants :prior-ratification :successor-target
+                             :successor-ratification]))
+        (:research/composition world)
+        (assoc :research/composition
+               (select-keys (:research/composition world)
+                            [:composition/root :composition/valid? :composition/issues
+                             :composition/phase-roots :composition/phases
+                             :composition/economic-root :composition/use-case-root
+                             :composition/operational-authority?])))
+
+      (get-in world query))))
 
 (def protocol (ResearchWithdrawalProtocol.))

@@ -4,15 +4,19 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import tempfile
 import unittest
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 from trace_compare import (
     build_structural_summary,
     compare_documents,
     diff_traces,
+    metric_delta,
+    replay_scenario,
     structural_diff,
     truncate_value,
 )
@@ -48,8 +52,6 @@ class TraceCompareTests(unittest.TestCase):
         self.assertEqual(large, result["large"]["baseline"])
 
     def test_true_zero_is_distinct_from_an_absent_metric(self) -> None:
-        from trace_compare import metric_delta
-
         zero = metric_delta({"count": (0, "items")}, {"count": (0, "items")})
         absent = metric_delta({"count": (0, "items")}, {})
         self.assertTrue(zero["count"]["comparable"])
@@ -57,6 +59,85 @@ class TraceCompareTests(unittest.TestCase):
         self.assertFalse(absent["count"]["comparable"])
         self.assertIsNone(absent["count"]["delta"])
         self.assertEqual("missing-value", absent["count"]["reason"])
+
+    def test_failed_execution_makes_metric_deltas_unavailable(self) -> None:
+        summary = compare_documents(
+            {"execution-status": "failed", "metrics": {"paid": 2},
+             "trace": [{"world": {"paid": 2}}]},
+            {"execution-status": "completed", "metrics": {"paid": 3},
+             "trace": [{"world": {"paid": 3}}]},
+        )
+        self.assertEqual("failed", summary["comparison"]["execution_status"])
+        self.assertFalse(summary["comparison"]["comparable"])
+        self.assertFalse(summary["comparison"]["metrics_comparable"])
+        self.assertEqual("incomplete-execution", summary["metric_delta"]["paid"]["reason"])
+        self.assertEqual("not-provided", summary["comparison"]["hypothesis_verdict"])
+        from trace_compare import to_markdown
+        self.assertIn("FAILED", to_markdown(summary))
+
+    def test_missing_completion_metadata_makes_trace_and_metrics_unavailable(self) -> None:
+        summary = compare_documents(
+            {"metrics": {"paid": 2}, "trace": [{"world": {"paid": 2}}]},
+            {"metrics": {"paid": 2}, "trace": [{"world": {"paid": 2}}]},
+        )
+        self.assertEqual("unavailable", summary["comparison"]["execution_status"])
+        self.assertFalse(summary["comparison"]["comparable"])
+        self.assertFalse(summary["comparison"]["metrics_comparable"])
+        self.assertIsNone(summary["comparison"]["observed_equal"])
+        self.assertEqual("incomplete-execution", summary["metric_delta"]["paid"]["reason"])
+
+    def test_scenario_replay_uses_normal_cli_and_persisted_package(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scenario = root / "scenario.edn"
+            scenario.write_text("{}", encoding="utf-8")
+            out = root / "comparison" / "baseline.json"
+
+            def fake_cli(argv, *, cwd, check, capture_output, text):
+                self.assertIn("-M:with-sew:test", argv)
+                self.assertIn("resolver-sim.cli.main", argv)
+                self.assertIn("run-scenario", argv)
+                run_root = Path(argv[argv.index("--run-root") + 1])
+                scenario_root = run_root / "scenarios" / "sample"
+                (run_root / "completion.json").parent.mkdir(parents=True, exist_ok=True)
+                (run_root / "completion.json").write_text(
+                    json.dumps({"status": "completed", "exit_code": 0, "outcome": "pass"}),
+                    encoding="utf-8",
+                )
+                for rel, value in (
+                    ("execution/replay-output.json", {}),
+                    ("summaries/trace-summary.json", {"events_processed": 1}),
+                    ("summaries/metrics.json", {"metrics": {"paid": 1}}),
+                    ("forensic/event-evidence/transition-sample-1.json",
+                     {"inputs": {"event/seq": 0, "event/action": "pay"}, "post-state": {"paid": 1}}),
+                ):
+                    path = scenario_root / rel
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(json.dumps(value), encoding="utf-8")
+                return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+            with patch("trace_compare.subprocess.run", side_effect=fake_cli):
+                replay_scenario(scenario, out, cwd=root)
+
+            projected = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual("completed", projected["execution-status"])
+            self.assertEqual("pay", projected["trace"][0]["action"])
+            self.assertEqual({"paid": 1}, projected["trace"][0]["world"])
+            self.assertTrue(projected["complete"])
+
+    def test_failed_cli_execution_is_retained_as_unavailable_comparison_input(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scenario = root / "scenario.edn"
+            scenario.write_text("{}", encoding="utf-8")
+            out = root / "comparison" / "failed.json"
+            failed = subprocess.CompletedProcess([], 2, stdout="", stderr="execution failed")
+            with patch("trace_compare.subprocess.run", return_value=failed):
+                replay_scenario(scenario, out, cwd=root)
+            projected = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual("failed", projected["execution-status"])
+            self.assertFalse(projected["complete"])
+            self.assertEqual("execution failed", projected["execution-error"])
 
     def test_empty_traces_are_not_equal_complete_reproductions(self) -> None:
         summary = build_structural_summary({"trace": []}, {"trace": []})

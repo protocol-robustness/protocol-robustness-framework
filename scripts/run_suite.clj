@@ -3,6 +3,7 @@
    Usage: clojure -M:test:with-sew -m scripts.run-suite :suites/all-invariants"
   (:require [resolver-sim.sim.fixtures :as f]
             [resolver-sim.io.fixtures :as io-fix]
+            [resolver-sim.protocols.registry :as protocols]
             [resolver-sim.evidence.config :as evcfg])
   (:gen-class))
 
@@ -13,7 +14,13 @@
         suite-key (if (.startsWith raw ":")
                     (keyword (subs raw 1))
                     (keyword raw))
-        result (io-fix/run-suite-from-key suite-key :save nil {})]
+        protocol-id (System/getenv "PRF_PROTOCOL_ID")
+        _ (when-not (seq protocol-id)
+            (throw (ex-info "Set PRF_PROTOCOL_ID to select the suite protocol" {})))
+        protocol (or (protocols/get-protocol protocol-id)
+                     (throw (ex-info "Suite protocol is not registered"
+                                     {:protocol-id protocol-id})))
+        result (io-fix/run-suite-from-key suite-key :save protocol {})]
     (f/emit-suite-result suite-key result)
     (println (str suite-key " → " (if (:ok? result) "PASS" "FAIL")))
     (when-not (:ok? result)

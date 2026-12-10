@@ -1,6 +1,7 @@
 (ns resolver-sim.benchmark.outcome-manifest-test
   (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.benchmark.outcome-manifest :as om]
+            [resolver-sim.benchmark.research-benchmark-model :as rbm]
             [resolver-sim.benchmark.research-command :as command]
             [resolver-sim.benchmark.research-theorem-outcome :as rto]
             [resolver-sim.benchmark.research-conclusion :as rc]))
@@ -197,12 +198,55 @@
                               :execution/sampling-policy-root (h "e")
                               :execution/baseline baseline
                               :execution/variation-roots {:variable/claims (h "f")
-                                                          :variable/allocation-policy (h "3")}))]
+                                                          :variable/allocation-policy (h "3")}))
+        shared-fixed-mutation (fn [policy]
+                                (om/build-manifest
+                                 (assoc base-manifest
+                                        :execution/parameter-domain-root (h "d")
+                                        :execution/sampling-policy-root (h "e")
+                                        :execution/baseline baseline
+                                        :execution/variation-roots {:variable/claims (h "f")
+                                                                    :variable/allocation-policy policy})))
+        mutated-a (shared-fixed-mutation (h "2"))
+        mutated-b (shared-fixed-mutation (h "3"))]
     (is (om/manifest-valid? a))
     (is (om/manifest-valid? b))
     (is (= :controlled-variation (om/classify-outcome-compatibility a b)))
     (is (= :incompatible-scope
-           (om/classify-outcome-compatibility a changed-fixed)))))
+           (om/classify-outcome-compatibility a changed-fixed)))
+    (is (= :incompatible-scope
+           (om/classify-outcome-compatibility mutated-a mutated-b))
+        "a shared mutation of a pinned fixed input is still incompatible")))
+
+(deftest manifest-baseline-resolves-against-selected-model-pin
+  (let [baseline {:baseline/id :baseline/pro-rata-v1
+                  :baseline/version 1 :baseline/type :baseline/mechanism
+                  :baseline/root (h "b")
+                  :baseline/rationale "Retained historical allocation reference"
+                  :baseline/objective "Compare policy outcomes"
+                  :baseline/fixed-variables {:variable/claims (h "c")}
+                  :baseline/changed-variables [:variable/allocation-policy]
+                  :baseline/measures [:measure/variance]
+                  :baseline/comparison-policy :comparison/controlled-variation}
+        model (rbm/build-model
+               {:model/id :model/pro-rata-reference :model/version 1
+                :model/state {:entities [] :variables [] :authority-policies []}
+                :model/actors [{:actor/id :actor/researcher :actor/capabilities []}]
+                :model/actions [:action/compare] :model/transitions []
+                :model/invariants [] :model/baselines [baseline]})
+        manifest (om/build-manifest
+                  (assoc base-manifest :benchmark/model-root (:model/hash model)
+                         :execution/baseline baseline
+                         :execution/variation-roots
+                         {:variable/claims (h "c")
+                          :variable/allocation-policy (h "d")}))
+        substituted (om/build-manifest
+                     (assoc manifest :execution/baseline (assoc baseline :baseline/root (h "e"))))
+        alias (om/build-manifest
+               (assoc manifest :execution/baseline (assoc baseline :baseline/version :latest)))]
+    (is (:valid? (om/validate-manifest-against-model manifest model)))
+    (is (not (:valid? (om/validate-manifest-against-model substituted model))))
+    (is (not (:valid? (om/validate-manifest-against-model alias model))))))
 
 (deftest compatible-outcomes-model-corroboration
   (let [a (om/build-manifest

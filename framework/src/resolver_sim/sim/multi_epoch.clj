@@ -24,7 +24,7 @@
      the Sew replay kernel to check protocol-param self-consistency."
   (:require [resolver-sim.sim.batch         :as batch]
             [resolver-sim.sim.shared-batch         :as shared-batch]
-            [resolver-sim.sim.kernel-bridge        :as kernel-bridge]
+            [resolver-sim.sew.kernel-bridge        :as kernel-bridge]
             [resolver-sim.sim.reputation           :as rep]
             [resolver-sim.sim.trial-router         :as router]
             [resolver-sim.sim.trajectory           :as trajectory]

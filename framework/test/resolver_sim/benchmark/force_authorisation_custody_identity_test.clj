@@ -12,8 +12,8 @@
 (def prf-registry-path
   "evaluation/benchmarks/packs/prf-core/registry.edn")
 
-(def sew-registry-path
-  "evaluation/benchmarks/packs/sew/registry.edn")
+(def canonical-registry-path
+  "evaluation/benchmarks/registry.edn")
 
 (defn- edn-read [path]
   (edn/read-string (slurp path)))
@@ -38,13 +38,13 @@
       "Old Sew alias file should have been removed; canonical is in prf-core pack only"))
 
 (deftest registry-has-no-duplicate-canonical
-  (let [prf-reg (edn-read prf-registry-path)]
+  (let [prf-reg (edn-read prf-registry-path)
+        canonical-reg (edn-read canonical-registry-path)]
     (is (some #(= :benchmark/force-authorisation-custody-v1 (:benchmark/id %))
               (:benchmarks prf-reg))
         "PRF-core registry must contain the canonical entry")
-    (is (not-any? #(= :benchmark/force-authorisation-custody-v1 (:benchmark/id %))
-                  (:benchmarks (edn-read sew-registry-path)))
-        "Sew registry must NOT contain a duplicate canonical entry")))
+    (is (= [:pack/prf-core] (mapv :pack/id (:packs canonical-reg)))
+        "Canonical registry must name only present pack registries")))
 
 (deftest canonical-definition-source-is-prf-core
   (let [prf-reg (edn-read prf-registry-path)
@@ -55,12 +55,11 @@
     (is (= :experimental (:benchmark/status entry))
         "Status must match canonical definition")))
 
-(deftest sew-pack-has-no-force-authorisation-benchmark
-  (let [sew-ids (set (map :benchmark/id (:benchmarks (edn-read sew-registry-path))))]
-    (is (not (contains? sew-ids :benchmark/force-authorisation-custody-v1))
-        "Sew registry must not contain the canonical ID")
-    (is (not (contains? sew-ids :benchmark/sew-force-authorisation-custody-v1))
-        "Sew registry must not contain the legacy alias ID either")))
+(deftest retired-pack-is-not-advertised-by-current-catalogues
+  (let [canonical-reg (edn-read canonical-registry-path)
+        legacy-index (edn-read "evaluation/benchmarks/BENCHMARKS.edn")]
+    (is (not-any? #(= :pack/sew (:pack/id %)) (:packs canonical-reg)))
+    (is (every? #(.exists (java.io.File. (:manifest %))) (:benchmarks legacy-index)))))
 
 (deftest canonical-suite-is-prf-owned
   (let [defn (edn-read canonical-benchmark-path)]

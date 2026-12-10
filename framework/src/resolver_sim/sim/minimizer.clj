@@ -4,8 +4,7 @@
    triggers a target invariant violation.
 
    The core algorithm (fails?, minimize) is protocol-agnostic: pass any
-   DisputeProtocol implementation. The CLI entry point defaults to the
-   registry default protocol (resolver-sim.protocols.registry/default-protocol-id)."
+   DisputeProtocol implementation or declare the protocol in the scenario."
   (:require [resolver-sim.contract-model.replay :as replay]
             [resolver-sim.protocols.registry :as preg]
             [clojure.data.json :as json]
@@ -56,13 +55,25 @@
         (range)
         (sort-by :time events)))
 
+(defn- declared-protocol
+  [scenario]
+  (let [protocol-id (:protocol scenario)]
+    (when-not (and (string? protocol-id) (not-empty protocol-id))
+      (throw (ex-info "Scenario minimization requires an explicit protocol"
+                      {:reason :minimizer/missing-protocol
+                       :scenario-id (or (:scenario-id scenario) (:scenario/id scenario))})))
+    (or (preg/get-protocol protocol-id)
+        (throw (ex-info "Scenario minimization protocol is unavailable"
+                        {:reason :minimizer/unavailable-protocol
+                         :protocol protocol-id
+                         :known-protocols (vec (preg/known-protocol-ids))})))))
+
 (defn fails?
   "True if the scenario fails with the target-invariant violation.
-   Accepts an optional protocol (defaults to registry default protocol)."
-  ([scenario] (fails? scenario nil))
+   Uses the scenario's explicitly declared protocol unless an adapter is passed."
+  ([scenario] (fails? scenario nil (declared-protocol scenario)))
   ([scenario target-invariant]
-   (fails? scenario target-invariant
-           (preg/get-protocol preg/default-protocol-id)))
+   (fails? scenario target-invariant (declared-protocol scenario)))
   ([scenario target-invariant protocol]
    (let [res (replay/replay-with-protocol protocol scenario)
          last-entry (last (:trace res))
@@ -101,10 +112,9 @@
    Events annotated with :minimize/pin true are never removed, preserving
    causal pairs that are required to trigger a specific invariant violation.
 
-   Accepts an optional protocol (defaults to registry default protocol)."
+   Uses the scenario's explicitly declared protocol unless an adapter is passed."
   ([scenario target-invariant]
-   (minimize scenario target-invariant
-             (preg/get-protocol preg/default-protocol-id)))
+   (minimize scenario target-invariant (declared-protocol scenario)))
   ([scenario target-invariant protocol]
    (println "Starting minimization of" (count (:events scenario)) "events...")
    (let [minimized
@@ -124,6 +134,7 @@
   [["-i" "--input PATH" "Path to input trace.json"]
    ["-v" "--violation KEY" "Target invariant (e.g., :solvency)"
     :parse-fn keyword]
+   [nil "--protocol ID" "Explicit protocol override for scenarios without :protocol"]
    ["-o" "--output PATH" "Path to save minimized trace.json"]
    ["-h" "--help"]])
 
@@ -138,6 +149,7 @@
             raw-scenario (with-open [r (io/reader input-path)]
                            (json/read r :key-fn keyword))
             scenario (normalize-json-scenario raw-scenario)
+            scenario (cond-> scenario (:protocol options) (assoc :protocol (:protocol options)))
             target (:violation options)
             minimized (minimize scenario target)]
         (if-let [output-path (:output options)]

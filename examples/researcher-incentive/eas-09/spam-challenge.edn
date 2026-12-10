@@ -1,11 +1,101 @@
-{:schema-version "1.0"
- :scenario-id "eas-09-unprofitable-spam-challenge"
- :scenario-author "PRF EAS reference workflow"
- :purpose "manufactured-evidence challenge under fixed bond and no bonus"
- :protocol "research-v1"
- :agents [{:id "challenger" :address "research:challenger" :strategy "spam"}]
- :protocol-params {}
+{:schema-version "1.0",
+ :scenario-id "eas-09-unprofitable-spam-challenge",
+ :scenario-author "PRF EAS reference workflow",
+ :purpose
+ "manufactured-evidence challenge under fixed bond and no bonus",
+ :protocol "research-v1",
+ :agents
+ [{:id "challenger",
+   :address "research:challenger",
+   :strategy "spam"}],
+ :protocol-params
+ {:independence-assessment
+  {:admission-status :admitted, :result :independent},
+  :responsibility-consent
+  {:policy
+   {:revocation :immutable-decisions-successor-only,
+    :purpose :prf/accountability,
+    :subject-schema "researcher-responsibility.v1",
+    :ratifier
+    {:id "independent-ratifier",
+     :public-key
+     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQYkiCQ66sVesTd22XOR1nuTLStIICfxJgOANY2ihhsw=\n-----END PUBLIC KEY-----\n"},
+    :artifact/root
+    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+    :scope "research/challenge-adjudication",
+    :validation-root
+    "sha256:7e1820fddba485696769a1775d401616590a21d2e77a34e5b546462ea53184b0",
+    :artifact/schema "subject-decision-policy.v1",
+    :effects :content-adoption-only,
+    :domain :prf/research,
+    :reviewer
+    {:id "principal/d",
+     :public-key
+     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQMFQaR/nCuF0iGQZFyD+l4DwzWEyoQa+yX4ir0C4cPM=\n-----END PUBLIC KEY-----\n"},
+    :version 1},
+   :responsibility
+   #:responsibility{:scope "research/challenge-adjudication",
+                    :root
+                    "sha256:0e76fd1d6dcd952ec4094ef38ba1cfc6f6549f8d81d384cf306191cf84c81172",
+                    :predecessor-root nil,
+                    :valid-until 2000,
+                    :principal
+                    #:principal{:kind :opaque-id, :ref "principal/d"},
+                    :role :reviewer,
+                    :schema "researcher-responsibility.v1",
+                    :activity-root
+                    "sha256:2cd0ec4ed4ce7938e62ab6890a5c4fc807dfe34f1dc3670ba1ae40b84f80bd53",
+                    :policy-root
+                    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+                    :obligations
+                    [:adjudicate-challenge :disclose-conflicts],
+                    :valid-from 1000},
+   :history
+   [{:supersedes/root nil,
+     :history/predecessor-root
+     "sha256:17dcc3ee2c90a791febd967a9516293023594d83fc5d35693b9fb92f1d805ddd",
+     :subject/root
+     "sha256:afe3dc8f7941f67360f1643eaa1b1be6cb908acf83e7de56aba540c92ab0818a",
+     :purpose :prf/accountability,
+     :authorization
+     {:schema-version "subject-decision-authorization.v1",
+      :payload
+      {:schema-version "subject-decision.v2",
+       :payload-type "application/vnd.prf.subject-decision.v1",
+       :payload-hash
+       "sha256:cd83b9ecfa3df0a3727177828b9867e28cdb65a592de45d455eebe71d8ee41da",
+       :subject
+       {:kind "subject-decision.v2",
+        :hash
+        "sha256:cd83b9ecfa3df0a3727177828b9867e28cdb65a592de45d455eebe71d8ee41da"}},
+      :signature
+      {:algorithm "Ed25519",
+       :key-id "principal/d",
+       :value
+       "ac7f3da86fc876affed0c43852744f8ee492b984d9f2d82122861f6ca19d82cce76b2318ad2dc3d9e5eb8cc4cdfa49389973b25b648b96a9970382b65006b805"}},
+     :acceptance/root nil,
+     :policy/root
+     "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+     :artifact/root
+     "sha256:cd83b9ecfa3df0a3727177828b9867e28cdb65a592de45d455eebe71d8ee41da",
+     :authority/id "principal/d",
+     :artifact/schema "subject-decision.v2",
+     :sequence 0,
+     :verification/root
+     "sha256:5036b8530c7db87d5c447321190a844067b47b9eaf929103c9592a0e8ceb4626",
+     :domain :prf/research,
+     :decision :accept}],
+   :checkpoint
+   {:history/root
+    "sha256:88bd5e0a2e3aaff941f91eef23d9e1536c93740b93c4201e8de28d9addfbba2b",
+    :sequence 1},
+   :as-of 1050}},
  :events
- [{:seq 0 :time 1000 :agent "challenger" :action "research-challenge-lifecycle"
-   :params {:strategy :spam-challenger :oracle/challenge-valid? false
-            :payoff-costs {:investigation-cost 2 :operating-cost 2}}}]}
+ [{:seq 0,
+   :time 1000,
+   :agent "challenger",
+   :action "research-challenge-lifecycle",
+   :params
+   {:strategy :spam-challenger,
+    :oracle/challenge-valid? false,
+    :payoff-costs {:investigation-cost 2, :operating-cost 2}}}]}

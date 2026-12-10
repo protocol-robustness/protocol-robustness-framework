@@ -11,6 +11,8 @@
             [resolver-sim.protocols.registry :as protocol-registry]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.node :as evidence-node]
+            [resolver-sim.evidence.capture :as evcapture]
+            [resolver-sim.io.event-evidence]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.util.evidence :as ev]
             [resolver-sim.util.attribution :as attr]
@@ -119,14 +121,18 @@
         pre-world world
         result (or (experimental-fault-result context world event)
                    (proto/dispatch-action protocol context world event))
-        post-world (:world result)
+        ;; A rejected action has no :world in its result. Persist it as a
+        ;; state-preserving transition so the attempted inputs and rejection
+        ;; reason remain independently auditable in the ordinary replay path.
+        post-world (or (:world result) pre-world)
         flags (or (:replay-flags context) replay-flags/default-replay-flags)
         evidence (when (and (map? post-world)
                             (evidence-mode-allows? flags :transition))
                    (try
                      (attr/with-attribution
                        {:ctx/step (:seq event)
-                        :ctx/event-id (str (:seq event))}
+                        :ctx/event-id (str (:seq event))
+                        :ctx/event-index (:seq event)}
                        (ev/emit-evidence!
                         {:artifact-kind (if (:error result) :transition-error :transition)
                          :block-time (:block-time pre-world)
@@ -134,13 +140,42 @@
                          :before pre-world
                          :after post-world
                          :action action
-                         :result (select-keys result [:ok :ok? :error :result])}))
+                         :result (select-keys result [:ok :ok? :error :result :extra])}))
                      (catch Exception e
                        (log/error! :evidence-emission-failed
                                    {:action action :step (:seq event) :error (.getMessage e)})
                        nil)))
+        event-evidence (when (and (map? post-world)
+                                  (evidence-mode-allows? flags :transition))
+                         (try
+                           (evcapture/capture-event-evidence!
+                            :replay/transition
+                            (hc/project-committable-content
+                             (proto/world-snapshot protocol pre-world))
+                            (hc/project-committable-content
+                             (proto/world-snapshot protocol post-world))
+                            (hc/project-committable-content
+                             {:event/seq (:seq event)
+                              :event/time (:time event)
+                              :event/agent (:agent event)
+                              :event/action action
+                              :event/params (:params event)})
+                            (hc/project-committable-content
+                             (select-keys result [:ok :ok? :error :result :extra]))
+                            {:attribution-context
+                             {:ctx/scenario-id (get-in context [:scenario :scenario-id])
+                              :ctx/run-id (:run-id context)
+                              :ctx/step (:seq event)
+                              :ctx/event-index (:seq event)
+                              :ctx/event-id (str (:seq event))}})
+                           (catch Exception e
+                             (log/error! :event-evidence-emission-failed
+                                         {:action action :step (:seq event)
+                                          :error (.getMessage e)
+                                          :data (ex-data e)})
+                             nil)))
         _ (when evidence (chain/register-evidence! evidence))]
-    (assoc result :evidence evidence)))
+    (assoc result :evidence evidence :event-evidence event-evidence)))
 
 ;; ──────────────────────────────────────────────────────────────────────────────
 ;; Invariant Attestation Evidence (Evidence Layer 2)

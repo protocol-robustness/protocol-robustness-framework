@@ -32,6 +32,14 @@
 (defn- file-exists? [path]
   (.exists (io/file path)))
 
+(defn- pack-registry-paths
+  "Return every pack registry declared by the canonical benchmark registry."
+  []
+  (let [root hash-ref/benchmark-registry-bare-path
+        base (.getParent (io/file root))]
+    (when-let [registry (read-edn root)]
+      (mapv #(str base "/" (:pack/registry %)) (:packs registry)))))
+
 ;; ───────────────────────────────────────────────────────────────────────
 ;; Global registry validation
 ;; ───────────────────────────────────────────────────────────────────────
@@ -338,8 +346,7 @@
 
 (defn- validate-pack-capabilities
   [errors]
-  (doseq [reg-path [hash-ref/prf-core-pack-registry-path
-                    hash-ref/sew-pack-registry-path]]
+  (doseq [reg-path (pack-registry-paths)]
     (when-let [pack (read-edn reg-path)]
       (let [pack-dir (.getParent (io/file reg-path))
             manifests-by-id (into {}
@@ -360,8 +367,7 @@
 (defn- validate-duplicates
   [errors]
   (let [active-manifests (atom [])]
-    (doseq [reg-path [hash-ref/prf-core-pack-registry-path
-                      hash-ref/sew-pack-registry-path]]
+    (doseq [reg-path (pack-registry-paths)]
       (when-let [pack (read-edn reg-path)]
         (let [pack-dir (.getParent (io/file reg-path))]
           (doseq [ref (:benchmarks pack)]
@@ -387,8 +393,7 @@
 (defn- validate-no-bare-filesystem-paths
   [errors]
   (let [scenario-dir hash-ref/scenarios-edn-dir]
-    (doseq [reg-path [hash-ref/prf-core-pack-registry-path
-                      hash-ref/sew-pack-registry-path]]
+    (doseq [reg-path (pack-registry-paths)]
       (when-let [pack (read-edn reg-path)]
         (let [pack-dir (.getParent (io/file reg-path))]
           (doseq [ref (:benchmarks pack)]

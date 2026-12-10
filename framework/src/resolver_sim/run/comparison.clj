@@ -41,15 +41,29 @@
   ([left right mode]
    (when-not (#{:compatibility :regression :research} mode)
      (throw (ex-info "Unknown run comparison mode" {:mode mode})))
-   (cond (and (not (:valid? left)) (not (:valid? right))) {:classification :invalid-both-packages}
-         (not (:valid? left)) {:classification :invalid-left-package}
-         (not (:valid? right)) {:classification :invalid-right-package}
+   (cond (and (not (:valid? left)) (not (:valid? right)))
+         {:classification :invalid-both-packages :execution/status :unavailable
+          :comparability :not-comparable :observed/equal? nil
+          :hypothesis/verdict :not-evaluated :result :fail}
+         (not (:valid? left))
+         {:classification :invalid-left-package :execution/status :unavailable
+          :comparability :not-comparable :observed/equal? nil
+          :hypothesis/verdict :not-evaluated :result :fail}
+         (not (:valid? right))
+         {:classification :invalid-right-package :execution/status :unavailable
+          :comparability :not-comparable :observed/equal? nil
+          :hypothesis/verdict :not-evaluated :result :fail}
          :else (let [a (:submission left) b (:submission right)
                      cats {:semantic-outcome? (= (get-in a [:verdict :semantic-outcome]) (get-in b [:verdict :semantic-outcome]))
                            :verdict-policy? (= (get-in a [:verdict :policy-hash]) (get-in b [:verdict :policy-hash]))
                            :evaluator-implementation? (= (:evaluator a) (:evaluator b))
                            :distribution-integrity? (= (:distribution a) (:distribution b))}
                      agreed? (every? true? (vals cats))
+                     research-comparable? (every? true?
+                                                  (map cats [:verdict-policy?
+                                                             :evaluator-implementation?
+                                                             :distribution-integrity?]))
+                     outcome-equal? (:semantic-outcome? cats)
                      failed? (or (= "fail" (get-in a [:verdict :semantic-outcome]))
                                  (= "fail" (get-in b [:verdict :semantic-outcome])))
                      classification (if agreed?
@@ -58,13 +72,25 @@
                      result (case mode
                               :compatibility (if agreed? :pass :fail)
                               :regression (if (and agreed? (not failed?)) :pass :fail)
-                              :research :pass)]
+                              :research (if research-comparable? :pass :fail))]
                  {:schema-version "run-comparison.v1" :mode mode
                   :left-submission a :right-submission b
-                  :classification classification :agreement cats
+                  :classification (if (and (= mode :research)
+                                           (not research-comparable?))
+                                    :incomparable-scope
+                                    classification)
+                  :agreement cats
                   :differences (vec (for [[k v] cats :when (not v)] k))
-                  :observed/equal? agreed?
+                  :execution/status :completed
+                  :comparability (if (and (= mode :research) (not research-comparable?))
+                                   :not-comparable
+                                   :comparable)
+                  :observed/equal? (if (and (= mode :research) (not research-comparable?))
+                                     nil
+                                     (if (= mode :research) outcome-equal? agreed?))
                   :hypothesis/verdict (case mode
-                                       :research :not-provided
+                                       :research (if research-comparable?
+                                                   :not-provided
+                                                   :not-evaluated)
                                        (if (and agreed? (not failed?)) :supported :rejected))
                   :result result}))))

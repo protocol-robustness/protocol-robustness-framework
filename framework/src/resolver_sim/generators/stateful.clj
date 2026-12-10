@@ -2,29 +2,19 @@
   "Deterministic stateful scenario sequence generation."
   (:require [resolver-sim.generators.actions :as actions]
             [resolver-sim.generators.adversarial :as adv]
-            [resolver-sim.protocols.protocol :as proto]
-            [resolver-sim.protocols.registry :as preg]))
-
-(def ^:private phase1-action-order
-  {"create_escrow" 0
-   "raise_dispute" 1
-   "execute_resolution" 2
-   "execute_pending_settlement" 3})
-
-(def ^:private phase1-allowed-actions
-  (set (keys phase1-action-order)))
+            [resolver-sim.protocols.protocol :as proto]))
 
 (declare generate-event-sequence-from-intents)
 
 (defn- choose-event
   "Pick one valid event deterministically from preferred lifecycle phase,
    then seeded tie-break among same-action candidates."
-  [valid-events rng profile]
+  [valid-events rng profile protocol]
   (when (seq valid-events)
     (let [rank-fn (fn [ev]
                     (if profile
-                      (adv/profile-priority profile (:action ev))
-                      (get phase1-action-order (:action ev) 999)))
+                      (adv/profile-priority profile protocol (:action ev))
+                      999))
           sorted (sort-by rank-fn valid-events)
           best-k (rank-fn (first sorted))
           cohort (vec (filter #(= best-k (rank-fn %)) sorted))]
@@ -35,8 +25,10 @@
    Returns {:events [...], :world world-final}."
   [{:keys [seed max-steps context world0 initial-time profile protocol]
     :or {seed 42 max-steps 4 initial-time 1000 profile :phase1-lifecycle}}]
-  (let [rng (java.util.Random. (long seed))
-        protocol (or protocol (preg/get-protocol preg/default-protocol-id))]
+  (when-not protocol
+    (throw (ex-info "Stateful generation requires an explicit protocol adapter"
+                    {:reason :generator/missing-protocol})))
+  (let [rng (java.util.Random. (long seed))]
     (loop [i 0
            world world0
            events []]
@@ -47,14 +39,12 @@
               t     (if (zero? i)
                       initial-time
                       (if (#{:same-block-ordering :timeout-boundary} profile)
-                        (adv/next-time profile world prev-t i)
+                        (adv/next-time profile protocol world prev-t i)
                         (inc prev-t)))
               valid (if (= profile :phase1-lifecycle)
-                      (->> (actions/valid-next-actions protocol context world seqn t)
-                           (filter #(contains? phase1-allowed-actions (:action %)))
-                           vec)
+                      (actions/valid-next-actions protocol context world seqn t)
                       (adv/valid-next-actions profile protocol context world seqn t))
-              ev    (choose-event valid rng profile)]
+              ev    (choose-event valid rng profile protocol)]
           (if-not ev
             {:events events :world world}
             (let [r (proto/dispatch-action protocol context world ev)]
@@ -68,8 +58,10 @@
    Shorter/changed intent vectors naturally shrink failing traces."
   [{:keys [intents context world0 initial-time profile protocol]
     :or {initial-time 1000 profile :phase1-lifecycle}}]
-  (let [protocol (or protocol (preg/get-protocol preg/default-protocol-id))]
-    (loop [i 0
+  (when-not protocol
+    (throw (ex-info "Intent generation requires an explicit protocol adapter"
+                    {:reason :generator/missing-protocol})))
+  (loop [i 0
            world world0
            events []]
       (if (>= i (count intents))
@@ -79,12 +71,10 @@
               t     (if (zero? i)
                       initial-time
                       (if (#{:same-block-ordering :timeout-boundary} profile)
-                        (adv/next-time profile world prev-t i)
+                        (adv/next-time profile protocol world prev-t i)
                         (inc prev-t)))
               valid (if (= profile :phase1-lifecycle)
-                      (->> (actions/valid-next-actions protocol context world seqn t)
-                           (filter #(contains? phase1-allowed-actions (:action %)))
-                           vec)
+                      (actions/valid-next-actions protocol context world seqn t)
                       (adv/valid-next-actions profile protocol context world seqn t))
               idx   (nth intents i 0)
               ev    (when (seq valid)
@@ -94,4 +84,4 @@
             (let [r (proto/dispatch-action protocol context world ev)]
               (if (:ok r)
                 (recur (inc i) (:world r) (conj events ev))
-                {:events events :world world}))))))))
+                {:events events :world world})))))))

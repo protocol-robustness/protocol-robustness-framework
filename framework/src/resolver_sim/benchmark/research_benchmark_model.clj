@@ -417,6 +417,22 @@
                         {:baseline/id baseline-id :baseline/version version})))
       baseline)))
 
+(declare validate-model)
+
+(defn catalogue-baselines
+  "Return the model's pinned baseline references in stable ID/version order.
+   Discovery stays within the content-addressed model; this does not resolve
+   aliases or search an ambient registry. Invalid models fail closed."
+  [model]
+  (let [validation (validate-model model)]
+    (when-not (:valid? validation)
+      (throw (ex-info "Cannot discover baselines from an invalid model"
+                      {:model/id (:model/id model)
+                       :errors (:errors validation)})))
+    (->> (:model/baselines model [])
+         (sort-by (juxt (comp str :baseline/id) :baseline/version))
+         vec)))
+
 ;; ── Standalone validator ──────────────────────────────────────────────────
 
 (defn validate-model

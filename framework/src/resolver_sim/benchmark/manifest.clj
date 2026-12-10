@@ -8,6 +8,10 @@
             [resolver-sim.hash.reference :as hash-ref]))
 
 (def ^:const schema "benchmark-manifest.v1")
+(def ^:const evidence-classes #{:protocol-kernel-evidence :analytic})
+
+(defn valid-evidence-class? [value]
+  (contains? evidence-classes value))
 
 (defn manifest-root
   [manifest]
@@ -88,6 +92,13 @@
                  (conj :benchmark-manifest/unsupported-schema)
                  (and (map? manifest) (not (qualified-keyword? (:benchmark/id manifest))))
                  (conj :benchmark-manifest/missing-or-invalid-id)
+                 (and (map? manifest)
+                      (not (valid-evidence-class? (:benchmark/evidence-class manifest))))
+                 (conj :benchmark-manifest/missing-or-invalid-evidence-class)
+                 (and (contains? manifest :benchmark/execution-protocol)
+                      (not (and (string? (:benchmark/execution-protocol manifest))
+                                (not-empty (:benchmark/execution-protocol manifest)))))
+                 (conj :benchmark-manifest/invalid-execution-protocol)
                  (and (map? manifest)
                       (:benchmark/research-binding manifest)
                       (seq (validate-research-binding (:benchmark/research-binding manifest) nil)))

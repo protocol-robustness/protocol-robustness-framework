@@ -1,4 +1,5 @@
 {:benchmark/id              :benchmark/prf-protocol-robustness-v0
+ :benchmark/evidence-class  :protocol-kernel-evidence
   :benchmark/version         0
   :benchmark/status          :experimental
   :benchmark/coverage-status :partial

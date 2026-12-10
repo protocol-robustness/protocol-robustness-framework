@@ -1,9 +1,9 @@
 {:benchmark/id :benchmark/community-dispute-liveness-v1
- :description "DEPRECATED — migrated to evaluation/benchmarks/packs/sew/dispute-liveness-v1.edn"
- :canonical-location "evaluation/benchmarks/packs/sew/dispute-liveness-v1.edn"
+ :benchmark/evidence-class :analytic
+ :description "Archived community dispute-liveness prototype; no current canonical replacement is registered."
  :deprecated true
  :deprecated-on "2026-06-27"
- :replaced-by :benchmark/sew-dispute-liveness-v1
+ :archive/reason :retired-pack-removed
 
  :benchmark/domain          :domain/escrow-dispute-resolution
  :benchmark/protocol        :protocol/sew

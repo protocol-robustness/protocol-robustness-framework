@@ -19,6 +19,7 @@
             [resolver-sim.config.paths :as paths]
             [resolver-sim.io.edn :as ppedn]
             [resolver-sim.execution.executable-distribution :as executable-distribution]
+            [resolver-sim.protocols.registry :as protocols]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.tools.cli :refer [parse-opts]]
@@ -313,7 +314,7 @@
 
 (defn- dispatch-game-theory
   [_args options]
-  (let [{:keys [suite format out claim-id strategic]} options]
+  (let [{:keys [suite format out claim-id strategic protocol-id]} options]
     (if strategic
       (binding [chain/*allow-dirty* true]
         (let [claim-kw (or (some-> claim-id keyword)
@@ -335,6 +336,10 @@
             (println "  Output:" f))
           (System/exit (:exit-code result))))
       (let [result (gt/run-equilibrium-validation
+                    :protocol (or (when protocol-id (protocols/get-protocol protocol-id))
+                                  (throw (ex-info "--protocol is required and must name a registered adapter"
+                                                  {:error :protocol-required
+                                                   :protocol-id protocol-id})))
                     :suite (when suite
                              (keyword (str/replace-first suite #"^:" "")))
                     :format (or (keyword format) :both)
@@ -423,6 +428,7 @@
 
 (def ^:private game-theory-options
   [["-s" "--suite SUITE" "Equilibrium suite keyword (e.g. :suites/spe-validation)"]
+   [nil "--protocol ID" "Protocol adapter ID required for suite replay"]
    [nil "--out DIR" "Output directory" :default "./prf-out/game-theory"]
    ["-f" "--format FORMAT" "Output format: edn, json, or both" :default "both"]
    [nil "--strategic" "Run strategic claim validation artifact generation"]

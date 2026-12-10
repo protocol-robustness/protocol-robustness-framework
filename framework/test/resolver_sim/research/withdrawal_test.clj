@@ -92,8 +92,8 @@
                      (:use-case/allowed-capabilities withdrawal)))))
     (is (= (set (map #(keyword (format "WD-%02d" %)) (range 1 16)))
            (set (map :id coverage))))
-    (is (= :unsupported (:status (nth coverage 12))))
-    (is (= :composition-pending-eas-06 (:status (nth coverage 14))))))
+    (is (= :modelled-bounded (:status (nth coverage 12))))
+    (is (= :composed-eas-06 (:status (nth coverage 14))))))
 
 (defn- settlement-fixture []
   (withdrawal/settlement-state

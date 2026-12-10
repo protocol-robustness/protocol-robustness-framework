@@ -120,9 +120,7 @@
 
 (defn pack-registry-path
   "Resolve a pack registry path relative to the canonical registry base.
-   The canonical registry lives at resource:evaluation/benchmarks/registry.edn,
-   so pack registries like 'packs/sew/registry.edn' are resolved as
-   resource:evaluation/benchmarks/packs/sew/registry.edn by default."
+   Pack registries are resolved relative to resource:benchmarks/registry.edn."
   ([pack-rel-path]
    (pack-registry-path pack-rel-path nil))
   ([pack-rel-path registry-path]

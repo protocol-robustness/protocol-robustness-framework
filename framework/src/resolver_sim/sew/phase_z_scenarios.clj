@@ -1,4 +1,4 @@
-(ns resolver-sim.sim.adversarial.phase-z-scenarios
+(ns resolver-sim.sew.phase-z-scenarios
   "Phase Z adversarial scenarios mapped to the contract-model replay format.
 
    Phase Z tests legitimacy / participation collapse using concrete EVM-like
@@ -10,11 +10,7 @@
    auto_cancel_disputed becomes eligible at (raise_dispute_time + max-dispute-duration)
    for each workflow."
   (:require [resolver-sim.contract-model.replay :as replay]
-            [resolver-sim.protocols.registry :as preg]
             [resolver-sim.sim.trace-score :as ts]))
-
-(defn- default-protocol []
-  (preg/get-protocol preg/default-protocol-id))
 
 ;; ---------------------------------------------------------------------------
 ;; Shared protocol params (maps to vault's 90-day maxDisputeDuration)
@@ -165,8 +161,8 @@
 (defn run-and-score
   "Run a Phase Z scenario through replay-with-protocol and score the result.
    Returns a map with :scenario, :result, :scored-result."
-  [scenario]
-  (let [result (replay/replay-with-protocol (default-protocol) scenario)
+  [protocol scenario]
+  (let [result (replay/replay-with-protocol protocol scenario)
         scored-result (ts/score-result result)]
     {:scenario scenario
      :result result
@@ -174,9 +170,9 @@
      :categories (ts/score-category scored-result)}))
 
 (defn run-all
-  "Run all Phase Z scenarios and return scored results, sorted by score descending."
-  []
+  "Run all Phase Z scenarios with an explicit adapter and sort by score descending."
+  [protocol]
   (->> all-scenarios
-       (mapv run-and-score)
+       (mapv #(run-and-score protocol %))
        (sort-by #(- (get-in % [:scored-result :trace-score] 0)))))
 

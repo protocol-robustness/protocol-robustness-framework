@@ -65,14 +65,22 @@
           (or (nil? scenario-a) (nil? scenario-b))
           (do (if json?
                 (emit-json! stdout {:schema-version "scenario-trace-comparison.v1"
-                                    :status "error" :error "Two scenario references required"})
+                                    :status "error" :error "Two scenario references required"
+                                    :execution/status :unavailable
+                                    :comparability :not-comparable
+                                    :observed/equal? nil
+                                    :hypothesis/verdict :not-evaluated})
                 (println "Usage: bin/prf scenario compare REF-A REF-B [--out DIR]"))
               {:exit-code 2 :message "Two scenario references required"})
 
           (= scenario-a scenario-b)
           (do (if json?
                 (emit-json! stdout {:schema-version "scenario-trace-comparison.v1"
-                                    :status "error" :error "Scenario references must differ"})
+                                    :status "error" :error "Scenario references must differ"
+                                    :execution/status :unavailable
+                                    :comparability :not-comparable
+                                    :observed/equal? nil
+                                    :hypothesis/verdict :not-evaluated})
                 (println "Error: scenario references must differ"))
               {:exit-code 2 :message "Identical scenarios"})
 
@@ -95,25 +103,40 @@
                 (println)
                 (cond
                   (or (not= :completed status-a) (not= :completed status-b))
-                  (do (println "Cannot compare - one or both scenarios failed:")
-                      (println (str "  " scenario-a ": " status-a))
-                      (println (str "  " scenario-b ": " status-b))
-                      (when json?
-                        (emit-json! stdout {:schema-version "scenario-trace-comparison.v1"
-                                            :status "execution-failed"
-                                            :run-a run-a-dir :run-b run-b-dir
-                                            :execution-a status-a :execution-b status-b
-                                            :semantic-outcome-a (:scenario/outcome result-a)
-                                            :semantic-outcome-b (:scenario/outcome result-b)}))
-                      {:exit-code 1 :message "Scenario execution failed"})
+                  (let [judgement (comparison-result mode status-a status-b
+                                                     (:scenario/outcome result-a)
+                                                     (:scenario/outcome result-b)
+                                                     nil nil nil)]
+                    (println "Cannot compare - one or both scenarios failed:")
+                    (println (str "  " scenario-a ": " status-a))
+                    (println (str "  " scenario-b ": " status-b))
+                    (when json?
+                      (emit-json! stdout (merge
+                                          {:schema-version "scenario-trace-comparison.v1"
+                                           :run-a run-a-dir :run-b run-b-dir
+                                           :execution-a status-a :execution-b status-b
+                                           :semantic-outcome-a (:scenario/outcome result-a)
+                                           :semantic-outcome-b (:scenario/outcome result-b)}
+                                          (-> judgement
+                                              (update :status name)))))
+                    {:exit-code (:exit-code judgement) :message "Scenario execution failed"})
 
                   (or (nil? (:replay-path result-a)) (nil? (:replay-path result-b)))
-                  (do (println "Cannot compare - replay output not found for one or both scenarios")
-                      (when json?
-                        (emit-json! stdout {:schema-version "scenario-trace-comparison.v1"
-                                            :status "replay-missing"
-                                            :run-a run-a-dir :run-b run-b-dir}))
-                      {:exit-code 1 :message "Replay output missing"})
+                  (let [judgement (comparison-result mode status-a status-b
+                                                     (:scenario/outcome result-a)
+                                                     (:scenario/outcome result-b)
+                                                     nil nil nil)]
+                    (println "Cannot compare - replay output not found for one or both scenarios")
+                    (when json?
+                      (emit-json! stdout (merge
+                                          {:schema-version "scenario-trace-comparison.v1"
+                                           :run-a run-a-dir :run-b run-b-dir
+                                           :execution-a status-a :execution-b status-b
+                                           :semantic-outcome-a (:scenario/outcome result-a)
+                                           :semantic-outcome-b (:scenario/outcome result-b)}
+                                          (-> judgement
+                                              (update :status name)))))
+                    {:exit-code (:exit-code judgement) :message "Replay output missing"})
 
                   :else
                   (let [trace-a (diff-runner/trace-from-replay-json (:replay-path result-a))
@@ -146,5 +169,9 @@
                 (println "Comparison failed:" (.getMessage e))
                 (when json?
                   (emit-json! stdout {:schema-version "scenario-trace-comparison.v1"
-                                      :status "error" :error (.getMessage e)}))
+                                      :status "error" :error (.getMessage e)
+                                      :execution/status :unavailable
+                                      :comparability :not-comparable
+                                      :observed/equal? nil
+                                      :hypothesis/verdict :not-evaluated}))
                 {:exit-code 1 :message (.getMessage e)}))))))))

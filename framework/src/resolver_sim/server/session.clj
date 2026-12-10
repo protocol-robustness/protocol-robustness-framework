@@ -21,16 +21,6 @@
             [resolver-sim.world.authority           :as auth]))
 
 ;; ---------------------------------------------------------------------------
-;; Protocol registry
-;; ---------------------------------------------------------------------------
-
-(def ^:private protocol-registry
-  "Map of protocol-id string -> Protocol instance.
-   Sourced from the central protocol registry."
-  (into {} (map (fn [pid] [pid (preg/get-protocol pid)])
-                (preg/known-protocol-ids))))
-
-;; ---------------------------------------------------------------------------
 ;; Session store
 ;; ---------------------------------------------------------------------------
 
@@ -85,13 +75,19 @@
 
 (defn create-session!
   ([session-id agents protocol-params initial-block-time]
-   (create-session! session-id agents protocol-params initial-block-time preg/default-protocol-id))
+   (create-session! session-id agents protocol-params initial-block-time nil))
   ([session-id agents protocol-params initial-block-time protocol-id]
-   (let [pid        (or protocol-id preg/default-protocol-id)
-         protocol   (get protocol-registry pid)]
-     (if-not protocol
-       {:ok false :error :unknown-protocol :detail {:protocol-id pid
-                                                    :known (keys protocol-registry)}}
+   (let [protocol (when (and (string? protocol-id) (not-empty protocol-id))
+                    (preg/get-protocol protocol-id))]
+     (cond
+       (not (and (string? protocol-id) (not-empty protocol-id)))
+       {:ok false :error :protocol-required}
+
+       (nil? protocol)
+       {:ok false :error :unknown-protocol :detail {:protocol-id protocol-id
+                                                    :known (vec (preg/known-protocol-ids))}}
+
+       :else
        (let [agent-list (normalise-agents agents)
              params     (normalise-params protocol-params)
              validation (replay/validate-agents agent-list)]

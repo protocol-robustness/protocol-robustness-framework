@@ -800,7 +800,7 @@ run_suites() {
    )
 
    local suites_ran=${#suites[@]} suites_failed=0
-   clojure -M:test:with-sew -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
+   PRF_PROTOCOL_ID=sew-v1 clojure -M:test:with-sew -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
 
    echo ""
    echo "=== Suite Run Complete ==="
@@ -834,7 +834,8 @@ run_routed_suites() {
 (require '[resolver-sim.io.fixtures :as io-fix])
 (let [suites $suite_filter
       verify-opts {:golden-verify-mode :replay-and-theory}
-      results (map (fn [id] [id (io-fix/run-suite-from-key id :verify nil verify-opts)]) suites)
+      protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+      results (map (fn [id] [id (io-fix/run-suite-from-key id :verify protocol verify-opts)]) suites)
       any-fail (some (fn [[_ r]] (not (:ok? r))) results)]
   (doseq [[suite-id result] results]
     (f/emit-suite-result suite-id result)
@@ -865,7 +866,8 @@ run_dr3_coverage() {
   cat > "$tmpfile" << 'CLOJURE'
 (require '[resolver-sim.sim.fixtures :as f])
 (require '[resolver-sim.io.fixtures :as io-fix])
-(let [r (io-fix/run-suite-from-key :suites/dr3-critical nil nil {})]
+(let [protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+      r (io-fix/run-suite-from-key :suites/dr3-critical nil protocol {})]
   (f/emit-suite-result :suites/dr3-critical r)
   (println (str :suites/dr3-critical " → " (if (:ok? r) "PASS" "FAIL")))
   (when-not (:ok? r)
@@ -928,7 +930,8 @@ run_equivalence_new() {
           :suites/equivalence-escalation-boundaries
           :suites/equivalence-accounting-min
           :suites/equivalence-money-path-integrity]
-      results (map (fn [id] [id (io-fix/run-suite-from-key id nil nil {})]) suites)
+  protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+  results (map (fn [id] [id (io-fix/run-suite-from-key id nil protocol {})]) suites)
       any-fail (some (fn [[_ r]] (not (:ok? r))) results)]
   (doseq [[suite-id result] results]
     (f/emit-suite-result suite-id result)

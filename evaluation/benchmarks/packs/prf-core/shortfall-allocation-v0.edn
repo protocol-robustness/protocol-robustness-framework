@@ -1,4 +1,6 @@
 {:benchmark/id              :benchmark/prf-shortfall-allocation-v0
+ :benchmark/evidence-class  :protocol-kernel-evidence
+ :benchmark/execution-protocol "sew-v1"
   :benchmark/version         0
   :benchmark/status          :experimental
   :benchmark/coverage-status :partial

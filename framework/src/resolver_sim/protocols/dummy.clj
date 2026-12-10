@@ -46,6 +46,9 @@
       {:block-time (:block-ts tctx)
        :time       tctx}))
 
+  (available-actions [_ _world _actor]
+    [])
+
   (open-entities [_ _world]
     [])
 

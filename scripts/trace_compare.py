@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import tempfile
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -54,7 +55,7 @@ def extract_metrics(doc: dict[str, Any]) -> dict[str, tuple[int | Decimal | None
     return {}
 
 
-def metric_delta(base_m: dict[str, Any], cand_m: dict[str, Any]) -> dict[str, dict[str, Any]]:
+def metric_delta(base_m: dict[str, Any], cand_m: dict[str, Any], *, eligible: bool = True) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     all_keys = sorted(set(base_m.keys()) | set(cand_m.keys()))
     for k in all_keys:
@@ -66,13 +67,34 @@ def metric_delta(base_m: dict[str, Any], cand_m: dict[str, Any]) -> dict[str, di
         c = _metric_number(c)
         present = left is not None and right is not None and b is not None and c is not None
         units_match = bu == cu
-        comparable = present and units_match
+        comparable = eligible and present and units_match
         delta = c - b if comparable else None
+        reason = (None if comparable else
+                  "incomplete-execution" if not eligible else
+                  "missing-value" if not present else "incompatible-units")
         out[k] = {"baseline": b, "candidate": c, "delta": delta,
                   "baseline_unit": bu, "candidate_unit": cu,
                   "comparable": comparable,
-                  "reason": None if comparable else ("missing-value" if not present else "incompatible-units")}
+                  "reason": reason}
     return out
+
+
+def execution_status(doc: dict[str, Any]) -> str:
+    """Classify execution evidence without treating absent metadata as failure or success."""
+    raw_status = doc.get("execution-status", doc.get("status"))
+    status = str(raw_status).lower().lstrip(":") if raw_status is not None else None
+    if status in {"failed", "failure", "error"}:
+        return "failed"
+    if doc.get("complete") is False or status in {"incomplete", "cancelled", "canceled"}:
+        return "incomplete"
+    if (doc.get("complete") is True
+            and status in {"completed", "pass", "passed", "success", "succeeded"}):
+        return "completed"
+    return "unavailable"
+
+
+def execution_completed(doc: dict[str, Any]) -> bool:
+    return execution_status(doc) == "completed"
 
 
 def _format_number(value: Any, *, signed: bool = False) -> str:
@@ -229,8 +251,8 @@ def build_structural_summary(base: dict[str, Any], cand: dict[str, Any]) -> dict
             "only_in_candidate": truncate_value(divergence.get("only_in_candidate")),
         }
 
-    complete_a = bool(extract_trace(base)) and bool(base.get("complete", True))
-    complete_b = bool(extract_trace(cand)) and bool(cand.get("complete", True))
+    complete_a = bool(extract_trace(base)) and execution_completed(base)
+    complete_b = bool(extract_trace(cand)) and execution_completed(cand)
     comparable = complete_a and complete_b
     return {
         "baseline_projection_hash": base_hash,
@@ -291,21 +313,31 @@ def compare_documents(
 ) -> dict[str, Any]:
     base_m = extract_metrics(base)
     cand_m = extract_metrics(cand)
-    deltas = metric_delta(base_m, cand_m)
+    base_execution_status = execution_status(base)
+    candidate_execution_status = execution_status(cand)
+    executions_completed = (base_execution_status == "completed"
+                            and candidate_execution_status == "completed")
+    overall_execution_status = (
+        "failed" if "failed" in {base_execution_status, candidate_execution_status}
+        else "incomplete" if "incomplete" in {base_execution_status, candidate_execution_status}
+        else "completed" if executions_completed
+        else "unavailable")
+    deltas = metric_delta(base_m, cand_m, eligible=executions_completed)
     structural = build_structural_summary(base, cand)
+    metrics_comparable = bool(deltas) and all(row["comparable"] for row in deltas.values())
 
     summary = {
         "baseline": {
             "path": baseline_path,
             "outcome": extract_outcome(base),
-            "execution_status": base.get("execution-status", base.get("status", "unknown")),
+            "execution_status": base_execution_status,
             "events_processed": extract_events_processed(base),
             "projection_hash": structural["baseline_projection_hash"],
         },
         "candidate": {
             "path": candidate_path,
             "outcome": extract_outcome(cand),
-            "execution_status": cand.get("execution-status", cand.get("status", "unknown")),
+            "execution_status": candidate_execution_status,
             "events_processed": extract_events_processed(cand),
             "projection_hash": structural["candidate_projection_hash"],
         },
@@ -316,9 +348,12 @@ def compare_documents(
         },
         "structural_diff": structural,
         "comparison": {
+            "execution_status": overall_execution_status,
             "comparable": structural["trace_comparable"],
             "observed_equal": structural["worlds_identical"] if structural["trace_comparable"] else None,
             "execution_outcomes_equal": extract_outcome(base) == extract_outcome(cand),
+            "metrics_comparable": metrics_comparable,
+            "hypothesis_verdict": "not-provided",
         },
     }
     summary["headline"] = make_headline(
@@ -376,6 +411,7 @@ def to_markdown(summary: dict[str, Any]) -> str:
         "",
         "| Dimension | Baseline | Candidate | Status |",
         "|---|---|---|---|",
+        f"| **Execution** | {b['execution_status']} | {c['execution_status']} | {'✅ COMPLETED' if summary['comparison']['execution_status'] == 'completed' else '❌ ' + summary['comparison']['execution_status'].upper()} |",
         f"| **Outcome** | {b['outcome']} | {c['outcome']} | {'✅ MATCH' if b['outcome'] == c['outcome'] else '❌ DIVERGED'} |",
         f"| **Events** | {b['events_processed']} | {c['events_processed']} | {'✅ MATCH' if b['events_processed'] == c['events_processed'] else '⚠️ DIFF'} |",
         f"| **Entities** | {summary['terminal_entity_counts']['baseline']} | {summary['terminal_entity_counts']['candidate']} | {'✅ MATCH' if summary['terminal_entity_counts']['baseline'] == summary['terminal_entity_counts']['candidate'] else '⚠️ DIFF'} |",
@@ -438,26 +474,56 @@ def repo_root() -> Path:
 
 
 def replay_scenario(trace_path: Path, out_path: Path, *, cwd: Path | None = None) -> None:
-    """Replay a fixture trace via Clojure (-M:test) and write JSON replay result."""
+    """Run a scenario through the normal CLI and project its persisted package."""
     root = cwd or repo_root()
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    clj = f"""
-(require '[resolver-sim.io.scenarios :as io-sc]
-         '[resolver-sim.scenario.normalize :as normalize]
-         '[resolver-sim.protocols.sew :as sew]
-         '[resolver-sim.io.serialization :as ser])
-(let [raw (io-sc/load-scenario-file {json.dumps(str(trace_path.resolve()))})
-      scenario (normalize/normalize-scenario raw)
-      result (sew/replay-with-sew-protocol scenario)]
-  (spit {json.dumps(str(out_path.resolve()))} (ser/serialize-artifact result)))
-"""
-    subprocess.run(
-        ["clojure", "-M:test", "-e", clj],
+    run_root = Path(tempfile.mkdtemp(prefix=f"{out_path.stem}-run-", dir=out_path.parent))
+    cli_result = subprocess.run(
+        ["clojure", "-M:with-sew:test", "-m", "resolver-sim.cli.main", "run-scenario",
+         str(trace_path.resolve()), "--run-root", str(run_root)],
         cwd=root,
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
     )
+    completion_path = run_root / "completion.json"
+    completion = (json.loads(completion_path.read_text(encoding="utf-8"))
+                  if completion_path.is_file() else {})
+    completed = (cli_result.returncode == 0
+                 and completion.get("status") == "completed"
+                 and completion.get("exit_code") == 0)
+    replay_files = sorted(run_root.glob("scenarios/**/execution/replay-output.json"))
+    scenario_root = replay_files[0].parents[1] if len(replay_files) == 1 else None
+    trace_summary_path = scenario_root / "summaries/trace-summary.json" if scenario_root else None
+    metric_summary_path = scenario_root / "summaries/metrics.json" if scenario_root else None
+    trace_summary = (json.loads(trace_summary_path.read_text(encoding="utf-8"))
+                     if trace_summary_path and trace_summary_path.is_file() else {})
+    metric_summary = (json.loads(metric_summary_path.read_text(encoding="utf-8"))
+                      if metric_summary_path and metric_summary_path.is_file() else {})
+    evidence_dir = scenario_root / "forensic/event-evidence" if scenario_root else None
+    transition_files = sorted(evidence_dir.glob("transition-*.json")) if evidence_dir else []
+    transitions = [json.loads(path.read_text(encoding="utf-8")) for path in transition_files]
+    transitions.sort(key=lambda item: item.get("inputs", {}).get("event/seq", -1))
+    event_count = trace_summary.get("events_processed", len(transitions))
+    complete = completed and bool(transitions) and len(transitions) == event_count
+    projection = {
+        "execution-status": "completed" if completed else "failed",
+        "complete": complete,
+        "outcome": completion.get("outcome", "unknown"),
+        "events-processed": event_count,
+        "metrics": metric_summary.get("metrics", {}),
+        "trace": [
+            {"action": item.get("inputs", {}).get("event/action"),
+             "world": item.get("post-state", {})}
+            for item in transitions
+        ],
+        "run-package-root": str(run_root),
+    }
+    if not completed:
+        projection["execution-error"] = (cli_result.stderr.strip()
+                                         or cli_result.stdout.strip()
+                                         or f"CLI exited with {cli_result.returncode}")
+    out_path.write_text(json.dumps(projection, indent=2, default=str), encoding="utf-8")
 
 
 def write_comparison_report(

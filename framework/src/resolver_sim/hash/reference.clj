@@ -112,10 +112,6 @@
   "CLI command dispatch registry resource path."
   "prf/commands/registry.edn")
 
-(def ^:const sew-pack-registry-path
-  "Sew benchmark pack registry file path."
-  "evaluation/benchmarks/packs/sew/registry.edn")
-
 (def ^:const prf-core-pack-registry-path
   "PRF-core benchmark pack registry file path."
   "evaluation/benchmarks/packs/prf-core/registry.edn")
@@ -159,10 +155,6 @@
 (def ^:const reference-validation-suite-manifest
   "Reference validation suite manifest resource path."
   "resource:suites/reference-validation-v1/manifest.edn")
-
-(def ^:const escrow-dispute-pack-path
-  "Sew escrow dispute benchmark pack path (bare — add resource-prefix for classpath)."
-  "evaluation/benchmarks/packs/sew/escrow-dispute-v1.edn")
 
 (def sha256-ref-pattern canonical-reference/sha256-ref-pattern)
 

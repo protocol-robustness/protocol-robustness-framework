@@ -725,7 +725,7 @@
    :command/backstop-tier :default
    :command/jar-availability :native
    :command/runtime :jvm
-    :command/options [{:name "--protocol" :type :string :doc "Protocol ID (default sew-v1)"}
+    :command/options [{:name "--protocol" :type :string :doc "Protocol ID" :required true}
                       {:name "--suite-root" :type :string :doc "Suite root directory (contains manifest.edn)"}
                       {:name "--json" :type :flag :doc "Output as JSON"}]
     :command/outputs []

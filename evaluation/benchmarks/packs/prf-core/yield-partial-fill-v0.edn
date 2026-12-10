@@ -1,4 +1,5 @@
 {:benchmark/id              :benchmark/prf-yield-partial-fill-v0
+ :benchmark/evidence-class  :protocol-kernel-evidence
  :benchmark/solidity-binding :none
   :benchmark/version         0
   :benchmark/status          :experimental

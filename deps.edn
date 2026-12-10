@@ -44,6 +44,7 @@
     :paths/protocols-src ["protocols_src"]
     :paths/protocols     ["protocols_src" "protocols_src/test"]
     :paths/protocols-runtime ["protocols_src"]
+    :paths/benchmark-data ["evaluation"]
     :paths/dev           ["tooling/dev" "framework/test"]    ;; = dev + test
      :paths/src           ["framework/src" "yield_runtime_src"]
      :paths/pro-rata-contract ["pro-rata/contract-source"]
@@ -74,7 +75,7 @@
      :extra-deps {org.clojure/test.check {:mvn/version "1.1.1"}}}
 
    :with-sew
-   {:extra-paths [:paths/protocols]
+   {:extra-paths [:paths/protocols :paths/benchmark-data]
     :override-deps {org.protocol-robustness/prf-core
                     {:git/url "https://github.com/protocol-robustness/protocol-robustness-framework.git"
                      :git/sha "72c4048ffe217a16881faef370ffbb498516f161"

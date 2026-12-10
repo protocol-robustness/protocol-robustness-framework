@@ -197,6 +197,97 @@
      :source source :policy policy :funding funding :rows rows :observations observations
      :transfers transfers :terminal terminal :derived derived}))
 
+(defn recovery-assessment
+  "Reconcile the retained stale-assurance recovery evidence without changing it.
+   Saved replay objects and Foundry run logs are checked against the recovery
+   context. Semantic and byte equality are reported separately; underspecified
+   equality and finalization scopes remain unresolved."
+  [{:keys [files] :as evidence}]
+  (let [material (evidence-material evidence)
+        read (fn [path] (parse-json (get files path)))
+        context (read "recovery/recovery-context.json")
+        witness (read "recovery/recovery-witness.json")
+        rust-bytes (get files "recovery/recovery-replay.json")
+        clojure-bytes (get files "recovery/recovery-clojure-replay.json")
+        rust (read "recovery/recovery-replay.json")
+        clojure (read "recovery/recovery-clojure-replay.json")
+        proof (read "recovery/proof-verification.json")
+        binding (read "recovery/recovery-reserve-binding.json")
+        foundry-log (String. ^bytes (get files "recovery/stage2-qualification-updated.log") "UTF-8")
+        blocked-log (String. ^bytes (get files "recovery/blocked-finalization-test.log") "UTF-8")
+        reserve (get-in context [:economic-reserve-state])
+        witness-reserve (get-in witness [:economic-reserve-state])
+        replay-equal? (= rust clojure)
+        replay-byte-equal? (java.util.Arrays/equals ^bytes rust-bytes ^bytes clojure-bytes)
+        recorded-equal? (get-in proof [:sourceReplay :equal])
+        foundry-finalization-attempted?
+        (and (str/includes? foundry-log "[PASS] test_RecoveryWithFreshV3Proof()")
+             (str/includes? blocked-log "[PASS] test_RecoveryWithFreshV3Proof()")
+             (str/includes? (String. ^bytes (get files "PartialFillV3Controlled.t.sol") "UTF-8")
+                            "operator.finalizeProtectedCapital();"))
+        entitlement-amounts (mapv #(parse-long (:amount %)) (:ordered-entitlements rust))
+        proof-reserve (:reserveSnapshot proof)
+        checks {:context-and-witness (= (-> reserve (update :policy-root #(str/replace % #"(?i)^0x" "")))
+                                        witness-reserve)
+                :reserve-binding (and (= 31337 (:chain binding))
+                                      (= (:operation-id (:prepared-operation context))
+                                         (:operation binding))
+                                      (= (lower (get-in context [:prepared-operation :reserve]))
+                                         (lower (:reserve binding)))
+                                      (= (lower (get-in context [:prepared-operation :token]))
+                                         (lower (:token binding))))
+                :proof-snapshot (and (= (:availability-revision reserve)
+                                         (:availabilityRevision proof-reserve))
+                                     (= (:gross-balance reserve) (:grossBalance proof-reserve))
+                                     (= (:reserved-before reserve) (:reservedBefore proof-reserve))
+                                     (= (:protected-capital reserve) (:protectedCapital proof-reserve))
+                                     (= (:available-amount reserve) (:availableAmount proof-reserve)))
+                :replay-operation (= (get-in context [:prepared-operation :operation-id])
+                                     (:operation-id rust) (:operation-id clojure))
+                :replay-reserve-commitment
+                (= (str/replace (:reserveStateCommitment proof) #"(?i)^0x" "")
+                   (:reserve-state-commitment rust) (:reserve-state-commitment clojure))
+                :replay-entitlements (= [35 21 14] entitlement-amounts)
+                :rust-clojure-replay-semantic-equal replay-equal?
+                :rust-clojure-replay-byte-equal replay-byte-equal?
+                :recorded-replay-equal-matches-byte-identity
+                (= recorded-equal? replay-byte-equal?)
+                :foundry-finalization-attempted? foundry-finalization-attempted?
+                :foundry-qualification-passed
+                (and (str/includes? foundry-log "[PASS] test_RecoveryWithFreshV3Proof()")
+                     (str/includes? blocked-log "[PASS] test_RecoveryWithFreshV3Proof()"))}
+        issues (cond-> []
+                 (not replay-equal?) (conj :independent-replay-mismatch)
+                 (not= replay-equal? replay-byte-equal?)
+                 (conj :source-replay-equality-semantics-ambiguous)
+                 (not foundry-finalization-attempted?)
+                 (conj :foundry-finalization-attempt-not-reproduced)
+                 (and foundry-finalization-attempted?
+                      (= "not attempted; the active one-unit reserve hold correctly blocks finalization"
+                         (get-in proof [:recoveryOutcome :terminalFinalization])))
+                 (conj :recovery-outcome-scope-ambiguous)
+                 (not= "not attempted; the active one-unit reserve hold correctly blocks finalization"
+                       (get-in proof [:recoveryOutcome :terminalFinalization]))
+                 (conj :recovery-outcome-summary-unrecognized)
+                 (not (:foundry-qualification-passed checks)) (conj :foundry-recovery-test-missing)
+                 (not (every? true? (vals (dissoc checks :foundry-qualification-passed))))
+                 (conj :recovery-context-inconsistent))]
+    {:status (if (empty? issues) :qualified :unresolved)
+     :checks checks
+     :recovery/root (decisions/root "partial-fill-recovery-evidence.v1"
+                                    {:evidence/root (:evidence/root material)
+                                     :checks checks
+                                     :recorded-source-replay-equal? recorded-equal?
+                                     :replay-byte-equal? replay-byte-equal?})
+     :actual-source-replay-equal? replay-equal?
+     :actual-source-replay-byte-equal? replay-byte-equal?
+     :recorded-source-replay-equal? recorded-equal?
+     :recorded-source-replay-matches-byte-identity? (= recorded-equal? replay-byte-equal?)
+     :recorded-source-replay-matches-semantic-equality? (= recorded-equal? replay-equal?)
+     :foundry-finalization-attempted? foundry-finalization-attempted?
+     :recovery/outcome (get-in proof [:recoveryOutcome])
+     :issues issues}))
+
 (def statement-fields
   #{:artifact/schema :artifact/root :domain :purpose :phase :predecessor/root
     :evidence/root :source/root :economic-policy/root :operation/id

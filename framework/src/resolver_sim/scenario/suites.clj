@@ -156,6 +156,20 @@ OVERLAP WARNING:
    (str (paths/traces-dir) "/s-extortion-unilateral-cancel.trace.json")
    (str (paths/traces-dir) "/s-extortion-unilateral-cancel-dual.trace.json")])
 
+(def ^:private eas-08-withdrawal-scenario-paths
+  ["resource:examples/researcher-incentive/eas-08/withdrawal-challenge-run.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-challenge-forfeit.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-challenge-held.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-stale-interaction.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-unknown-independence.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-missing-consent.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-wrong-consent.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-truncated-consent-history.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-negative-control.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-operator-timeout.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-accounting-gate-failure.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-quota-deficient-ratification.edn"])
+
 (def ^:private reference-validation-scenario-ids
   ["S25_profit-maximizer-slash-lifecycle"
    "S62_resolver-throughput-exhaustion"
@@ -255,8 +269,7 @@ OVERLAP WARNING:
                                                    ordering, and extortion resistance.  All files are standalone .trace.json."
                                   :kind         :file-path-suite
                                   :ci-tier      :reference}
-   :eas-08-withdrawal-challenge   {:paths ["examples/researcher-incentive/eas-08/withdrawal-challenge-run.edn"
-                                           "examples/researcher-incentive/eas-08/withdrawal-negative-control.edn"]
+   :eas-08-withdrawal-challenge   {:paths eas-08-withdrawal-scenario-paths
                                   :protocol-id "research-v1"
                                   :title "EAS-08 withdrawal and challenge reference"
                                   :description "Generic replay of withdrawal accounting, challenge closure, and a strict restricted-capital negative control."
@@ -325,6 +338,13 @@ OVERLAP WARNING:
     :description "Alias for :suite/force-authorisation-custody-v1."
     :kind :file-path-suite
     :ci-tier :coverage}
+   :suite/eas-08-withdrawal-challenge
+   {:paths eas-08-withdrawal-scenario-paths
+    :protocol-id "research-v1"
+    :title "EAS-08 withdrawal and challenge benchmark suite"
+    :description "Research-v1 scenarios for withdrawal, challenge lifecycle, expected rejection, and accounting invariant qualification."
+    :kind :file-path-suite
+    :ci-tier :reference}
    :suite/reference-validation-v1 {:scenario-ids reference-validation-scenario-ids
                                    :protocol-id  "sew-v1"
                                    :title        "Reference validation v1 — protocol robustness scenarios"
@@ -385,9 +405,16 @@ OVERLAP WARNING:
   (or (get suites suite-key) (get pack-suites suite-key)))
 
 (defn suite-protocol-id
-  "Protocol registry id for a named path suite (default sew-v1)."
+  "Protocol registry id for a registered suite. Suites must declare it explicitly."
   [suite-key]
-  (or (:protocol-id (resolve-suite-registry suite-key)) "sew-v1"))
+  (let [definition (resolve-suite-registry suite-key)
+        protocol-id (:protocol-id definition)]
+    (when-not (and definition (string? protocol-id) (seq protocol-id))
+      (throw (ex-info "Registered suite must declare a protocol id"
+                      {:suite suite-key
+                       :registered? (some? definition)
+                       :protocol-id protocol-id})))
+    protocol-id))
 
 (defn suite-paths
   "Return resolved file paths for a registered suite keyword, or nil if unknown.

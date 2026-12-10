@@ -1,45 +1,47 @@
 (ns resolver-sim.generators.actions
-  "State-aware action generation using protocol dispatch as the source of truth.
+  "State-aware action generation from the SimulationAdapter action contract.
 
-   This namespace is protocol-agnostic orchestration.
+   The adapter supplies candidates for each actor. Generic orchestration adds
+   event sequence/time fields and verifies each candidate by dispatching it
+   against the current world."
+  (:require [clojure.string :as str]
+            [resolver-sim.protocols.protocol :as proto]))
 
-   Provider status (2026-06):
-   ┌──────────────────────┬─────────────────────────────┬──────────────────┐
-   │ Function             │ Dispatch model               │ Wired provider   │
-   ├──────────────────────┼─────────────────────────────┼──────────────────┤
-   │ candidate-events     │ case on proto/protocol-id    │ sew-v1 only      │
-   │ valid-next-actions   │ protocol dispatch validation │ protocol-agnostic│
-   └──────────────────────┴─────────────────────────────┴──────────────────┘
-
-   Protocol-specific candidate templates live in protocol-scoped generator
-   namespaces. To add a new protocol, add a case branch in `candidate-events`.
-
-   Protocol provider namespaces are loaded lazily via `requiring-resolve` so
-   this namespace loads cleanly even when a provider is not on the classpath
-   (e.g. in prf-only workspace mode)."
-  (:require [resolver-sim.protocols.protocol :as proto]))
-
-(def ^:private sew-candidate-events
-  (delay (try (requiring-resolve 'resolver-sim.generators.sew.actions/candidate-events)
-              (catch java.io.FileNotFoundException _ nil))))
+(defn extension-provider
+  "Resolve an optional generator provider using the selected protocol's
+   existing extension namespace convention. The generic dispatcher does not
+   name or branch on any protocol identifier."
+  [protocol area operation]
+  (let [protocol-id (proto/protocol-id protocol)
+        extension (first (str/split protocol-id #"-"))
+        provider (symbol (str "resolver-sim.generators." extension "." area)
+                         (name operation))]
+    (try
+      (requiring-resolve provider)
+      (catch java.io.FileNotFoundException _ nil))))
 
 (defn- candidate-events
-  "Build candidate events for the current world.
-   Candidates are validated by protocol dispatch before use."
-  [protocol world seq time]
-  ;; Protocol dispatch: add a case branch for each supported protocol.
-  ;; Non-wired protocols return [] (no candidates).
-  (case (proto/protocol-id protocol)
-    "sew-v1" (if-let [f @sew-candidate-events]
-               (f world seq time)
-               [])
-    []))
+  "Build deterministic event candidates from adapter-owned legal actions."
+  [protocol context world seq-number time]
+  (if-let [provider (extension-provider protocol "actions" 'candidate-events)]
+    (vec (provider world seq-number time))
+    (let [actors (sort (keys (:agent-index context)))]
+      (->> actors
+           (mapcat (fn [actor]
+                     (for [{:keys [action params]} (proto/available-actions protocol world actor)]
+                       {:seq seq-number
+                        :time time
+                        :agent actor
+                        :action (if (keyword? action) (name action) action)
+                        :params (or params {})})))
+           (sort-by (juxt :agent :action (comp pr-str :params)))
+           vec))))
 
 (defn valid-next-actions
   "Return protocol-valid next events for this world at seq/time.
    Uses protocol dispatch to validate candidate actions and avoid shadow logic."
   [protocol context world seq time]
-  (->> (candidate-events protocol world seq time)
+  (->> (candidate-events protocol context world seq time)
        (filter (fn [ev]
                  (let [r (proto/dispatch-action protocol context world ev)]
                    (:ok r))))
