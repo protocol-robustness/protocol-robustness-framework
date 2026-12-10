@@ -97,6 +97,15 @@ for base in "${files[@]}"; do
   if [[ "$a" != "$e" ]]; then
     echo "FAIL canonical content mismatch: $base.json"
     report_json_diff "$EXPECTED/$base.json" "$ACTUAL/$base.json"
+    if [[ "$base" == "scenario-results" ]]; then
+      echo "Diagnostic expected/actual trace diffs:"
+      for expected_trace in "$EXPECTED"/traces/*.trace.json; do
+        trace="${expected_trace##*/}"
+        [[ -f "$ACTUAL/traces/$trace" ]] || continue
+        echo "--- $trace"
+        report_json_diff "$expected_trace" "$ACTUAL/traces/$trace"
+      done
+    fi
     exit 1
   fi
 
