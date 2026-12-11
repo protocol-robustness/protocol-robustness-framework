@@ -80,6 +80,9 @@ jobs:
         run: bb test:notebooks
         env:
           PRF_EVM_ROOT: ${{ github.workspace }}/.prf-evm
+          PRF_EVM_PIN: 6cf687d76aa3df87a7f8d092a09686cc3591c311
+          PRF_EVM_SOURCE_PIN: 0dad4c2790a60ecca9a41c5d518f99522eab94ce
+          PRF_EVM_EVIDENCE_PIN: 008f38150a0d0cc709ac55fbbc6861a76ccaa430
 
       - name: Set up Python
         uses: actions/setup-python@v5
