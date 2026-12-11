@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-const corpusDir = process.argv[2] || "etc/conformance/corpus";
+const corpusDir = process.argv[2] || "evaluation/conformance/corpus";
 const verify3 = "scripts/verify3.mjs";
 
 function norm(s) {

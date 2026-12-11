@@ -147,7 +147,7 @@ def validate_sew_claims(scenarios_dir: Path, sew_claims_path: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--scenarios-dir", default="scenarios")
+    ap.add_argument("--scenarios-dir", default="evaluation/scenarios")
     ap.add_argument(
         "--sew-claims",
         default="data/claims/force_authorisation_claims.edn",

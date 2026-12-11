@@ -13,10 +13,10 @@ bb test:unit
 bb build:sew
 
 # Canonical Sew scenario execution: use a fresh exact bundle root
-java -jar target/prf-runner-sew-0.1.0-uber.jar run-scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
+java -jar target/prf-runner-sew-0.1.0-uber.jar run-scenario evaluation/scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
 
 # Repository-development adapter; same scenario command contract
-bb run:scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
+bb run:scenario evaluation/scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
 
 # Run a parameterized simulation
 bb sim:run -p data/params/baseline.edn

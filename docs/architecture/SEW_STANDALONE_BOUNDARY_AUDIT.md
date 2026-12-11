@@ -81,9 +81,10 @@ legacy protocol tests there still need their own ownership and relocation
 review. The 103 `src/` files in the closure are shared PRF dependencies, not
 Sew-owned implementation files.
 
-The Sew developer overlay at `workspaces/sew/deps.edn` selects the in-tree
-model package, optional integrations, and remaining protocol tests. It is
-development scaffolding, not a runtime package dependency. The Sew claims
+An earlier Sew developer overlay at `tooling/workspaces/sew/deps.edn` selected
+the in-tree model package, optional integrations, and remaining protocol tests;
+that overlay is no longer present in the current checkout. It was development
+scaffolding, not a runtime package dependency. The Sew claims
 resource was runner-owned in PRF and has been removed; the remaining
 `data/claims/force_authorisation_claims.edn` is a separate Force Authorization
 artifact.

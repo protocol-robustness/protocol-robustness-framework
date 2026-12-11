@@ -3,7 +3,7 @@
   (:gen-class))
 
 (defn- ws-dir []
-  (java.io.File. "workspaces"))
+  (java.io.File. "tooling/workspaces"))
 
 (defn- workspace-entries []
   (when-let [d (ws-dir)]
@@ -51,7 +51,7 @@
           (try
             (let [deps (slurp deps-file)]
               (println "  deps.edn ✓")
-              (let [path-pattern (re-pattern "\"\\.\\./\\.\\./[^\"]+\"")]
+              (let [path-pattern (re-pattern "\"(?:\\.\\./)+[^\"]+\"")]
                 (doseq [line (clojure.string/split-lines deps)]
                   (when-let [m (re-find path-pattern line)]
                     (let [path (subs m 1 (dec (count m)))

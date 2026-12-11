@@ -52,7 +52,7 @@ The framework has three interlocking layers:
 | Layer | What it does | Where it lives |
 |---|---|---|
 | **Deterministic replay** | Replays event sequences against the protocol kernel; checks every invariant after every transition | `contract_model/replay.clj` |
-| **Adversarial simulation** | Runs Monte Carlo trials with adversarial and honest agents across a production threat envelope | `sim/adversarial.clj`, `adversaries/` |
+| **Adversarial simulation** | Runs Monte Carlo trials with adversarial and honest agents across a Sew-specific production threat envelope | `sew/adversarial_search.clj`, `adversaries/` |
 | **Statistical simulations** | Hypothesis-driven sweeps over protocol parameter space; each module produces a pass/fail verdict | `sim/waterfall.clj`, `sim/multi_epoch.clj`, `sim/governance_impact.clj`, etc. |
 
 All three layers are pure-functional. No I/O touches the core computation; the
@@ -361,7 +361,7 @@ sweep satisfying this condition.
 ### Production Threat Envelope (PTE)
 
 The adversarial search uses a defined parameter envelope
-(`sim/adversarial.clj`):
+(`sew/adversarial_search.clj`, namespace `resolver-sim.sew.adversarial-search`):
 
 ```clojure
 (def pte-v1
@@ -379,7 +379,7 @@ still dominant at that worst-case point.
 
 | Module | File | What it tests |
 |---|---|---|
-| **Adversarial search** | `sim/adversarial.clj` | Honest/malicious EV dominance across the full PTE; hill-climb + grid search |
+| **Sew adversarial search** | `sew/adversarial_search.clj` | Honest/malicious resolver EV dominance across the Sew PTE; hill-climb + grid search |
 | **Waterfall cascade** | `sim/waterfall.clj` | Simultaneous multi-resolver slashes; insurance pool survival; six stress scenarios |
 | **Multi-epoch reputation** | `sim/multi_epoch.clj` | Reputation decay over 10+ epochs; Sybil re-entry; governance failure scenarios |
 | **Governance delay / impact** | `sim/governance_delay.clj`, `sim/governance_impact.clj` | Resolver freezing eliminates response-time sensitivity; 3-day to 14-day window sweep |
@@ -561,11 +561,11 @@ See [scenario-run-report.md](./scenario-run-report.md) for the unified summary
 contract, `:pass?` semantics, and reporting boundaries.
 
 ```bash
-clojure -M:run -- --invariants
-clojure -M:run -- --invariants --suite yield-provider-scenarios  # canonical provider gate (scenarios/Y01..Y05)
-clojure -M:run -- --invariants --suite sew-yield-scenarios
+clojure -M:run -- --invariants --protocol sew-v1
+clojure -M:run -- --invariants --protocol research-v1 --suite yield-provider-scenarios  # canonical provider gate (scenarios/Y01..Y05)
+clojure -M:run -- --invariants --protocol sew-v1 --suite sew-yield-scenarios
 # legacy alias: --suite yield-scenarios → sew-yield-scenarios
-clojure -M:run -- --invariants --fixture-suite suites/all-invariants
+clojure -M:run -- --invariants --protocol sew-v1 --fixture-suite suites/all-invariants
 ```
 
 ### Fixture suite runner (REPL)
@@ -587,7 +587,7 @@ clojure -M:run -- -p data/params/phase-h-2d-realistic.edn -s
 ### Adversarial hill-climb
 
 ```clojure
-(require '[resolver-sim.sim.adversarial :as adv]
+(require '[resolver-sim.sew.adversarial-search :as adv]
          '[resolver-sim.stochastic.rng  :as rng])
 (adv/hill-climb (rng/make-rng 42) adv/pte-v1 200)
 ```

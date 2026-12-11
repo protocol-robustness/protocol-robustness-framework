@@ -321,7 +321,7 @@
  :benchmarks
  [{:id "force-authorisation-custody-v1"
    :kind :benchmark
-   :source "benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"
+   :source "evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"
    :source-sha256 "b2434100cf1d9e5e97bdcb9ede494fc36580f903540f5c85da6676cb9a1015c7"
    :review-scenario "force-authorisation-custody-v1"
    :purpose "EF review: multi-execution conservation and assurance finalization"

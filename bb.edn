@@ -78,13 +78,13 @@ Example: bb cli scenario list --search yield"
                           (try (-> (clojure.java.shell/sh "python3" "-c" "from scripts.evidence_config import EvidenceConfig; print(EvidenceConfig().evidence_bundle_dir)") :out str/trim)
                                (catch Exception _ "results/evidence-bundle")))]
            (clojure {:dir "." :extra-deps {}} "-M" "-m" "resolver-sim.scripts.evidence" "bundle" outdir))}
-  fixtures:sync {:doc "Sync trace.json + scenarios/edn/*.edn from Clojure invariant scenario source"
+  fixtures:sync {:doc "Sync trace.json + evaluation/scenarios/edn/*.edn from Clojure invariant scenario source"
                  :task (clojure {:dir "."} "-M:sync-trace-fixtures")}
 
   fixtures:generate-traces
   {:doc "Generate .trace.json files for golden reports that lack matching trace metadata.
          Scans data/fixtures/golden/*.report.edn, finds orphans (no matching trace),
-         replays the matching scenario from scenarios/edn/*.edn, and writes the trace file.
+         replays the matching scenario from evaluation/scenarios/edn/*.edn, and writes the trace file.
          A running Clerk server watches the updated data directories."
    :task (clojure {:dir "."} "-M:generate-missing-traces")}
 
@@ -108,7 +108,7 @@ Usage: bb check:load [--roots src protocols_src]"
 
    check:defs
    {:doc "Corruption guard: verify every source namespace still has all defs recorded
- in checks/ns-defs.edn. Catches silent truncation where a file still loads but lost
+ in scripts/checks/ns-defs.edn. Catches silent truncation where a file still loads but lost
  a definition. Regenerate the golden after legitimately adding/removing defs.
  Usage: bb check:defs [--generate] [--roots src protocols_src]"
     :task (apply shell "clojure" "-M:check" "-m" "scripts.check-defs" *command-line-args*)}
@@ -256,9 +256,6 @@ check:ownership
 
   test:yield-provider-scenarios {:doc "Run standalone yield-v1 JSON scenarios"
                                  :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "yield-provider-scenarios")}
-
-  test:sew-yield-scenarios {:doc "Deprecated: print instructions for running the Sew-owned yield package tests"
-                            :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "sew-yield-scenarios")}
 
   test:yield-scenarios {:doc "Compatibility alias for PRF-owned yield provider scenarios"
                          :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "yield-scenarios")}
@@ -831,7 +828,7 @@ test:community {:doc "Run community participation tests"
 
   lint:terminal-states
   {:doc "Flag inline terminal-state set literals that should reference t/terminal-states instead.
-         Scans src/ (not test/) for #{:released :refunded :resolved} patterns that are not
+         Scans framework/src/ (not framework/test/) for #{:released :refunded :resolved} patterns that are not
          the authoritative definition in types.clj or the structural transition graph."
    :task (shell "bash" "scripts/validate/lint-terminal-states.sh")}
 
@@ -860,61 +857,61 @@ explorer:seed
          start XTDB, seed the explorer dataset, start Metabase (analytics profile),
          ensure admin setup + read-only XTDB datasource + collection + saved native-SQL
          questions + 4-tab dashboard, then print the dashboard URL. DESTRUCTIVE (reseeds XTDB)."
-    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:metabase reseeds XTDB — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && bb explorer:seed && docker compose -f config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:explorer-metabase")}
+    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:metabase reseeds XTDB — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && bb explorer:seed && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:explorer-metabase")}
 
   explorer:metabase:check
    {:doc "Read-only contract smoke: assert the provisioned External Explorer holds
          (datasource, collection, dashboard = 4 tabs / 17 cards, current=8 runs,
          history>=2 correction versions, as-known-then=WRONG-ROOT,
          best-known-now=correct-root)."
-    :task (shell "bash" "-c" "make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && docker compose -f config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:explorer-metabase check")}
+    :task (shell "bash" "-c" "make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:explorer-metabase check")}
 
   test:forensic-python {:doc "Run forensic Python unit tests (verify.py, preflight.py, etc.)"
-                        :task (shell "python3" "-m" "pytest" "test/forensic_python/" "-v")}
+                        :task (shell "python3" "-m" "pytest" "framework/test/forensic_python/" "-v")}
 
   test:forensic-python:parallel
   {:doc "Run forensic Python unit tests in parallel via pytest-xdist (-n auto)"
-   :task (shell "python3" "-m" "pytest" "-n" "auto" "test/forensic_python/" "-v")}
+   :task (shell "python3" "-m" "pytest" "-n" "auto" "framework/test/forensic_python/" "-v")}
 
   test:forensic-validate
   {:doc "Run force-authorisation lifecycle validation unit tests"
-   :task (shell "python3" "-m" "pytest" "test/forensic_python/test_validate.py" "-v")}
+   :task (shell "python3" "-m" "pytest" "framework/test/forensic_python/test_validate.py" "-v")}
 
   test:integration {:doc "Run DB integration tests"
                     :task (clojure "-M:test" "-e" "(require 'clojure.test 'resolver-sim.db.telemetry-integration-test) (clojure.test/run-tests 'resolver-sim.db.telemetry-integration-test)")}
 
   xtdb:up {:doc "Start XTDB via Docker Compose"
-           :task (shell "docker compose -f config/docker-compose.yaml up -d xtdb")}
+           :task (shell "docker compose -f tooling/config/docker-compose.yaml up -d xtdb")}
 
   xtdb:stop {:doc "Stop XTDB container"
-             :task (shell "docker compose -f config/docker-compose.yaml stop xtdb")}
+             :task (shell "docker compose -f tooling/config/docker-compose.yaml stop xtdb")}
 
   xtdb:down {:doc "Stop and remove XTDB container"
-             :task (shell "docker compose -f config/docker-compose.yaml down xtdb")}
+             :task (shell "docker compose -f tooling/config/docker-compose.yaml down xtdb")}
 
   xtdb:logs {:doc "Tail XTDB container logs"
-             :task (shell "docker compose -f config/docker-compose.yaml logs -f xtdb")}
+             :task (shell "docker compose -f tooling/config/docker-compose.yaml logs -f xtdb")}
 
    xtdb:ps {:doc "Check XTDB container status"
-            :task (shell "docker compose -f config/docker-compose.yaml ps xtdb")}
+            :task (shell "docker compose -f tooling/config/docker-compose.yaml ps xtdb")}
 
   postgres:up {:doc "Start PostgreSQL via Docker Compose"
-               :task (shell "docker compose -f config/docker-compose.yaml up -d postgres")}
+               :task (shell "docker compose -f tooling/config/docker-compose.yaml up -d postgres")}
 
   postgres:stop {:doc "Stop PostgreSQL container"
-                 :task (shell "docker compose -f config/docker-compose.yaml stop postgres")}
+                 :task (shell "docker compose -f tooling/config/docker-compose.yaml stop postgres")}
 
   postgres:down {:doc "Stop and remove PostgreSQL container (keeps data volume)"
-                 :task (shell "docker compose -f config/docker-compose.yaml down postgres")}
+                 :task (shell "docker compose -f tooling/config/docker-compose.yaml down postgres")}
 
   postgres:logs {:doc "Tail PostgreSQL container logs"
-:task (shell "docker compose -f config/docker-compose.yaml logs -f postgres")}
+:task (shell "docker compose -f tooling/config/docker-compose.yaml logs -f postgres")}
 
   postgres:ps {:doc "Check PostgreSQL container status"
-               :task (shell "docker compose -f config/docker-compose.yaml ps postgres")}
+               :task (shell "docker compose -f tooling/config/docker-compose.yaml ps postgres")}
 
   postgres:reset {:doc "Destroy and recreate the persistent PostgreSQL data volume (dev only)"
-                  :task (shell "docker compose -f config/docker-compose.yaml down -v postgres && docker compose -f config/docker-compose.yaml up -d postgres")}
+                  :task (shell "docker compose -f tooling/config/docker-compose.yaml down -v postgres && docker compose -f tooling/config/docker-compose.yaml up -d postgres")}
 
   postgres:psql {:doc "Open an interactive psql shell in the PostgreSQL container"
                  :task (shell "docker exec -it config-postgres-1 psql -U ${PRG_POSTGRES_USER:-postgres} -d ${PRG_POSTGRES_DB:-postgres}")}
@@ -1397,11 +1394,11 @@ sign
                   (when (some (fn [[_ grp]] (some (fn [g] (= lit g)) grp)) path-groups)
                     (fail! (str k " raw literal \"" lit "\" should reference a :paths/* alias"))))))))
         ;; committed ordering for high-risk aliases
-        (let [expected {:test ["test" "scripts" "protocols_src" "protocols_src/test"]
+        (let [expected {:test ["framework/test" "scripts" "protocols_src" "protocols_src/test"]
                         :run ["protocols_src"]
                         :cli ["protocols_src"]
-                        :mcp ["src" "dev" "test" "protocols_src" "protocols_src/test"]
-                        :dev/full ["dev" "test"]}]
+                        :mcp ["framework/src" "tooling/dev" "framework/test" "protocols_src" "protocols_src/test"]
+                        :dev/full ["tooling/dev" "framework/test"]}]
           (doseq [[k want] expected]
             (let [ep (:extra-paths (get aliases k))
                   got (when ep (expand ep #{}))]

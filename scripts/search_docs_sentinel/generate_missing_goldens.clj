@@ -10,7 +10,7 @@
             [resolver-sim.scenario.normalize :as normalize]))
 
 (def golden-dir "data/fixtures/golden")
-(def scenarios-dir "scenarios")
+(def scenarios-dir "evaluation/scenarios")
 
 (def golden-schema-version "2.0")
 

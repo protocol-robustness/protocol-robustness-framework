@@ -39,13 +39,13 @@
   not appear, resolved debt may not return."
 
  :governed-roots
- ["src/resolver_sim"
+ ["framework/src/resolver_sim"
   "yield_runtime_src/resolver_sim"
   "protocols_src"
-  "scenarios/edn"
+  "evaluation/scenarios/edn"
   "data/params"
   "data/yield"
-  "benchmarks/packs"
+  "evaluation/benchmarks/packs"
   "notebooks"
   "examples"]
 
@@ -56,7 +56,7 @@
  :allowed-source-kinds #{:framework-example :external}
 
  :defaults
- [{:path "src/resolver_sim/**"
+ [{:path "framework/src/resolver_sim/**"
    :authority :prf :content-kind :core-contract :support-status :normative
    :reason "generic protocol-robustness framework machinery"}
 
@@ -68,11 +68,11 @@
    :authority :protocol :content-kind :integration :support-status :supported
    :reason "protocol-specific adapter/integration code"}
 
-  ;; scenarios/edn is currently a flat, single-author (sew-v1) directory.
+  ;; evaluation/scenarios/edn is currently a flat, single-author (sew-v1) directory.
   ;; It therefore gets ONE weak default so it is not left unclassified, but
   ;; the flat layout (no sew/core/examples subtrees) is recorded as evidence
   ;; for a P2 subdivision rather than disguised by one broad classification.
-  {:path "scenarios/edn/**"
+  {:path "evaluation/scenarios/edn/**"
    :authority :protocol :content-kind :benchmark :support-status :supported
    :reason "currently all sew-v1 scenarios; subtree subdivision (protocol/core/examples) is a P2 reorganization item"}
 
@@ -85,7 +85,7 @@
    :authority :protocol :content-kind :integration :support-status :supported
    :reason "yield-provider protocol content (invariant catalog); specific file carries an intrinsic-mixed override"}
 
-  {:path "benchmarks/packs/prf-core/**"
+  {:path "evaluation/benchmarks/packs/prf-core/**"
    :authority :prf :content-kind :benchmark :support-status :normative
    :reason "PRF's own benchmark-infrastructure pack"}
 
@@ -98,27 +98,27 @@
    :source-kind :framework-example
    :reason "shipped use-case bundle exercising the same explicit external registry contract as user content"}
 
-  {:path "src/resolver_sim/notebook_support/speds/config.clj"
+  {:path "framework/src/resolver_sim/notebook_support/speds/config.clj"
    :mixed? true :split-intent :planned
    :reason "generic profile machinery is PRF-owned; Sew-specific sew-profile is protocol authority"}
 
-  {:path "src/resolver_sim/definitions/registry.clj"
+  {:path "framework/src/resolver_sim/definitions/registry.clj"
    :mixed? true :split-intent :planned
    :reason "registry mechanism is PRF-owned; Sew transitions/invariants/claims are protocol authority"}
 
-  {:path "src/resolver_sim/definitions/solidity_shadow_registry.clj"
+  {:path "framework/src/resolver_sim/definitions/solidity_shadow_registry.clj"
    :authority :protocol :content-kind :integration :support-status :supported
    :reason "sim-to-Solidity (BaseEscrow.sol etc.) correspondence is protocol-integration provenance"}
 
-  {:path "src/resolver_sim/protocols/dummy.clj"
+  {:path "framework/src/resolver_sim/protocols/dummy.clj"
    :authority :prf :content-kind :test-support :support-status :supported
    :reason "deliberately synthetic reference adapter proving the extension interface"}
 
-  {:path "src/resolver_sim/hash/canonical.clj"
+  {:path "framework/src/resolver_sim/hash/canonical.clj"
    :mixed? true :split-intent :planned
    :reason "domain-tag/hash-intent mechanism and PRF-intrinsic registrations are PRF-owned; protocol-specific registrations (pro-rata, slash, bounty, pool, award, with-bounty, fail-action, lab) are protocol authority"}
 
-  {:path "src/resolver_sim/definitions/passive_registries.clj"
+  {:path "framework/src/resolver_sim/definitions/passive_registries.clj"
    :mixed? true :split-intent :planned
    :reason "intent/projection/claim/execution registry machinery and PRF definitions are PRF-owned; Sew-scoped and pro-rata/yield registrations are protocol authority"}
 
@@ -127,9 +127,9 @@
    :reason "invariant identity may be PRF verification; selection for a protocol config is protocol authority"}]
 
  :known-missing-extension-points
- [{:path "src/resolver_sim/hash/canonical.clj"
+ [{:path "framework/src/resolver_sim/hash/canonical.clj"
    :surface :rootzones
    :reason "domain-tags/hash-intents are hardcoded defs; a protocol cannot add a zone without editing core"}
-  {:path "src/resolver_sim/definitions/passive_registries.clj"
+  {:path "framework/src/resolver_sim/definitions/passive_registries.clj"
    :surface :rootzones
    :reason "intent/projection/claim/execution registries are hardcoded defs; protocol registrations cannot be supplied externally"}]}

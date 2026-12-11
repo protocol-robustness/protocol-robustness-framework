@@ -80,7 +80,7 @@ The repository already has the necessary building blocks:
 | Accounting/replay | `add-held`, `sub-held`, custody artifact builders, `replay-held-adjustment-state` | Tests canonical ledger and derived views | Callers must choose whether a history is complete and zero-origin. |
 | Invariants | `check-all`, custody closed-form checks, lifecycle and related-claims closure checks | Detects cross-record drift | Not every focused test runs all applicable checks. |
 | Generative tests | `test.check` in `properties_test.clj` | Existing sequence/invariant convention | No generator currently focuses on held-adjustment provenance and authorisation transitions. |
-| Scenario/benchmark runners | `scripts/run_sew_tests.clj`, `scripts/test.sh`, benchmark/scenario suites | Production-shaped replay and evidence paths | Too slow and broad for every provenance regression. |
+| Scenario/benchmark runners | Sew package `extensions/sew-reference-validation/src/scripts/run_sew_tests.clj`; PRF `scripts/test.sh` and benchmark/scenario suites | Production-shaped replay and evidence paths | Too slow and broad for every provenance regression. |
 
 The current setup is authentic for the main public single-claim
 force-authorisation flow and, after the related-claims public action addition,

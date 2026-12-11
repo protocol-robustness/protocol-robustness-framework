@@ -59,7 +59,7 @@ echo "--- Serial run ---"
 for suite in "${SELECTED[@]}"; do
   slog=$(echo "$suite" | tr ':' '_' | tr '/' '-')
   echo "  $suite"
-  PRF_ARTIFACT_DIR="$SERIAL_ARTIFACTS/$slog" \
+  PRF_PROTOCOL_ID=sew-v1 PRF_ARTIFACT_DIR="$SERIAL_ARTIFACTS/$slog" \
     clojure -M:test:with-sew -m scripts.run-suite "$suite" > "$OUTDIR_SERIAL/$slog.log" 2>&1 || true
   # Record outcome: suite-key → PASS/FAIL
   tail -1 "$OUTDIR_SERIAL/$slog.log" | grep -q "→ PASS" && echo "$suite PASS" >> "$SERIAL_RESULTS" || echo "$suite FAIL" >> "$SERIAL_RESULTS"
@@ -77,7 +77,7 @@ pids=()
 for suite in "${SELECTED[@]}"; do
   plog=$(echo "$suite" | tr ':' '_' | tr '/' '-')
   echo "  $suite"
-  PRF_ARTIFACT_DIR="$PARALLEL_ARTIFACTS/$plog" \
+  PRF_PROTOCOL_ID=sew-v1 PRF_ARTIFACT_DIR="$PARALLEL_ARTIFACTS/$plog" \
     clojure -M:test:with-sew -m scripts.run-suite "$suite" > "$OUTDIR_PARALLEL/$plog.log" 2>&1 &
   pids+=($!)
 done

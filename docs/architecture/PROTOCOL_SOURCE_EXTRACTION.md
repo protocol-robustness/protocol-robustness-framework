@@ -42,34 +42,22 @@ one release/change history. A namespace can therefore cross the boundary by
 accident, and the build does not yet model Sew as an independently consumable
 artifact.
 
-## Intermediate experiment: separate workspaces and `deps.edn`
+## Framework-only workspace overlay
 
-`workspaces/framework/deps.edn` and `workspaces/sew/deps.edn` select two
-workspace-local classpaths. The Sew workspace uses the model package through a
-local-root development overlay and adds extension source trees plus remaining
-`protocols_src` tests. Use the `:dev/local-economics` alias to override the
-unpublished economics revision with its in-checkout package while developing.
-The model package manifest pins PRF core at immutable Git
-revision `b94b091cfbaf46ec34ae2ade4920f9a3751e3097` and the economics extension
-at candidate commit `c6d21f852f8fbeff3d29b52c1139ad6f88ed332a`, using its Git
-subdirectory manifest. That economics commit is not yet present on a shared
-remote, so clean-clone dependency resolution remains unqualified. Run commands
-from the matching directory
-with `-Srepro` so home-level Clojure configuration cannot add paths or deps:
+`tooling/workspaces/framework/deps.edn` adds an isolated CLI entry point for
+the framework classpath and deliberately does not add `protocols_src`. It is
+development scaffolding, not an independently consumable package boundary.
+Run commands from that directory with `-Srepro` so home-level Clojure
+configuration cannot add paths or dependencies:
 
 ```bash
-(cd workspaces/framework && clojure -Srepro -Spath)
-(cd workspaces/sew && clojure -Srepro -M:dev/local-economics -e "(require 'resolver-sim.protocols.sew.kernel)")
-(cd workspaces/framework && clojure -Srepro -M -e "(require 'resolver-sim.pro-rata.allocation)")
+(cd tooling/workspaces/framework && clojure -Srepro -Spath)
+(cd tooling/workspaces/framework && clojure -Srepro -M -e "(require 'resolver-sim.pro-rata.allocation)")
 ```
 
-The workspace overlay remains development scaffolding. The core dependency is
-independently resolvable but refers to an earlier PRF tree and does not include
-the current package-boundary changes. The economics dependency now names an
-immutable candidate revision, but clean resolution requires that revision to
-be published and verified from a fresh checkout. Remaining
-Force Authorization sources and tests also still live under `protocols_src` and
-need coordinated ownership before relocation.
+Sew model and adapter packages are qualified through their own package
+configuration. The framework overlay does not change their runtime profile or
+source ownership.
 
 The initial namespace probe showed that `resolver-sim.core` is an application
 runner, not a framework API: it loads Sew research and simulation phases. The

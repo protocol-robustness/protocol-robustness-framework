@@ -11,7 +11,7 @@
            [java.nio.charset StandardCharsets]
            [java.security MessageDigest]))
 
-(def registry-path "benchmarks/public-headline-claims.edn")
+(def registry-path "evaluation/benchmarks/public-headline-claims.edn")
 (def default-report-path "target/claim-binding-report.json")
 (def sha-pattern #"(?:sha256:)?[0-9a-f]{64}")
 
@@ -28,7 +28,7 @@
                   (let [manifest (edn/read-string (slurp file))]
                     (when-let [id (:benchmark/id manifest)] [id manifest]))
                   (catch Exception _ nil))))
-        (filter #(.isFile ^java.io.File %) (file-seq (io/file "benchmarks/packs")))))
+        (filter #(.isFile ^java.io.File %) (file-seq (io/file "evaluation/benchmarks/packs")))))
 
 (defn- declared? [manifest claim-id]
   (some #(= claim-id (:claim/id %)) (:benchmark/claims manifest)))

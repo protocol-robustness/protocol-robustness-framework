@@ -159,5 +159,5 @@ If a scenario does not exercise a mechanism, the derived status SHOULD be
 ```bash
 python3 -m scripts.forensic.mechanism_persistence <run-dir> \
   --mechanism-map benchmarks/mechanisms/shortfall-v1.edn \
-  --benchmark benchmarks/packs/prf-core/shortfall-allocation-v0.edn
+  --benchmark evaluation/benchmarks/packs/prf-core/shortfall-allocation-v0.edn
 ```

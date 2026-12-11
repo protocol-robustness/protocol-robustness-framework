@@ -506,7 +506,7 @@ and gate tests without the full unit suite.
 | `src/resolver_sim/benchmark/strategic_claim_validation.clj` | Strategic claim catalog, V2 artifact builder, closed-shape validation |
 | `src/resolver_sim/benchmark/game_theory_validation.clj` | Orchestration: equilibrium suites, held-custody, strategic claims |
 | `src/resolver_sim/validation/gate.clj` | Integrity, economic-model, and strategic gate evaluation |
-| `benchmarks/packs/prf-core/shortfall-allocation-v0.edn` | Benchmark pack for all strategic claims (4 scenarios) |
+| `evaluation/benchmarks/packs/prf-core/shortfall-allocation-v0.edn` | Benchmark pack for all strategic claims (4 scenarios) |
 | `benchmarks/mechanisms/shortfall-v1.edn` | Mechanism-to-claim mapping (pro-rata-fairness corrected) |
 | `scenarios/Y06_multi-party-pro-rata-shortfall.json` | Multi-party shortfall scenario |
 | `scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn` | Multi-party shortfall scenario (EDN) |

@@ -13,6 +13,7 @@
             [resolver-sim.yield.exact-math :as m]
             [resolver-sim.yield.accounting :as acct]
             [resolver-sim.yield.market-state :as market-state]
+            [resolver-sim.yield.risk :as yield-risk]
             [resolver-sim.execution.context :as execution]
             [resolver-sim.execution.parallel :as parallel]
             [resolver-sim.util.attribution :as attr]
@@ -542,13 +543,42 @@
               market (market-state/get-market-state
                       world-after-accrue module-id token now)
               available-ratio (:available-ratio market 1.0)
+              risk-state (get-in world-after-accrue [:yield/risk module-id token] {})
+              partial-liquidity? (contains? (yield-risk/normalize-failure-modes
+                                             (:failure-modes risk-state))
+                                            :partial-liquidity)
+              principal-amount (long (:principal position-after-accrue 0))
+              yield-amount (+ (long (:realized-yield position-after-accrue 0))
+                              (long (:deferred-yield position-after-accrue 0))
+                              (long (:unrealized-yield position-after-accrue 0)))
+              principal-available-ratio
+              (double (or (:principal-available-ratio (:shortfall risk-state))
+                          (when partial-liquidity? 1.0)
+                          available-ratio))
+              yield-available-ratio
+              (double (or (:yield-available-ratio (:shortfall risk-state))
+                          available-ratio))
               shortfall-model (:shortfall-model market)
-              recoverable (long (* base-recoverable available-ratio))
-              gross-amount (+ (:principal position-after-accrue 0)
-                              (:unrealized-yield position-after-accrue 0))
+              partial-liquidity-budget
+              (when partial-liquidity?
+                (+ (long (Math/floor (* principal-amount principal-available-ratio)))
+                   (long (Math/floor (* yield-amount yield-available-ratio)))))
+              recoverable (if partial-liquidity?
+                            (min (long base-recoverable) (long partial-liquidity-budget))
+                            (long (* base-recoverable available-ratio)))
+              provenance-ratio (if (and partial-liquidity? (pos? (long base-recoverable)))
+                                 (/ (rationalize recoverable) (rationalize (long base-recoverable)))
+                                 available-ratio)
+              settlement-policy
+              (cond-> partial-fill/default-partial-fill-policy
+                partial-liquidity?
+                (assoc :mode :principal-first
+                       :unrealized-yield-treatment :claimable))
+              gross-amount (+ principal-amount yield-amount)
               settlement (partial-fill/calculate-fulfillment
                           (max 0 recoverable)
-                          position-after-accrue)
+                          position-after-accrue
+                          settlement-policy)
               decision-artifact
               (when (partial-fill/partial-fill? settlement)
                 (partial-fill/decision-artifact
@@ -571,12 +601,16 @@
                                            :liquidity-shortfall)
                       recoverable? (:recoverable shortfall-model true)
                       extra-deferred (if (and recoverable?
+                                              (not partial-liquidity?)
                                               (pos? unrealized))
                                        unrealized
                                        0)]
                   {:reason shortfall-reason
                    :basis-amount (+ adjusted-basis
-                                    (if (pos? unrealized) unrealized 0))
+                                    (if (and (pos? unrealized)
+                                             (not partial-liquidity?))
+                                      unrealized
+                                      0))
                     ;; The negative-unrealized term folded into :basis-amount at
                     ;; settlement. The position's own :unrealized-yield is zeroed
                     ;; on settle, so invariants must read this recorded fold rather
@@ -687,10 +721,16 @@
                                    (partial-fill/liquidity-budget-provenance
                                     {:module-id module-id :token token
                                      :source-custody base-recoverable
-                                     :available-ratio available-ratio
+                                     :available-ratio provenance-ratio
                                      :evaluation-context
-                                     (liquidity-evaluation-context
-                                      module-id token now nil)}))))
+                                     (cond-> (liquidity-evaluation-context
+                                              module-id token now nil)
+                                       partial-liquidity?
+                                       (assoc :liquidity/partial-mode :yield-only
+                                              :liquidity/principal-ratio principal-available-ratio
+                                              :liquidity/yield-ratio yield-available-ratio
+                                              :liquidity/principal-basis principal-amount
+                                              :liquidity/yield-basis yield-amount))}))))
                 shortfall
                 (ye/emit-shortfall-event
                  :yield.shortfall/deferred-created

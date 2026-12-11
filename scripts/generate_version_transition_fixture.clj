@@ -1,5 +1,5 @@
 #!/usr/bin/env clojure
-;; Regenerate test/fixtures/review/version_transition_v2_v3.edn.
+;; Regenerate framework/test/fixtures/review/version_transition_v2_v3.edn.
 ;;
 ;; Rebuilds the version-transition fixture from the same deterministic review
 ;; round, reports, and researcher positions, and writes the current v2-shaped
@@ -12,7 +12,7 @@
          '[resolver-sim.hash.canonical :as hc])
 
 (def ^:private fixture-path
-  "test/fixtures/review/version_transition_v2_v3.edn")
+  "framework/test/fixtures/review/version_transition_v2_v3.edn")
 
 (def ^:private header
   ";; Review-certificate version-transition fixture (v2 -> v3).\n

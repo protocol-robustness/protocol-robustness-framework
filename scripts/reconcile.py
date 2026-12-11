@@ -49,7 +49,7 @@ except ImportError:  # pragma: no cover
 from edn import parse_edn  # noqa: E402  (local minimal EDN reader)
 
 RECEIPT_SUFFIX = ".json"
-REGRESSION_DIR = "test/foundry/traces/v2/regression"
+REGRESSION_DIR = "framework/test/foundry/traces/v2/regression"
 
 # Phase 1 supported-combination registry (mirrors TraceEquivalence.t.sol):
 # fixture-spec (cdrs_version, schema_version) + profile + harness version.
@@ -133,8 +133,8 @@ def git_commit(path: Path) -> str:
 # ---------------------------------------------------------------------------
 # Claim taxonomy + capability gate (adopted from resolver-sim.conformance.*)
 #
-# The authoritative taxonomy lives in etc/conformance/claims.edn and the
-# profile descriptor in etc/conformance/profiles/sew-trace-equivalence.v1.edn.
+# The authoritative taxonomy lives in evaluation/conformance/claims.edn and the
+# profile descriptor in evaluation/conformance/profiles/sew-trace-equivalence.v1.edn.
 # reconcile only mirrors the DERIVATION rules; the committed data is the single
 # source of truth.  A machine result always carries an explicit claim class —
 # wording is never implied by the exit code.
@@ -145,7 +145,7 @@ VALID_STATUSES = {":pass", ":fail", ":partial"}
 
 
 def load_claims(repo_root: Path) -> dict[str, Any]:
-    path = repo_root / "etc" / "conformance" / "claims.edn"
+    path = repo_root / "evaluation" / "conformance" / "claims.edn"
     claims = parse_edn(path.read_text("utf-8"))
     perms = claims.get(":claim/mode-permissions", {})
     mode_permissions = {mode: set(classes) for mode, classes in perms.items()}
@@ -157,7 +157,7 @@ def load_claims(repo_root: Path) -> dict[str, Any]:
 
 
 def load_profile_requirements(repo_root: Path) -> dict[str, Any]:
-    path = repo_root / "etc" / "conformance" / "profiles" / "sew-trace-equivalence.v1.edn"
+    path = repo_root / "evaluation" / "conformance" / "profiles" / "sew-trace-equivalence.v1.edn"
     profile = parse_edn(path.read_text("utf-8"))
     caps = profile.get(":profile/capabilities", {}).get(":required", [])
     verdict = profile.get(":profile/verdict-policy", {})

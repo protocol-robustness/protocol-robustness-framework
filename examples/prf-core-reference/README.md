@@ -2,7 +2,7 @@
 
 This is a deliberately small, protocol-neutral adapter proving the PRF core
 workflow without Sew semantics. The adapter lives at
-`src/resolver_sim/reference/bounded_transfer.clj`, not `protocols_src/`.
+`framework/src/resolver_sim/reference/bounded_transfer.clj`, not `protocols_src/`.
 
 It implements a two-party bounded transfer:
 

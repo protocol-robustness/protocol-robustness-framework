@@ -8,7 +8,7 @@
             [clojure.tools.namespace.find :as find]))
 
 (def default-roots
-  ["src"
+  ["framework/src"
    "yield_runtime_src"
    "protocols_src"])
 

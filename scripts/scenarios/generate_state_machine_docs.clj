@@ -1,8 +1,8 @@
 (ns scripts.scenarios.generate-state-machine-docs
-  (:require [clojure.data.json :as json]
-            [clojure.edn      :as edn]
+  (:require [clojure.edn      :as edn]
             [clojure.java.io  :as io]
             [clojure.string   :as str]
+            [resolver-sim.io.resource-path :as rp]
             [resolver-sim.definitions.registry :as defs]))
 
 (defn- protocol-state-machine-doc-path [protocol-id]
@@ -36,24 +36,38 @@
       (str/replace "-" "_")
       keyword))
 
-(defn- scenario-id-from-file [f]
-  (-> (.getName ^java.io.File f)
-      (str/replace #"\.(edn|json)$" "")))
+(defn- scenario-files []
+  (let [loader (.getContextClassLoader (Thread/currentThread))
+        package-catalogs (enumeration-seq
+                          (.getResources loader "sew/scenarios/catalog.edn"))
+        local-catalog (io/file "evaluation/scenarios/catalog.edn")
+        catalogs (concat (when (.isFile local-catalog) [local-catalog])
+                         package-catalogs)]
+    (->> catalogs
+         (mapcat (fn [source]
+                   (try
+                     (let [catalog (edn/read-string (slurp source))]
+                       (mapcat (fn [scenario]
+                                 (or (seq (map :path (:scenario/files scenario)))
+                                     (when-let [path (:scenario/path scenario)] [path])))
+                               (:scenarios catalog)))
+                     (catch Exception e
+                       (println "WARN: skipping unreadable scenario catalog" source "-" (.getMessage e))
+                       []))))
+         (filter #(str/ends-with? % ".edn"))
+         distinct
+         sort
+         (filter #(rp/path-exists? %)))))
 
-(defn- load-scenario [f]
+(defn- load-scenario [path]
   (try
-    (if (str/ends-with? (.getName ^java.io.File f) ".edn")
-      (edn/read-string (slurp f))
-      (json/read-str (slurp f) :key-fn keyword))
+    (edn/read-string (rp/slurp-path path))
     (catch Exception e
-      (println "WARN: skipping unreadable scenario" (.getPath ^java.io.File f) "-" (.getMessage e))
+      (println "WARN: skipping unreadable scenario" path "-" (.getMessage e))
       nil)))
 
-(defn- scenario-files []
-  (->> (file-seq (io/file "scenarios/edn"))
-       (filter #(.isFile ^java.io.File %))
-       (filter #(str/ends-with? (.getName ^java.io.File %) ".edn"))
-       (sort-by #(.getName ^java.io.File %))))
+(defn- scenario-id-from-path [path]
+  (-> path (str/split #"/") last (str/replace #"\.(edn|json)$" "")))
 
 (defn- scenario-actions [scenario]
   (->> (:events scenario)
@@ -76,7 +90,7 @@
   (let [rows (sort-by key defs/transitions)]
     (str "# State Machine (Generated)\n\n"
          "Protocol: `" protocol-id "`\n\n"
-         "Source of truth: `src/resolver_sim/definitions/registry.clj` (`transitions`).\n\n"
+         "Source of truth: `framework/src/resolver_sim/definitions/registry.clj` (`transitions`).\n\n"
          "| Transition ID | Label |\n"
          "|---|---|\n"
          (apply str
@@ -87,7 +101,7 @@
 
 (defn- transition-coverage-markdown [coverage]
   (str "# Transition Coverage (Generated)\n\n"
-       "Derived from scenario events in `scenarios/edn/*.edn` and canonical transition IDs in registry.\n\n"
+       "Derived from scenario events listed in the PRF and Sew package catalogs and canonical transition IDs in registry.\n\n"
        "| Transition ID | Label | Covered by scenarios | Count |\n"
        "|---|---|---|---:|\n"
        (apply str
@@ -112,9 +126,9 @@
 
 (defn- generate! [{:keys [protocol-id]}]
   (let [scenarios (->> (scenario-files)
-                       (keep (fn [f]
-                               (when-let [sc (load-scenario f)]
-                                 {:id (or (:id sc) (:scenario-id sc) (scenario-id-from-file f))
+                       (keep (fn [path]
+                               (when-let [sc (load-scenario path)]
+                                 {:id (or (:id sc) (:scenario-id sc) (scenario-id-from-path path))
                                   :actions (scenario-actions sc)}))))
         coverage (transition-coverage scenarios)
         sm-doc (state-machine-markdown protocol-id)
@@ -129,9 +143,9 @@
 
 (defn- check! [{:keys [protocol-id]}]
   (let [scenarios (->> (scenario-files)
-                       (map (fn [f]
-                              (let [sc (load-scenario f)]
-                                {:id (or (:id sc) (:scenario-id sc) (scenario-id-from-file f))
+                       (keep (fn [path]
+                              (when-let [sc (load-scenario path)]
+                                {:id (or (:id sc) (:scenario-id sc) (scenario-id-from-path path))
                                  :actions (scenario-actions sc)}))))
         coverage (transition-coverage scenarios)
         expected-sm (state-machine-markdown protocol-id)

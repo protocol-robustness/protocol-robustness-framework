@@ -92,7 +92,7 @@ derive both bounds from the declared governance calibration and slash rate
 - Equilibrium check: `:appeal-decision-rationality`
   (`Sew-Protocol/prf-sew-model-extensions/extensions/sew-analysis/src/resolver_sim/protocols/sew/equilibrium.clj`)
 - Benchmark claim: `:claim/appeal-decision-rationality`
-  (`benchmarks/packs/sew/reversal-slashing-v1.edn`)
+  (`evaluation/benchmarks/packs/sew/reversal-slashing-v1.edn`)
 
 ## Caveats
 

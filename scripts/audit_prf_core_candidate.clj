@@ -8,13 +8,13 @@
             [clojure.tools.namespace.parse :as ns-parse]))
 
 (def source-roots
-  ["src" "test"
+  ["framework/src" "framework/test"
    "protocols_src/resolver_sim" "protocols_src/test/resolver_sim"
    "../../prf-extensions/packages/force-authorisation/src"
    "../../prf-extensions/packages/force-authorisation/test"
    "../../prf-extensions/packages/held-custody/src"
    "../../prf-extensions/packages/held-custody/test"
-   "packages"])
+   "framework/packages"])
 
 (def package-roots
   ["../../prf-extensions/packages/force-authorisation/src"
@@ -54,7 +54,7 @@
                     declarations)
         actual (candidate-closure graph)
         manifest (edn/read-string
-                  (slurp "packages/prf-extension-api-v1/DEPENDENCIES.edn"))
+                  (slurp "framework/packages/prf-extension-api-v1/DEPENDENCIES.edn"))
         expected (set (:source-closure manifest))
         consumers (for [[namespace dependencies] graph
                         :when (not (contains? actual namespace))

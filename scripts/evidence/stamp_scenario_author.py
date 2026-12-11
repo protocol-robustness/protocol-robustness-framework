@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 AUTHOR = "@grifma"
 TRACE_DIR = ROOT / "data" / "fixtures" / "traces"
-SCENARIOS_JSON = ROOT / "scenarios"
+SCENARIOS_JSON = ROOT / "evaluation" / "scenarios"
 
 
 def stamp_trace_json(path: Path) -> bool:

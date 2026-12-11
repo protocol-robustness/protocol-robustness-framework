@@ -1692,7 +1692,7 @@ From `docs/research/FORCE_AUTHORISATION_AND_CUSTODY_THREAT_MODEL.md`:
 
 #### 3.5.20 Benchmark and Claims
 
-The `force-authorisation-custody-v1` benchmark (`benchmarks/packs/prf-core/force-authorisation-custody-v1.edn`)
+The `force-authorisation-custody-v1` benchmark (`evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn`)
 registers the following claims:
 
 | Claim ID | Evaluator |

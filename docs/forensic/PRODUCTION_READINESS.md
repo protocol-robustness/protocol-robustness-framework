@@ -43,7 +43,7 @@ Identifies gaps, stubbed features, and priorities for closing.
 | **Evidence DAG validation (without inventory)** | ◐ | File-count-only fallback; no EDN parsing in verify.py |
 | **Protocol identity committed cryptographically** | ✅ | `:protocol` descriptor in bundle root, included in self-hash |
 | **Protocol-semantic validation dispatcher** | ✅ | `validate.py` dispatches by `:protocol` id/version |
-| **Sew protocol validator** | ✅ | `validate_sew.py` — force-auth lifecycle, state witness, evidence cross-check |
+| **Sew protocol validator** | ✅ optional package plugin | `extensions/sew-reference-validation/tools/forensic/validate_sew.py` — force-auth lifecycle, state witness, evidence cross-check; configure `PRF_FORENSIC_VALIDATOR_PATH` to enable it |
 | **Unknown/missing protocol handling** | ✅ | Reported as `not-verified` — no heuristic inference |
 | **Sew golden bundle test** | ✅ | Committed fixture + CI gate |
 | **Protocol dispatch CI gate** | ✅ | `bb test:forensic-validate` in unit-and-framework.yml |

@@ -3,7 +3,8 @@
             [resolver-sim.scenario.outcome-semantics :as ose]
             [resolver-sim.scenario.theory-result :as theory-result]
             [resolver-sim.sim.fixtures :as f]
-            [resolver-sim.io.fixtures :as io-fix]))
+            [resolver-sim.io.fixtures :as io-fix]
+            [resolver-sim.protocols.registry :as protocols]))
 
 (def suite-ids
   [:suites/all-invariants
@@ -53,7 +54,9 @@
         failures   (atom [])]
     (doseq [suite-id all-suites]
       (try
-        (let [{:keys [ok? results]} (io-fix/run-suite-from-key suite-id :save nil {})]
+        (let [protocol (or (protocols/get-protocol "sew-v1")
+                           (throw (ex-info "Sew protocol is not registered" {})))
+              {:keys [ok? results]} (io-fix/run-suite-from-key suite-id :save protocol {})]
           (swap! saved + (count results))
           (when-not ok?
             (doseq [r results]

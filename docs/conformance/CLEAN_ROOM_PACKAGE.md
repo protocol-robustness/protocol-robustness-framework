@@ -5,7 +5,7 @@ specification and the public corpus, without importing PRF execution code.
 
 The engagement contract is `G10A_ENGAGEMENT.md` (milestones, deliverables,
 bounty terms, adjudication).  The exact input file set is frozen by
-`etc/conformance/cleanroom/inputs.edn`:
+`evaluation/conformance/cleanroom/inputs.edn`:
 
 - cleanroom inputs root `5cc48112b817ad776cd7524aaa0820d132ba8b693d49edd4265a3c2c1bdcbed0`
 - private holdout root `06b4ca43fa91c45be6d6325f569c6d1f58990820f3fa4e376661df53a1be54db`
@@ -32,14 +32,14 @@ Only these inputs:
 2. `docs/conformance/VERSIONING.md` — compatibility and versioning policy.
 3. `docs/conformance/THREAT_MODEL.md` — adversaries and protected properties.
 4. The public schema catalog:
-   `src/resolver_sim/conformance/envelope.clj` (schema version names only) —
+   `framework/src/resolver_sim/conformance/envelope.clj` (schema version names only) —
    the committed envelope schema version strings.
-5. `etc/conformance/vectors/canonical-roots.json` and
-   `etc/conformance/vectors/crypto.json` — canonical preimages, roots, and the
+5. `evaluation/conformance/vectors/canonical-roots.json` and
+   `evaluation/conformance/vectors/crypto.json` — canonical preimages, roots, and the
    Ed25519 vector set.
-6. `etc/conformance/corpus/manifest.json` and every case under
-   `etc/conformance/corpus/` — the implementation-neutral corpus.
-7. `etc/conformance/release.v1.edn` — the release descriptor (the stable
+6. `evaluation/conformance/corpus/manifest.json` and every case under
+   `evaluation/conformance/corpus/` — the implementation-neutral corpus.
+7. `evaluation/conformance/release.v1.edn` — the release descriptor (the stable
    release root to verify).
 
 These are packaged as the released artifact set.  No verifier source is
@@ -47,7 +47,7 @@ included.
 
 ## What the implementer is NOT given
 
-- `src/resolver_sim/conformance/*.clj` — Clojure verifier source.
+- `framework/src/resolver_sim/conformance/*.clj` — Clojure verifier source.
 - `scripts/bundle_verify.py` — Python verifier source.
 - `scripts/verify3.mjs` — third-language verifier source.
 - Internal helper libraries (`resolver-sim.hash.canonical`, etc.).

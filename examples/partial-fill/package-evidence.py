@@ -36,12 +36,12 @@ def archive(name,base,paths,external_sources=()):
                     tf.add(path,arcname=arcname,recursive=False,filter=include)
 pending=['resolver-sim.genesis','resolver-sim.allocation.source-bound-entitlement','resolver-sim.allocation.persisted-statement-admission','resolver-sim.hash.canonical']; source_paths=set()
 while pending:
-    ns=pending.pop(); relative='src/'+ns.replace('.','/').replace('-','_')+'.clj'; file=root/relative
+    ns=pending.pop(); relative='framework/src/'+ns.replace('.','/').replace('-','_')+'.clj'; file=root/relative
     if relative in source_paths or not file.exists():continue
     source_paths.add(relative)
     pending.extend(re.findall(r'\bresolver-sim\.[a-zA-Z0-9_.-]+',file.read_text()))
 git_dependencies=pinned_git_dependencies()
-archive('prf-source.tar.gz',root,sorted(source_paths)+['test/resolver_sim/allocation/source_bound_entitlement_test.clj','deps.edn','config/defaults.edn','config/evidence.json','resources','packages/accounting-reductions','etc/conformance','etc/deployments/eae-controlled-entitlement-demo/protocol-genesis-package.edn','examples/partial-fill/README.md','examples/partial-fill/protected-capital-release.md','examples/partial-fill/run-local.sh','examples/partial-fill/materialize.clj','examples/partial-fill/report.py','examples/partial-fill/accounting-journal.py','examples/partial-fill/qualify-source.py','examples/partial-fill/package-evidence.py'],[(f'packages/{alias.split("/")[1]}',dependency['checkout']) for alias,dependency in git_dependencies.items()]+[('prf-coprocessor',coprocessor_root)])
+archive('prf-source.tar.gz',root,sorted(source_paths)+['framework/test/resolver_sim/allocation/source_bound_entitlement_test.clj','deps.edn','config/defaults.edn','config/evidence.json','framework/resources','framework/packages/accounting-reductions','evaluation/conformance','etc/deployments/eae-controlled-entitlement-demo/protocol-genesis-package.edn','examples/partial-fill/README.md','examples/partial-fill/protected-capital-release.md','examples/partial-fill/run-local.sh','examples/partial-fill/materialize.clj','examples/partial-fill/report.py','examples/partial-fill/accounting-journal.py','examples/partial-fill/qualify-source.py','examples/partial-fill/package-evidence.py'],[(f'packages/{alias.split("/")[1]}',dependency['checkout']) for alias,dependency in git_dependencies.items()]+[('prf-coprocessor',coprocessor_root)])
 archive('evm-source.tar.gz',evm,['src','test/PartialFillControlled.t.sol','test/fixtures/partial-fill','foundry.toml','remappings.txt','.gitmodules'])
 def command(args,cwd=None):
     r=subprocess.run(args,cwd=cwd,capture_output=True,text=True);return r.stdout.strip() or r.stderr.strip()

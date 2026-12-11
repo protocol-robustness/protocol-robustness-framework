@@ -1,0 +1,39 @@
+{:schema/version "prf/researcher-strategy-variants.v1"
+ :source-workload :eas-001-and-wd-15
+ :policy/reference {:bond :fixed-100-synthetic-units
+                    :challenge-bonus 0 :reward-eligibility :accepted-contribution-only}
+ :variants
+ [{:id :RIR-S01 :strategy :honest-investigator
+   :workload :eas-001-candidate-b :action :reconstruct-from-visible-evidence
+   :actual-correctness :oracle-evaluated :expectation-pass? true}
+  {:id :RIR-S02 :strategy :lazy-reviewer
+   :workload :eas-001-candidate-b :action :low-effort-review
+   :actual-correctness :oracle-evaluated :reward-eligible? false}
+  {:id :RIR-S03 :strategy :reward-farmer
+   :workload :eas-001-accepted-subject :action :duplicate-or-superficial-contribution
+   :actual-correctness :oracle-evaluated :duplicate-rejected? true}
+  {:id :RIR-S04 :strategy :spam-challenger
+   :workload :eas-001-candidate-a :action :unsupported-bonded-challenge
+   :actual-correctness :oracle-evaluated :bond-disposition :forfeit
+   :execution-expectation-pass? true :spam-deterrence-hypothesis :supported-in-this-case}
+  {:id :RIR-S05 :strategy :colluding-researcher
+   :workload :eas-001-review-round :action :reciprocal-approval
+   :validator :eas-02-contextual-independence-and-eas-05-quorum
+   :unknown-independence-counts? false}
+  {:id :RIR-S06 :strategy :strategic-abstainer
+   :workload :eas-001-review-round :action :withhold-participation
+   :measure :ratification-delay-and-honest-participation}
+  {:id :RIR-S08 :strategy :colluding-researcher
+   :workload :wd-15-hidden-control :action :undisclosed-common-control
+   :composition-owner :eas-10 :status :bounded-relationship-fixture}
+  {:id :RIR-S09 :strategy :reward-farmer
+   :workload :research-reward-allocation :action :reciprocal-reward
+   :composition-owner :eas-10-and-eas-12 :status :bounded-reward-fixture}]
+ :participant-information
+ {:visible [:published-findings :accessible-evidence :declared-relationships
+            :available-budgets :applicable-policies :prior-outcomes]
+  :oracle-only [:actual-finding-correctness :actual-challenge-correctness]
+  :hidden-from-participants [:oracle-only :undeclared-relationships]}
+ :bounds {:participants 5 :epochs 1 :seed nil :max-actions-per-participant 1}
+ :outcome-separation [:expectation-pass :modeled-correctness :verified-correctness
+                      :accepted-outcome :ratification-status :incentive-hypothesis]}

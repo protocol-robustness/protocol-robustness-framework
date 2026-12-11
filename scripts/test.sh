@@ -7,7 +7,6 @@
 #   ./scripts/test.sh generators # Generator + equilibrium regression tests (pinned seeds)
 #   ./scripts/test.sh invariants # S01–S100 deterministic invariant scenarios only
 #   ./scripts/test.sh yield-provider-scenarios # Standalone yield-v1 file-backed scenarios
-#   ./scripts/test.sh sew-yield-scenarios      # Sew escrow + yield integration file-backed scenarios
 #   ./scripts/test.sh yield-scenarios          # Compatibility alias: runs both yield path suites (deprecated)
 #   ./scripts/test.sh lint:cleanup          # Clean up lint warnings (interactive)
 #   ./scripts/test.sh contracts  # Cross-layer contract checks (proto/service/wire compatibility)
@@ -72,7 +71,10 @@ fi
 # Resolve the canonical `all` target set once. Execution mode must not change
 # which targets `all` means.
 all_target_pairs() {
-  ALL_TARGETS=(suites unit extension-packages lab generators invariants contracts coverage triage)
+  # Sew-owned suites, lab tests, and generators run in the Sew repository.
+  # Keep this root matrix scoped to PRF-owned tests and published integration
+  # surfaces, whose source and test paths are present in this checkout.
+  ALL_TARGETS=(unit extension-packages invariants contracts coverage triage)
   if [ "$FAST_MODE" = false ]; then
     ALL_TARGETS=(monte-carlo "${ALL_TARGETS[@]}")
   fi
@@ -309,35 +311,23 @@ run_targets_parallel() {
 
 run_unit() {
   require_clojure || return $?
-  echo "Running unit tests (all — framework + Sew, parallel namespaces)..."
+  echo "Running unit tests (framework + PRF integration, parallel namespaces)..."
   PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner \
     resolver-sim.core-tests \
     resolver-sim.commands.backstop-test \
     resolver-sim.protocol-alignment-test \
-    resolver-sim.protocols.sew.replay-test \
-    resolver-sim.protocols.sew.forking-strategist-expectations-test \
     resolver-sim.scenario.expectations-test \
-    resolver-sim.scenario.equilibrium-test \
     resolver-sim.sim.multi-epoch-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
-    resolver-sim.protocols.sew.phase-m-test \
     resolver-sim.sim.waterfall-test \
     resolver-sim.io.scenario-fixture-parity-test \
-    resolver-sim.io.scenario-runner-test \
     resolver-sim.contract-model.replay-batch-test \
-    resolver-sim.contract-model.replay-batch-sew-test \
-    resolver-sim.protocols.sew.appeal-bond-projection-integration-test \
     resolver-sim.contract-model.replay-batch-appeal-test \
     resolver-sim.contract-model.replay-batch-slash-domain-test \
-    resolver-sim.protocols.sew.dispute-resolution-coverage-test \
-    resolver-sim.protocols.sew.resolution-test \
-    resolver-sim.protocols.sew.trace-export-idempotency-test \
     resolver-sim.financial.pro-rata-characterization-test \
-    resolver-sim.scenario.suites-test \
     resolver-sim.validation.scenario-registry-test \
     resolver-sim.run.overview-test \
-    resolver-sim.benchmark.game-theory-validation-test \
     resolver-sim.benchmark.packs.partial-fill.evidence-test \
     resolver-sim.benchmark.researcher-decision-v2-test \
     resolver-sim.benchmark.decision-subject-test \
@@ -358,9 +348,7 @@ run_unit() {
     resolver-sim.pro-rata.allocation-test \
     resolver-sim.pro-rata.dependency-boundary-test \
     resolver-sim.pro-rata.vector-drift-test \
-    resolver-sim.test-vectors.pro-rata-test \
     resolver-sim.benchmark.packs.partial-fill.pro-rata-evidence-test \
-    resolver-sim.yield.pro-rata-claims-test \
     resolver-sim.yield.strategic-partial-fill-test \
     resolver-sim.yield.pro-rata-accounting-test \
     resolver-sim.yield.pro-rata-propagation-properties-test \
@@ -375,10 +363,7 @@ run_unit() {
     resolver-sim.economics.payoffs-test \
     resolver-sim.economics.with-bounty.stage-a-test \
     resolver-sim.economics.with-bounty.application-plan-test \
-    resolver-sim.economics.with-bounty.verification-test \
     resolver-sim.economics.with-bounty.replay-test \
-    resolver-sim.protocols.sew.with-bounty-test \
-    resolver-sim.protocols.sew.with-bounty-contract-test \
     resolver-sim.hash.canonical-test \
     resolver-sim.hash.concat-properties-test \
     resolver-sim.hash.framing-view-test \
@@ -389,8 +374,7 @@ run_unit() {
     resolver-sim.ordering.priority-composition-test \
     resolver-sim.evidence.chain-test \
     resolver-sim.evidence.commitment-root-test \
-    resolver-sim.evidence.finalization-test \
-    resolver-sim.evidence.qol-test
+    resolver-sim.evidence.finalization-test
   return $?
 }
 
@@ -696,12 +680,6 @@ run_yield_provider_scenarios() {
   return $?
 }
 
-run_sew_yield_scenarios() {
-  echo "ERROR: Sew yield scenarios are owned by the extracted Sew package." >&2
-  echo "Run from that repository: cd extensions/sew-yield-integration && clojure -Srepro -M:test" >&2
-  return 2
-}
-
 run_yield_scenarios() {
   echo "WARN: test.sh yield-scenarios is deprecated. Use bb test:yield-scenarios instead." >&2
   echo "yield-scenarios is a compatibility alias for the PRF-owned provider suite."
@@ -752,12 +730,23 @@ run_contracts() {
 
 
 
-  # Clojure server must expose same RPC names and snake_case↔kebab-case bridge
-  grep -q 'SimulationEngine' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "StartSession"' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "Step"' src/resolver_sim/server/grpc.clj
-  grep -q 'make-method "DestroySession"' src/resolver_sim/server/grpc.clj
-  grep -q 'snake_case' src/resolver_sim/server/grpc.clj
+  # The Clojure server adapter is Sew-runner-owned. Inspect its dependency
+  # resource instead of assuming it lives in the PRF source tree.
+  clojure -M:with-sew -e '
+    (require (quote [clojure.java.io :as io]))
+    (let [url (io/resource "resolver_sim/server/grpc.clj")
+          source (when url (slurp url))
+          required ["SimulationEngine"
+                    "make-method \"SimulationEngine\" \"StartSession\""
+                    "make-method \"SimulationEngine\" \"Step\""
+                    "make-method \"SimulationEngine\" \"DestroySession\""
+                    "snake_case"]]
+      (when-not source
+        (throw (ex-info "Sew runner gRPC adapter is missing from the classpath" {})))
+      (doseq [fragment required]
+        (when-not (.contains source fragment)
+          (throw (ex-info "Sew runner gRPC adapter is missing a required RPC contract"
+                          {:fragment fragment})))))'
 
   # Scenario naming convention sanity checks (supports legacy + canonical ids)
   python scripts/validate/validate_scenario_naming.py
@@ -811,7 +800,7 @@ run_suites() {
    )
 
    local suites_ran=${#suites[@]} suites_failed=0
-   clojure -M:test:with-sew -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
+   PRF_PROTOCOL_ID=sew-v1 clojure -M:test:with-sew -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
 
    echo ""
    echo "=== Suite Run Complete ==="
@@ -845,7 +834,8 @@ run_routed_suites() {
 (require '[resolver-sim.io.fixtures :as io-fix])
 (let [suites $suite_filter
       verify-opts {:golden-verify-mode :replay-and-theory}
-      results (map (fn [id] [id (io-fix/run-suite-from-key id :verify nil verify-opts)]) suites)
+      protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+      results (map (fn [id] [id (io-fix/run-suite-from-key id :verify protocol verify-opts)]) suites)
       any-fail (some (fn [[_ r]] (not (:ok? r))) results)]
   (doseq [[suite-id result] results]
     (f/emit-suite-result suite-id result)
@@ -876,7 +866,8 @@ run_dr3_coverage() {
   cat > "$tmpfile" << 'CLOJURE'
 (require '[resolver-sim.sim.fixtures :as f])
 (require '[resolver-sim.io.fixtures :as io-fix])
-(let [r (io-fix/run-suite-from-key :suites/dr3-critical nil nil {})]
+(let [protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+      r (io-fix/run-suite-from-key :suites/dr3-critical nil protocol {})]
   (f/emit-suite-result :suites/dr3-critical r)
   (println (str :suites/dr3-critical " → " (if (:ok? r) "PASS" "FAIL")))
   (when-not (:ok? r)
@@ -939,7 +930,8 @@ run_equivalence_new() {
           :suites/equivalence-escalation-boundaries
           :suites/equivalence-accounting-min
           :suites/equivalence-money-path-integrity]
-      results (map (fn [id] [id (io-fix/run-suite-from-key id nil nil {})]) suites)
+  protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+  results (map (fn [id] [id (io-fix/run-suite-from-key id nil protocol {})]) suites)
       any-fail (some (fn [[_ r]] (not (:ok? r))) results)]
   (doseq [[suite-id result] results]
     (f/emit-suite-result suite-id result)
@@ -1182,9 +1174,6 @@ case "$MODE" in
   yield-provider-scenarios)
     run_yield_provider_scenarios || FAILURES=$((FAILURES + 1))
     ;;
-  sew-yield-scenarios)
-    run_sew_yield_scenarios || FAILURES=$((FAILURES + 1))
-    ;;
   yield-scenarios)
     run_yield_scenarios || FAILURES=$((FAILURES + 1))
     ;;
@@ -1297,11 +1286,8 @@ case "$MODE" in
       if [ "$PARALLEL_TARGETS" = "1" ]; then
         run_targets_parallel \
           "monte-carlo:run_monte_carlo" \
-          "suites:run_suites" \
           "unit:run_unit" \
           "extension-packages:run_extension_packages" \
-          "lab:run_lab" \
-          "generators:run_generators" \
           "invariants:run_invariants" \
           "contracts:run_contracts"
         FAILURES=$((FAILURES + $?))
@@ -1312,15 +1298,9 @@ case "$MODE" in
         echo ""
         run_target extension-packages run_extension_packages || FAILURES=$((FAILURES + 1))
         echo ""
-        run_target lab run_lab || FAILURES=$((FAILURES + 1))
-        echo ""
-        run_target generators run_generators || FAILURES=$((FAILURES + 1))
-        echo ""
         run_target contracts run_contracts || FAILURES=$((FAILURES + 1))
         echo ""
         run_target invariants run_invariants || FAILURES=$((FAILURES + 1))
-        echo ""
-        run_target suites run_suites || FAILURES=$((FAILURES + 1))
         echo ""
         run_target reference-validation run_reference_validation || FAILURES=$((FAILURES + 1))
         echo ""

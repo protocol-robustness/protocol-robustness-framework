@@ -12,7 +12,7 @@ while IFS= read -r namespace; do
   if [[ "$namespace" == prf.* ]]; then
     continue # resolved from the immutable prf/canonical Git dependency
   else
-    source_path="src/$relative_path"
+    source_path="framework/src/$relative_path"
   fi
   if [[ ! -f "$source_path" ]]; then
     printf 'missing declared dependency source: %s (%s)\n' "$namespace" "$source_path" >&2
@@ -22,13 +22,13 @@ while IFS= read -r namespace; do
   cp "$source_path" "$probe_dir/src/$relative_path"
 done < <(clojure -M:test -e '
   (require (quote clojure.edn))
-  (let [manifest (clojure.edn/read-string (slurp "packages/module-boundaries.edn"))]
+  (let [manifest (clojure.edn/read-string (slurp "framework/packages/module-boundaries.edn"))]
     (doseq [entry (:researcher-network-source-closure manifest)]
       (println (:namespace entry))))')
 
 # The entrypoint is not a member of its own transitive dependency closure.
 mkdir -p "$probe_dir/src/resolver_sim/network"
-cp src/resolver_sim/network/researcher_challenges.clj \
+cp framework/src/resolver_sim/network/researcher_challenges.clj \
    "$probe_dir/src/resolver_sim/network/researcher_challenges.clj"
 mkdir -p "$probe_dir/resources/config" "$probe_dir/test/resolver_sim/research"
 cp config/defaults.edn "$probe_dir/resources/config/defaults.edn"

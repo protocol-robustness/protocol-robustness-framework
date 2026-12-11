@@ -14,7 +14,7 @@ make xtdb-stop   # stop while retaining Compose resources
 make xtdb-down   # stop and remove Compose resources
 ```
 
-The development configuration in `config/docker-compose.yaml` uses the following local-only defaults:
+The development configuration in `tooling/config/docker-compose.yaml` uses the following local-only defaults:
 
 | Setting | Value |
 |---|---|

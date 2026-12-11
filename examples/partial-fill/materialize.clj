@@ -24,7 +24,7 @@
 (let [[mode directory input-path prefix] *command-line-args*]
   (case mode
     "init"
-    (let [base (:base-input (read-json "etc/conformance/vectors/source-bound-entitlement-v1.json"))
+    (let [base (:base-input (read-json "evaluation/conformance/vectors/source-bound-entitlement-v1.json"))
           policy {:policy/id "controlled-partial-fill.v1"
                   :allocation "pro-rata" :rounding "largest-remainder"
                   :tie-break "canonical claim order" :caps "requested amounts"

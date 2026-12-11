@@ -1,0 +1,131 @@
+{:protocol-params
+ {:research-case
+  {:gross 80,
+   :available 70,
+   :restricted 10,
+   :claims
+   [{:owner :alice, :requested 50}
+    {:owner :bob, :requested 30}
+    {:owner :carol, :requested 20}]},
+  :responsibility-consent
+  {:policy
+   {:revocation :immutable-decisions-successor-only,
+    :purpose :prf/accountability,
+    :subject-schema "researcher-responsibility.v1",
+    :ratifier
+    {:id "independent-ratifier",
+     :public-key
+     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQYkiCQ66sVesTd22XOR1nuTLStIICfxJgOANY2ihhsw=\n-----END PUBLIC KEY-----\n"},
+    :artifact/root
+    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+    :scope "research/challenge-adjudication",
+    :validation-root
+    "sha256:7e1820fddba485696769a1775d401616590a21d2e77a34e5b546462ea53184b0",
+    :artifact/schema "subject-decision-policy.v1",
+    :effects :content-adoption-only,
+    :domain :prf/research,
+    :reviewer
+    {:id "principal/d",
+     :public-key
+     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQMFQaR/nCuF0iGQZFyD+l4DwzWEyoQa+yX4ir0C4cPM=\n-----END PUBLIC KEY-----\n"},
+    :version 1},
+   :responsibility
+   #:responsibility{:scope "research/challenge-adjudication",
+                    :root
+                    "sha256:98f33100e584702104bba4fb27381e36f993c561d4de5e8db38c72651e9cf462",
+                    :predecessor-root nil,
+                    :valid-until 2000,
+                    :principal
+                    #:principal{:kind :opaque-id, :ref "principal/d"},
+                    :role :reviewer,
+                    :schema "researcher-responsibility.v1",
+                    :activity-root
+                    "sha256:c61ccdb5d1ad36f55b9b16958579a7499be00044e9e8136d256d343b0eaf68f4",
+                    :policy-root
+                    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+                    :obligations
+                    [:adjudicate-challenge :disclose-conflicts],
+                    :valid-from 1000},
+   :history
+   [{:supersedes/root nil,
+     :history/predecessor-root
+     "sha256:17dcc3ee2c90a791febd967a9516293023594d83fc5d35693b9fb92f1d805ddd",
+     :subject/root
+     "sha256:c3bb9b391a5c94f33c75f0945e306821b3f6b3f0b465e992e8b6875ba2a69cdb",
+     :purpose :prf/accountability,
+     :authorization
+     {:schema-version "subject-decision-authorization.v1",
+      :payload
+      {:schema-version "subject-decision.v2",
+       :payload-type "application/vnd.prf.subject-decision.v1",
+       :payload-hash
+       "sha256:b6d23c5d2fb5c2ff400b9bd0b3578bbe92a6d71b69c357480e7ddb452d858e85",
+       :subject
+       {:kind "subject-decision.v2",
+        :hash
+        "sha256:b6d23c5d2fb5c2ff400b9bd0b3578bbe92a6d71b69c357480e7ddb452d858e85"}},
+      :signature
+      {:algorithm "Ed25519",
+       :key-id "principal/d",
+       :value
+       "1e772314d578c88f6ad302453eb00e61e82cbd013dc2d80c9e52af6cb1c055ed431bdb56addd8ea1c558c61f9022dd2c0bab5cdd314d7147c214004018383504"}},
+     :acceptance/root nil,
+     :policy/root
+     "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+     :artifact/root
+     "sha256:b6d23c5d2fb5c2ff400b9bd0b3578bbe92a6d71b69c357480e7ddb452d858e85",
+     :authority/id "principal/d",
+     :artifact/schema "subject-decision.v2",
+     :sequence 0,
+     :verification/root
+     "sha256:8bac78e7ec36b8f14bcddd91063996014c6c3617b6e86cc0d0fac1e94faff575",
+     :domain :prf/research,
+     :decision :accept}],
+   :checkpoint
+   {:history/root
+    "sha256:ea7c2e0ffd5d9d5dc71f0fa3cc5d4ec2560f4f716ed4ed0001ea5ede7fae934f",
+    :sequence 1},
+   :as-of 1050}},
+ :protocol "research-v1",
+ :events
+ [{:seq 0,
+   :time 1000,
+   :agent "eas-runner",
+   :action "research-withdrawal-allocate",
+   :params {}}
+  {:seq 1,
+   :time 1010,
+   :agent "eas-runner",
+   :action "research-withdrawal-reproduce",
+   :params {}}
+  {:seq 2,
+   :time 1015,
+   :agent "eas-runner",
+   :action "research-accounting-review",
+   :params
+   {:evidence-directory
+    "examples/partial-fill/evidence/v3-live-context",
+    :expected-manifest
+    "sha256:48afd9aa8553076ba24b017344d07dc3cb7fa2756a5e591caf4f2881feb05798"}}
+  {:seq 3,
+   :time 1020,
+   :agent "eas-runner",
+   :action "research-challenge-admit",
+   :params {}}
+  {:seq 4,
+   :time 1030,
+   :agent "eas-runner",
+   :action "research-challenge-adjudicate",
+   :params {}}],
+ :schema-version "1.0",
+ :scenario-author "PRF EAS reference workflow",
+ :scenario-id "eas-08-unknown-independence-fails-closed",
+ :expected-errors
+ [{:seq 4,
+   :action "research-challenge-adjudicate",
+   :error :research-challenge-adjudication-invalid}],
+ :agents
+ [{:id "eas-runner",
+   :address "research:eas-runner",
+   :strategy "reference"}],
+ :initial-block-time 1000}

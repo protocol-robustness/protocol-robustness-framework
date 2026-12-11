@@ -65,13 +65,13 @@ adapter interface.
 
 ## Completed Sew-only moves
 
-The following operational utilities now live in `protocols_src/` and are
+The following operational utilities now live in the Sew extension package and are
 therefore absent from `target/prf.jar`: telemetry seeding, Sew fixture sync,
 the interactive resolution REPL, reorg-check research scaffolding, and Sew
 pro-rata test vectors. Their namespace names are unchanged for `:with-sew`
 callers.
 
-A Sew runtime can explicitly register itself by requiring
+A Sew runtime registers itself by requiring
 `resolver-sim.protocols.sew.extension`. The Sew protocol registry also loads
 that bootstrap on `get-protocol "sew-v1"` when it is present on the selected
 classpath. The bootstrap remains outside the core distribution.

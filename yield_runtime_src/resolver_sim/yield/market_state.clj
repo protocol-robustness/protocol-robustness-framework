@@ -1,6 +1,7 @@
 (ns resolver-sim.yield.market-state
   "Unify schedules and policies into a composite yield market state at a specific time."
   (:require [resolver-sim.yield.schedule :as schedule]
+            [resolver-sim.yield.risk :as risk]
             [resolver-sim.logging :as log]))
 
 (def default-shortfall-model
@@ -43,7 +44,7 @@
                            (catch Exception _e (log/error! "liquidity-lookup-failed" {:time time}) 1.0))
           sched-state (try (schedule/get-value-at-time (:module-state-schedule schedules*) time :normal)
                            (catch Exception _e (log/error! "module-state-lookup-failed" {:time time}) :normal))]
-      (let [risk-lmode (:liquidity-mode risk)
+      (let [risk-lmode (when risk (risk/effective-liquidity-mode risk))
             risk-fm    (:failure-modes risk)
             resolved-state (cond
                              (and risk-lmode (not= risk-lmode :available)) risk-lmode

@@ -20,7 +20,7 @@ import shutil
 import subprocess
 import sys
 
-BASE = json.load(open("etc/conformance/corpus/valid/trace-001.json"))
+BASE = json.load(open("evaluation/conformance/corpus/valid/trace-001.json"))
 CASES_DIR = "/tmp/opencode/fuzz"
 os.makedirs(CASES_DIR, exist_ok=True)
 random.seed(20260805)

@@ -1,0 +1,28 @@
+{:benchmark/id :benchmark/researcher-withdrawal-challenge-v1
+ :benchmark/evidence-class :analytic
+ :benchmark/execution-protocol "research-v1"
+ :benchmark/version 1
+ :benchmark/status :experimental
+ :benchmark/coverage-status :bounded
+ :benchmark/domain :domain/researcher-incentive
+ :benchmark/protocol :protocol/research
+ :benchmark/scenario-suite :suite/eas-08-withdrawal-challenge
+ :benchmark/scenario-suite-description
+ "Registered research-v1 withdrawal and challenge lifecycle, including
+  success, bounded liveness, held custody, and expected rejection controls."
+ :benchmark/runner-policy :runner-policy/deterministic-local-v1
+ :benchmark/evidence-policy :evidence-policy/forensic-standard-v1
+ :benchmark/scoring-rule :scoring/binary-claims-v1
+ :benchmark/property-types #{:safety :liveness :integrity :fairness}
+ :benchmark/description
+ "Bounded EAS-08 research reference workflow. The runner executes the
+  registered generic research-v1 scenario suite and records its complete
+  transition evidence; local synthetic evidence does not establish production
+  identity, external custody, or deployment behavior."
+ :benchmark/purpose
+ "Exercise withdrawal accounting, challenge adjudication, ratification,
+  settlement, and bounded owner fallback through the canonical benchmark runner."
+ :benchmark/concepts [:framework/research-command
+                      :framework/held-custody
+                      :framework/research-assignment]
+ :benchmark/claims []}

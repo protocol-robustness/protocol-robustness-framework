@@ -11,7 +11,7 @@
             :exit-missing-scenario 4
             :exit-invalid-params 5
             :exit-duplicate-registries 6}
- :scenarios {:generic-default-theory-falsification "scenarios/X01_hypothesis-boundary-check"}
+ :scenarios {:generic-default-theory-falsification "evaluation/scenarios/X01_hypothesis-boundary-check"}
 :framing {:max-stream-bytes 1048576
           :max-component-count 10000
           :max-payload-bytes 1048576

@@ -1,0 +1,124 @@
+{:concept/id :research/accountable-withdrawal
+ :concept/type :use-case
+ :concept/layer :stakeholder
+ :concept/name "Accountable withdrawal investigation and ratification"
+ :concept/summary
+ "Composes a registered withdrawal and pro-rata allocation with scoped
+  researcher interactions, evidence review, bonded challenge, accounting
+  acceptance and exact-target ratification. Research outcomes do not mutate
+  historical withdrawal execution."
+ :concept/stakeholder-question
+ "Can a withdrawal defect be independently reproduced, challenged, corrected,
+  accepted and ratified while preserving the original economic record?"
+ :concept/protocols #{:protocol/prf}
+ :concept/maturity :bounded-research
+ :concept/support-status :partially-supported
+ :concept/roles
+ {:claimant {:description "Owner of a funded withdrawal entitlement."
+             :maps-to [:protocol.actor/beneficiary]}
+  :researcher {:description "Submits an attributable finding or counterexample."
+               :maps-to [:protocol.actor/researcher]}
+  :investigator {:description "Independently reconstructs from admitted evidence."
+                :maps-to [:protocol.actor/investigator]}
+  :challenger {:description "Challenges an exact finding under the bond policy."
+               :maps-to [:protocol.actor/challenger]}
+  :reviewer {:description "Provides a policy-scoped independent disposition."
+             :maps-to [:protocol.actor/reviewer]}
+  :ratifier {:description "Accepts reconstructed agreement on an exact subject."
+             :maps-to [:protocol.actor/ratifier]}}
+ :concept/entities
+ {:withdrawal {:description "Original application-scoped economic execution."
+               :maps-to [:protocol.entity/withdrawal]}
+  :finding {:description "A versioned claim about a specific withdrawal result."
+            :maps-to [:protocol.entity/research-finding]}
+  :counterexample {:description "Evidence proposing a specific violated invariant."
+                   :maps-to [:protocol.entity/counterexample]}
+  :bonded-challenge {:description "A rooted challenge with a separately held synthetic bond."
+                     :maps-to [:protocol.entity/appeal-bond]}
+  :acceptance {:description "Signed acceptance or rejection of an exact validated subject."
+               :maps-to [:protocol.entity/subject-decision]}
+  :ratification {:description "Reconstructed researcher agreement under one policy and round."
+                 :maps-to [:protocol.entity/research-ratification]}}
+ :concept/actions
+ {:allocate {:description "Reuse the registered integer pro-rata allocator."
+             :maps-to [:protocol.action/pro-rata-allocation]}
+  :investigate {:description "Reconstruct the candidate from scoped forensic evidence."
+               :maps-to [:protocol.action/forensic-investigation]}
+  :challenge {:description "Admit a bonded challenge with an exact subject and evidence."
+              :maps-to [:protocol.action/research-challenge]}
+  :accept-accountability {:description "Record acceptance against a rooted responsibility and evidence."
+                          :maps-to [:protocol.action/accept-responsibility]}
+  :accept-accounting {:description "Apply mandatory subject validation before consensus."
+                      :maps-to [:protocol.action/subject-validation]}
+  :ratify {:description "Reconstruct agreement and preserve prior rounds."
+           :maps-to [:protocol.action/research-ratification]}}
+ :concept/outcomes
+ {:defect-reproduced {:description "An independent reconstruction identifies the pinned defect."
+                      :maps-to [:protocol.outcome/reproduced]}
+  :challenge-upheld {:description "An admitted challenge is independently upheld and its bond returned."
+                     :maps-to [:protocol.outcome/challenge-upheld]}
+  :corrected-and-ratified {:description "A validated successor subject is ratified under the selected policy."
+                           :maps-to [:protocol.outcome/ratified]}
+  :unresolved {:description "Missing evidence, independence or closure blocks qualified acceptance."
+               :maps-to [:protocol.outcome/unresolved]}}
+ :concept/failure-modes
+ [{:failure/id :historical-economic-mutation
+   :failure/name "Research rewrites withdrawal history"
+   :failure/summary "A correction changes original payment or allocation evidence."
+   :protocol-mechanisms []
+   :stakeholder-impact "An accepted research conclusion is mistaken for retroactive settlement authority."}
+  {:failure/id :false-independent-consensus
+   :failure/name "Related reviewers count as independent"
+   :failure/summary "The threshold is met using unknown or conflicted relationships."
+   :protocol-mechanisms [:research/eligibility-basis]
+   :stakeholder-impact "An unsupported finding is accepted under a false quorum."}
+  {:failure/id :stale-successor-approval
+   :failure/name "Prior approval reused on correction"
+   :failure/summary "Approval for one subject or round is carried into a successor."
+   :protocol-mechanisms [:research/exact-target-ratification]
+   :stakeholder-impact "The corrected artifact is ratified without a current decision."}]
+ :concept/metrics
+ {:source-evidence-root {:description "Independent pin of the original execution evidence."
+                         :source :manifest :domain {:kind :root :unit :artifacts}}
+  :finding-root {:description "Root of the exact finding under review."
+                 :source :research-interaction :domain {:kind :root :unit :artifacts}}
+  :bond-held {:description "Held challenger principal in the research ledger."
+              :source :research-bond-ledger :domain {:kind :integer :unit :synthetic-units}}
+  :acceptance-status {:description "Result of required validation on the exact accounting subject."
+                      :source :subject-decisions :domain {:kind :enum :unit :decisions}}
+  :ratification-status {:description "Reconstructed result under exact policy and review round."
+                        :source :ratification :domain {:kind :enum :unit :decisions}}}
+ :concept/assumptions
+ ["Research signatures and appointments are controlled local test fixtures, not external credentials."
+  "Appeal bond custody is a synthetic research ledger separate from economic capital."
+  "A ratification never grants payment, deployment, activation or governance authority."
+  "The original withdrawal evidence remains immutable when a corrected research successor is accepted."]
+ :concept/out-of-scope
+ ["Live settlement or retroactive payment correction."
+  "Real researcher identity, credential qualification or reputation."
+  "Reward payment for a successful challenge."]
+ :concept/known-gaps
+ ["This registry declares the actual pro-rata allocation capability. Research, forensic, bond and ratification transitions are implemented by their owning modules and joined by rooted evidence; they are not represented as extension capability invocations."
+  "External trust in retained pins, identities, signatures and appointment remains outside the local fixture."]
+ :concept/evidence
+ {:claims #{:pro-rata/conservation :research/independence :research/bond-conservation
+            :research/exact-subject :research/mandatory-validation
+            :research/no-operational-authority}
+  :examples #{:eas001-pinned-partial-fill-review :wd15-withdrawal-defect-challenge}}
+ :use-case/allowed-capabilities
+ [{:capability/kind :economics/allocation
+   :capability/id :prf/pro-rata-allocation
+   :capability/version 1}]
+ :use-case/step-capabilities
+ [{:sequence.step/id :allocate-protected-claims
+   :capability {:capability/kind :economics/allocation
+                :capability/id :prf/pro-rata-allocation
+                :capability/version 1}}]
+ :use-case/sequence
+ {:sequence/schema :prf/sequence.v1
+  :sequence/id :research/accountable-withdrawal
+  :sequence/version 1
+  :sequence/steps
+  [{:sequence.step/id :allocate-protected-claims
+    :sequence.step/examination :fixed-entitlement-pro-rata
+    :sequence.step/evidence #{:allocation-context/root :allocation-result/root}}]}}

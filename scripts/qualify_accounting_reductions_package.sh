@@ -7,7 +7,7 @@ trap 'rm -rf "$probe_dir"' EXIT
 
 cd "$repo_root"
 mkdir -p "$probe_dir/packages/accounting-reductions"
-cp -R packages/accounting-reductions/clj \
+cp -R framework/packages/accounting-reductions/clj \
       "$probe_dir/packages/accounting-reductions/clj"
 
 content_hash=$(cd "$probe_dir" && find packages/accounting-reductions/clj \

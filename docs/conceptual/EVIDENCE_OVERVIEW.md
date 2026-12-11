@@ -27,8 +27,8 @@ The innermost layer. During scenario replay, every critical state transition pro
 | **Generic transition traces** | `emit-evidence!` in dispatcher | Every event with before/after world hashes, attribution context | No — bypasses the chain cursor |
 
 **Key files:**
-- `src/resolver_sim/io/event_evidence.clj` — capture, persistence, normalization
-- `src/resolver_sim/evidence/capture.clj` — finalization, hash computation
+- `framework/src/resolver_sim/io/event_evidence.clj` — capture, persistence, normalization
+- `framework/src/resolver_sim/evidence/capture.clj` — finalization, hash computation
 
 **Key docs:**
 - `docs/architecture/EVIDENCE_CHAIN_ARCHITECTURE.md` — full data flow, evidence type table
@@ -46,8 +46,8 @@ The evidence chain binds captured records into a **self-hashed, content-addresse
 **Validation:** `build-evidence-registry!` produces a read-only evidence registry with indexes and cross-links. The registry is always derived from existing artifacts, never modifies them, and is safe to delete and rebuild.
 
 **Key files:**
-- `src/resolver_sim/evidence/chain.clj` — registry atom, cursor, aggregation, reconciliation, aggregate cursor
-- `src/resolver_sim/evidence/registry.clj` — registry builder, indexing, validation
+- `framework/src/resolver_sim/evidence/chain.clj` — registry atom, cursor, aggregation, reconciliation, aggregate cursor
+- `framework/src/resolver_sim/evidence/registry.clj` — registry builder, indexing, validation
 
 **Key docs:**
 - `docs/architecture/EVIDENCE_CHAIN_ARCHITECTURE.md` — three levels, cursor model, reconciliation, data flow diagram
@@ -71,7 +71,7 @@ The DAG answers four questions:
 **Boundaries:** The canonical DAG stores immutable execution records, hash-addressed protocol artifacts, and explicit hash edges. It does not store debug logs, notebook output, report prose, or researcher notes.
 
 **Key files:**
-- `src/resolver_sim/evidence/node.clj` — DAG node construction, validation, indexing, navigation
+- `framework/src/resolver_sim/evidence/node.clj` — DAG node construction, validation, indexing, navigation
 
 **Key docs:**
 - `docs/evidence/EVIDENCE_DAG_OVERVIEW.md` — full DAG model, forensic-grade features, researcher-facing navigation, derived views, validation rules
@@ -91,11 +91,11 @@ Evidence can be elevated to forensic grade through five criteria:
 | RFC 3161 timestamp | TSA binds hash to wall-clock time | Validate TSA response token |
 | Evidence reconciliation | Disk ↔ registry ↔ cursor agreement | `reconcile-evidence!` check |
 
-A forensic-grade chain satisfies all five criteria. The `src/resolver_sim/evidence/timestamping.clj` module supports both local self-signed timestamp proofs and RFC 3161 TSA requests.
+A forensic-grade chain satisfies all five criteria. The `framework/src/resolver_sim/evidence/timestamping.clj` module supports both local self-signed timestamp proofs and RFC 3161 TSA requests.
 
 **Key files:**
-- `src/resolver_sim/evidence/timestamping.clj` — local TSA, RFC 3161 support
-- `src/resolver_sim/evidence/chain.clj` — reconciliation, aggregate cursor
+- `framework/src/resolver_sim/evidence/timestamping.clj` — local TSA, RFC 3161 support
+- `framework/src/resolver_sim/evidence/chain.clj` — reconciliation, aggregate cursor
 
 **Key docs:**
 - `docs/architecture/FORENSIC_EVIDENCE.md`
@@ -115,8 +115,8 @@ Derived artifacts sit **downstream** of the canonical DAG and chain. They refere
 - Clerk notebooks that navigate the evidence corpus
 
 **Key files:**
-- `src/resolver_sim/evidence/summary.clj` — evidence summaries
-- `src/resolver_sim/evidence/links.clj` — cross-linking and indexing
+- `framework/src/resolver_sim/evidence/summary.clj` — evidence summaries
+- `framework/src/resolver_sim/evidence/links.clj` — cross-linking and indexing
 
 **Key docs:**
 - `docs/evidence/EVIDENCE_DAG_OVERVIEW.md` (see "Derived Research Views" section)
@@ -208,7 +208,7 @@ Beyond these, the evidence system also produces:
 
 ## Evidence Semantics
 
-Evidence artifacts carry semantic metadata defined in `src/resolver_sim/definitions/registry.clj`:
+Evidence artifacts carry semantic metadata defined in `framework/src/resolver_sim/definitions/registry.clj`:
 
 | Dimension | Values | Purpose |
 |-----------|--------|---------|
@@ -220,7 +220,7 @@ Evidence artifacts carry semantic metadata defined in `src/resolver_sim/definiti
 
 **Key docs:**
 - `docs/generated/evidence-semantics.md` — full reference of statuses, severities, purposes, confidences, story families
-- `src/resolver_sim/definitions/registry.clj` — source of truth
+- `framework/src/resolver_sim/definitions/registry.clj` — source of truth
 
 ## Invariant Mapping
 

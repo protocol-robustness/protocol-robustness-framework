@@ -58,8 +58,8 @@ Classpath resource paths used for JAR portability:
 - `resource:suites/reference-validation-v1/manifest.edn` — reference validation suite
 - `resource:config/evidence.json` — evidence chain configuration
 
-The scenario directory `*scenario-dir*` defaults to `scenarios/edn` (bare
-filesystem path). The `scenarios/` directory is included in `:paths` and in
+The scenario directory `*scenario-dir*` defaults to `evaluation/scenarios/edn` (bare
+filesystem path). The `evaluation/scenarios/` directory is included in `:paths` and in
 the JAR build (`scripts/build.clj`), so the same set of files serves both
 development and packaged use — no separate `resources/scenarios/` copy
 is needed.

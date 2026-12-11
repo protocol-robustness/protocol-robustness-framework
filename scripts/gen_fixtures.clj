@@ -45,6 +45,6 @@
       (println "Built:" td))))
 
 (defn -main [& args]
-  (build "test/fixtures/trust-boundary/valid" nil)
-  (build "test/fixtures/trust-boundary/complete-but-unassured" "wrong-planned-id")
+  (build "framework/test/fixtures/trust-boundary/valid" nil)
+  (build "framework/test/fixtures/trust-boundary/complete-but-unassured" "wrong-planned-id")
   (println "Done."))

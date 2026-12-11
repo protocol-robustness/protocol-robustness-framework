@@ -1,6 +1,7 @@
 (ns resolver-sim.io.phase-z-persist
   "Phase Z trace persistence shell — scores scenarios and writes to trace store."
-  (:require [resolver-sim.sim.adversarial.phase-z-scenarios :as phase-z]
+  (:require [resolver-sim.protocols.registry :as protocols]
+            [resolver-sim.sew.phase-z-scenarios :as phase-z]
             [resolver-sim.io.trace-store :as store])
   (:gen-class))
 
@@ -8,7 +9,7 @@
   "Run all Phase Z scenarios, score them, and persist the top n.
    Returns a vector of trace-ids for persisted traces."
   [n & [{:keys [store-dir] :as opts}]]
-  (->> (phase-z/run-all)
+  (->> (phase-z/run-all (protocols/get-protocol "sew-v1"))
        (take n)
        (mapv (fn [{:keys [scenario scored-result]}]
                (store/store-trace! scored-result scenario
@@ -18,7 +19,7 @@
   "Run all Phase Z scenarios, score them, and persist the top p fraction.
    p=0.01 keeps the top 1%.  Always persists at least 1 scenario."
   [p & [opts]]
-  (let [scored (phase-z/run-all)
+  (let [scored (phase-z/run-all (protocols/get-protocol "sew-v1"))
         n      (max 1 (int (Math/ceil (* p (count scored)))))]
     (persist-top-n! n opts)))
 

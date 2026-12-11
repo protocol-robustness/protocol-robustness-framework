@@ -1,0 +1,31 @@
+{:schema/version "prf/research-policy-sweep-plan.v1"
+ :reference
+ {:id :fixed-bond-no-bonus
+  :policy-root "sha256:00000000000000000000000000000000000000000000000000000000000000b1"
+  :challenge-bond-policy :fixed-100 :challenge-bonus 0
+  :reward-policy :accepted-contribution-only}
+ :paired-workload
+ {:workload-root "sha256:00000000000000000000000000000000000000000000000000000000000000b2"
+  :initial-state-root "sha256:00000000000000000000000000000000000000000000000000000000000000b3"
+  :seed-schedule [7 19 31]
+  :paired-random-conditions? true}
+ :policy-pairs
+ [{:id :no-bond-control :baseline :fixed-bond-no-bonus
+   :changed-variable :challenge/bond-policy :candidate-value :none}
+  {:id :eligible-contribution-reward :baseline :fixed-bond-no-bonus
+   :changed-variable :reward/eligibility :candidate-value :verified-accepted-contributions}
+  {:id :higher-fixed-bond :baseline :fixed-bond-no-bonus
+   :changed-variable :challenge/bond-policy :candidate-value :fixed-200}
+  {:id :stronger-independence :baseline :fixed-bond-no-bonus
+   :changed-variable :independence/requirement :candidate-value :admitted-contextual-assessment}
+  {:id :pending-challenge-treatment :baseline :fixed-bond-no-bonus
+   :changed-variable :challenge/pending-policy :candidate-value :hold-until-adjudicated}]
+ :measures [:measure/correct-acceptance :measure/invalid-challenges-upheld
+            :measure/independent-reproductions :measure/honest-net-payoff
+            :measure/adversarial-net-payoff :measure/coalition-net-payoff
+            :measure/capital-excluded :measure/ratification-epochs
+            :measure/reward-obligations :measure/realised-payments]
+ :evidence-scope :modeled-seeded-experiment
+ :execution-status :planned
+ :limits [:one-policy-variable-per-pair :bounded-strategies
+          :not-executed :no-perfect-adjudication-assumption]}

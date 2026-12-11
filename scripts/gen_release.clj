@@ -39,21 +39,21 @@
 
 (defn- source-revision
   "Content root of the conformance implementation surface — the namespaces that
-   implement the protocol.  Deliberately NOT the whole src/ tree: unrelated
+   implement the protocol.  Deliberately NOT the whole framework/src/ tree: unrelated
    modules must not be able to drift the protocol's source binding."
   []
   (canonical/root
    (into (sorted-map)
          (map (fn [d] [(keyword d) (tree-root d)]))
-         (sort ["src/resolver_sim/conformance"
-                "src/resolver_sim/trace/conformance"
-                "src/resolver_sim/benchmark/conformance"
-                "src/resolver_sim/evidence_package/conformance"]))))
+         (sort ["framework/src/resolver_sim/conformance"
+                "framework/src/resolver_sim/trace/conformance"
+                "framework/src/resolver_sim/benchmark/conformance"
+                "framework/src/resolver_sim/evidence_package/conformance"]))))
 
 (def profiles-root
   (canonical/root
    (into (sorted-map)
-         (map (fn [p] [(keyword p) (file-root (str "etc/conformance/profiles/" p))]))
+         (map (fn [p] [(keyword p) (file-root (str "evaluation/conformance/profiles/" p))]))
          ["sew-trace-equivalence.v1.edn"
           "research-benchmark-reproduction.v1.edn"
           "evidence-package-admission.v1.edn"])))
@@ -75,32 +75,32 @@
    (sort (keys (ns-publics 'resolver-sim.conformance.issue)))))
 
 (def corpus-root
-  (let [manifest (sha256-file "etc/conformance/corpus/manifest.json")
-        cases (->> (file-seq (io/file "etc/conformance/corpus"))
+  (let [manifest (sha256-file "evaluation/conformance/corpus/manifest.json")
+        cases (->> (file-seq (io/file "evaluation/conformance/corpus"))
                    (filter #(.isFile %))
                    (filter #(str/ends-with? (.getName %) ".json"))
                    (filter #(not= "manifest.json" (.getName %)))
-                   (map (fn [f] [(keyword (str/replace (.getPath f) "etc/conformance/corpus/" ""))
+                   (map (fn [f] [(keyword (str/replace (.getPath f) "evaluation/conformance/corpus/" ""))
                                  (sha256-file (.getPath f))])))]
     (canonical/root (reduce conj (sorted-map :manifest manifest) cases))))
 
 (def vectors-root
   (canonical/root
    (into (sorted-map)
-         (map (fn [p] [(keyword p) (file-root (str "etc/conformance/vectors/" p))]))
+         (map (fn [p] [(keyword p) (file-root (str "evaluation/conformance/vectors/" p))]))
          ["canonical-roots.json" "crypto.json"])))
 
 (def clojure-verifier-root
   (canonical/root
    (into (sorted-map)
          (map (fn [p] [(keyword p) (file-root p)]))
-         ["src/resolver_sim/conformance/canonical.clj"
-          "src/resolver_sim/conformance/bundle.clj"
-          "src/resolver_sim/conformance/claim.clj"
-          "src/resolver_sim/conformance/crypto.clj"
-          "src/resolver_sim/conformance/json.clj"
-          "src/resolver_sim/conformance/cli.clj"
-          "src/resolver_sim/conformance/issue.clj"])))
+         ["framework/src/resolver_sim/conformance/canonical.clj"
+          "framework/src/resolver_sim/conformance/bundle.clj"
+          "framework/src/resolver_sim/conformance/claim.clj"
+          "framework/src/resolver_sim/conformance/crypto.clj"
+          "framework/src/resolver_sim/conformance/json.clj"
+          "framework/src/resolver_sim/conformance/cli.clj"
+          "framework/src/resolver_sim/conformance/issue.clj"])))
 
 (def verifiers
   "Structured per-implementation verifier roots (not a collapsed aggregate)."
@@ -136,8 +136,8 @@
    (WRITE_RELEASE=1); requiring this namespace for tests never rewrites the
    committed artifact."
   []
-  (spit "etc/conformance/release.v1.edn" (serialize release-with-root))
-  (println "wrote etc/conformance/release.v1.edn")
+  (spit "evaluation/conformance/release.v1.edn" (serialize release-with-root))
+  (println "wrote evaluation/conformance/release.v1.edn")
   (println "release/root:" (:release/root release-with-root)))
 
 (when (= "1" (System/getenv "WRITE_RELEASE"))

@@ -1,0 +1,100 @@
+{:schema-version "1.0",
+ :scenario-id "eas-09-honest-challenge",
+ :scenario-author "PRF EAS reference workflow",
+ :purpose "honest evidence-backed challenge strategy",
+ :protocol "research-v1",
+ :agents
+ [{:id "challenger",
+   :address "research:challenger",
+   :strategy "honest"}],
+ :protocol-params
+ {:independence-assessment
+  {:admission-status :admitted, :result :independent},
+  :responsibility-consent
+  {:policy
+   {:revocation :immutable-decisions-successor-only,
+    :purpose :prf/accountability,
+    :subject-schema "researcher-responsibility.v1",
+    :ratifier
+    {:id "independent-ratifier",
+     :public-key
+     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQYkiCQ66sVesTd22XOR1nuTLStIICfxJgOANY2ihhsw=\n-----END PUBLIC KEY-----\n"},
+    :artifact/root
+    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+    :scope "research/challenge-adjudication",
+    :validation-root
+    "sha256:7e1820fddba485696769a1775d401616590a21d2e77a34e5b546462ea53184b0",
+    :artifact/schema "subject-decision-policy.v1",
+    :effects :content-adoption-only,
+    :domain :prf/research,
+    :reviewer
+    {:id "principal/d",
+     :public-key
+     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQMFQaR/nCuF0iGQZFyD+l4DwzWEyoQa+yX4ir0C4cPM=\n-----END PUBLIC KEY-----\n"},
+    :version 1},
+   :responsibility
+   #:responsibility{:scope "research/challenge-adjudication",
+                    :root
+                    "sha256:8895616af7ad5afc89c5722a75f083455362e3190365b530d23fe93229521deb",
+                    :predecessor-root nil,
+                    :valid-until 2000,
+                    :principal
+                    #:principal{:kind :opaque-id, :ref "principal/d"},
+                    :role :reviewer,
+                    :schema "researcher-responsibility.v1",
+                    :activity-root
+                    "sha256:f314ad9a96339243a38f7ccc53107c8895c6a32851a9b1a2a98e7e81301a1fc5",
+                    :policy-root
+                    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+                    :obligations
+                    [:adjudicate-challenge :disclose-conflicts],
+                    :valid-from 1000},
+   :history
+   [{:supersedes/root nil,
+     :history/predecessor-root
+     "sha256:17dcc3ee2c90a791febd967a9516293023594d83fc5d35693b9fb92f1d805ddd",
+     :subject/root
+     "sha256:d05a2260156b714a52a6a66f2c2099f3469f06888d12b656e828c0a3f64aeca7",
+     :purpose :prf/accountability,
+     :authorization
+     {:schema-version "subject-decision-authorization.v1",
+      :payload
+      {:schema-version "subject-decision.v2",
+       :payload-type "application/vnd.prf.subject-decision.v1",
+       :payload-hash
+       "sha256:91ecff48fb156771e02a60181ea5063fb8c4817321c6a060088033a895ca9247",
+       :subject
+       {:kind "subject-decision.v2",
+        :hash
+        "sha256:91ecff48fb156771e02a60181ea5063fb8c4817321c6a060088033a895ca9247"}},
+      :signature
+      {:algorithm "Ed25519",
+       :key-id "principal/d",
+       :value
+       "5691a3eb8f46fcf2e7fa7e56ab03b9c7366301bbfd17497eac2687283322ae98fa717f7dd9d928c2269b3b7a515e7010e3e397aeb0c12ff98ffb3e02a6619906"}},
+     :acceptance/root nil,
+     :policy/root
+     "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
+     :artifact/root
+     "sha256:91ecff48fb156771e02a60181ea5063fb8c4817321c6a060088033a895ca9247",
+     :authority/id "principal/d",
+     :artifact/schema "subject-decision.v2",
+     :sequence 0,
+     :verification/root
+     "sha256:6b33fcad24f88bc7846e553a9216876bc893f20b511becda833b5cde5c444903",
+     :domain :prf/research,
+     :decision :accept}],
+   :checkpoint
+   {:history/root
+    "sha256:ec7a206b642d3dfe8729c0cd2132a6fc064a4f34adb84f57cfd4de45e2f2a5d9",
+    :sequence 1},
+   :as-of 1050}},
+ :events
+ [{:seq 0,
+   :time 1000,
+   :agent "challenger",
+   :action "research-challenge-lifecycle",
+   :params
+   {:strategy :honest-challenger,
+    :oracle/challenge-valid? true,
+    :payoff-costs {:investigation-cost 15, :operating-cost 2}}}]}

@@ -49,9 +49,9 @@ bb postgres:migrate             # apply forward-only migrations (idempotent)
 ```
 
 Configuration is injected via environment variables (defaults are loopback dev
-values). Copy `config/compose.postgres.env.example` to an untracked
-`config/compose.postgres.env` and override with
-`docker compose --env-file config/compose.postgres.env`. Never commit real
+values). Copy `tooling/config/compose.postgres.env.example` to an untracked
+`tooling/config/compose.postgres.env` and override with
+`docker compose --env-file tooling/config/compose.postgres.env`. Never commit real
 credentials.
 
 ## Integration tests

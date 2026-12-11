@@ -11,7 +11,7 @@ import re
 import sys
 
 
-VECTOR = Path(__file__).resolve().parents[1] / "resources/test-vectors/gen-yield/materialized-v1.edn"
+VECTOR = Path(__file__).resolve().parents[1] / "framework/resources/test-vectors/gen-yield/materialized-v1.edn"
 DOMAIN = b"YIELD_MATERIALIZED_SCENARIO_V1"
 
 

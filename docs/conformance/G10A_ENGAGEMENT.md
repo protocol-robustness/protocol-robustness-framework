@@ -6,7 +6,7 @@ gates are explicit.  The clean-room character of the exercise depends on the
 boundary being enforced; the contributor must attest what they accessed.
 
 Frozen boundary: cleanroom inputs root `5cc48112…`
-(`etc/conformance/cleanroom/inputs.edn`).  Private holdout root
+(`evaluation/conformance/cleanroom/inputs.edn`).  Private holdout root
 `06b4ca43…` — the holdout cases are **not** released to the contributor; only
 the root is attested.
 
@@ -25,19 +25,19 @@ This is a paid verification bounty (see Recruitment positioning).
 2. `docs/conformance/VERSIONING.md` — compatibility and versioning policy.
 3. `docs/conformance/RESOURCE_SAFETY.md` — resource limits.
 4. The schema catalog (envelope schema version strings).
-5. `etc/conformance/vectors/` — canonicalisation and cryptographic vectors.
-6. `etc/conformance/corpus/` — public corpus manifest and cases.
-7. `etc/conformance/release.v1.edn` — the release descriptor.
+5. `evaluation/conformance/vectors/` — canonicalisation and cryptographic vectors.
+6. `evaluation/conformance/corpus/` — public corpus manifest and cases.
+7. `evaluation/conformance/release.v1.edn` — the release descriptor.
 8. The required machine-result shape (below).
 
 The exact file set is frozen by `cleanroom-inputs-root 5cc48112…`.
 
 ## What the contributor does NOT receive (until the clean-room result is frozen)
 
-- Clojure verifier source (`src/resolver_sim/conformance/*.clj`).
+- Clojure verifier source (`framework/src/resolver_sim/conformance/*.clj`).
 - Python verifier source (`scripts/bundle_verify.py`).
 - Node verifier source (`scripts/verify3.mjs`).
-- Private holdout cases (`etc/conformance/holdout/`).
+- Private holdout cases (`evaluation/conformance/holdout/`).
 - Current implementation algorithms or helper libraries
   (`resolver-sim.hash.canonical`, etc.).
 - Any explanation of current algorithms beyond the normative specification.

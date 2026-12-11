@@ -1,6 +1,6 @@
 # Claim Registry (Generated)
 
-Source of truth: `src/resolver_sim/definitions/registry.clj` (`claims`, `claim-scenario-map`).
+Source of truth: `framework/src/resolver_sim/definitions/registry.clj` (`claims`, `claim-scenario-map`).
 
 Definitions hash: `743884729`
 

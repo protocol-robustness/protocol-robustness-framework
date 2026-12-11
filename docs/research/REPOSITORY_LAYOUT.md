@@ -10,14 +10,17 @@ dependency pins are recorded in
 
 | Path | Purpose |
 | --- | --- |
-| `src/` | PRF framework, execution, evidence, research, and application integration. |
+| `framework/src/` | PRF framework, execution, evidence, research, and application integration. |
+| `framework/packages/` | First-party package boundaries and package metadata. |
+| `framework/resources/` and `framework/schemas/` | Canonical runtime resources and schema definitions. |
+| `framework/test/` | Framework regression tests and fixtures. |
+| `evaluation/scenarios/`, `evaluation/suites/`, and `evaluation/benchmarks/` | Inputs and workloads used to evaluate behavior. |
+| `evaluation/conformance/` | Conformance profiles, vectors, corpora, and release evidence. |
+| `evidence/` | Retained evidence and supporting material. |
 | `protocols_src/` and `protocols/` | Protocol-specific models, tests, and protocol definitions. |
-| `extensions/` | Separately packaged capabilities. Current packages include `force-authorisation` and `held-custody`. |
-| `packages/` | Package metadata, local package boundaries, and linkage to extracted dependencies. |
 | `data/prf/external-repositories.json` and `scripts/setup-prf-coprocessor.sh` | Pin and explicitly prepare the extracted Rust/SP1 proving repository. |
-| `test/` and `protocols_src/test/` | Framework and protocol regression tests. |
-| `scenarios/`, `data/`, `resources/`, and `schemas/` | Scenario inputs, fixtures, canonical resources, and schema definitions. |
-| `examples/`, `notebooks/`, and `docs/` | Demonstrations, research notebooks, architecture, and operator guidance. |
+| `examples/` and `docs/` | Demonstrations, architecture, and operator guidance. |
+| `etc/deployments/` | Deployment-specific configuration and retained release records. |
 | `scripts/`, `bin/`, and `bb.edn` | Build, validation, CLI, and maintenance entry points. |
 
 ## Pro-rata package directories
@@ -32,22 +35,22 @@ Four related trees now share one parent and consistent `kebab-case` names:
 
 These paths are grouped for navigation; the contents still serve distinct
 contracts and evidence roles. Keep the portable bundle's canonical bytes and
-release root stable, and keep the linkage-only `packages/pro-rata-allocation/`
+release root stable, and keep the linkage-only `framework/packages/pro-rata-allocation/`
 directory separate from these four trees.
 
 ## Test keys and extensions
 
-`test/fixtures/signing-keys/` contains active test and local-demo signing
+`framework/test/fixtures/signing-keys/` contains active test and local-demo signing
 fixtures. The researcher key pair is read by protocol and benchmark tests and
 by the ratification demo generator. The release-signing pair and policy files
 are retained unchanged; no in-repository code refers to those specific files.
 They should be removed only after their external/manual use has been ruled out.
 
-The two directories under `extensions/` are already separately packaged. More
-code should move there only when a capability has a stable public boundary,
-clear source ownership, and a consumer that can use the package without
-reaching back into PRF internals. Splitting merely to reduce root directory
-count would add package and compatibility work without improving the boundary.
+More code should move into a separately packaged extension only when a
+capability has a stable public boundary, clear source ownership, and a consumer
+that can use it without reaching back into PRF internals. Splitting merely to
+reduce root directory count would add package and compatibility work without
+improving the boundary.
 
 ### Extension package boundary today
 
@@ -94,7 +97,7 @@ hash, sensitivity, registry, evidence, execution, and pro-rata implementations.
 Those are implementation dependencies behind the facades, not additional
 package-facing API imports.
 The complete source closure and a clean-room qualification are recorded in
-[`packages/prf-extension-api-v1/DEPENDENCIES.edn`](../../packages/prf-extension-api-v1/DEPENDENCIES.edn).
+[`framework/packages/prf-extension-api-v1/DEPENDENCIES.edn`](../../framework/packages/prf-extension-api-v1/DEPENDENCIES.edn).
 The facade and its compatibility rules are the API contract; the packages
 still do not consume a separately published core artifact. Replacing
 `:local/root` requires publishing and pinning the core artifact, then repeating

@@ -6,7 +6,7 @@ adapt with low coupling.
 
 ## 1) Protocol adapter contract
 
-File: `src/resolver_sim/protocols/protocol.clj`
+File: `framework/src/resolver_sim/protocols/protocol.clj`
 
 - Defines `SimulationAdapter`, `EconomicModel`, and `AnalysisModule`.
 - Establishes the boundary between protocol-specific logic and replay harness.
@@ -20,8 +20,8 @@ Practical value:
 ## 1.1) Shared action-context wrappers (new)
 
 Files:
-- `src/resolver_sim/protocols/common/action_context.clj`
-- `src/resolver_sim/protocols/sew/action_context.clj` (Sew façade over common wrappers)
+- `framework/src/resolver_sim/protocols/common/action_context.clj`
+- `framework/src/resolver_sim/protocols/sew/action_context.clj` (Sew façade over common wrappers)
 
 Reusable control-flow wrappers:
 - `with-resolved-actor`
@@ -41,7 +41,7 @@ Practical value:
 
 ## 2) Deterministic replay harness
 
-File: `src/resolver_sim/contract_model/replay.clj`
+File: `framework/src/resolver_sim/contract_model/replay.clj`
 
 - Validates scenario structure.
 - Replays events in deterministic order.
@@ -68,7 +68,7 @@ Practical value:
 
 ## 4) Scenario evaluation utilities
 
-Directory: `src/resolver_sim/scenario/`
+Directory: `framework/src/resolver_sim/scenario/`
 
 - `expectations.clj`: execution-level checks.
 - `theory.clj`: claim falsification semantics.
@@ -81,8 +81,8 @@ Practical value:
 ## 5) Generator extension contract (new)
 
 Files:
-- `src/resolver_sim/generators/actions.clj` (protocol-agnostic orchestration)
-- `src/resolver_sim/generators/sew/actions.clj` (Sew candidate templates)
+- `framework/src/resolver_sim/generators/actions.clj` (protocol-agnostic orchestration)
+- `framework/src/resolver_sim/generators/sew/actions.clj` (Sew candidate templates)
 
 Pattern:
 - `generators/actions.clj` should only orchestrate:
@@ -107,11 +107,11 @@ Current implementation status:
 - contract shape is reusable,
 - implementation is currently Sew-scoped via:
   - `resolver-sim.protocols.sew/protocol` `io-projection` target `:funds-ledger-view`,
-  - `src/resolver_sim/protocols/sew/projection.clj` (`funds-ledger-view`).
+  - `framework/src/resolver_sim/protocols/sew/projection.clj` (`funds-ledger-view`).
 
 Scope-1 extraction status (completed):
 - contract is now documented at the core adapter boundary in
-  `src/resolver_sim/protocols/protocol.clj` (`AnalysisModule/io-projection` docstring),
+  `framework/src/resolver_sim/protocols/protocol.clj` (`AnalysisModule/io-projection` docstring),
 - no shared computation module introduced yet,
 - no cross-adapter behavior changes required.
 
@@ -143,12 +143,12 @@ Boundary rules:
 
 ## Suggested onboarding path for new developers
 
-1. `src/resolver_sim/protocols/sew.clj` and `protocols/sew/state_machine.clj`
-2. `src/resolver_sim/protocols/protocol.clj`
-3. `src/resolver_sim/protocols/common/action_context.clj`
-4. `src/resolver_sim/contract_model/replay.clj`
+1. `framework/src/resolver_sim/protocols/sew.clj` and `protocols/sew/state_machine.clj`
+2. `framework/src/resolver_sim/protocols/protocol.clj`
+3. `framework/src/resolver_sim/protocols/common/action_context.clj`
+4. `framework/src/resolver_sim/contract_model/replay.clj`
 5. `data/fixtures/README.md`
-6. `src/resolver_sim/scenario/expectations.clj`
+6. `framework/src/resolver_sim/scenario/expectations.clj`
 
 Architecture boundary references:
 - `docs/architecture/ADAPTER_AUTHORING_GUIDE.md`

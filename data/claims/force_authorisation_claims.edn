@@ -12,7 +12,7 @@
   :assumptions      ["grant and execution scope are content-addressed"
                      "scope-hash is committed at grant time"
                      "execution scope-hash is independently recomputable"]
-  :validated-by     ["benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
+  :validated-by     ["evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
   :falsified-if     "A trace produces a forced held adjustment whose scope-hash does not match its recorded grant."
   :confidence       :trace-bounded
   :status           :not-falsified
@@ -25,7 +25,7 @@
   :assumptions      ["the consumption registry is append-only"
                      "consumption is recorded atomically with the held adjustment"
                      "consumer and registry share an identity namespace"]
-  :validated-by     ["benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
+  :validated-by     ["evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
   :falsified-if     "A trace produces two distinct forced held adjustments sharing the same authorisation identity."
   :confidence       :trace-bounded
   :status           :not-falsified
@@ -38,7 +38,7 @@
   :assumptions      ["expiry time is committed at grant time"
                      "execution time is deterministically observable"
                      "the temporal guard is monotonic"]
-  :validated-by     ["benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
+  :validated-by     ["evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
   :falsified-if     "A trace executes a force-authorisation at a timestamp beyond its grant-time expiry."
   :confidence       :trace-bounded
   :status           :not-falsified
@@ -52,7 +52,7 @@
   :assumptions      ["the bundle root and witness are retained"
                      "forensic validation is run against the bundle"
                      "the evidence chain is content-addressed"]
-  :validated-by     ["benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
+  :validated-by     ["evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
   :falsified-if     "forensic:validate accepts a bundle with a missing witness, orphan consumption, or invalid scope linkage."
   :confidence       :trace-bounded
   :status           :not-falsified
@@ -65,7 +65,7 @@
   :assumptions      ["custody is partitioned by (reason, token, position-id, account, workflow)"
                      "the partition boundaries are enforced at mutation time"
                      "position isolation is independently verifiable via replay"]
-  :validated-by     ["benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
+  :validated-by     ["evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"]
   :falsified-if     "A trace produces a negative custody partition or a cross-partition transfer attributed to a forced settlement."
   :confidence       :trace-bounded
   :status           :not-falsified

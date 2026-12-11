@@ -26,8 +26,7 @@ The Sew model and yield-integration package suites are run from their pinned ext
 `./scripts/test.sh yield-scenarios` runs the PRF-owned yield-provider scenarios.
 Sew yield-integration tests are owned by the extracted package and run from its
 checkout with `cd extensions/sew-yield-integration && clojure -Srepro -M:test`.
-The legacy `sew-yield-scenarios` target reports this ownership transition rather
-than loading the removed PRF scenario-runner namespace.
+The obsolete `test:sew-yield-scenarios` target has been removed.
 
 ### Run comprehensive suite with full reporting
 
@@ -95,7 +94,7 @@ and neither acquires the global lock.
 ### Unified artifact keep flag: `KEEP_TEST_ARTIFACTS`
 
 Every parallel runner — `scripts/parallel-test-runner`, `scripts/parallel-suite-runner`,
-`scripts/run-sew-tests`, and the temp-evidence helpers in `test/resolver_sim/test_util.clj` —
+the Sew package's `scripts.run-sew-tests`, and the temp-evidence helpers in `test/resolver_sim/test_util.clj` —
 uses one keep flag:
 
 ```bash

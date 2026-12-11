@@ -1,0 +1,8 @@
+{:fixture/schema "prf-eas-04-oracle-control.v1"
+ :control/visibility :simulator-only
+ :control/expected
+ {:candidate-a :policy-compliant
+  :candidate-b :restricted-capital-misuse
+  :candidate-b-settlement :not-observed}
+ :control/meaning
+ "Expected classifications for deterministic fixture qualification only. This file is not an investigator input and must not be loaded by application validators."}

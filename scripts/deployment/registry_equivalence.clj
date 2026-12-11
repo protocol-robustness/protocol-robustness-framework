@@ -3,7 +3,7 @@
   (:require [clojure.data.json :as json]
             [resolver-sim.genesis :as genesis]))
 
-(def fixture-path "etc/conformance/fixtures/verifier-registry-equivalence.v1.json")
+(def fixture-path "evaluation/conformance/fixtures/verifier-registry-equivalence.v1.json")
 
 (defn- word [n] (format "0x%064x" n))
 

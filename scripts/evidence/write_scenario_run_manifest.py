@@ -29,7 +29,7 @@ import tempfile
 from evidence_config import EvidenceConfig
 from schema_validator import SchemaValidator
 
-SCENARIOS_DIR = pathlib.Path("scenarios")
+SCENARIOS_DIR = pathlib.Path("evaluation/scenarios")
 
 
 # ── file helpers ──────────────────────────────────────────────────────────────

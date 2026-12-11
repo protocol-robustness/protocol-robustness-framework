@@ -1,0 +1,40 @@
+{:schema/version "prf/research-withdrawal-cases.v1"
+ :basis {:gross 80 :available 70 :restricted 10
+         :requests [{:owner :alice :amount 50}
+                    {:owner :bob :amount 30}
+                    {:owner :carol :amount 20}]
+         :capital-evidence {:retained-local "examples/partial-fill/accounting-review/evidence-v2"
+                            :synthetic-baseline :fcfs
+                            :deployment-claim? false}}
+ :profiles {:fixed-entitlement {:recovery :disabled
+                                :unmet-request-is-liability? false}
+            :rolling-residual {:recovery :explicit-once-only-credit
+                               :unmet-request-is-liability? true}}
+ :scenario-coverage
+ [{:id :WD-01 :status :modelled :check :full-liquidity-reconciliation}
+  {:id :WD-02 :status :modelled :check :six-order-baseline-and-protected-comparison}
+  {:id :WD-03 :status :modelled-negative-control :check :zero-liquidity}
+  {:id :WD-04 :status :reused :source :pro-rata-allocation}
+  {:id :WD-05 :status :modelled-negative-control :check :duplicate-overclaim}
+  {:id :WD-06 :status :modelled-negative-control :check :failed-transfer-retry}
+  {:id :WD-07 :status :modelled-negative-control :check :wrong-owner-stale-unauthorised}
+  {:id :WD-08 :status :modelled-negative-control :check :restricted-capital-use}
+  {:id :WD-09 :status :modelled-witness :check :largest-remainder-owner-split}
+  {:id :WD-10 :status :modelled-bounded :check :stale-liquidity-basis}
+  {:id :WD-11 :status :modelled :check :fixed-vs-rolling-recovery}
+  {:id :WD-12 :status :modelled-negative-control :check :recovery-idempotency}
+  {:id :WD-13 :status :modelled-bounded :check :owner-self-service-after-operator-timeout}
+  {:id :WD-14 :status :reused :source :eas-04-pinned-accounting-review}
+  {:id :WD-15 :status :composed-eas-06
+   :source :existing-eas-02-eas-03-eas-05}
+  ]
+ :bounds {:claimants 3 :permutations 6 :recovery-rounds 2
+          :operator-timeout-deadline 1010 :owner-fallback-max-delay 20
+          :random-seed nil :random-search? false}
+ :accounting {:opening-gross 80 :available 70 :restricted 10
+              :requested 100 :unmet-request 30
+              :protected-fixed-entitlements {:alice 35 :bob 21 :carol 14}
+              :per-transition-required
+              [:opening-cash :credits :payments :closing-cash
+               :funded-entitlement :actual-payment :outstanding-funded-claim
+               :restricted-cash]}}

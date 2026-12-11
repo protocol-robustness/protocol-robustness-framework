@@ -45,10 +45,10 @@
 (defn discover-scenarios
   "Scan all scenario directories and return a map of canonical ID → file info vector."
   []
-  (let [dirs ["scenarios" "scenarios/edn"
-              "suites/reference-validation-v1/scenarios"
-              "suites/dispute-resolution-v2/scenarios"
-              "suites/yield-reference-v1/scenarios"]
+  (let [dirs ["evaluation/scenarios"
+              "evaluation/suites/reference-validation-v1/scenarios"
+              "evaluation/suites/dispute-resolution-v2/scenarios"
+              "evaluation/suites/yield-reference-v1/scenarios"]
         by-id (atom {})]
     (doseq [d dirs]
       (let [f (io/file d)]
@@ -70,9 +70,9 @@
 ;; ── Suite manifests (rich annotations) ───────────────────────────────────────
 
 (defn load-suite-manifests []
-  (let [paths ["suites/reference-validation-v1/manifest.edn"
-               "suites/dispute-resolution-v2/manifest.edn"
-               "suites/yield-reference-v1/manifest.edn"]]
+  (let [paths ["evaluation/suites/reference-validation-v1/manifest.edn"
+               "evaluation/suites/dispute-resolution-v2/manifest.edn"
+               "evaluation/suites/yield-reference-v1/manifest.edn"]]
     (reduce (fn [acc mpath]
               (if-let [[data err] (parse-file (io/file mpath))]
                 (let [suite-id (:suite/id data)]
@@ -119,7 +119,7 @@
 ;; ── Suites.clj path list (suite membership) ──────────────────────────────────
 
 (defn file-in-suite? [path]
-  (let [suites-file (io/file "src/resolver_sim/scenario/suites.clj")]
+  (let [suites-file (io/file "framework/src/resolver_sim/scenario/suites.clj")]
     (when (.exists suites-file)
       (let [content (slurp suites-file)]
         (str/includes? content (str "\"" path "\""))))))
@@ -152,7 +152,7 @@
 
         ;; Derive protocol from path
         protocol (cond
-                   (str/starts-with? path "scenarios/yield") "yield-v1"
+                   (str/starts-with? path "evaluation/scenarios/yield") "yield-v1"
                    (str/includes? path "reference-validation") "sew-v1"
                    (str/includes? path "domain-reference") "sew-v1"
                    :else "sew-v1")]
@@ -196,9 +196,9 @@
                  :catalog/generated-at (str (java.util.Date.))
                  :scenarios entries}]
     (println "  Serializing catalog...")
-    (spit "scenarios/catalog.edn" (pr-str catalog))
+    (spit "evaluation/scenarios/catalog.edn" (pr-str catalog))
     (println "  Catalog written.")
-    (println (count entries) "scenarios catalogued → scenarios/catalog.edn")
+    (println (count entries) "scenarios catalogued → evaluation/scenarios/catalog.edn")
     catalog))
 
 (let [catalog (generate-catalog)]

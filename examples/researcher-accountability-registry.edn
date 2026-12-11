@@ -1,0 +1,10 @@
+{:schema/id :prf/use-case-registry.v1
+ :registry/id "researcher-accountability-references"
+ :registry/version "1"
+ :use-cases
+ [{:use-case/id :user/pro-rata-allocation
+   :definition/ref "use-cases/pro-rata-allocation/definitions/pro-rata_allocation.edn"}
+  {:use-case/id :research/withdrawal
+   :definition/ref "researcher-incentive/eas-08/withdrawal.edn"}
+  {:use-case/id :research/accountable-withdrawal
+   :definition/ref "researcher-incentive/eas-06/accountable-withdrawal.edn"}]}

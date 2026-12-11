@@ -30,14 +30,14 @@ Usage:
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import sys
 import traceback
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-
-from . import validate_sew
 
 SCHEMA_VERSION = "forensic-validate.v1"
 
@@ -62,9 +62,27 @@ SCHEMA_VERSION = "forensic-validate.v1"
 # Protocol-specific validators should not attempt to set these.
 ProtocolValidator = Callable[[Path, Path | None], dict[str, Any]]
 
-VALIDATORS: dict[tuple[str, str], ProtocolValidator] = {
-    ("sew", "1"): validate_sew.validate_protocol_bundle,
-}
+def _load_validator_plugin() -> dict[tuple[str, str], ProtocolValidator]:
+    """Load optional protocol validators from a configured Python module."""
+    module_path = os.environ.get("PRF_FORENSIC_VALIDATOR_PATH")
+    if not module_path:
+        return {}
+    path = Path(module_path).expanduser().resolve()
+    spec = importlib.util.spec_from_file_location("prf_forensic_validator_plugin", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Cannot load forensic validator plugin: {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    validators = getattr(module, "VALIDATORS", None)
+    if not isinstance(validators, dict):
+        raise TypeError(f"Forensic validator plugin {path} must export VALIDATORS")
+    if any(not isinstance(key, tuple) or len(key) != 2 or not callable(value)
+           for key, value in validators.items()):
+        raise TypeError(f"Forensic validator plugin {path} has invalid VALIDATORS entries")
+    return validators
+
+
+VALIDATORS: dict[tuple[str, str], ProtocolValidator] = _load_validator_plugin()
 
 # Canonical protocol-name grammar.
 # Deliberately excludes hyphens and underscores from the name segment:

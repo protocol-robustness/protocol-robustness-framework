@@ -112,11 +112,14 @@ AGENTS.md
 docs/technical-summary-for-franz.md
 
 # Private discovery workspace temporary files
-workspaces/private-discovery-template/sealed-log/
-workspaces/private-discovery-template/encrypted-*/
-workspaces/private-discovery-template/local-runs/
-workspaces/private-discovery-template/disclosure-candidates/
-workspaces/private-discovery-template/export/
+tooling/workspaces/private-discovery-template/sealed-log/
+tooling/workspaces/private-discovery-template/encrypted-*/
+tooling/workspaces/private-discovery-template/local-runs/
+tooling/workspaces/private-discovery-template/disclosure-candidates/
+tooling/workspaces/private-discovery-template/export/
+
+# Local service credentials
+tooling/config/compose.postgres.env
 
 # Locally generated, non-authoritative Challenge 001 dev/test signing keys.
 /test/fixtures/signing-keys/challenge-001-devtest-keys/

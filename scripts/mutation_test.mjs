@@ -14,8 +14,8 @@ import { execFileSync } from "node:child_process";
 const V3 = "scripts/verify3.mjs";
 const TMP = "/tmp/opencode/verify3-mutant.mjs";
 
-const corpus = JSON.parse(readFileSync("etc/conformance/corpus/manifest.json", "utf8"));
-const holdout = JSON.parse(readFileSync("etc/conformance/holdout/manifest.json", "utf8"));
+const corpus = JSON.parse(readFileSync("evaluation/conformance/corpus/manifest.json", "utf8"));
+const holdout = JSON.parse(readFileSync("evaluation/conformance/holdout/manifest.json", "utf8"));
 
 // A mutation is a labelled source replacement.  Every one maps to a protected
 // property and MUST be killed by the public corpus, holdout corpus, or vectors.
@@ -112,7 +112,7 @@ for (const mut of MUTATIONS) {
   // public corpus bundle cases
   for (const c of corpus) {
     if (c.kind !== "bundle") continue;
-    const path = `etc/conformance/corpus/${c.path}`;
+    const path = `evaluation/conformance/corpus/${c.path}`;
     const clean = cleanBundle(path);
     const mutant = runMutant(["verify", path]);
     if (norm(clean.status) !== norm(mutant.status) || clean.claimable !== mutant.claimable) {
@@ -123,7 +123,7 @@ for (const mut of MUTATIONS) {
   // holdout bundle + crypto cases
   for (const c of holdout) {
     if (c.kind === "crypto") {
-      const path = `etc/conformance/holdout/${c.path}`;
+      const path = `evaluation/conformance/holdout/${c.path}`;
       const clean = cleanVector(path);
       const mutant = runMutant(["vector-verify", path]);
       if (norm(clean.status) !== norm(mutant.status)) {
@@ -131,7 +131,7 @@ for (const mut of MUTATIONS) {
         catching.push(c.case_id);
       }
     } else {
-      const path = `etc/conformance/holdout/${c.path}`;
+      const path = `evaluation/conformance/holdout/${c.path}`;
       const clean = cleanBundle(path);
       const mutant = runMutant(["verify", path]);
       if (norm(clean.status) !== norm(mutant.status) || clean.claimable !== mutant.claimable) {

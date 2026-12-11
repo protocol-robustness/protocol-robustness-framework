@@ -1,0 +1,453 @@
+{:catalog/version 1,
+ :catalog/description
+ "Unified scenario catalog. One entry per canonical scenario ID, with\n                  cross-references to suite manifests, claims, invariants, golden\n                  reports, and file locations. Generated — do not edit manually.",
+  :catalog/scenario-count 13,
+ :catalog/generated-at "Tue Jun 30 20:52:58 BST 2026",
+ :scenarios
+ [
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  #:scenario{:id "y01-deposit-accrue-positive",
+             :protocol "yield-v1",
+             :path "data/fixtures/scenarios/yield/Y01_deposit-accrue-positive.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/yield/Y01_deposit-accrue-positive.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/yield/Y01_deposit-accrue-positive.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/yield/Y01_deposit-accrue-positive.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y01-deposit-accrue-positive.golden.edn",
+             :expected-outcome :fail}
+  #:scenario{:golden-path
+             "data/fixtures/golden/y01-vault-shared-liquidity.report.edn",
+             :id "y01-vault-shared-liquidity",
+             :files
+             [{:path "scenarios/edn/Y01_vault-shared-liquidity.edn",
+               :format :edn}
+              {:path "scenarios/edn/Y01_vault-shared-liquidity.edn",
+               :format :edn}
+              {:path "data/fixtures/scenarios/Y01_vault-shared-liquidity.json",
+               :format :json}],
+             :invariants
+             ["yield-position-consistency" "yield-value-conservation"],
+             :threat "Vault liquidity shortfall",
+             :claim
+             "Shared vault liquidity covers simultaneous withdrawals with correct principal tracking.",
+             :path "data/fixtures/scenarios/Y01_vault-shared-liquidity.json",
+             :format :json,
+             :expected-outcome :fail,
+             :claim-id :shared-liquidity-covers-withdrawals,
+             :protocol "sew-v1",
+             :suite-id "yield-reference-v1",
+             :classification :economic-baseline}
+  #:scenario{:id "y02-negative-yield-mtm",
+             :protocol "yield-v1",
+             :path "data/fixtures/scenarios/yield/Y02_negative-yield-mtm.json",
+             :format :json,
+             :files
+             [{:path "scenarios/edn/yield/Y02_negative-yield-mtm.edn",
+               :format :edn}
+              {:path "scenarios/edn/yield/Y02_negative-yield-mtm.edn",
+               :format :edn}
+              {:path "data/fixtures/scenarios/yield/Y02_negative-yield-mtm.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y02-negative-yield-mtm.golden.edn",
+             :expected-outcome :fail}
+  #:scenario{:id "y02-vault-shortfall-partial-withdraw",
+             :protocol "sew-v1",
+             :path
+             "data/fixtures/scenarios/Y02_vault-shortfall-partial-withdraw.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/Y02_vault-shortfall-partial-withdraw.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/Y02_vault-shortfall-partial-withdraw.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/Y02_vault-shortfall-partial-withdraw.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y02-vault-shortfall-partial-withdraw.report.edn",
+             :expected-outcome :fail}
+  #:scenario{:id "y03-partial-liquidity-shortfall-affected",
+             :protocol "yield-v1",
+             :path
+             "data/fixtures/scenarios/yield/Y03_partial-liquidity-shortfall-affected.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/yield/Y03_partial-liquidity-shortfall-affected.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/yield/Y03_partial-liquidity-shortfall-affected.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/yield/Y03_partial-liquidity-shortfall-affected.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y03-partial-liquidity-shortfall-affected.golden.edn",
+             :expected-outcome :fail}
+  #:scenario{:id "y03-vault-risk-override-schedule-shadowing",
+             :protocol "sew-v1",
+             :path
+             "data/fixtures/scenarios/Y03_vault-risk-override-schedule-shadowing.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/Y03_vault-risk-override-schedule-shadowing.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/Y03_vault-risk-override-schedule-shadowing.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/Y03_vault-risk-override-schedule-shadowing.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y03-vault-risk-override-schedule-shadowing.report.edn",
+             :expected-outcome :fail}
+  #:scenario{:id "y04-liquidity-shortfall-withdraw",
+             :protocol "yield-v1",
+             :path
+             "data/fixtures/scenarios/yield/Y04_liquidity-shortfall-withdraw.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/yield/Y04_liquidity-shortfall-withdraw.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/yield/Y04_liquidity-shortfall-withdraw.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/yield/Y04_liquidity-shortfall-withdraw.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y04-liquidity-shortfall-withdraw.golden.edn",
+             :expected-outcome :fail}
+  #:scenario{:id "y04-vault-recovery-claim-deferred",
+             :protocol "sew-v1",
+             :path "data/fixtures/scenarios/Y04_vault-recovery-claim-deferred.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/Y04_vault-recovery-claim-deferred.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/Y04_vault-recovery-claim-deferred.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/Y04_vault-recovery-claim-deferred.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y04-vault-recovery-claim-deferred.report.edn",
+             :expected-outcome :fail}
+  #:scenario{:golden-path
+             "data/fixtures/golden/y05-auto-generated-shortfall.report.edn",
+             :id "y05-auto-generated-shortfall",
+             :files
+             [{:path "scenarios/edn/Y05_auto-generated-shortfall.edn",
+               :format :edn}
+              {:path "scenarios/edn/Y05_auto-generated-shortfall.edn",
+               :format :edn}
+              {:path "data/fixtures/scenarios/Y05_auto-generated-shortfall.json",
+               :format :json}],
+             :invariants
+             ["yield-shortfall-splits" "yield-deferred-reclaim"],
+             :threat "Shortfall tracking accuracy",
+             :claim
+             "Auto-generated shortfall records deferred recovery correctly.",
+             :path "data/fixtures/scenarios/Y05_auto-generated-shortfall.json",
+             :format :json,
+             :expected-outcome :fail,
+             :claim-id :shortfall-auto-generated-correctly,
+             :protocol "sew-v1",
+             :suite-id "yield-reference-v1",
+             :classification :economic-baseline}
+  #:scenario{:id "y05-shortfall-affected-recovery",
+             :protocol "yield-v1",
+             :path
+             "data/fixtures/scenarios/yield/Y05_shortfall-affected-recovery.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/yield/Y05_shortfall-affected-recovery.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/yield/Y05_shortfall-affected-recovery.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/yield/Y05_shortfall-affected-recovery.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y05-shortfall-affected-recovery.golden.edn",
+             :expected-outcome :fail}
+  #:scenario{:id "y06-liquidity-shortage-deposit-blocked",
+             :protocol "yield-v1",
+             :path
+             "data/fixtures/scenarios/yield/Y06_liquidity-shortage-deposit-blocked.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/yield/Y06_liquidity-shortage-deposit-blocked.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/yield/Y06_liquidity-shortage-deposit-blocked.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/yield/Y06_liquidity-shortage-deposit-blocked.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y06-liquidity-shortage-deposit-blocked.golden.edn",
+             :expected-outcome :fail}
+  #:scenario{:id "y07-monthly-accrual-one-year",
+             :protocol "yield-v1",
+             :path "data/fixtures/scenarios/yield/Y07_monthly-accrual-one-year.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/yield/Y07_monthly-accrual-one-year.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/yield/Y07_monthly-accrual-one-year.edn",
+               :format :edn}
+              {:path
+               "data/fixtures/scenarios/yield/Y07_monthly-accrual-one-year.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y07-monthly-accrual-one-year.golden.edn",
+             :expected-outcome :fail}
+  #:scenario{:id "y08-optimal-strategy-load-stress",
+             :protocol "sew-v1",
+             :path "data/fixtures/scenarios/Y08_optimal-strategy-load-stress.json",
+             :format :json,
+             :files
+             [{:path
+               "scenarios/edn/Y08_optimal-strategy-load-stress.edn",
+               :format :edn}
+              {:path
+               "scenarios/edn/Y08_optimal-strategy-load-stress.edn",
+               :format :edn}
+              {:path "data/fixtures/scenarios/Y08_optimal-strategy-load-stress.json",
+               :format :json}],
+             :golden-path
+             "data/fixtures/golden/y08-optimal-strategy-load-stress.report.edn",
+             :expected-outcome :fail}]}

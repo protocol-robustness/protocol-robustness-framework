@@ -1,6 +1,6 @@
 # Evidence Semantics Reference (Generated)
 
-Source of truth: `src/resolver_sim/definitions/registry.clj`, `src/resolver_sim/scenario/outcome_semantics.clj`.
+Source of truth: `framework/src/resolver_sim/definitions/registry.clj`, `framework/src/resolver_sim/scenario/outcome_semantics.clj`.
 
 Definitions hash: `743884729`
 

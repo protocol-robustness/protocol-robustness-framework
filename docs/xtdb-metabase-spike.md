@@ -22,7 +22,7 @@ performs first-run setup if needed, ensures the read-only XTDB datasource, the
 `PRF / XTDB Explorer` collection, 13 saved native-SQL questions, and a 4-tab
 dashboard, then prints the dashboard URL.
 
-The provisioning is idempotent (`dev/resolver_sim/db/metabase_provision.clj`):
+The provisioning is idempotent (`tooling/dev/resolver_sim/db/metabase_provision.clj`):
 re-running creates no duplicate datasource / collection / question / dashboard /
 dashboard-card, and refreshes the Time Travel hero's `known-at` default when the
 seed's correction timestamps change.

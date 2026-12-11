@@ -16,8 +16,8 @@ set -euo pipefail
 
 DEMO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COPROCESSOR_ROOT="$("$DEMO_ROOT/scripts/resolve-prf-coprocessor.sh")"
-PRF_RUNNER="$DEMO_ROOT/prf-runner/run-prf.sh"
-LOCK="$DEMO_ROOT/prf-runner/artifact-lock.json"
+PRF_RUNNER="$DEMO_ROOT/scripts/prf-runner/run-prf.sh"
+LOCK="$DEMO_ROOT/scripts/prf-runner/artifact-lock.json"
 PRF_JAR="${PRF_JAR:-$DEMO_ROOT/target/prf-runner-sew-0.1.0-uber.jar}"
 KERNEL_BIN="${KERNEL_BIN:-$COPROCESSOR_ROOT/target/release/allocation-kernel}"
 

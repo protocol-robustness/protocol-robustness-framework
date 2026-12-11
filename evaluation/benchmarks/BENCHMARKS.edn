@@ -1,0 +1,53 @@
+{:benchmark-repo/id "prf/benchmarks"
+ :version 2
+ :description "Compatibility index for manifests present in the canonical pack registry. Historical Sew pack references were removed when that pack was retired; see archived/ for retained source artifacts."
+
+ ;; Human-facing status mirror. The canonical pack registries remain the
+ ;; authoritative status and manifest source.
+ :catalogue
+ {:active
+  [{:id "prf/deterministic-replay-v1"
+    :description "Deterministic replay for the declared Sew workload and runner policy"}]
+  :experimental
+  [{:id "prf/protocol-robustness-v0"
+    :description "Protocol robustness research profile"}
+   {:id "prf/shortfall-allocation-v0"
+    :description "Shortfall allocation research profile"}
+   {:id "prf/redistribution-fairness-v0"
+    :description "Redistribution fairness research profile"}
+   {:id "prf/yield-partial-fill-v1"
+    :description "Yield partial-fill coverage profile"}
+   {:id "prf/force-authorisation-custody-v1"
+    :description "Exceptional authorization and custody isolation"}
+   {:id "prf/researcher-withdrawal-challenge-v1"
+    :description "Bounded research-v1 withdrawal and challenge workflow"}]
+  :deprecated
+  [{:id "prf/evidence-integrity-v1"
+    :description "Superseded by prf/deterministic-replay-v1"
+    :replaced-by "prf/deterministic-replay-v1"}]}
+
+ :benchmarks
+ [{:id "prf/deterministic-replay-v1"
+   :description "Deterministic replay for the declared Sew workload and runner policy"
+   :manifest "evaluation/benchmarks/packs/prf-core/deterministic-replay-v1.edn"}
+  {:id "prf/evidence-integrity-v1"
+   :description "[DEPRECATED] Superseded by deterministic replay"
+   :manifest "evaluation/benchmarks/packs/prf-core/evidence-integrity-v1.edn"}
+  {:id "prf/protocol-robustness-v0"
+   :description "[EXPERIMENTAL] Protocol robustness research profile"
+   :manifest "evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn"}
+  {:id "prf/shortfall-allocation-v0"
+   :description "[EXPERIMENTAL] Shortfall allocation research profile"
+   :manifest "evaluation/benchmarks/packs/prf-core/shortfall-allocation-v0.edn"}
+  {:id "prf/redistribution-fairness-v0"
+   :description "[EXPERIMENTAL] Redistribution fairness research profile"
+   :manifest "evaluation/benchmarks/packs/prf-core/redistribution-fairness-v0.edn"}
+  {:id "prf/yield-partial-fill-v1"
+   :description "[EXPERIMENTAL] Yield partial-fill coverage profile"
+   :manifest "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn"}
+  {:id "prf/force-authorisation-custody-v1"
+   :description "[EXPERIMENTAL] Exceptional authorization and custody isolation"
+   :manifest "evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"}
+  {:id "prf/researcher-withdrawal-challenge-v1"
+   :description "[EXPERIMENTAL] Bounded research-v1 withdrawal and challenge workflow"
+   :manifest "evaluation/benchmarks/packs/prf-core/researcher-withdrawal-challenge-v1.edn"}]}

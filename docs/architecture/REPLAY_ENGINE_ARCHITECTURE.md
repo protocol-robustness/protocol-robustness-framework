@@ -129,7 +129,10 @@ one (or in deterministic-batch groups):
 for each event in events:
   resolve aliases (proto/resolve-id-alias)
   dispatch action (proto/dispatch-action)
-  if dispatch fails → reject, continue
+  if dispatch fails:
+    reject and preserve the pre-action state
+    emit transition-error evidence (inputs, reason, unchanged before/after state)
+    continue
   if dispatch succeeds:
     if invariants enabled:
       check single-world invariants (proto/check-invariants-single)
@@ -297,22 +300,22 @@ The sweep runner (`sim/sweep.clj`) varies one or more parameters across a grid:
 The primary question is dominance: `EV(honest) / EV(malicious) > 1.0`.
 A sweep pass threshold is normally ≥ 80% of trials satisfying dominance.
 
-### 3.4 Phase System
+### 3.4 Phase Results and Evidence Classes
 
-Statistical simulations are organized into phases (`core/phases.clj`):
-
-| Phase category | Examples | Evidence class |
-|----------------|----------|---------------|
-| Adversarial | `--adversarial` (hill-climb) | `:protocol-kernel-evidence` |
-| Waterfall | `--waterfall` (pool solvency) | `:protocol-kernel-evidence` |
-| Multi-epoch | `--multi-epoch` (reputation) | `:protocol-kernel-evidence` |
-| Governance | `--governance` (delay/impact) | `:protocol-kernel-evidence` |
-| Analytic | `--phase-f` (closed-form math) | `:analytic` |
-| Exploratory | `--phase-ae` (attack research) | `:exploratory` |
-
-Each phase is registered in `phase-runners` map mapping CLI flags to runner
-functions. Evidence classification (`:protocol-kernel-evidence` vs `:analytic`
-vs `:exploratory`) determines which phases are included in evidence packs.
+There is no current central `core/phases.clj` or `phase-runners` registry in
+the framework source tree. `sim.engine/make-result` validates an explicit
+`:class` of `:protocol-kernel-evidence` or `:analytic` when a caller uses that
+helper, but phase entry points do not route through it. The canonical benchmark
+path instead requires `:benchmark/evidence-class` on its rooted manifest. The
+runner binds that declaration into version 4 execution descriptors and carries
+it through execution summaries, the run manifest, and the report. A manifest
+may also bind an explicit execution protocol for legacy scenario inputs that
+omit one; conflicting protocol declarations fail closed. These are persisted
+identity declarations: the class does not by itself prove that execution
+invoked the named protocol kernel, and adapter revision metadata is not yet a
+source-closure hash. Phase names, CLI flags, or a printed pass/fail banner do
+not establish evidence class or evidence-pack eligibility. The helper has no
+`:exploratory` class, despite older phase documentation using that label.
 
 ### 3.5 Key Monte Carlo Modules
 
@@ -329,7 +332,7 @@ vs `:exploratory`) determines which phases are included in evidence packs.
 | `sim/multi_epoch.clj` | Reputation decay, Sybil, governance |
 | `sim/governance_delay.clj` | Response time sensitivity |
 | `sim/governance_impact.clj` | Governance capture modelling |
-| `sim/adversarial.clj` | Hill-climb adversarial search |
+| `sew/adversarial_search.clj` | Sew-specific hill-climb adversarial search |
 | `sim/stochastic_equilibrium.clj` | Equilibrium stability |
 | `sim/defection.clj` | Rational defection dynamics |
 
@@ -503,15 +506,16 @@ validation.
 
 ### 5.5 Protocol Registry
 
-Protocols register in `protocols/registry.clj`:
+Core protocols are listed in `protocols/registry.clj`; optional protocols
+register through a package-owned bootstrap:
 
 ```clojure
-{"sew-v1"   resolver-sim.protocols.sew/protocol
- "yield-v1" resolver-sim.protocols.yield/protocol
+{"yield-v1" resolver-sim.protocols.yield/protocol
  "dummy"    resolver-sim.protocols.dummy/protocol}
 ```
 
-The registry uses `requiring-resolve` for lazy loading.
+The registry uses lazy loading and asks an extension package to register
+`sew-v1` when the Sew adapter is requested.
 
 ---
 
@@ -745,7 +749,7 @@ Higher-level analysis modules use the replay engine as an evaluator:
 |--------|---------------|------------|
 | Trace-conditioned epsilon-SPE (`subgame-counterfactual`) | Calls `resume-from-snapshot` to fork at decision nodes, runs continuation traces | `scenario/subgame_counterfactual.clj` |
 | Mechanism property checks | Wraps replay result in equilibrium vocabulary | `scenario/equilibrium.clj`, `protocols_src/.../sew/equilibrium.clj` |
-| Adversarial hill-climb | Evaluates each parameter set via batch replay | `sim/adversarial.clj` |
+| Sew adversarial hill-climb | Evaluates each parameter set via Sew batch replay | `sew/adversarial_search.clj` |
 
 These layers are not part of the replay kernel. The architecture doc groups
 them under "deterministic replay" because they share the replay engine as

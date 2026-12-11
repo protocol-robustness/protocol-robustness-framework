@@ -9,7 +9,7 @@
   in the golden inventory is still present.
 
   Two modes:
-    --generate   Rebuild checks/ns-defs.edn from the current tree (run after
+    --generate   Rebuild scripts/checks/ns-defs.edn from the current tree (run after
                  legitimately adding/removing defs).
     --check      (default) Compare current defs against the golden and fail
                  on any missing symbol.
@@ -22,7 +22,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [scripts.source-inventory :as source-inventory]))
-(def ^:private golden-path "checks/ns-defs.edn")
+(def ^:private golden-path "scripts/checks/ns-defs.edn")
 
 (defn- read-forms [^java.io.File file]
   (try

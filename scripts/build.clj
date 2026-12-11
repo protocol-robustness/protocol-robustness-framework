@@ -71,13 +71,13 @@
                            io.grpc/grpc-netty-shaded {:mvn/version "1.64.0"}
                            io.grpc/grpc-stub {:mvn/version "1.64.0"}
                            scicloj/tablecloth {:mvn/version "7.029.2"}}
-                    :paths ["src" "yield_runtime_src" "pro-rata/contract-source" "resources"]})
+                    :paths ["framework/src" "yield_runtime_src" "pro-rata/contract-source" "framework/resources"]})
         deps-path (str (System/getProperty "java.io.tmpdir")
                        "/prf-build-deps-" (System/nanoTime) ".edn")
         _ (spit deps-path deps-str)
         basis (b/create-basis {:project deps-path})
         src-dirs (if is-prf [".profile-view/framework"]
-                     ["src" "yield_runtime_src" "pro-rata/contract-source" "resources" "scenarios"])
+                     ["framework/src" "yield_runtime_src" "pro-rata/contract-source" "framework/resources" "evaluation/scenarios"])
         class-dir (str (System/getProperty "java.io.tmpdir")
                        "/prf-build-" (System/nanoTime))
         jar-file (if is-prf "target/prf.jar" "target/prf-runnable.jar")]
@@ -93,7 +93,7 @@
     (doseq [sd src-dirs]
       (when (.exists (java.io.File. sd))
         (b/copy-dir {:src-dirs [sd] :target-dir class-dir})))
-    (doseq [extra-dir (if is-prf [] ["data" "config" "resources/prf"])]
+    (doseq [extra-dir (if is-prf [] ["data" "config" "framework/resources/prf"])]
       (when (.exists (java.io.File. extra-dir))
         (.mkdirs (java.io.File. class-dir extra-dir))
         (b/copy-dir {:src-dirs [extra-dir]
