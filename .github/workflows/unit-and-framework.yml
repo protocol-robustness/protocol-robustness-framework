@@ -95,6 +95,11 @@ jobs:
       - name: Install Python test dependencies
         run: pip install -r test/forensic_python/requirements.txt
 
+      - name: Install Foundry for forensic receipt validation
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
       - name: Run forensic Python tests (unit + golden bundle compatibility)
         run: bb test:forensic-python
 
