@@ -28,6 +28,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout pinned EVM fixture for notebook validation
+        uses: actions/checkout@v4
+        with:
+          repository: protocol-robustness/prf-evm
+          ref: 6cf687d76aa3df87a7f8d092a09686cc3591c311
+          path: .prf-evm
+          submodules: recursive
+          persist-credentials: false
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -47,6 +56,9 @@ jobs:
 
       - name: Install artifact registry validator
         run: python3 -m pip install --quiet jsonschema
+
+      - name: Install forensic Python test dependencies
+        run: python3 -m pip install -r test/forensic_python/requirements.txt
 
       - name: Install Babashka
         run: |
@@ -95,6 +107,8 @@ jobs:
           GITHUB_WORKSPACE: ${{ github.workspace }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          BACKSTOP_NOTEBOOK_TIMEOUT_SECONDS: "1800"
+          PRF_EVM_ROOT: ${{ github.workspace }}/.prf-evm
 
       - name: Upload invariant run root
         if: always()
