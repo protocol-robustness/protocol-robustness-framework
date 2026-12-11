@@ -35,6 +35,7 @@ jobs:
           ref: 6cf687d76aa3df87a7f8d092a09686cc3591c311
           path: .prf-evm
           submodules: recursive
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Java
