@@ -13,7 +13,7 @@ bb test:unit
 bb build:sew
 
 # Canonical Sew scenario execution: use a fresh exact bundle root
-java -jar target/prf-runner-sew-0.1.0-uber.jar run-scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main run-scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
 
 # Repository-development adapter; same scenario command contract
 bb run:scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
@@ -65,7 +65,7 @@ The immutable artifact registry is `manifest/artifacts.json`. Registered artifac
 Verify a completed scenario bundle read-only, including its artifact registry, persisted scenario-chain finalization, run-level finalization, and reconciled event-evidence set:
 
 ```bash
-java -jar target/prf-runner-sew-0.1.0-uber.jar \
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   verify-scenario --run-root /tmp/prf-run
 ```
 
@@ -78,7 +78,7 @@ When no root is specified, scenario runs default under `results/runs/`. `results
 Use a benchmark for a canonical multi-scenario evidence bundle:
 
 ```bash
-java -jar target/prf-runner-sew-0.1.0-uber.jar \
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   run-benchmark force-authorisation-custody-v1 \
   --run-root /tmp/prf-benchmark
 ```
@@ -92,7 +92,7 @@ completion.
 Verify a completed benchmark bundle without mutating it:
 
 ```bash
-java -jar target/prf-runner-sew-0.1.0-uber.jar \
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   verify-benchmark --run-root /tmp/prf-benchmark
 ```
 
@@ -114,7 +114,7 @@ Inspect `manifest/sensitivity-report.json` before sharing a bundle.
 Validate a completed canonical bundle without mutating it:
 
 ```bash
-java -jar target/prf-runner-sew-0.1.0-uber.jar \
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   evidence validate --run-root /tmp/prf-run
 
 # Development adapter

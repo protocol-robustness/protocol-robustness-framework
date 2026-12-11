@@ -1,7 +1,7 @@
 {
   "prf-coprocessor": {
     "url": "https://github.com/protocol-robustness/prf-coprocessor.git",
-    "revision": "80b8247146f828ee108d0d5f93368c6aa905c793",
-    "status": "extracted-unqualified"
+    "revision": "e6f056a4e8a6cc78b11dd4c87d07ec9679fbf20d",
+    "status": "candidate-result-root-reconciliation"
   }
 }

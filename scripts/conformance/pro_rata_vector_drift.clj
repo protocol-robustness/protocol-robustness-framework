@@ -79,9 +79,13 @@
     reference)))
 
 (defn- run-command [dir env command]
-  (let [{:keys [exit out err]} (apply shell/sh
+  ;; Rust's native linker must remain discoverable by the child process. Keep
+  ;; the host PATH when adding the drift-mode flag; replacing the environment
+  ;; with only PRF_VECTOR_DRIFT makes Cargo unable to invoke `cc`.
+  (let [process-env (assoc env "PATH" (System/getenv "PATH"))
+        {:keys [exit out err]} (apply shell/sh
                                       (concat command
-                                              [:dir (str dir) :env env]))]
+                                              [:dir (str dir) :env process-env]))]
     (when-not (zero? exit)
       (fail! "Rust conformance test command failed"
              {:directory (str dir) :command command :exit exit :stdout out :stderr err}))
@@ -145,11 +149,19 @@
     (sha256 (apply str entries))))
 
 (defn- revision [dir]
-  (let [{:keys [exit out err]} (shell/sh "jj" "--ignore-working-copy" "log"
-                                        "-r" "@" "--no-graph" "-T" "commit_id" :dir (str dir))]
-    (when-not (zero? exit)
-      (fail! "Unable to identify package source revision" {:directory (str dir) :stderr err}))
-    (str/trim out)))
+  (let [jj-result (try
+                    (shell/sh "jj" "--ignore-working-copy" "log"
+                              "-r" "@" "--no-graph" "-T" "commit_id" :dir (str dir))
+                    (catch java.io.IOException _ nil))
+        git-result (when-not (and jj-result (zero? (:exit jj-result)))
+                     (shell/sh "git" "-C" (str dir) "rev-parse" "HEAD"))
+        result (if (and jj-result (zero? (:exit jj-result))) jj-result git-result)]
+    (when-not (and result (zero? (:exit result)))
+      (fail! "Unable to identify package source revision"
+             {:directory (str dir)
+              :jj-stderr (:err jj-result)
+              :git-stderr (:err git-result)}))
+    (str/trim (:out result))))
 
 (defn- required-record [records tag id field-count]
   (let [record (get (record-map records tag) id)]

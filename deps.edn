@@ -9,7 +9,7 @@
                                            :git/sha "5e2b520feca812b049ba397b7b3681963c66a48c"
                                            :deps/root "clj"}
         prf/pro-rata-allocation          {:git/url "https://github.com/protocol-robustness/prf-pro-rata-allocation.git"
-                                           :git/sha "cf38de1ea4ef03654ee3de8bead56c32ef078b10"
+                                           :git/sha "8676b0568a456ff323bed471e2f5ccc457063eae"
                                            :deps/root "clj"}
         prf/accounting-reductions        {:local/root "packages/accounting-reductions/clj"}
         org.clojure/tools.logging         {:mvn/version "1.2.4"}
@@ -171,7 +171,7 @@
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}}
+                                :git/sha "77346dcb290f19826272d6447d97056e9e259f92"}}}
 
    ;; Corruption guard: load-all / def-inventory integrity checks.
    :check
@@ -504,12 +504,12 @@
 
    :clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}
+                                :git/sha "77346dcb290f19826272d6447d97056e9e259f92"}}
     :main-opts ["-m" "notebooks.serve"]}
 
    :build-clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}
+                                :git/sha "77346dcb290f19826272d6447d97056e9e259f92"}}
     :main-opts ["-m" "prf.notebooks.build"]}
 
    :observability
@@ -518,7 +518,7 @@
      {:git/url "https://github.com/nextjournal/clerk"
       :git/sha "8772a0889218274384a30e79165b4c194b59560f"}}
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}
+                                :git/sha "77346dcb290f19826272d6447d97056e9e259f92"}}
     :main-opts ["-m" "notebooks.serve"]}
 
    :telemetry-seed
@@ -595,7 +595,7 @@
    :search-docs
    {:extra-paths [:paths/scripts]
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "07ff7a18da15cfc6402de199179fe17457b8c253"}}
+                                :git/sha "77346dcb290f19826272d6447d97056e9e259f92"}}
     :main-opts ["-m" "scripts.search_docs_sentinel.run"]}
 
 }}

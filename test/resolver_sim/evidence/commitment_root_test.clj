@@ -1,6 +1,7 @@
 (ns resolver-sim.evidence.commitment-root-test
   (:require [clojure.test :refer [deftest is]]
             [resolver-sim.evidence.node :as ev-node]
+            [resolver-sim.definitions.runner-execution-registry]
             [resolver-sim.hash.canonical :as hc]))
 
 ;; ── Helpers ────────────────────────────────────────────────────────────────

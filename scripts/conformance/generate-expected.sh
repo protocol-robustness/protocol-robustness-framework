@@ -5,15 +5,15 @@ set -euo pipefail
 
 DEMO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCENARIO="$DEMO_ROOT/scenarios/allocation/a-vs-b-plus-c"
-PRF_RUNNER="$DEMO_ROOT/prf-runner/run-prf.sh"
+PRF_JAR="${PRF_JAR:-$DEMO_ROOT/target/prf-runner-sew-0.1.0-uber.jar}"
 OUT="$SCENARIO/expected-public-values.json"
 
-python3 - "$SCENARIO" "$OUT" "$PRF_RUNNER" <<'PYEOF'
+python3 - "$SCENARIO" "$OUT" "$PRF_JAR" <<'PYEOF'
 import json, sys, subprocess, os
 
 scenario_dir = sys.argv[1]
 out_path = sys.argv[2]
-prf = sys.argv[3]
+prf_jar = sys.argv[3]
 
 scenario = json.load(open(os.path.join(scenario_dir, "scenario.json")))
 claimants = json.load(open(os.path.join(scenario_dir, "claimants.json")))
@@ -43,7 +43,8 @@ with open(input_path, "w") as f:
 print(f"wrote {input_path}")
 
 result = subprocess.run(
-    [prf, "allocation", "verify-proposal"],
+    ["java", "-jar", prf_jar, "-m", "resolver-sim.cli.main",
+     "allocation", "verify-proposal"],
     input=json.dumps(input_doc), capture_output=True, text=True)
 if result.returncode != 0:
     sys.exit(f"PRF kernel failed: {result.returncode}\n{result.stderr}")
