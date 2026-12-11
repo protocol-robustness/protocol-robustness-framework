@@ -12,6 +12,16 @@ jobs:
   unit-and-framework:
     name: Run PRF unit + framework tests
     runs-on: ubuntu-latest
+    services:
+      xtdb:
+        image: ghcr.io/xtdb/xtdb@sha256:15b6aa9d37d1e1a4e21748788db9275a57b87c339e5eb66d86376cf1e6899816
+        ports:
+          - 5432:5432
+        env:
+          XTDB_PGWIRE_PORT: 5432
+          XTDB_PGWIRE_USER: xtdb
+          XTDB_PGWIRE_PASSWORD: xtdb
+          XTDB_DBNAME: xtdb
     steps:
       - uses: actions/checkout@v4
 
@@ -57,8 +67,19 @@ jobs:
       - name: Evidence-chain validation gate
         run: bb test:evidence
 
+      - name: Checkout pinned EVM fixture for notebook validation
+        uses: actions/checkout@v4
+        with:
+          repository: protocol-robustness/prf-evm
+          ref: 6cf687d76aa3df87a7f8d092a09686cc3591c311
+          path: .prf-evm
+          submodules: recursive
+          persist-credentials: false
+
       - name: Notebook namespace validation
         run: bb test:notebooks
+        env:
+          PRF_EVM_ROOT: ${{ github.workspace }}/.prf-evm
 
       - name: Set up Python
         uses: actions/setup-python@v5
