@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: protocol-robustness/prf-evm
-          ref: 6cf687d76aa3df87a7f8d092a09686cc3591c311
+          ref: cda20962541cbbf3953535996de19ebe0badc914
           path: .prf-evm
           submodules: recursive
           fetch-depth: 0
@@ -115,9 +115,9 @@ jobs:
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
           BACKSTOP_NOTEBOOK_TIMEOUT_SECONDS: "1800"
           PRF_EVM_ROOT: ${{ github.workspace }}/.prf-evm
-          PRF_EVM_PIN: 6cf687d76aa3df87a7f8d092a09686cc3591c311
-          PRF_EVM_SOURCE_PIN: 0dad4c2790a60ecca9a41c5d518f99522eab94ce
-          PRF_EVM_EVIDENCE_PIN: 008f38150a0d0cc709ac55fbbc6861a76ccaa430
+          PRF_EVM_PIN: cda20962541cbbf3953535996de19ebe0badc914
+          PRF_EVM_SOURCE_PIN: fd76fa2a03a600870b52887f71374a10dd543986
+          PRF_EVM_EVIDENCE_PIN: 7ab3e518df5f8027437917408b372ef7f9acf03e
 
       - name: Upload invariant run root
         if: always()
