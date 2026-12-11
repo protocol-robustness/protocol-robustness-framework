@@ -853,7 +853,7 @@ run_routed_suites() {
     (when-not (:ok? result)
       (doseq [r (:results result)]
         (when (not= :pass (:outcome r))
-          (println (str "  FAIL: " (:trace-id r) " [" (:outcome r) "]")))))))
+          (println (str "  FAIL: " (:trace-id r) " [" (:outcome r) "]"))))))
   (when any-fail (System/exit 1)))"
   return $?
 }
@@ -947,7 +947,7 @@ run_equivalence_new() {
     (when-not (:ok? result)
       (doseq [r (:results result)]
         (when (not= :pass (:outcome r))
-          (println (str "  FAIL: " (:trace-id r) " [" (:outcome r) "]")))))))
+          (println (str "  FAIL: " (:trace-id r) " [" (:outcome r) "]"))))))
   (when any-fail (System/exit 1)))
 CLOJURE
   clojure -M:test:with-sew -i "$tmpfile"
