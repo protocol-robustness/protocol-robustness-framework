@@ -8,7 +8,7 @@ Build the Sew distribution, then use a fresh exact run root:
 
 ```bash
 bb build:sew
-java -jar target/prf-runner-sew-0.1.0-uber.jar run-scenario \
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main run-scenario \
   scenarios/edn/S19_dr3-kleros-escalation-rejected-l0-resolves.edn \
   --run-root /tmp/prf-s19 \
   --report-format audit

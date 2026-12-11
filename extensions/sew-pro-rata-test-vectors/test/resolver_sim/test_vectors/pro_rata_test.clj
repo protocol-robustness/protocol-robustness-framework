@@ -52,9 +52,13 @@
       (is (seq (:canonical-input-hash v)))
       (is (seq (:canonical-expected-output-hash v)))
       (is (seq (:full-vector-hash v)))
-      (is (liquidity-vector? v))
-      (is (= sut/liquidity-schema-version (:schema-version v)))
-      (assert-liquidity-invariants v))))
+      (is (contains? #{"liquidity-fulfillment" "slash-allocation"} (:domain v)))
+      ;; golden-vectors now composes the liquidity vectors with Sew's slash
+      ;; allocation vectors. Apply liquidity-only fields and invariants only
+      ;; to the matching domain; the slash package owns its own schema rules.
+      (when (liquidity-vector? v)
+        (is (= sut/liquidity-schema-version (:schema-version v)))
+        (assert-liquidity-invariants v)))))
 
 (deftest deterministic-json-and-hashes
   (let [v (first (sut/golden-vectors))

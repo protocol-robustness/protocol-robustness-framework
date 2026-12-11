@@ -2,8 +2,8 @@
 # PRF-versus-native-Rust conformance gate for the allocation kernel.
 #
 # Flow:
-#   1. Verify the pinned PRF JAR SHA-256 against artifact-lock.json.
-#   2. Generate conformance vectors through the PRF JAR (allocation vectors).
+#   1. Verify the Sew distribution hash against its build provenance record.
+#   2. Generate conformance vectors through the pinned Sew distribution.
 #   3. Validate the vector JSON shape.
 #   4. Run the native Rust kernel for every vector.
 #   5. Normalise only transport-level JSON formatting.
@@ -16,9 +16,9 @@ set -euo pipefail
 
 DEMO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COPROCESSOR_ROOT="$("$DEMO_ROOT/scripts/resolve-prf-coprocessor.sh")"
-PRF_RUNNER="$DEMO_ROOT/prf-runner/run-prf.sh"
-LOCK="$DEMO_ROOT/prf-runner/artifact-lock.json"
 PRF_JAR="${PRF_JAR:-$DEMO_ROOT/target/prf-runner-sew-0.1.0-uber.jar}"
+PROVENANCE="${PRF_PROVENANCE:-$PRF_JAR.provenance.json}"
+VECTOR_LOCK="$DEMO_ROOT/scripts/conformance/vector-set-lock.json"
 KERNEL_BIN="${KERNEL_BIN:-$COPROCESSOR_ROOT/target/release/allocation-kernel}"
 
 if [[ ! -x "$KERNEL_BIN" ]]; then
@@ -26,38 +26,57 @@ if [[ ! -x "$KERNEL_BIN" ]]; then
   exit 4
 fi
 
-# 1. Verify pinned JAR SHA-256.
-expected_sha="$(python3 -c "import json;print(json.load(open('$LOCK'))['artifact_sha256'])")"
-actual_sha="$(sha256sum "$PRF_JAR" | cut -d' ' -f1)"
-if [[ "$expected_sha" != "$actual_sha" ]]; then
-  echo "conformance: PRF JAR SHA-256 mismatch: expected $expected_sha, got $actual_sha" >&2
+# 1. Verify the artifact against the provenance emitted by the pinned build.
+if [[ ! -f "$PROVENANCE" ]]; then
+  echo "conformance: distribution provenance not found at $PROVENANCE" >&2
   exit 3
 fi
-echo "PRF JAR SHA-256 verified."
+actual_sha="$(sha256sum "$PRF_JAR" | cut -d' ' -f1)"
+if ! python3 - "$PROVENANCE" "$PRF_JAR" "$actual_sha" <<'PYEOF'
+import json, os, sys
+provenance_path, jar_path, actual_sha = sys.argv[1:]
+record = json.load(open(provenance_path))
+if record.get("schema_version") != "prf-distribution-provenance.v1":
+    raise SystemExit("conformance: unsupported distribution provenance schema")
+if record.get("variant") != "sew":
+    raise SystemExit("conformance: expected a Sew distribution")
+if record.get("jar_file") != os.path.basename(jar_path):
+    raise SystemExit("conformance: provenance artifact filename does not match")
+if record.get("jar_sha256") != "sha256:" + actual_sha:
+    raise SystemExit("conformance: JAR hash does not match build provenance")
+PYEOF
+then
+  exit 3
+fi
+echo "PRF Sew JAR SHA-256 verified against build provenance."
 
 # 2. Generate vectors through the PRF JAR.
 VECTORS="$(mktemp)"
-"$PRF_RUNNER" allocation vectors > "$VECTORS"
+trap 'rm -f "$VECTORS"' EXIT
+java -jar "$PRF_JAR" -m resolver-sim.cli.main allocation vectors > "$VECTORS"
 echo "Generated $(python3 -c "import json;print(len(json.load(open('$VECTORS'))))") vectors."
 
-# 2b. Verify the conformance vector-set root against the artifact lock so the
-#     lock identifies both the executable and the exact corpus tested.
-expected_vsroot="$(python3 -c "import json;print(json.load(open('$LOCK'))['vector_set_root'])")"
-actual_vsroot="$(python3 -c "
-import json, hashlib
-vectors = json.load(open('$VECTORS'))
+# 2b. Record the generated vector-set root with the conformance run.
+python3 - "$VECTORS" "$VECTOR_LOCK" <<'PYEOF'
+import json, hashlib, sys
+vectors = json.load(open(sys.argv[1]))
+lock = json.load(open(sys.argv[2]))
+if not vectors:
+    raise SystemExit("conformance: allocation vector set is empty")
 ordered = sorted(vectors, key=lambda v: v['vector_id'])
 h = hashlib.sha256()
 for v in ordered:
     h.update(v['vector_id'].encode('utf-8')); h.update(b'\x00')
     h.update(json.dumps(v['expected'], sort_keys=True, separators=(',', ':')).encode('utf-8')); h.update(b'\x00')
-print(h.hexdigest())
-")"
-if [[ "$expected_vsroot" != "$actual_vsroot" ]]; then
-  echo "conformance: vector-set root mismatch: expected $expected_vsroot, got $actual_vsroot" >&2
-  exit 3
-fi
-echo "Vector-set root verified: $actual_vsroot"
+actual_root = h.hexdigest()
+if lock.get("schema") != "prf-conformance-vector-lock.v1":
+    raise SystemExit("conformance: unsupported vector lock schema")
+if lock.get("vector_set_root") != actual_root:
+    raise SystemExit(f"conformance: vector-set root mismatch: expected {lock.get('vector_set_root')}, got {actual_root}")
+if lock.get("vector_count") != len(ordered):
+    raise SystemExit(f"conformance: vector count mismatch: expected {lock.get('vector_count')}, got {len(ordered)}")
+print(f"Vector-set root verified: {actual_root} ({len(ordered)} vectors)")
+PYEOF
 
 # 3-8. Compare PRF expected projection to native Rust output.
 python3 - "$VECTORS" "$KERNEL_BIN" <<'PYEOF'
@@ -78,12 +97,12 @@ PROJECTION_KEYS = [
 ]
 
 def run_rust(input_doc):
-    p = subprocess.run([binary], input=json.dumps(input_doc),
+    p = subprocess.run([binary, "--evaluation-only"], input=json.dumps(input_doc),
                        capture_output=True, text=True)
     if p.returncode not in (0, 1):
         return None, f"rust exit {p.returncode}: {p.stderr}"
     try:
-        return json.loads(p.stdout), None
+        return json.loads(p.stdout), p.stderr.strip() or None
     except Exception as e:
         return None, f"rust stdout not JSON: {e}"
 
@@ -101,8 +120,10 @@ for v in vectors:
     missing = [k for k in expected if k not in rust]
     extra = [k for k in rust if k not in expected]
     if missing or extra:
-        failures.append((vid, "key set mismatch",
-                         {"missing": sorted(missing), "extra": sorted(extra)}))
+        details = {"missing": sorted(missing), "extra": sorted(extra)}
+        if err:
+            details["rust_stderr"] = err
+        failures.append((vid, "key set mismatch", details))
         continue
 
     diffs = []

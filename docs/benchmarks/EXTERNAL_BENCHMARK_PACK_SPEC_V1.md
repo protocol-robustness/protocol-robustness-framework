@@ -21,7 +21,7 @@ A pack is rooted at the directory containing its entry manifest. Its manifest
 is supplied explicitly:
 
 ```bash
-java -jar prf-runner-sew-0.1.0-uber.jar \
+java -jar prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   run-benchmark /absolute/path/to/pack/benchmark.edn \
   --run-root /absolute/path/to/run
 ```

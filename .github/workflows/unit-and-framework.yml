@@ -12,6 +12,16 @@ jobs:
   unit-and-framework:
     name: Run PRF unit + framework tests
     runs-on: ubuntu-latest
+    services:
+      xtdb:
+        image: ghcr.io/xtdb/xtdb@sha256:15b6aa9d37d1e1a4e21748788db9275a57b87c339e5eb66d86376cf1e6899816
+        ports:
+          - 5432:5432
+        env:
+          XTDB_PGWIRE_PORT: 5432
+          XTDB_PGWIRE_USER: xtdb
+          XTDB_PGWIRE_PASSWORD: xtdb
+          XTDB_DBNAME: xtdb
     steps:
       - uses: actions/checkout@v4
 
@@ -57,8 +67,23 @@ jobs:
       - name: Evidence-chain validation gate
         run: bb test:evidence
 
+      - name: Checkout pinned EVM fixture for notebook validation
+        uses: actions/checkout@v4
+        with:
+          repository: protocol-robustness/prf-evm
+          ref: cda20962541cbbf3953535996de19ebe0badc914
+          path: .prf-evm
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Notebook namespace validation
         run: bb test:notebooks
+        env:
+          PRF_EVM_ROOT: ${{ github.workspace }}/.prf-evm
+          PRF_EVM_PIN: cda20962541cbbf3953535996de19ebe0badc914
+          PRF_EVM_SOURCE_PIN: fd76fa2a03a600870b52887f71374a10dd543986
+          PRF_EVM_EVIDENCE_PIN: 7ab3e518df5f8027437917408b372ef7f9acf03e
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -69,6 +94,11 @@ jobs:
 
       - name: Install Python test dependencies
         run: pip install -r test/forensic_python/requirements.txt
+
+      - name: Install Foundry for forensic receipt validation
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
 
       - name: Run forensic Python tests (unit + golden bundle compatibility)
         run: bb test:forensic-python

@@ -5,6 +5,7 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [resolver-sim.evidence.chain :as chain]
+            [resolver-sim.definitions.runner-execution-registry]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.evidence.node :as node]
             [resolver-sim.hash.canonical :as hc]))
@@ -329,7 +330,7 @@
         (testing "pass node"
           (is (= 0
                  (node/with-execution-node
-                   {:execution-id :execution/diff
+                   {:execution-id :execution/validation
                     :inputs {:baseline "a" :candidate "b"}
                     :status-fn #(if (zero? %) :pass :fail)}
                    (fn [] 0))))
@@ -338,7 +339,7 @@
           (let [pass-hash (:node-hash (last (node/all-nodes)))]
             (is (= 1
                    (node/with-execution-node
-                     {:execution-id :execution/diff
+                     {:execution-id :execution/validation
                       :inputs {:baseline "a" :candidate "b"}
                       :parent-hashes [pass-hash]
                       :status-fn #(if (zero? %) :pass :fail)
@@ -355,7 +356,7 @@
                  clojure.lang.ExceptionInfo
                  #"boom"
                  (node/with-execution-node
-                   {:execution-id :execution/diff
+                   {:execution-id :execution/validation
                     :inputs {:baseline "a" :candidate "b"}
                     :parent-hashes [fail-hash]}
                    (fn [] (throw (ex-info "boom" {}))))))

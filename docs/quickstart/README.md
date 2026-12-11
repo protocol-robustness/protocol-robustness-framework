@@ -41,7 +41,7 @@ Build the Sew distribution, then execute one scenario into a fresh exact bundle 
 
 ```bash
 bb build:sew
-java -jar target/prf-runner-sew-0.1.0-uber.jar run-scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main run-scenario scenarios/edn/<scenario>.edn --run-root /tmp/prf-run
 ```
 
 The completed bundle contains `completion.json`, `manifest/artifacts.json`, and scenario-scoped evidence under `scenarios/<slug>/`. Use `--report-format summary|failures|standard|verbose|audit` when investigating results.
@@ -88,7 +88,7 @@ bb test:unit
 clojure -M:cli -- run-invariants --protocol sew-v1
 
 # Execute a canonical bundled benchmark
-java -jar target/prf-runner-sew-0.1.0-uber.jar \
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main \
   run-benchmark force-authorisation-custody-v1 \
   --run-root /tmp/prf-benchmark
 
@@ -102,7 +102,7 @@ bb docs:scenarios
 make docs-as-code-check
 
 # Run PRF CLI commands from a built jar
-java -jar target/prf-runner-sew-0.1.0-uber.jar help
+java -jar target/prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main help
 ```
 
 ## Where to go next

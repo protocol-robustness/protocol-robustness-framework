@@ -29,7 +29,7 @@
                 (let [manifest (edn/read-string (slurp file))]
                   (when-let [benchmark-id (:benchmark/id manifest)]
                     [benchmark-id manifest]))))
-        (filter #(.isFile ^java.io.File %)
+        (filter #(and (.isFile ^java.io.File %) (str/ends-with? (.getName ^java.io.File %) ".edn"))
                 (file-seq (io/file "benchmarks/packs")))))
 
 (defn- declared-claim? [manifest claim-id]
