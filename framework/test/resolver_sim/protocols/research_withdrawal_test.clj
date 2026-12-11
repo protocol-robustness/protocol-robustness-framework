@@ -15,8 +15,7 @@
             [resolver-sim.scenario.runner :as scenario-runner]
             [resolver-sim.scenario.suites :as suites]
             [resolver-sim.protocols.registry :as registry]
-            [resolver-sim.protocols.research.extension]
-            ))
+            [resolver-sim.protocols.research.extension]))
 
 (def scenario-file "examples/researcher-incentive/eas-08/withdrawal-challenge-run.edn")
 
@@ -370,7 +369,7 @@
             accounting-review-evidence (some (fn [file]
                                                (let [evidence (json/read-str (slurp file) :key-fn keyword)]
                                                  (when (= 7 (:event/seq evidence)) evidence)))
-                                       event-files)
+                                             event-files)
             world-final (json/read-str
                          (slurp (io/file scenario-root "state/world-final.json"))
                          :key-fn keyword)
@@ -427,7 +426,7 @@
                          [:responsibility/consent :history/sequence])))
         (is (ref/valid-sha256-ref?
              (get-in (first challenge-states)
-                      [:responsibility/consent :decision/root])))
+                     [:responsibility/consent :decision/root])))
         (is (= 1 (count (set (map :workflow/input-root challenge-states)))))
         (is (ref/valid-sha256-ref? (:workflow/input-root (first challenge-states))))
         (is (= "ratified"
@@ -730,9 +729,9 @@
                              (slurp (io/file root "scenarios" slug "execution/replay-output.json"))
                              :key-fn keyword)
               event-files (->> (file-seq (io/file root "scenarios" slug "forensic/event-evidence"))
-                              (filter #(.isFile %))
-                              (filter #(re-find #"transition-.*\.json$" (.getName %)))
-                              vec)
+                               (filter #(.isFile %))
+                               (filter #(re-find #"transition-.*\.json$" (.getName %)))
+                               vec)
               finalization (json/read-str
                             (slurp (io/file root
                                             "evidence/finalizations/run/evidence-finalization.json"))

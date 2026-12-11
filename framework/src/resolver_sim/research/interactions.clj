@@ -13,7 +13,7 @@
 (def relationship-types #{:common-control :authorship :collaboration
                           :financial-interest :funding :review-conflict})
 (def statuses #{:declared :observed :verified :disputed :unresolved
-                 :superseded :expired})
+                :superseded :expired})
 (def dispositions #{:accepted :rejected :inconclusive :withdrawn})
 (def ^:private symmetric-types #{:common-control :collaboration
                                  :financial-interest :review-conflict
@@ -145,7 +145,7 @@
                         (let [records (filter #(and (= :admitted (:evidence/status %))
                                                     (ref/valid-sha256-ref?
                                                      (:evidence/root %)))
-                                               (get by-obligation obligation))
+                                              (get by-obligation obligation))
                               conclusions (set (map :evidence/conclusion records))]
                           {:obligation obligation
                            :status (cond

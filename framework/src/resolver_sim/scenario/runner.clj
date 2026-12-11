@@ -111,7 +111,7 @@
     true
     (let [purpose               (:purpose scenario)
           require-conclusive?   (boolean (or strict-theory? (:require-theory? opts)
-                                              (:strict-qualification? opts)))
+                                             (:strict-qualification? opts)))
           eval-opts             {:require-conclusive? require-conclusive?}
           mech-status           (get theory-result :mechanism-status :not-checked)
           eq-status             (get theory-result :equilibrium-status :not-checked)
@@ -144,8 +144,8 @@
                       (= :fail outcome)
                       (= :pass outcome))
         halt-ok?    (and (or (not strict?) (not expected-fail?) (some? expected-halt-reason))
-                        (or (nil? expected-halt-reason)
-                         (= expected-halt-reason halt-reason)))
+                         (or (nil? expected-halt-reason)
+                             (= expected-halt-reason halt-reason)))
         expected-outcomes (or (:expected-outcomes checks)
                               (:expected-outcomes replay-result))
         expectations     (:expectations checks)

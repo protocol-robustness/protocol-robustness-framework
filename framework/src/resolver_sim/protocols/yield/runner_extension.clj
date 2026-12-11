@@ -11,8 +11,8 @@
      ((requiring-resolve 'resolver-sim.contract-model.replay/replay-events)
       yield/protocol scenario
       (update replay-opts :flags merge
-             {:yield-dt-validation? true
-              :metrics-profile :yield-provider}))))
+              {:yield-dt-validation? true
+               :metrics-profile :yield-provider}))))
   (registry/register-capability!
    "yield-v1" :runner/post-invariants
    (fn [world]

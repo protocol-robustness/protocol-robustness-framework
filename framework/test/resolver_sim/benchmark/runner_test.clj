@@ -139,13 +139,13 @@
                :scenario/artifacts {:scenario/replay-output (.getPath replay-file)}}]
              {:execution-count 1})]
     (try
-       (is (= 4 (:execution-identity/version run)))
+      (is (= 4 (:execution-identity/version run)))
       (is (= :analytic (:benchmark/evidence-class run)))
       (is (= ["sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]
              (:execution/ids run)))
       (is (= descriptor (get-in run [:scenario-hashes 0 :execution/descriptor])))
       (is (= evidence-root (get-in run [:scenario-hashes 0 :scenario/evidence-root])))
-      (is (= artifact-root (get-in run [:scenario-hashes 0 :scenario/artifact-manifest/root])))
+      (is (= artifact-root (get-in run [:scenario-hashes 0 :scenario/artifact-manifest-root])))
       (is (string? (get-in run [:scenario-hashes 0 :scenario/replay-output-sha256])))
       (finally
         (doseq [file (reverse (file-seq root))] (.delete file))))))

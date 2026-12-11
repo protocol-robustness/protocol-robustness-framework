@@ -74,7 +74,7 @@
 (defn payoff
   "Compute a terminal individual payoff using explicit integer components.
    Held principal is reported as constrained capital and is not silently treated
-   as a loss; transfers from coalition peers belong in EAS-10." 
+   as a loss; transfers from coalition peers belong in EAS-10."
   [{:keys [reward-realised penalties investigation-cost operating-cost
            external-benefit held-capital]}]
   (let [values [reward-realised penalties investigation-cost operating-cost

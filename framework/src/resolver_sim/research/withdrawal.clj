@@ -61,11 +61,11 @@
                           out))]
       {:policy :first-come-first-served :payment-source :synthetic-model
        :rows (into {} (map (fn [claim]
-                            (let [paid (get allocations (:owner claim))]
-                              [(:owner claim)
-                               {:requested (:requested claim)
-                                :funded-entitlement paid :paid paid
-                                :unmet-request (- (:requested claim) paid)}])) claims))
+                             (let [paid (get allocations (:owner claim))]
+                               [(:owner claim)
+                                {:requested (:requested claim)
+                                 :funded-entitlement paid :paid paid
+                                 :unmet-request (- (:requested claim) paid)}])) claims))
        :liability (reduce + 0 (vals allocations))
        :restricted-cash (:restricted case)
        :unmet-request (- (reduce + 0 (map :requested claims)) available)})))
@@ -88,8 +88,8 @@
                 :protected protected
                 :exact-owner-payment-delta
                 (into {} (map (fn [owner]
-                               [owner (- (get-in protected [:rows owner :paid])
-                                         (get-in baseline [:rows owner :paid]))]) owners))
+                                [owner (- (get-in protected [:rows owner :paid])
+                                          (get-in baseline [:rows owner :paid]))]) owners))
                 :liability-delta (- (:liability protected) (:liability baseline))
                 :accounting
                 {:baseline (accounting-check
@@ -122,7 +122,7 @@
                available (into (mapv (fn [i amount] {:key [:owner-part i] :amount amount})
                                      (range) subclaim-amounts)
                                (map-indexed (fn [i amount] {:key [:other i] :amount amount})
-                                            other-amounts))) ]
+                                            other-amounts)))]
     {:baseline-owner (get-in unsplit [:allocations 0 :filled])
      :subclaims (mapv :filled (take (count subclaim-amounts) (:allocations split)))
      :aggregate (reduce + 0 (map :filled (take (count subclaim-amounts)
@@ -221,7 +221,7 @@
                  (map? rows) (map? credited)
                  (or (keyword? recovery-id) (string? recovery-id)))
     (throw (ex-info "Invalid recovery state" {:state state :recovery-id recovery-id
-                                               :recovered recovered})))
+                                              :recovered recovered})))
   (if-let [prior (get recovery-events recovery-id)]
     (if (= recovered (:input-amount prior))
       (assoc state :recovery-replayed? true
@@ -231,29 +231,29 @@
                       {:recovery-id recovery-id :prior (:input-amount prior)
                        :actual recovered})))
     (let [unmet (into {} (map (fn [[owner row]]
-                             [owner (max 0 (- (:requested row) (:funded-entitlement row)))]) rows))
-        available (if (= :rolling-residual policy)
-                    (min recovered (reduce + 0 (vals unmet))) 0)
-        claims (mapv (fn [[owner amount]] {:owner owner :amount amount})
-                     (filter (comp pos? val) unmet))
-        allocations (if (pos? available)
-                      (exact/largest-remainder-alloc available claims)
-                      {:allocations (mapv #(assoc % :filled 0) claims)})
-        credits (into {} (map (fn [claim allocation]
-                                [(:owner claim) (:filled allocation)])
-                              claims (:allocations allocations)))
-        credits (merge (zipmap (keys rows) (repeat 0)) credits)
-        next-credited (merge-with + credited credits)
-        next-rows (into {} (map (fn [[owner row]]
-                                  [owner (update row :funded-entitlement +
-                                                 (if (= :rolling-residual policy)
-                                                   (get credits owner 0) 0))]) rows))]
-    (when (some (fn [[owner amount]]
-                  (> amount (get-in next-rows [owner :funded-entitlement] 0))) next-credited)
-      (throw (ex-info "Recovery credit exceeds funded entitlement" {})))
-    (let [paid (if (= :rolling-residual policy) available 0)
-          unapplied (- recovered paid)]
-      {:policy policy :rows next-rows :credited next-credited
-       :recovery-events (assoc recovery-events recovery-id
-                               {:input-amount recovered :paid paid :unapplied unapplied})
-       :recovery-paid paid :recovery-unapplied unapplied}))))
+                                [owner (max 0 (- (:requested row) (:funded-entitlement row)))]) rows))
+          available (if (= :rolling-residual policy)
+                      (min recovered (reduce + 0 (vals unmet))) 0)
+          claims (mapv (fn [[owner amount]] {:owner owner :amount amount})
+                       (filter (comp pos? val) unmet))
+          allocations (if (pos? available)
+                        (exact/largest-remainder-alloc available claims)
+                        {:allocations (mapv #(assoc % :filled 0) claims)})
+          credits (into {} (map (fn [claim allocation]
+                                  [(:owner claim) (:filled allocation)])
+                                claims (:allocations allocations)))
+          credits (merge (zipmap (keys rows) (repeat 0)) credits)
+          next-credited (merge-with + credited credits)
+          next-rows (into {} (map (fn [[owner row]]
+                                    [owner (update row :funded-entitlement +
+                                                   (if (= :rolling-residual policy)
+                                                     (get credits owner 0) 0))]) rows))]
+      (when (some (fn [[owner amount]]
+                    (> amount (get-in next-rows [owner :funded-entitlement] 0))) next-credited)
+        (throw (ex-info "Recovery credit exceeds funded entitlement" {})))
+      (let [paid (if (= :rolling-residual policy) available 0)
+            unapplied (- recovered paid)]
+        {:policy policy :rows next-rows :credited next-credited
+         :recovery-events (assoc recovery-events recovery-id
+                                 {:input-amount recovered :paid paid :unapplied unapplied})
+         :recovery-paid paid :recovery-unapplied unapplied}))))

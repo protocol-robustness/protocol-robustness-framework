@@ -11,7 +11,7 @@
     (is (= 6 (count comparisons)))
     (is (= #{[35 21 14]}
            (set (map (fn [r] (mapv #(get-in r [:rows % :funded-entitlement])
-                                    [:alice :bob :carol])) protected))))
+                                   [:alice :bob :carol])) protected))))
     (is (= #{70} (set (map :liability protected))))
     (is (= #{10} (set (map :restricted-cash protected))))
     (is (= #{30} (set (map :unmet-request protected))))
@@ -45,7 +45,7 @@
   (let [starting {:rows {:alice {:requested 50 :funded-entitlement 35}
                          :bob {:requested 30 :funded-entitlement 21}
                          :carol {:requested 20 :funded-entitlement 14}}
-                 :credited {:alice 0 :bob 0 :carol 0}}
+                  :credited {:alice 0 :bob 0 :carol 0}}
         fixed (withdrawal/account-recovery (assoc starting :policy :fixed-entitlement)
                                            :recovery/one 10)
         rolling (withdrawal/account-recovery (assoc starting :policy :rolling-residual)

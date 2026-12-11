@@ -104,8 +104,8 @@
           source-roots (:source/hash-roots provenance)
           dependency-descriptor-root (file-artifact-root (io/file repo-root "deps.edn"))
           classpath-jars (->> (str/split (System/getProperty "java.class.path" "")
-                                          (re-pattern (java.util.regex.Pattern/quote
-                                                       java.io.File/pathSeparator)))
+                                         (re-pattern (java.util.regex.Pattern/quote
+                                                      java.io.File/pathSeparator)))
                               (map io/file)
                               (filter #(.isFile ^java.io.File %))
                               (filter #(str/ends-with? (str/lower-case (.getName ^java.io.File %)) ".jar"))

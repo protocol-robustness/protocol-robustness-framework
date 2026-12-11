@@ -293,11 +293,11 @@
         accepted (ratification/reconstruct-ratification
                   {:target target :policy policy :contributions contributions
                    :key-bindings {"researcher-a" {:researcher/id "researcher-a"
-                                                   :principal/id "principal/a" :public-key-path public-key}
+                                                  :principal/id "principal/a" :public-key-path public-key}
                                   "researcher-b" {:researcher/id "researcher-b"
-                                                   :principal/id "principal/b" :public-key-path public-key}
+                                                  :principal/id "principal/b" :public-key-path public-key}
                                   "researcher-c" {:researcher/id "researcher-c"
-                                                   :principal/id "principal/c" :public-key-path public-key}}
+                                                  :principal/id "principal/c" :public-key-path public-key}}
                    :independence-checks checks})
         linked (interactions/build-relationship
                 {:type :common-control
@@ -309,11 +309,11 @@
         conflicted (ratification/reconstruct-ratification
                     {:target target :policy policy :contributions contributions
                      :key-bindings {"researcher-a" {:researcher/id "researcher-a"
-                                                     :principal/id "principal/a" :public-key-path public-key}
+                                                    :principal/id "principal/a" :public-key-path public-key}
                                     "researcher-b" {:researcher/id "researcher-b"
-                                                     :principal/id "principal/b" :public-key-path public-key}
+                                                    :principal/id "principal/b" :public-key-path public-key}
                                     "researcher-c" {:researcher/id "researcher-c"
-                                                     :principal/id "principal/c" :public-key-path public-key}}
+                                                    :principal/id "principal/c" :public-key-path public-key}}
                      :independence-checks
                      [(independence-check target policy "principal/a" "principal/b" [linked])
                       (independence-check target policy "principal/a" "principal/c")
@@ -321,11 +321,11 @@
         missing (ratification/reconstruct-ratification
                  {:target target :policy policy :contributions contributions
                   :key-bindings {"researcher-a" {:researcher/id "researcher-a"
-                                                  :principal/id "principal/a" :public-key-path public-key}
+                                                 :principal/id "principal/a" :public-key-path public-key}
                                  "researcher-b" {:researcher/id "researcher-b"
-                                                  :principal/id "principal/b" :public-key-path public-key}
+                                                 :principal/id "principal/b" :public-key-path public-key}
                                  "researcher-c" {:researcher/id "researcher-c"
-                                                  :principal/id "principal/c" :public-key-path public-key}}})]
+                                                 :principal/id "principal/c" :public-key-path public-key}}})]
     (is (= :ratified (:ratification/status accepted)))
     (is (= 3 (:ratification/independent-approval-count accepted)))
     (is (= 3 (count (:ratification/eligibility-basis-roots accepted))))

@@ -48,24 +48,24 @@
   ([path] (init! path nil))
   ([path protocol-id]
    (let [sc (normalize/normalize-scenario (io-sc/load-scenario-file path))
-        declared-protocol (or (:protocol-id sc)
-                              (when (string? (:protocol sc)) (:protocol sc))
-                              (when (map? (:protocol sc))
-                                (or (get-in sc [:protocol :id])
-                                    (get-in sc [:protocol :protocol-id]))))
-        protocol-id (or protocol-id declared-protocol)
-        _ (when-not (and (string? protocol-id) (not-empty protocol-id))
-            (throw (ex-info "Counterfactual workbench requires an explicit scenario protocol"
-                            {:reason :workbench/missing-protocol :path path})))
-        p  (preg/get-protocol protocol-id)
-        r  (replay/replay-with-protocol p sc
-                                        {:flags {:world-checkpoint-policy :retain-all}})]
-    (swap! state assoc
-           :protocol p
-           :scenario sc
-           :result r
-           :trace (:trace r)
-           :world-checkpoints (:world-checkpoints r))
+         declared-protocol (or (:protocol-id sc)
+                               (when (string? (:protocol sc)) (:protocol sc))
+                               (when (map? (:protocol sc))
+                                 (or (get-in sc [:protocol :id])
+                                     (get-in sc [:protocol :protocol-id]))))
+         protocol-id (or protocol-id declared-protocol)
+         _ (when-not (and (string? protocol-id) (not-empty protocol-id))
+             (throw (ex-info "Counterfactual workbench requires an explicit scenario protocol"
+                             {:reason :workbench/missing-protocol :path path})))
+         p  (preg/get-protocol protocol-id)
+         r  (replay/replay-with-protocol p sc
+                                         {:flags {:world-checkpoint-policy :retain-all}})]
+     (swap! state assoc
+            :protocol p
+            :scenario sc
+            :result r
+            :trace (:trace r)
+            :world-checkpoints (:world-checkpoints r))
      :loaded)))
 
 (defn s

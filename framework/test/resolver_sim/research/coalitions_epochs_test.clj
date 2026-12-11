@@ -86,7 +86,7 @@
                  :transition (fn [epoch state _params _rng]
                                (if (= epoch 1)
                                  (assoc state :epoch/events []
-                                              :bonds {:bond {:status :held}})
+                                        :bonds {:bond {:status :held}})
                                  (assoc state :epoch/events [] :bonds {})))}))))
 
 (deftest policy-sweep-pairs-one-parameter-and-is-seed-reproducible
@@ -99,15 +99,15 @@
         persisted (atom [])
         transition (fn [epoch state params seeded-rng]
                      (assoc state :random-draw (rng/next-int seeded-rng 10000)
-                                  :policy/bond (:policy/bond params)
-                                  :epoch/events [{:epoch epoch :action :challenge}]))
+                            :policy/bond (:policy/bond params)
+                            :epoch/events [{:epoch epoch :action :challenge}]))
         input {:experiments experiments :transition transition :epochs 3
                :initial-state {:responsibilities {} :bonds {}}
                :workload-root (root :research-ratification-v1 :workload)
                :initial-state-root (root :research-ratification-v1 :initial-state)
                :baseline-id :reference
                :persist-trace-fn (fn [dir label history]
-                                    (swap! persisted conj {:dir dir :label label
+                                   (swap! persisted conj {:dir dir :label label
                                                           :history history}))}
         first-run (epochs/run-policy-sweep input)
         second-run (epochs/run-policy-sweep input)]

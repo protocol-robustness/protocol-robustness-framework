@@ -89,8 +89,8 @@
                                      nil
                                      (if (= mode :research) outcome-equal? agreed?))
                   :hypothesis/verdict (case mode
-                                       :research (if research-comparable?
-                                                   :not-provided
-                                                   :not-evaluated)
-                                       (if (and agreed? (not failed?)) :supported :rejected))
+                                        :research (if research-comparable?
+                                                    :not-provided
+                                                    :not-evaluated)
+                                        (if (and agreed? (not failed?)) :supported :rejected))
                   :result result}))))

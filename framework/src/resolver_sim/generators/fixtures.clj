@@ -22,7 +22,7 @@
     (throw (ex-info "Fixture promotion requires an explicit protocol adapter"
                     {:reason :generator/missing-protocol})))
   (let [batch (geq/evaluate-generated-batch {:start-seed start-seed :n n :max-steps max-steps :profile profile :protocol protocol
-                                              :agents agents :protocol-params protocol-params})
+                                             :agents agents :protocol-params protocol-params})
         runs  (filter interesting-run? (:runs batch))
         _     (.mkdirs (io/file out-dir))
         files (mapv (fn [{:keys [seed]}]

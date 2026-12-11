@@ -13,8 +13,8 @@
 
 (defn- root [value]
   (ref/sha256-ref (canonical/domain-hash :research-ratification-v1
-                                        {:reference/domain :eas-withdrawal-operation
-                                         :reference/value value})))
+                                         {:reference/domain :eas-withdrawal-operation
+                                          :reference/value value})))
 
 (defn independent-allocation
   "Reproduce largest-remainder funding through integer quotient/remainder
@@ -200,8 +200,8 @@
                              :restricted (:restricted (:research/case world))
                              :rows (:rows allocation) :operation-root operation-root})
                 next (assoc world :research/allocation allocation
-                                  :research/operation-root operation-root
-                                  :research/settlement settlement)]
+                            :research/operation-root operation-root
+                            :research/settlement settlement)]
             {:ok true :world (record-transition next :withdrawal/allocated allocation)})
 
           "research-withdrawal-reproduce"
@@ -302,7 +302,7 @@
                            :max-delay (:max-delay service)
                            :payments payments
                            :funded-total (reduce + 0 (map :funded-entitlement
-                                                         (vals (:rows settlement))))
+                                                          (vals (:rows settlement))))
                            :paid-total (reduce + 0 (vals (:paid settlement)))}
                     next (assoc world :research/operator-liveness proof)]
                 {:ok true :world (record-transition
@@ -389,14 +389,14 @@
                        :accounting-review-valid? (:valid? accounting-review)}}
               (let [stage (challenge-stage :adjudicated)]
                 (if (and (= :admitted (:workflow/stage previous))
-                     (= :adjudicated (:workflow/stage stage))
-                     (same-challenge? previous stage)
-                     (:adjudication/valid? stage))
+                         (= :adjudicated (:workflow/stage stage))
+                         (same-challenge? previous stage)
+                         (:adjudication/valid? stage))
                   (let [next (assoc world :research/challenge stage)]
                     {:ok true :world (record-transition
                                       next :research/challenge-adjudicated
-                                    (select-keys stage [:workflow/stage
-                                                        :accounting-review/root :challenge
+                                      (select-keys stage [:workflow/stage
+                                                          :accounting-review/root :challenge
                                                           :prior-ratification :successor-target
                                                           :challenge/disposition
                                                           :successor-ratification
@@ -532,8 +532,8 @@
             (if (:composition/valid? result)
               {:ok true :world (record-transition next :research/composition-validated
                                                   (select-keys result [:composition/root
-                                                                      :composition/phase-roots
-                                                                      :composition/valid?]))}
+                                                                       :composition/phase-roots
+                                                                       :composition/valid?]))}
               {:ok false :error :research-composition-invalid :extra result}))
 
           {:ok false :error :unknown-research-action :extra {:action action}})

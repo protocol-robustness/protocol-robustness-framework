@@ -176,7 +176,7 @@
              {"summary_status" "not-applicable"
               "action_counts" (into (sorted-map) (frequencies (map action-name trace)))
               "temporal" {"steps" (count trace)
-                          "consistent" (every? #(or (:time %) (:block-time %)) trace)} }))))
+                          "consistent" (every? #(or (:time %) (:block-time %)) trace)}}))))
 
 (defn extraction-schema-map [provenance]
   {"schema_version" "schema-map.v1" "map" schema-map "derived_from" provenance})

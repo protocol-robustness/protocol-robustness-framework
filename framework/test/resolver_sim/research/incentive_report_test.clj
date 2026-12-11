@@ -34,7 +34,7 @@
                       :baseline/comparison-policy :comparison/controlled-variation}
         baseline (outcome-manifest :no-bond (root :research-benchmark-model :no-bond) baseline-ref)
         candidate (outcome-manifest :fixed-bond (root :research-benchmark-model :fixed-bond)
-                                   baseline-ref)
+                                    baseline-ref)
         scope {:research-definition/root (root :research-definition :eas)
                :subject-roots [(root :research-definition :workload)]
                :case-axis/root (root :research-definition :cases)

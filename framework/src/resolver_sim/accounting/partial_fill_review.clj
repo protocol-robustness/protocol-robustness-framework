@@ -237,7 +237,7 @@
                                       (= (lower (get-in context [:prepared-operation :token]))
                                          (lower (:token binding))))
                 :proof-snapshot (and (= (:availability-revision reserve)
-                                         (:availabilityRevision proof-reserve))
+                                        (:availabilityRevision proof-reserve))
                                      (= (:gross-balance reserve) (:grossBalance proof-reserve))
                                      (= (:reserved-before reserve) (:reservedBefore proof-reserve))
                                      (= (:protected-capital reserve) (:protectedCapital proof-reserve))

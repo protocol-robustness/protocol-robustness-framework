@@ -117,9 +117,9 @@
                   :bond/status :held :bond/operations [] :bond/history []}
             posting {:operation/id operation-id :operation/kind :post
                      :operation/input-root (operation-root
-                                             {:operation/id operation-id
-                                              :bond/id id :policy/root (:policy/root terms)
-                                              :custody/proof-root (:custody/proof-root custody)})}
+                                            {:operation/id operation-id
+                                             :bond/id id :policy/root (:policy/root terms)
+                                             :custody/proof-root (:custody/proof-root custody)})}
             next (-> base
                      (assoc :bond/operations [posting])
                      (update :bond/history conj {:event :posted :gross amount :fee fee
@@ -145,9 +145,9 @@
   [bond {:keys [outcome] operation-id :operation/id}]
   (let [policy (:policy bond)
         outcome-binding (select-keys outcome [:application/root :challenge/root
-                                               :subject/root :policy/root])
+                                              :subject/root :policy/root])
         expected-binding (select-keys bond [:application/root :challenge/root
-                                             :subject/root :policy/root])
+                                            :subject/root :policy/root])
         outcome-kind (:outcome/kind outcome)
         decision (get-in policy [:policy/outcomes outcome-kind])
         destination (case decision
@@ -181,9 +181,9 @@
                      (assoc :bond/status terminal :remaining-custody 0)
                      (update :bond/history conj event)
                      (update :bond/operations conj
-                     {:operation/id operation-id :operation/kind decision
+                             {:operation/id operation-id :operation/kind decision
                               :operation/input-root
-                             (operation-root {:operation/id operation-id :bond/root (:bond/root bond)
+                              (operation-root {:operation/id operation-id :bond/root (:bond/root bond)
                                                :outcome/root (:outcome/root outcome)
                                                :admission/root (:outcome/admission-root outcome)})}))
             effect {:effect/type :custody/held-adjustment

@@ -163,8 +163,8 @@
                     (if (zero? (:exit-code judgement))
                       {:exit-code 0 :message (if divergence "Research difference observed" "Traces match")}
                       (if divergence
-                      {:exit-code 1 :message "Traces diverged"}
-                      {:exit-code 1 :message "Trace comparison incomplete"})))))
+                        {:exit-code 1 :message "Traces diverged"}
+                        {:exit-code 1 :message "Trace comparison incomplete"})))))
               (catch Exception e
                 (println "Comparison failed:" (.getMessage e))
                 (when json?

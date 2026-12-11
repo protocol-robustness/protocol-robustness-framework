@@ -151,17 +151,17 @@
         ;; The domain verifier rechecks the canonical responsibility and the
         ;; scope/validity fields from the resolved subject.
         verifier (with-meta (fn [resolved]
-                             (let [body (:responsibility/body resolved)
-                                   valid? (and (= (:responsibility/root responsibility)
-                                                  (:responsibility/root resolved))
-                                               (= (:responsibility/activity-root responsibility)
-                                                  (:responsibility/activity-root body))
-                                               (= "accountability/eas-02"
-                                                  (:responsibility/scope body)))]
-                               {:verified? valid? :eligible? valid?
-                                :scope "accountability/eas-02"
-                                :evidence/root evidence-root}))
-                    {:validation/root (:validation-root p)})
+                              (let [body (:responsibility/body resolved)
+                                    valid? (and (= (:responsibility/root responsibility)
+                                                   (:responsibility/root resolved))
+                                                (= (:responsibility/activity-root responsibility)
+                                                   (:responsibility/activity-root body))
+                                                (= "accountability/eas-02"
+                                                   (:responsibility/scope body)))]
+                                {:verified? valid? :eligible? valid?
+                                 :scope "accountability/eas-02"
+                                 :evidence/root evidence-root}))
+                   {:validation/root (:validation-root p)})
         subjects {(:artifact/root subject) subject}
         request (subject-decisions/decision p (subject-decisions/initial-state p)
                                             verifier subject :accept)

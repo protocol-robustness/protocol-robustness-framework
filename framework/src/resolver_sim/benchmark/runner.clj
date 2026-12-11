@@ -1253,7 +1253,7 @@
                                  :execution/descriptor (:execution/descriptor r)
                                  :outcome (:outcome r)
                                  :scenario/evidence-root (:scenario/evidence-root r)
-                                 :scenario/artifact-manifest/root
+                                 :scenario/artifact-manifest-root
                                  (get-in r [:scenario/artifact-manifest :artifact-manifest/root])
                                  :scenario/replay-output-sha256
                                  (some-> r :scenario/artifacts :scenario/replay-output sha256-file)})

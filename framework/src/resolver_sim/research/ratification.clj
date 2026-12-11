@@ -138,20 +138,20 @@
            challenges-block? require-independent? require-validation?
            validation-policy-root organisation-quotas principal-organisations]}]
   (let [policy (cond-> {:schema/version policy-schema
-                :policy/id id
-                :policy/authority-root authority-root
-                :policy/eligible-principals (vec (sort (set eligible-principals)))
-                :policy/threshold threshold
-                :policy/allow-dissent? (boolean allow-dissent?)
-                :policy/challenges-block? (boolean challenges-block?)
-                :policy/require-independent? (boolean require-independent?)
-                :policy/require-validation? (boolean require-validation?)
-                :policy/validation-policy-root validation-policy-root}
-           (some? organisation-quotas)
-           (assoc :policy/organisation-quotas (into (sorted-map-by #(compare (str %1) (str %2)))
-                                                     organisation-quotas))
-           (some? principal-organisations)
-           (assoc :policy/principal-organisations principal-organisations))
+                        :policy/id id
+                        :policy/authority-root authority-root
+                        :policy/eligible-principals (vec (sort (set eligible-principals)))
+                        :policy/threshold threshold
+                        :policy/allow-dissent? (boolean allow-dissent?)
+                        :policy/challenges-block? (boolean challenges-block?)
+                        :policy/require-independent? (boolean require-independent?)
+                        :policy/require-validation? (boolean require-validation?)
+                        :policy/validation-policy-root validation-policy-root}
+                 (some? organisation-quotas)
+                 (assoc :policy/organisation-quotas (into (sorted-map-by #(compare (str %1) (str %2)))
+                                                          organisation-quotas))
+                 (some? principal-organisations)
+                 (assoc :policy/principal-organisations principal-organisations))
         validation (validate-policy policy)]
     (when-not (:valid? validation)
       (throw (ex-info "Research ratification policy is invalid" validation)))
@@ -387,7 +387,7 @@
                   :relationships (:eligibility/relationships check)
                   :eligibility-assessment (:eligibility/assessment check)}))
         observed-refs (when basis (remove nil? [(get-in basis [:eligibility/researcher :principal/ref])
-                                                 (get-in basis [:eligibility/reviewer :principal/ref])]))]
+                                                (get-in basis [:eligibility/reviewer :principal/ref])]))]
     (when (and check (= 2 (count observed-refs))
                (= #{(:principal/ref adjudicator) (:principal/ref party)} (set observed-refs))
                (= :independent (:eligibility/result basis)))
@@ -638,8 +638,8 @@
                        [organisation
                         {:required quota
                          :approved (count (filter #(= organisation
-                                                       (get principal-organisations
-                                                            (:contribution/principal-id %)))
+                                                      (get principal-organisations
+                                                           (:contribution/principal-id %)))
                                                   approvals))}]))
                 organisation-quotas)
           organisation-quorum-met?

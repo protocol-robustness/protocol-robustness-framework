@@ -721,16 +721,16 @@
                                    (partial-fill/liquidity-budget-provenance
                                     {:module-id module-id :token token
                                      :source-custody base-recoverable
-                                    :available-ratio provenance-ratio
+                                     :available-ratio provenance-ratio
                                      :evaluation-context
-                                    (cond-> (liquidity-evaluation-context
-                                             module-id token now nil)
-                                      partial-liquidity?
-                                      (assoc :liquidity/partial-mode :yield-only
-                                             :liquidity/principal-ratio principal-available-ratio
-                                             :liquidity/yield-ratio yield-available-ratio
-                                             :liquidity/principal-basis principal-amount
-                                             :liquidity/yield-basis yield-amount))}))))
+                                     (cond-> (liquidity-evaluation-context
+                                              module-id token now nil)
+                                       partial-liquidity?
+                                       (assoc :liquidity/partial-mode :yield-only
+                                              :liquidity/principal-ratio principal-available-ratio
+                                              :liquidity/yield-ratio yield-available-ratio
+                                              :liquidity/principal-basis principal-amount
+                                              :liquidity/yield-basis yield-amount))}))))
                 shortfall
                 (ye/emit-shortfall-event
                  :yield.shortfall/deferred-created

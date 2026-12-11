@@ -270,11 +270,11 @@ OVERLAP WARNING:
                                   :kind         :file-path-suite
                                   :ci-tier      :reference}
    :eas-08-withdrawal-challenge   {:paths eas-08-withdrawal-scenario-paths
-                                  :protocol-id "research-v1"
-                                  :title "EAS-08 withdrawal and challenge reference"
-                                  :description "Generic replay of withdrawal accounting, challenge closure, and a strict restricted-capital negative control."
-                                  :kind :file-path-suite
-                                  :ci-tier :reference}
+                                   :protocol-id "research-v1"
+                                   :title "EAS-08 withdrawal and challenge reference"
+                                   :description "Generic replay of withdrawal accounting, challenge closure, and a strict restricted-capital negative control."
+                                   :kind :file-path-suite
+                                   :ci-tier :reference}
    :eas-09-researcher-strategies {:paths ["examples/researcher-incentive/eas-09/honest-challenge.edn"
                                           "examples/researcher-incentive/eas-09/spam-challenge.edn"]
                                   :protocol-id "research-v1"

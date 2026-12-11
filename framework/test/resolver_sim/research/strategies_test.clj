@@ -15,7 +15,7 @@
     :available-evidence evidence :policy {:bond 100}
     :prior-outcomes [] :observable-challenge-history []
     :oracle {:finding-correct? false}
-    :hidden-relationships [{:principal :researcher/honest :common-control? true}] }))
+    :hidden-relationships [{:principal :researcher/honest :common-control? true}]}))
 
 (deftest participant-strategies-see-only-role-permitted-information
   (let [evidence [{:evidence/root (root "b") :evidence/finding-root (root "a")
@@ -29,7 +29,7 @@
     (is (= :challenge (:action honest)))
     (is (= [(root "b")] (:evidence-roots honest)))
     (is (= :abstain (:action (strategies/propose :honest-challenger
-                                                (strategy-view [])))))
+                                                 (strategy-view [])))))
     (is (= :challenge (:action spam)))
     (is (= :manufactured (:evidence-claim spam)))
     (is (= 1 (count (:evidence-roots spam))))

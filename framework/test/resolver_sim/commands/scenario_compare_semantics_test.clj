@@ -21,8 +21,8 @@
 
 (deftest regression-and-incomplete-execution-keep-distinct-verdicts
   (let [drift (compare/comparison-result :regression :completed :completed
-                                          :pass :pass [{:step 0}] [{:step 0}]
-                                          {:divergence-at 0})
+                                         :pass :pass [{:step 0}] [{:step 0}]
+                                         {:divergence-at 0})
         incomplete (compare/comparison-result :research :completed :completed
                                               :pass :pass [] [] nil)
         failed (compare/comparison-result :research :failed :completed

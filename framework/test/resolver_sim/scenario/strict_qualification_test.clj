@@ -60,7 +60,7 @@
                 :replay-result {:scenario-id "generic" :protocol/id "sample-v1"
                                 :outcome :pass
                                 :world {:escrow-transfers {0 {:resolution {:is-release true
-                                                                          :resolved-by "sew"}}}
+                                                                           :resolved-by "sew"}}}
                                         :dispute-levels {0 4}
                                         :params {:resolution-module "0xabc"}}}}
                {})]

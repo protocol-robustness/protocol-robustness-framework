@@ -75,7 +75,7 @@
                :payoffs {:complete? payoff-complete?
                          :missing-count (count (remove #(and (number? (:honest %))
                                                              (number? (:malicious %)))
-                                                        payoff-views))
+                                                       payoff-views))
                          :malicious-total malicious-payoff-total
                          :honest-total honest-payoff-total
                          :delta-total (when payoff-complete?

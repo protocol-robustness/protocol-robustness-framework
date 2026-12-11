@@ -62,26 +62,26 @@
     (throw (ex-info "Intent generation requires an explicit protocol adapter"
                     {:reason :generator/missing-protocol})))
   (loop [i 0
-           world world0
-           events []]
-      (if (>= i (count intents))
-        {:events events :world world}
-        (let [seqn  i
-              prev-t (or (:time (last events)) initial-time)
-              t     (if (zero? i)
-                      initial-time
-                      (if (#{:same-block-ordering :timeout-boundary} profile)
-                        (adv/next-time profile protocol world prev-t i)
-                        (inc prev-t)))
-              valid (if (= profile :phase1-lifecycle)
-                      (actions/valid-next-actions protocol context world seqn t)
-                      (adv/valid-next-actions profile protocol context world seqn t))
-              idx   (nth intents i 0)
-              ev    (when (seq valid)
-                      (nth (vec valid) (mod idx (count valid))))]
-          (if-not ev
-            {:events events :world world}
-            (let [r (proto/dispatch-action protocol context world ev)]
-              (if (:ok r)
-                (recur (inc i) (:world r) (conj events ev))
-                {:events events :world world})))))))
+         world world0
+         events []]
+    (if (>= i (count intents))
+      {:events events :world world}
+      (let [seqn  i
+            prev-t (or (:time (last events)) initial-time)
+            t     (if (zero? i)
+                    initial-time
+                    (if (#{:same-block-ordering :timeout-boundary} profile)
+                      (adv/next-time profile protocol world prev-t i)
+                      (inc prev-t)))
+            valid (if (= profile :phase1-lifecycle)
+                    (actions/valid-next-actions protocol context world seqn t)
+                    (adv/valid-next-actions profile protocol context world seqn t))
+            idx   (nth intents i 0)
+            ev    (when (seq valid)
+                    (nth (vec valid) (mod idx (count valid))))]
+        (if-not ev
+          {:events events :world world}
+          (let [r (proto/dispatch-action protocol context world ev)]
+            (if (:ok r)
+              (recur (inc i) (:world r) (conj events ev))
+              {:events events :world world})))))))

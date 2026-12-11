@@ -52,8 +52,8 @@
         retained-readme (String. ^bytes (get-in @retained-evidence
                                                 [:files "recovery/README.md"]) "UTF-8")
         rust-replay (json/read-str (String. ^bytes (get-in @retained-evidence
-                                                          [:files "recovery/recovery-replay.json"])
-                                           "UTF-8")
+                                                           [:files "recovery/recovery-replay.json"])
+                                            "UTF-8")
                                    :key-fn keyword)
         clojure-replay (json/read-str (String. ^bytes (get-in @retained-evidence
                                                               [:files "recovery/recovery-clojure-replay.json"])
@@ -67,9 +67,9 @@
                                                [:files "PartialFillV3Controlled.t.sol"])
                                 "UTF-8")
         blocked-finalization-log (String. ^bytes
-                                         (get-in @retained-evidence
-                                                 [:files "recovery/blocked-finalization-test.log"])
-                                         "UTF-8")
+                                  (get-in @retained-evidence
+                                          [:files "recovery/blocked-finalization-test.log"])
+                                          "UTF-8")
         assessment (accounting/recovery-assessment @retained-evidence)]
     (is (= [:starting :validation :progression :recovery-start :recovery-closing]
            (mapv :phase phases)))
