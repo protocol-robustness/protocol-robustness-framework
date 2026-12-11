@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-remediation-verification.v1.json",
+  "title": "PRF Research Remediation Verification v1",
+  "description": "Verifier replay record for one bounded remediation claim. It does not establish authority or safety outside its pinned scope.",
+  "type": "object",
+  "required": ["schema/version", "remediation/outcome-kind", "remediation/target-root", "remediation/challenge-root", "remediation/disposition-root", "remediation/prior-revision-root", "remediation/successor-revision-root", "remediation/method-root", "remediation/evidence-root", "remediation/expected-effect-root", "remediation/observed-effect-root", "remediation/verifier-root", "remediation/status", "remediation/limitations", "remediation/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-remediation-verification.v1"},
+    "remediation/outcome-kind": {"enum": ["corrective-change", "claim-scope-withdrawal"]},
+    "remediation/target-root": {"$ref": "#/$defs/root"},
+    "remediation/challenge-root": {"$ref": "#/$defs/root"},
+    "remediation/disposition-root": {"$ref": "#/$defs/root"},
+    "remediation/prior-revision-root": {"$ref": "#/$defs/root"},
+    "remediation/successor-revision-root": {"$ref": "#/$defs/root"},
+    "remediation/method-root": {"$ref": "#/$defs/root"},
+    "remediation/evidence-root": {"$ref": "#/$defs/root"},
+    "remediation/expected-effect-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "remediation/observed-effect-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "remediation/verifier-root": {"$ref": "#/$defs/root"},
+    "remediation/status": {"enum": ["verified", "failed", "not-comparable"]},
+    "remediation/limitations": {"type": "array", "items": {"type": "string"}},
+    "remediation/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"required": ["remediation/status"], "properties": {"remediation/status": {"const": "verified"}}},
+      "then": {
+        "properties": {
+          "remediation/expected-effect-root": {"$ref": "#/$defs/root"},
+          "remediation/observed-effect-root": {"$ref": "#/$defs/root"}
+        }
+      }
+    }
+  ],
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

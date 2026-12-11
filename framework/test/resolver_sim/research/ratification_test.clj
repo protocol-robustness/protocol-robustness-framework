@@ -4,14 +4,21 @@
             [resolver-sim.benchmark.review.three-member-certificate :as certificate]
             [resolver-sim.assurance.subject-decisions :as subject-decisions]
             [resolver-sim.assurance.subject-decisions-test :as subject-decision-fixtures]
+            [resolver-sim.hash.canonical :as canonical]
+            [resolver-sim.hash.reference :as reference]
             [resolver-sim.research.interactions :as interactions]
-            [resolver-sim.research.ratification :as ratification]))
+            [resolver-sim.research.ratification :as ratification]
+            [resolver-sim.research.method-verification :as method-verification]
+            [resolver-sim.research.remediation-verification :as remediation]
+            [resolver-sim.research.resolution-lifecycle :as resolution]))
 
 (def ^:private private-key "framework/test/fixtures/signing-keys/test-researcher-signing-key")
 (def ^:private public-key "framework/test/fixtures/signing-keys/test-researcher-signing-key.pub")
 (def ^:private evidence-root (str "sha256:" (apply str (take 64 (cycle "ab")))))
 (def ^:private round-root (str "sha256:" (apply str (take 64 (cycle "cd")))))
 (def ^:private subject-root (str "sha256:" (apply str (take 64 (cycle "ef")))))
+(defn- root [value]
+  (reference/sha256-ref (canonical/domain-hash "RLC_RATIFICATION_TEST" value)))
 
 (defn- fixture
   ([] (fixture {}))
@@ -83,6 +90,42 @@
                    :public-key-path public-key}
    "researcher-d" {:researcher/id "researcher-d" :principal/id :principal/d
                    :public-key-path public-key}})
+
+(deftest independent-python-ratification-vector-matches-clojure
+  (let [principal :principal/a
+        researcher "researcher-a"
+        authority-root (root "ratification-authority")
+        policy (ratification/build-policy
+                {:id :research/policy :authority-root authority-root
+                 :eligible-principals [principal] :threshold 1
+                 :allow-dissent? true :challenges-block? true})
+        target (ratification/build-target
+                {:domain :prf/research
+                 :subject-root (root "ratification-subject")
+                 :evidence-root (root "ratification-evidence")
+                 :round-root (root "ratification-round")
+                 :policy-root (:policy/root policy) :schema "claim.v1"})
+        outcome-root (ratification/contribution-subject-root
+                      {:target-root (:target/root target) :principal-id principal
+                       :kind :approve :evidence-root nil})
+        decision (-> (decisions/build-signed-decision-v2
+                      researcher (:target/root target) (:target/root target)
+                      (:target/round-root target) outcome-root :approve
+                      "framework/test/fixtures/signing-keys/research-policy-approvers/member-a.key"
+                      :signing-key-id "researcher-a-key")
+                     (assoc-in [:signature :signed-at] "2026-01-01T00:00:00Z"))
+        contribution (ratification/build-contribution
+                      {:target target :principal-id principal :decision decision
+                       :kind :approve})
+        result (ratification/reconstruct-ratification
+                {:target target :policy policy :contributions [contribution]
+                 :key-bindings
+                 {researcher {:researcher/id researcher :principal/id principal
+                              :signing-key/id "researcher-a-key"
+                              :public-key-path
+                              "framework/test/fixtures/signing-keys/research-policy-approvers/member-a.pub"}}})]
+    (is (= "sha256:fed9926348ac5094734883bba188ab7399917bb66dcf7b0142bfd553720a7523"
+           (:ratification/root result)))))
 
 (deftest exact-target-approvals-reconstruct-ratification
   (let [{:keys [target policy]} (fixture)
@@ -201,6 +244,418 @@
     (is (= :contested-unresolved (:ratification/status result)))
     (is (= 2 (:ratification/dissent-count result)))
     (is (= [evidence-root] (:ratification/challenge-roots result)))))
+
+(deftest valid-ratification-does-not-hide-an-incomplete-challenge-intake
+  (let [{:keys [target policy]} (fixture)
+        intake-target (:target/root target)
+        genesis (root "challenge-intake-genesis")
+        challenge-a (root "challenge-intake-a")
+        challenge-b (root "challenge-intake-b")
+        intake-key-id "ratification-test-intake-key"
+        intake-private "framework/test/fixtures/signing-keys/research-policy-approvers/member-c.key"
+        intake-public (slurp "framework/test/fixtures/signing-keys/research-policy-approvers/member-c.pub")
+        first-event (resolution/sign-intake-event
+                     {:source-id "ratification-challenge-intake" :sequence 1
+                      :previous-root genesis :target-root intake-target
+                      :classification :included :challenge-root challenge-a
+                      :alias-root nil :reason-code nil :key-id intake-key-id
+                      :private-key-path intake-private})
+        first-link (resolution/intake-link-root "ratification-challenge-intake" 1
+                                                genesis (:event/root first-event))
+        second-event (resolution/sign-intake-event
+                      {:source-id "ratification-challenge-intake" :sequence 2
+                       :previous-root first-link :target-root intake-target
+                       :classification :included :challenge-root challenge-b
+                       :alias-root nil :reason-code nil :key-id intake-key-id
+                       :private-key-path intake-private})
+        second-link (resolution/intake-link-root "ratification-challenge-intake" 2
+                                                 first-link (:event/root second-event))
+        exception-authority-root
+        (:exception-authority/root (resolution/build-exception-authority-set []))
+        resolution-policy
+        (resolution/build-policy
+         {:target-root intake-target
+          :method-root (root "ratification-method")
+          :intake-sources
+          [{:source/id "ratification-challenge-intake"
+            :source/genesis-root genesis :source/cutoff-sequence 2
+            :source/cutoff-root second-link :source/scope-rule :exact-target-root
+            :source/keys
+            [{:key/id intake-key-id :key/principal-root subject-root
+              :key/public-key-content intake-public :key/valid-from-sequence 0
+              :key/revoked-from-sequence nil}]}]
+          :disposition-authority-root (root "disposition-authority")
+          :exception-authority-root exception-authority-root
+          :ratification-policy-root (:policy/root policy)})
+        completeness-inputs {:policy resolution-policy
+                             :trusted-policy-root (:policy/root resolution-policy)
+                             :histories {"ratification-challenge-intake"
+                                         [first-event second-event]}}
+        complete (resolution/verify-challenge-completeness completeness-inputs)
+        hidden (resolution/verify-challenge-completeness
+                (assoc-in completeness-inputs
+                          [:histories "ratification-challenge-intake"] [first-event]))
+        qualified-key-bindings
+        {"researcher-a" {:researcher/id "researcher-a" :principal/id :principal/a
+                         :public-key-path
+                         "framework/test/fixtures/signing-keys/research-policy-approvers/member-a.pub"}
+         "researcher-b" {:researcher/id "researcher-b" :principal/id :principal/b
+                         :public-key-path
+                         "framework/test/fixtures/signing-keys/research-policy-approvers/member-b.pub"}}
+        signed-approval
+        (fn [researcher principal key-path kind]
+          (let [subject (ratification/contribution-subject-root
+                         {:target-root (:target/root target)
+                          :principal-id principal :kind kind :evidence-root nil})
+                decision (decisions/build-signed-decision-v2
+                          researcher (:target/root target) (:target/root target)
+                          round-root subject :approve key-path
+                          :signing-key-id researcher)]
+            (ratification/build-contribution
+             {:target target :principal-id principal :decision decision :kind kind})))
+        valid-approvals
+        [(signed-approval "researcher-a" :principal/a
+                          "framework/test/fixtures/signing-keys/research-policy-approvers/member-a.key"
+                          :approve)
+         (signed-approval "researcher-b" :principal/b
+                          "framework/test/fixtures/signing-keys/research-policy-approvers/member-b.key"
+                          :approve)]
+        valid-ratification
+        (ratification/reconstruct-ratification
+         {:target target :policy policy :contributions valid-approvals
+          :key-bindings qualified-key-bindings})
+        insufficient-ratification
+        (ratification/reconstruct-ratification
+         {:target target :policy policy :contributions [(first valid-approvals)]
+          :key-bindings qualified-key-bindings})]
+    (is (:valid? complete))
+    (is (= #{challenge-a challenge-b}
+           (set (get-in complete [:artifact :completeness/challenge-roots]))))
+    (is (false? (:valid? hidden))
+        "a hidden event at the pinned source cutoff invalidates completeness")
+    (is (= :ratified (:ratification/status valid-ratification)))
+    (is (:valid? (ratification/validate-ratification
+                  valid-ratification
+                  {:target target :policy policy :contributions valid-approvals
+                   :key-bindings qualified-key-bindings})))
+    (is (:valid? complete)
+        "complete challenge intake cannot compensate for an inadequate approval quorum")
+    (is (= :contested-unresolved (:ratification/status insufficient-ratification)))))
+
+(deftest closure-preserves-dissent-and-requires-remediation-and-independent-method
+  (let [{:keys [target policy]} (fixture)
+        intake-target (:target/root target)
+        reviewer-key-path
+        "framework/test/fixtures/signing-keys/research-policy-approvers/member-c.key"
+        reviewer-public
+        (slurp "framework/test/fixtures/signing-keys/research-policy-approvers/member-c.pub")
+        intake-key-id "generic-case-intake-key"
+        genesis (root "generic-case-genesis")
+        upheld-challenge (root "generic-case-upheld")
+        dismissed-challenge (root "generic-case-dismissed")
+        event-a (resolution/sign-intake-event
+                 {:source-id "generic-case-register" :sequence 1
+                  :previous-root genesis :target-root intake-target
+                  :classification :included :challenge-root upheld-challenge
+                  :alias-root nil :reason-code nil :key-id intake-key-id
+                  :private-key-path reviewer-key-path})
+        link-a (resolution/intake-link-root "generic-case-register" 1 genesis
+                                            (:event/root event-a))
+        event-b (resolution/sign-intake-event
+                 {:source-id "generic-case-register" :sequence 2
+                  :previous-root link-a :target-root intake-target
+                  :classification :included :challenge-root dismissed-challenge
+                  :alias-root nil :reason-code nil :key-id intake-key-id
+                  :private-key-path reviewer-key-path})
+        link-b (resolution/intake-link-root "generic-case-register" 2 link-a
+                                            (:event/root event-b))
+        authorities
+        (resolution/build-authority-set
+         [{:authority/principal-root subject-root :authority/key-id "reviewer-key"
+           :authority/role :disposition-reviewer
+           :authority/allowed-dispositions [:dismissed :upheld]
+           :authority/challenge-roots [] :authority/public-key-content reviewer-public
+           :authority/valid-from-sequence 0 :authority/revoked-from-sequence nil}])
+        exception-keys
+        [{:principal (root "generic-case-exception-a")
+          :key-id "exception-a" :private-path
+          "framework/test/fixtures/signing-keys/research-policy-approvers/member-a.key"
+          :public (slurp "framework/test/fixtures/signing-keys/research-policy-approvers/member-a.pub")}
+         {:principal (root "generic-case-exception-b")
+          :key-id "exception-b" :private-path
+          "framework/test/fixtures/signing-keys/research-policy-approvers/member-b.key"
+          :public (slurp "framework/test/fixtures/signing-keys/research-policy-approvers/member-b.pub")}
+         {:principal (root "generic-case-exception-c")
+          :key-id "exception-c" :private-path
+          "framework/test/fixtures/signing-keys/research-policy-approvers/member-c.key"
+          :public (slurp "framework/test/fixtures/signing-keys/research-policy-approvers/member-c.pub")}]
+        exception-authorities
+        (resolution/build-exception-authority-set
+         (mapv (fn [{:keys [principal key-id public]}]
+                 {:exception-authority/principal-root principal
+                  :exception-authority/key-id key-id
+                  :exception-authority/challenge-roots [upheld-challenge]
+                  :exception-authority/public-key-content public
+                  :exception-authority/valid-from-sequence 0
+                  :exception-authority/revoked-from-sequence nil})
+               exception-keys))
+        exception-authority-root (:exception-authority/root exception-authorities)
+        source {:source/id "generic-case-register" :source/genesis-root genesis
+                :source/cutoff-sequence 2 :source/cutoff-root link-b
+                :source/scope-rule :exact-target-root
+                :source/keys [{:key/id intake-key-id :key/principal-root subject-root
+                               :key/public-key-content reviewer-public
+                               :key/valid-from-sequence 0
+                               :key/revoked-from-sequence nil}]}
+        resolution-policy
+        (resolution/build-policy
+         {:target-root intake-target :intake-sources [source]
+          :method-root (root "generic-case-method")
+          :disposition-authority-root (:authority/root authorities)
+          :exception-authority-root exception-authority-root
+          :ratification-policy-root (:policy/root policy)})
+        completeness-inputs {:policy resolution-policy
+                             :trusted-policy-root (:policy/root resolution-policy)
+                             :histories {"generic-case-register" [event-a event-b]}}
+        completeness-result
+        (resolution/verify-challenge-completeness completeness-inputs)
+        completeness (:artifact completeness-result)
+        disposition-for
+        (fn [challenge status sequence]
+          (resolution/sign-disposition
+           {:policy-root (:policy/root resolution-policy)
+            :authority-root (:authority/root authorities)
+            :target-root intake-target
+            :completeness-root (:completeness/root completeness)
+            :challenge-root challenge :status status :sequence sequence
+            :reason-code (if (= status :upheld) :review/upheld :review/not-supported)
+            :explanation-root (root ["generic-case-explanation" status])
+            :evidence-roots [(root ["generic-case-evidence" status])]
+            :accepted-scope-root nil :residual-scope-root nil
+            :authority-role :disposition-reviewer :principal-root subject-root
+            :key-id "reviewer-key" :predecessor-root nil
+            :superseded-by-challenge-root nil :duplicate-of-challenge-root nil
+            :private-key-path reviewer-key-path}))
+        dispositions [(disposition-for upheld-challenge :upheld 1)
+                      (disposition-for dismissed-challenge :dismissed 2)]
+        manifest
+        (resolution/sign-disposition-manifest
+         {:policy-root (:policy/root resolution-policy)
+          :authority-root (:authority/root authorities)
+          :target-root intake-target :completeness-root (:completeness/root completeness)
+          :cutoff-label "generic-case-final" :cutoff-sequence 2
+          :disposition-roots (mapv :disposition/root dispositions)
+          :principal-root subject-root :key-id "reviewer-key"
+          :private-key-path reviewer-key-path})
+        exception
+        (resolution/sign-accepted-risk-exception
+         {:policy-root (:policy/root resolution-policy)
+          :authority-root exception-authority-root
+          :target-root intake-target
+          :completeness-root (:completeness/root completeness)
+          :challenge-root upheld-challenge
+          :disposition-root (:disposition/root (first dispositions))
+          :impact-root (root "generic-case-accepted-impact")
+          :affected-scope-root (root "generic-case-accepted-scope")
+          :evidence-roots [(root "generic-case-accepted-evidence")]
+          :limitations-root (root "generic-case-accepted-limitations")
+          :review-condition-root (root "generic-case-accepted-review-condition")
+          :sequence 1 :expires-at-sequence 5
+          :approvals (mapv (fn [{:keys [principal key-id private-path]}]
+                             {:principal-root principal :key-id key-id
+                              :private-key-path private-path})
+                           (take 2 exception-keys))})
+        contributions
+        (mapv (fn [[researcher principal key-path kind outcome]]
+                (let [subject (ratification/contribution-subject-root
+                               {:target-root (:target/root target)
+                                :principal-id principal :kind kind :evidence-root nil})
+                      decision (decisions/build-signed-decision-v2
+                                researcher (:target/root target) (:target/root target)
+                                round-root subject outcome key-path
+                                :signing-key-id researcher
+                                :dissent-reason (when (not= outcome :approve)
+                                                  "independent review remains open"))]
+                  (ratification/build-contribution
+                   {:target target :principal-id principal :decision decision :kind kind})))
+              [["researcher-a" :principal/a
+                "framework/test/fixtures/signing-keys/research-policy-approvers/member-a.key"
+                :approve :approve]
+               ["researcher-b" :principal/b
+                "framework/test/fixtures/signing-keys/research-policy-approvers/member-b.key"
+                :approve :approve]
+               ["researcher-d" :principal/d
+                private-key
+                :dissent :dissent]])
+        case-key-bindings
+        {"researcher-a" {:researcher/id "researcher-a" :principal/id :principal/a
+                         :public-key-path
+                         "framework/test/fixtures/signing-keys/research-policy-approvers/member-a.pub"}
+         "researcher-b" {:researcher/id "researcher-b" :principal/id :principal/b
+                         :public-key-path
+                         "framework/test/fixtures/signing-keys/research-policy-approvers/member-b.pub"}
+         "researcher-d" {:researcher/id "researcher-d" :principal/id :principal/d
+                         :public-key-path public-key}}
+        ratification-inputs {:target target :policy policy
+                             :contributions contributions
+                             :key-bindings case-key-bindings}
+        ratification-artifact (ratification/reconstruct-ratification ratification-inputs)
+        method-evidence {:reproduced-target (:target/root target)
+                         :fixture-result :passes}
+        method-root (root "generic-case-method")
+        method-implementation-root (root "generic-case-independent-implementation")
+        method-fixtures-root (root "generic-case-fixtures")
+        method-verifier-root (root "generic-case-method-verifier")
+        method-verifier {:method-root method-root
+                         :implementation-root method-implementation-root
+                         :fixtures-root method-fixtures-root
+                         :verifier-root method-verifier-root
+                         :verification-class :independent-reimplementation
+                         :verify (fn [evidence]
+                                   (when (= method-evidence evidence)
+                                     {:reproduced-target (:reproduced-target evidence)
+                                      :fixture-result (:fixture-result evidence)}))}
+        method-result
+        (method-verification/verify-method
+         {:target-root (:target/root target)
+          :policy-root (:policy/root resolution-policy)
+          :method-root method-root
+          :implementation-root method-implementation-root
+          :fixtures-root method-fixtures-root
+          :evidence-root (method-verification/evidence-content-root method-evidence)
+          :evidence method-evidence
+          :expected-result {:reproduced-target (:target/root target)
+                            :fixture-result :passes}
+          :verifier-root method-verifier-root
+          :trusted-method-verifier-root method-verifier-root
+          :verifier-registry {method-verifier-root method-verifier}
+          :limitations ["generic case fixture"]})
+        substituted-method-root (root "unapproved-generic-case-method")
+        substituted-method-artifact
+        (let [body (assoc (dissoc (:artifact method-result) :method/root)
+                          :method/method-root substituted-method-root)]
+          (assoc body :method/root (method-verification/artifact-root body)))
+        remediation-evidence {:claim-regression :fixed}
+        remediation-method-root (root "generic-case-remediation-method")
+        remediation-verifier-root (root "generic-case-remediation-verifier")
+        remediation-verifier {:method-root remediation-method-root
+                              :verifier-root remediation-verifier-root
+                              :verify (fn [evidence]
+                                        {:effect/kind :corrective-change
+                                         :claim-regression (:claim-regression evidence)})}
+        remediation-result
+        (remediation/verify-remediation
+         {:outcome-kind :corrective-change
+          :target-root intake-target :challenge-root upheld-challenge
+          :disposition-root (:disposition/root (first dispositions))
+          :prior-revision-root (root "generic-case-claim-before")
+          :successor-revision-root (root "generic-case-claim-after")
+          :method-root remediation-method-root
+          :evidence-root (remediation/evidence-content-root remediation-evidence)
+          :evidence remediation-evidence
+          :expected-effect {:effect/kind :corrective-change :claim-regression :fixed}
+          :verifier-root remediation-verifier-root
+          :verifier-registry {remediation-verifier-root remediation-verifier}
+          :limitations ["generic case fixture"]})
+        closure-inputs {:policy resolution-policy
+                        :trusted-policy-root (:policy/root resolution-policy)
+                        :completeness completeness
+                        :completeness-inputs completeness-inputs
+                        :authority-set authorities
+                        :trusted-authority-root (:authority/root authorities)
+                        :dispositions dispositions :manifest manifest
+                        :trusted-manifest-root (:manifest/root manifest)
+                        :ratification-artifact ratification-artifact
+                        :ratification-inputs ratification-inputs}
+        closure (resolution/derive-historical-closure-report closure-inputs)
+        qualified-closure-inputs
+        (assoc closure-inputs
+               :method-verification-inputs [{:artifact (:artifact method-result)
+                                             :evidence method-evidence}]
+               :trusted-method-verifier-root method-verifier-root
+               :method-verifier-registry {method-verifier-root method-verifier}
+               :remediation-verification-inputs [{:artifact (:artifact remediation-result)
+                                                  :evidence remediation-evidence}]
+               :remediation-verifier-registry {remediation-verifier-root remediation-verifier})
+        qualified-closure
+        (resolution/derive-historical-closure-report qualified-closure-inputs)
+        qualified-exception-closure-inputs
+        (assoc qualified-closure-inputs
+               :remediation-verification-inputs []
+               :exception-authority-set exception-authorities
+               :trusted-exception-authority-root exception-authority-root
+               :trusted-exception-cutoff-sequence 5
+               :accepted-risk-exceptions [exception])
+        qualified-exception-closure
+        (resolution/derive-historical-closure-report
+         qualified-exception-closure-inputs)
+        untrusted-method-closure
+        (resolution/derive-historical-closure-report
+         (assoc qualified-closure-inputs
+                :trusted-method-verifier-root (root "substituted-method-verifier")))
+        same-implementation-closure
+        (resolution/derive-historical-closure-report
+         (assoc qualified-closure-inputs
+                :method-verifier-registry
+                {method-verifier-root
+                 (assoc method-verifier :verification-class :same-implementation-replay)}))
+        substituted-policy-method-closure
+        (resolution/derive-historical-closure-report
+         (assoc qualified-closure-inputs
+                :method-verification-inputs
+                [{:artifact substituted-method-artifact :evidence method-evidence}]
+                :method-verifier-registry
+                {method-verifier-root
+                 (assoc method-verifier :method-root substituted-method-root)}))]
+    (is (:valid? completeness-result))
+    (is (= :ratified-with-dissent (:ratification/status ratification-artifact)))
+    (is (= 1 (:ratification/dissent-count ratification-artifact)))
+    (is (:valid? (resolution/verify-disposition-set
+                  {:policy resolution-policy
+                   :trusted-policy-root (:policy/root resolution-policy)
+                   :completeness completeness :completeness-inputs completeness-inputs
+                   :authority-set authorities
+                   :trusted-authority-root (:authority/root authorities)
+                   :dispositions dispositions :manifest manifest
+                   :trusted-manifest-root (:manifest/root manifest)})))
+    (is (= :blocked (:status closure)))
+    (is (= (:ratification/root ratification-artifact)
+           (get-in closure [:report :closure/ratification-root])))
+    (is (= [{:challenge/root upheld-challenge :disposition/status :upheld}]
+           (get-in closure [:report :closure/unresolved-dispositions])))
+    (is (some #{:verified-remediation-or-authorized-exception-required}
+              (:blockers closure)))
+    (is (some #{:method-provenance-and-independent-verification-not-qualified}
+              (:blockers closure)))
+    (is (:valid? method-result))
+    (is (:valid? remediation-result))
+    (is (= :closed (:status qualified-closure)))
+    (is (reference/valid-sha256-ref? (get-in qualified-closure [:report :closure/root])))
+    (is (empty? (get-in qualified-closure [:report :closure/blockers])))
+    (is (false? (get-in qualified-closure [:report :closure/operational-authority?])))
+    (is (:valid? (resolution/verify-historical-closure-report
+                  (:report qualified-closure) qualified-closure-inputs)))
+    (is (= :closed-with-accepted-exceptions (:status qualified-exception-closure)))
+    (is (reference/valid-sha256-ref?
+         (get-in qualified-exception-closure [:report :closure/root])))
+    (is (= [(:exception/root exception)]
+           (get-in qualified-exception-closure
+                   [:report :closure/accepted-risk-exception-roots])))
+    (is (empty? (get-in qualified-exception-closure [:report :closure/blockers])))
+    (is (false? (get-in qualified-exception-closure
+                        [:report :closure/operational-authority?])))
+    (is (:valid? (resolution/verify-historical-closure-report
+                  (:report qualified-exception-closure)
+                  qualified-exception-closure-inputs)))
+    (is (= :blocked (:status untrusted-method-closure)))
+    (is (nil? (get-in untrusted-method-closure [:report :closure/root])))
+    (is (= :blocked (:status same-implementation-closure)))
+    (is (= :blocked (:status substituted-policy-method-closure)))
+    (is (some #(some #{:method-case-policy-binding-mismatch} (:errors %))
+              (get-in substituted-policy-method-closure
+                      [:report :closure/method-verification-errors])))
+    (is (:valid? (resolution/verify-historical-closure-report
+                  (:report closure) closure-inputs)))))
 
 (deftest complete-opposition-is-rejected
   (let [{:keys [target policy]} (fixture)

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-applicability-observation.v1.json",
+  "title": "PRF Research Applicability Observation v1",
+  "type": "object",
+  "required": ["schema/version", "observation/policy-root", "observation/subject-root", "observation/historical-closure-root", "observation/current-revision-root", "observation/dependency-set-root", "observation/method-root", "observation/membership-root", "observation/sequence", "observation/observed-at-epoch-seconds", "observation/expires-at-epoch-seconds", "observation/status", "observation/superseded-by-root", "observation/invalidation-root", "observation/key-id", "observation/root", "observation/signature"],
+  "properties": {
+    "schema/version": {"const": "prf/research-applicability-observation.v1"},
+    "observation/policy-root": {"$ref": "#/$defs/root"}, "observation/subject-root": {"$ref": "#/$defs/root"},
+    "observation/historical-closure-root": {"$ref": "#/$defs/root"}, "observation/current-revision-root": {"$ref": "#/$defs/root"},
+    "observation/dependency-set-root": {"$ref": "#/$defs/root"}, "observation/method-root": {"$ref": "#/$defs/root"},
+    "observation/membership-root": {"$ref": "#/$defs/root"}, "observation/sequence": {"type": "integer", "minimum": 0},
+    "observation/observed-at-epoch-seconds": {"type": "integer", "minimum": 0},
+    "observation/expires-at-epoch-seconds": {"type": "integer", "minimum": 1},
+    "observation/status": {"enum": ["current", "superseded", "invalidated"]},
+    "observation/superseded-by-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "observation/invalidation-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "observation/key-id": {"type": "string", "minLength": 1}, "observation/root": {"$ref": "#/$defs/root"},
+    "observation/signature": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": false,
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

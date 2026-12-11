@@ -7,6 +7,8 @@
             [resolver-sim.benchmark.research-claim-acceptance :as acceptance]
             [resolver-sim.benchmark.research-claim-lifecycle :as lifecycle]
             [resolver-sim.hash.reference :as canonical-reference]
+            [resolver-sim.research.method-verification :as method-verification]
+            [resolver-sim.research.resolution-readback-v2 :as readback-v2]
             [resolver-sim.research.api :as research]))
 
 (deftest research-output-and-claim-api-delegates-to-authoritative-v1
@@ -27,4 +29,11 @@
   (is (identical? model/validate-model research/validate-incentive-model))
   (is (identical? model/model-valid? research/incentive-model-valid?))
   (is (identical? canonical-reference/valid-sha256-ref?
-                  research/valid-canonical-root-reference?)))
+                  research/valid-canonical-root-reference?))
+  (is (identical? readback-v2/verify-receipt
+                  research/verify-research-resolution-verification-receipt))
+  (is (identical? method-verification/verify-method research/verify-research-method))
+  (is (identical? method-verification/validate-artifact
+                  research/validate-research-method-verification))
+  (is (identical? method-verification/verify-artifact
+                  research/replay-research-method-verification)))

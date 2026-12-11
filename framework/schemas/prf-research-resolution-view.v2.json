@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-resolution-view.v2.json",
+  "title": "PRF Research Resolution View v2",
+  "description": "Read-only projection of the claim, declared challenge universe, disposition coverage, closure evidence, and time-bounded applicability. It does not authorize operational action.",
+  "type": "object",
+  "required": [
+    "schema/version", "view/subject-root", "view/claim-root", "view/policy-root",
+    "view/scope-root", "view/cutoff-root", "view/method-root", "view/source-roots",
+    "view/challenge-total", "view/disposition-counts", "view/undisposed-count",
+    "view/closure-status", "view/closure-root", "view/outstanding-roots",
+    "view/exception-roots", "view/remediation-roots", "view/vote-roots",
+    "view/eligible-vote-count", "view/dissent-roots", "view/dissent-count",
+    "view/applicability-status", "view/applicability-root", "view/as-of",
+    "view/as-of-epoch-seconds", "view/observation-observed-at-epoch-seconds",
+    "view/observation-age-seconds", "view/limitations", "view/root"
+  ],
+  "properties": {
+    "schema/version": {"const": "prf/research-resolution-view.v2"},
+    "view/subject-root": {"$ref": "#/$defs/root"},
+    "view/claim-root": {"$ref": "#/$defs/root"},
+    "view/policy-root": {"$ref": "#/$defs/root"},
+    "view/scope-root": {"$ref": "#/$defs/root"},
+    "view/cutoff-root": {"$ref": "#/$defs/root"},
+    "view/method-root": {"$ref": "#/$defs/root"},
+    "view/source-roots": {"$ref": "#/$defs/roots"},
+    "view/challenge-total": {"type": "integer", "minimum": 0, "description": "Number of canonical in-scope challenges requiring disposition at the declared cutoff; excludes rejected, quarantined, and intake-duplicate records."},
+    "view/disposition-counts": {
+      "type": "object",
+      "description": "Counts of effective dispositions at the declared cutoff, by terminal disposition status.",
+      "required": ["upheld", "partially-upheld", "dismissed", "inconclusive", "withdrawn", "superseded", "duplicate"],
+      "properties": {
+        "upheld": {"type": "integer", "minimum": 0},
+        "partially-upheld": {"type": "integer", "minimum": 0},
+        "dismissed": {"type": "integer", "minimum": 0},
+        "inconclusive": {"type": "integer", "minimum": 0},
+        "withdrawn": {"type": "integer", "minimum": 0},
+        "superseded": {"type": "integer", "minimum": 0},
+        "duplicate": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "view/undisposed-count": {"type": "integer", "minimum": 0},
+    "view/closure-status": {"enum": ["open", "under-review", "blocked", "historically-closed", "historically-closed-with-accepted-exceptions"]},
+    "view/closure-root": {"$ref": "#/$defs/root"},
+    "view/outstanding-roots": {"$ref": "#/$defs/roots", "description": "Content roots for unexcepted outstanding items that prevent historical closure."},
+    "view/exception-roots": {"$ref": "#/$defs/roots"},
+    "view/remediation-roots": {"$ref": "#/$defs/roots"},
+    "view/vote-roots": {"$ref": "#/$defs/roots", "description": "Content roots for eligible ratification votes at the bound cutoff."},
+    "view/eligible-vote-count": {"type": "integer", "minimum": 0},
+    "view/dissent-roots": {"$ref": "#/$defs/roots"},
+    "view/dissent-count": {"type": "integer", "minimum": 0},
+    "view/applicability-status": {"enum": ["current-observed", "stale-or-unknown", "superseded", "expired", "invalidated", "conflicting"]},
+    "view/applicability-root": {"$ref": "#/$defs/root"},
+    "view/as-of": {"type": "string", "format": "date-time", "minLength": 1},
+    "view/as-of-epoch-seconds": {"type": "integer"},
+    "view/observation-observed-at-epoch-seconds": {"type": ["integer", "null"]},
+    "view/observation-age-seconds": {"type": ["integer", "null"], "minimum": 0, "description": "Age in seconds of the bound applicability observation at the bound as-of instant; null when no observation time is established."},
+    "view/limitations": {"type": "array", "items": {"type": "string"}},
+    "view/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"view/closure-status": {"const": "historically-closed-with-accepted-exceptions"}}},
+      "then": {"properties": {"view/exception-roots": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"view/closure-status": {"const": "historically-closed"}}},
+      "then": {"properties": {"view/exception-roots": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"view/closure-status": {"enum": ["historically-closed", "historically-closed-with-accepted-exceptions"]}}},
+      "then": {"properties": {"view/undisposed-count": {"const": 0}, "view/outstanding-roots": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"view/applicability-status": {"const": "current-observed"}}},
+      "then": {"properties": {"view/observation-observed-at-epoch-seconds": {"type": "integer"}, "view/observation-age-seconds": {"type": "integer", "minimum": 0}}}
+    }
+  ],
+  "$defs": {
+    "root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}}
+  }
+}

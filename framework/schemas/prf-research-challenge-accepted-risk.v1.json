@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-challenge-accepted-risk.v1.json",
+  "title": "PRF Research Challenge Accepted Risk v1",
+  "type": "object",
+  "required": ["schema/version", "exception/policy-root", "exception/authority-root", "exception/target-root", "exception/completeness-root", "exception/challenge-root", "exception/disposition-root", "exception/impact-root", "exception/affected-scope-root", "exception/evidence-roots", "exception/limitations-root", "exception/review-condition-root", "exception/sequence", "exception/expires-at-sequence", "exception/approvals", "exception/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-challenge-accepted-risk.v1"},
+    "exception/policy-root": {"$ref": "#/$defs/root"},
+    "exception/authority-root": {"$ref": "#/$defs/root"},
+    "exception/target-root": {"$ref": "#/$defs/root"},
+    "exception/completeness-root": {"$ref": "#/$defs/root"},
+    "exception/challenge-root": {"$ref": "#/$defs/root"},
+    "exception/disposition-root": {"$ref": "#/$defs/root"},
+    "exception/impact-root": {"$ref": "#/$defs/root"},
+    "exception/affected-scope-root": {"$ref": "#/$defs/root"},
+    "exception/evidence-roots": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "exception/limitations-root": {"$ref": "#/$defs/root"},
+    "exception/review-condition-root": {"$ref": "#/$defs/root"},
+    "exception/sequence": {"type": "integer", "minimum": 1},
+    "exception/expires-at-sequence": {"type": "integer", "minimum": 1},
+    "exception/approvals": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"$ref": "#/$defs/approval"}},
+    "exception/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "approval": {
+      "type": "object",
+      "required": ["approval/principal-root", "approval/key-id", "approval/signature"],
+      "properties": {
+        "approval/principal-root": {"$ref": "#/$defs/root"},
+        "approval/key-id": {"type": "string", "minLength": 1},
+        "approval/signature": {"type": "string", "pattern": "^[0-9a-f]{128}$"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

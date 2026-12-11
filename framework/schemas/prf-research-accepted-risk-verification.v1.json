@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-accepted-risk-verification.v1.json",
+  "title": "PRF Research Accepted Risk Verification v1",
+  "type": "object",
+  "required": ["schema/version", "verification/policy-root", "verification/exception-authority-root", "verification/target-root", "verification/completeness-root", "verification/challenge-root", "verification/disposition-root", "verification/exception-root", "verification/cutoff-sequence", "verification/operational-authority?"],
+  "properties": {
+    "schema/version": {"const": "prf/research-accepted-risk-verification.v1"},
+    "verification/policy-root": {"$ref": "#/$defs/root"},
+    "verification/exception-authority-root": {"$ref": "#/$defs/root"},
+    "verification/target-root": {"$ref": "#/$defs/root"},
+    "verification/completeness-root": {"$ref": "#/$defs/root"},
+    "verification/challenge-root": {"$ref": "#/$defs/root"},
+    "verification/disposition-root": {"$ref": "#/$defs/root"},
+    "verification/exception-root": {"$ref": "#/$defs/root"},
+    "verification/cutoff-sequence": {"type": "integer", "minimum": 0},
+    "verification/operational-authority?": {"const": false}
+  },
+  "additionalProperties": false,
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-resolution-policy.v1.json",
+  "title": "PRF Research Resolution Policy v1",
+  "type": "object",
+  "required": ["schema/version", "policy/target-root", "policy/method-root", "policy/intake-sources", "policy/disposition-authority-root", "policy/exception-authority-root", "policy/ratification-policy-root", "policy/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-resolution-policy.v1"},
+    "policy/target-root": {"$ref": "#/$defs/root"},
+    "policy/method-root": {"$ref": "#/$defs/root", "description": "Exact method contract whose provenance must be independently replayed before historical closure."},
+    "policy/disposition-authority-root": {"$ref": "#/$defs/root"},
+    "policy/exception-authority-root": {"$ref": "#/$defs/root"},
+    "policy/ratification-policy-root": {"$ref": "#/$defs/root"},
+    "policy/intake-sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/source"}
+    },
+    "policy/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "source": {
+      "type": "object",
+      "required": ["source/id", "source/genesis-root", "source/cutoff-sequence", "source/cutoff-root", "source/scope-rule", "source/keys"],
+      "properties": {
+        "source/id": {"type": "string", "minLength": 1},
+        "source/genesis-root": {"$ref": "#/$defs/root"},
+        "source/cutoff-sequence": {"type": "integer", "minimum": 0},
+        "source/cutoff-root": {"$ref": "#/$defs/root"},
+        "source/scope-rule": {"const": "exact-target-root"},
+        "source/keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/key"}
+        }
+      },
+      "additionalProperties": false
+    },
+    "key": {
+      "type": "object",
+      "required": ["key/id", "key/principal-root", "key/public-key-content", "key/valid-from-sequence", "key/revoked-from-sequence"],
+      "properties": {
+        "key/id": {"type": "string", "minLength": 1},
+        "key/principal-root": {"$ref": "#/$defs/root"},
+        "key/public-key-content": {"type": "string", "minLength": 1},
+        "key/valid-from-sequence": {"type": "integer", "minimum": 0},
+        "key/revoked-from-sequence": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}
+      },
+      "additionalProperties": false
+    }
+  }
+}

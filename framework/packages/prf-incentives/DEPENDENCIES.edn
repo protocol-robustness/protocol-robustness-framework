@@ -53,12 +53,14 @@
  [prf.canonical.codec prf.canonical.decode prf.canonical.hash prf.canonical.reference
   prf.canonical.sequence
   resolver-sim.assurance.authorised-effect-correlation
+  resolver-sim.assurance.subject-decisions
   resolver-sim.benchmark.incentive-deviation-domain
   resolver-sim.benchmark.incentive-model
   resolver-sim.benchmark.outcome-manifest
   resolver-sim.benchmark.research-analysis
   resolver-sim.benchmark.research-analysis-closure
   resolver-sim.benchmark.research-assignment
+  resolver-sim.benchmark.research-benchmark-model
   resolver-sim.benchmark.research-assignment-target-binding
   resolver-sim.benchmark.research-claim-acceptance
   resolver-sim.benchmark.research-claim-lifecycle
@@ -81,11 +83,17 @@
   resolver-sim.logging
   resolver-sim.network.checkpoint
   resolver-sim.research.api
+  resolver-sim.research.interactions
   resolver-sim.research.dependency-assurance
   resolver-sim.research.integer-sum-verifier
   resolver-sim.research.policy-approval
   resolver-sim.research.ratification
-  resolver-sim.research.resolution-view]
+  resolver-sim.research.resolution-view
+  resolver-sim.research.resolution-lifecycle
+  resolver-sim.research.remediation-verification
+  resolver-sim.research.method-verification
+  resolver-sim.research.resolution-readback-v2
+  resolver-sim.research.resolution-applicability]
  :closure-ownership
  {:prf-canonical [prf.canonical.codec prf.canonical.decode
                   prf.canonical.hash prf.canonical.reference
@@ -99,12 +107,15 @@
                  resolver-sim.benchmark.research-analysis
                  resolver-sim.benchmark.research-analysis-closure
                  resolver-sim.benchmark.research-assignment
+                 resolver-sim.benchmark.research-benchmark-model
                  resolver-sim.benchmark.research-claim-acceptance
                  resolver-sim.benchmark.research-claim-lifecycle
                  resolver-sim.benchmark.research-command
                  resolver-sim.benchmark.research-conclusion
                  resolver-sim.benchmark.research-theorem-outcome
                  resolver-sim.assurance.authorised-effect-correlation
+                 resolver-sim.assurance.subject-decisions
+                 resolver-sim.research.interactions
                  resolver-sim.benchmark.researcher-force-authorisation
                  resolver-sim.benchmark.review-governance
                  resolver-sim.benchmark.review-round
@@ -116,6 +127,11 @@
                  resolver-sim.research.policy-approval
                  resolver-sim.research.ratification
                  resolver-sim.research.resolution-view
+                 resolver-sim.research.resolution-lifecycle
+                 resolver-sim.research.remediation-verification
+                 resolver-sim.research.method-verification
+                 resolver-sim.research.resolution-readback-v2
+                 resolver-sim.research.resolution-applicability
                  resolver-sim.research.api]
   :prf-incentives [resolver-sim.benchmark.research-assignment-target-binding
                    resolver-sim.benchmark.researcher-reward
@@ -132,7 +148,7 @@
   :public-facade "src/resolver_sim/incentives/api.clj"
   :independent-source-closure? false
   :reason :canonical-and-research-contract-packages-not-immutably-available
-  :closure-count 39}
+  :closure-count 47}
  :compatibility
  {:policy-eligibility-proposal-obligation-order-preserved? true
   :artifact-schema-versions-immutable? true
@@ -145,7 +161,7 @@
   :source-closure-qualification "scripts/qualify_incentives_api_closure.sh"
   :isolated-source-snapshot
   {:status :passed
-   :source-content-set "sha256:1e44bb640442bfb46467eeac1cfdc5cc9c1881308ec420f380c1e898edc56db6"
+   :source-content-set "sha256:480912aabd1f91ec8932ae1e2be135000423779262e09967c158e6fb3d75bcf9"
    :tests 8 :assertions 64}
   :independently-released? false
   :immutable-dependency-pins? false}}

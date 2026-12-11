@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-resolution-applicability-policy.v1.json",
+  "title": "PRF Research Resolution Applicability Policy v1",
+  "type": "object",
+  "required": ["schema/version", "policy/subject-root", "policy/historical-closure-root", "policy/current-revision-root", "policy/dependency-set-root", "policy/method-root", "policy/membership-root", "policy/observer-authority-root", "policy/time-verifier-root", "policy/required-observer-count", "policy/max-age-seconds", "policy/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-resolution-applicability-policy.v1"},
+    "policy/subject-root": {"$ref": "#/$defs/root"}, "policy/historical-closure-root": {"$ref": "#/$defs/root"},
+    "policy/current-revision-root": {"$ref": "#/$defs/root"}, "policy/dependency-set-root": {"$ref": "#/$defs/root"},
+    "policy/method-root": {"$ref": "#/$defs/root"}, "policy/membership-root": {"$ref": "#/$defs/root"},
+    "policy/observer-authority-root": {"$ref": "#/$defs/root"}, "policy/time-verifier-root": {"$ref": "#/$defs/root"},
+    "policy/required-observer-count": {"type": "integer", "minimum": 1},
+    "policy/max-age-seconds": {"type": "integer", "minimum": 1}, "policy/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

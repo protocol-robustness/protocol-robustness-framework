@@ -6,8 +6,11 @@ remain in their existing PRF research namespaces; this candidate does not copy
 them or define new artifact semantics.
 
 The public boundary covers analysis-output verification and claim derivation,
-claim acceptance, claim lifecycle replay, and research-input validation. Claim
-acceptance remains independent of incentives and accounting. See
+claim acceptance, claim lifecycle replay, research-input validation, and the
+research-resolution intake, disposition, accepted-risk, closure,
+remediation-replay, independent-method-verification, readback v2, and scoped
+applicability evidence APIs. Claim acceptance remains independent of incentives
+and accounting. See
 DEPENDENCIES.edn for declared package dependencies, the in-tree source closure
 limitation, compatibility requirements, and qualification commands.
 
@@ -20,5 +23,5 @@ does not constitute an independently pinned package release.
 
 The research-specific isolated conformance command is
 `bash scripts/qualify_research_contracts_closure.sh`. It stages the manifest's
-36-namespace closure without the monorepo source classpath and checks public
-API delegation plus claim acceptance and lifecycle behavior.
+41-namespace closure without the monorepo source classpath and checks public
+API delegation plus claim acceptance, lifecycle, and research-resolution behavior.

@@ -59,7 +59,20 @@
    :public-namespace resolver-sim.research.api
    :api ["research-analysis-output.v1" "research-analysis-verification.v1"
          "research-analytical-claim.v2" "research-claim-acceptance.v1"
-         "research-claim-lifecycle-transition.v1"]
+         "research-claim-lifecycle-transition.v1"
+         "research-resolution-policy.v1" "research-resolution-authority.v1"
+         "research-challenge-intake-event.v1" "research-challenge-completeness.v1"
+         "research-challenge-disposition.v1"
+         "research-challenge-disposition-manifest.v1"
+         "research-challenge-disposition-verification.v1"
+         "research-exception-authority.v1" "research-challenge-accepted-risk.v1"
+         "research-accepted-risk-verification.v1"
+         "research-resolution-closure-report.v1"
+         "research-remediation-verification.v1" "research-method-verification.v1"
+         "research-resolution-view.v2" "research-resolution-verification-receipt.v1"
+         "research-resolution-applicability-policy.v1"
+         "research-applicability-authority.v1"
+         "research-applicability-observation.v1" "research-applicability-assessment.v1"]
    :depends-on #{:prf-canonical}}
   :prf-incentives
   {:owner :prf-incentives
@@ -138,6 +151,8 @@
   {:namespace resolver-sim.benchmark.integrity :owner :prf-canonical :kind :generic-integrity-contract
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.benchmark.outcome-manifest :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.benchmark.research-benchmark-model :owner :prf-research :kind :public-contract
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.benchmark.research-analysis :owner :prf-research :kind :public-contract
    :required? true :blocker :research-package-not-extracted}
@@ -219,9 +234,23 @@
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.research.policy-approval :owner :prf-research :kind :authoritative-contract
    :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.assurance.subject-decisions :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.research.interactions :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.research.ratification :owner :prf-research :kind :authoritative-contract
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.research.resolution-view :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.research.resolution-lifecycle :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.research.remediation-verification :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.research.method-verification :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.research.resolution-readback-v2 :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.research.resolution-applicability :owner :prf-research :kind :public-contract
    :required? true :blocker :research-package-not-extracted}
   ]
  :dependency-classes
@@ -247,8 +276,15 @@
     resolver-sim.research.dependency-assurance
     resolver-sim.research.integer-sum-verifier
     resolver-sim.research.policy-approval
+    resolver-sim.assurance.subject-decisions
+    resolver-sim.research.interactions
     resolver-sim.research.ratification
     resolver-sim.research.resolution-view
+    resolver-sim.research.resolution-lifecycle
+    resolver-sim.research.remediation-verification
+    resolver-sim.research.method-verification
+    resolver-sim.research.resolution-readback-v2
+    resolver-sim.research.resolution-applicability
     resolver-sim.network.checkpoint}
   :private-research-implementation
   #{resolver-sim.benchmark.research-analysis-closure
