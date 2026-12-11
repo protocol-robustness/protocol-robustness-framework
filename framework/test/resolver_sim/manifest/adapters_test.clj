@@ -21,7 +21,9 @@
             [resolver-sim.use-cases.registry :as use-cases]))
 
 (deftest benchmark-manifest-reference-is-revalidated-from-exact-artifact
-  (let [artifact (benchmark-manifest/build-manifest {:benchmark/id :test/benchmark})
+  (let [artifact (benchmark-manifest/build-manifest
+                  {:benchmark/id :test/benchmark
+                   :benchmark/evidence-class :analytic})
         artifacts (adapters/benchmark-artifacts [artifact])
         reference {:ref/role :benchmark
                    :ref/id :test/benchmark
@@ -40,6 +42,7 @@
 
 (deftest benchmark-manifest-root-commits-complete-set-bearing-runner-definitions
   (let [body {:benchmark/id :test/set-bearing-benchmark
+              :benchmark/evidence-class :analytic
               :benchmark/property-types #{:fairness :safety}
               :benchmark/scenarios [{:scenario/id "scenario/one"}]
               :benchmark/claims [{:claim/id :claim/passed}]}
@@ -58,6 +61,7 @@
 (deftest outcome-policy-is-resolved-from-an-exact-validated-benchmark
   (let [artifact (benchmark-manifest/build-manifest
                   {:benchmark/id :test/outcome-policy
+                   :benchmark/evidence-class :analytic
                    :benchmark/outcome-policy
                    {:policy/kind :all-of
                     :policy/inputs [{:input/kind :scenario-results
@@ -721,6 +725,7 @@
                        :ref/schema invariant-schema :ref/root invariant-root}
         benchmark (benchmark-manifest/build-manifest
                    {:benchmark/id :test/ecommerce-outcome
+                    :benchmark/evidence-class :analytic
                     :benchmark/outcome-policy
                     {:policy/kind :all-of
                      :policy/inputs [{:input/kind :scenario-results

@@ -141,7 +141,9 @@
 
 (deftest canonical-run-rejects-a-benchmark-outside-the-manifest-closure
   (let [catalogue (manifest-adapters/load-foundation-catalogue)
-        benchmark (benchmark-manifest/build-manifest {:benchmark/id :benchmark/declared})
+        benchmark (benchmark-manifest/build-manifest
+                   {:benchmark/id :benchmark/declared
+                    :benchmark/evidence-class :analytic})
         benchmark-artifact-file (java.io.File/createTempFile "prf-benchmark-artifact" ".edn")
         manifest-file (java.io.File/createTempFile "prf-benchmark-manifest" ".edn")
         executed-source-file (java.io.File/createTempFile "prf-other-benchmark" ".edn")
@@ -193,6 +195,7 @@
 (deftest canonical-run-accepts-only-the-exact-benchmark-definition-in-closure
   (let [selection "benchmark/declared"
         source {:benchmark/id :benchmark/declared
+                :benchmark/evidence-class :analytic
                 :benchmark/scenarios [{:scenario/id "scenario/one"}]}
         benchmark (benchmark-manifest/build-manifest source)
         [catalogue-key] (first (manifest-adapters/foundation-catalogue-artifacts))

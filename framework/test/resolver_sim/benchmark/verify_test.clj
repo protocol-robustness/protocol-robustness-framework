@@ -26,6 +26,7 @@
   (let [root (temp-root)
         manifest (benchmark-manifest/build-manifest
                   {:benchmark/id :benchmark/manifest-outcome
+                   :benchmark/evidence-class :analytic
                    :benchmark/outcome-policy
                    {:policy/kind :all-of
                     :policy/inputs [{:input/kind :scenario-results
