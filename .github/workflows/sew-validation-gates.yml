@@ -61,6 +61,11 @@ jobs:
       - name: Install forensic Python test dependencies
         run: python3 -m pip install -r test/forensic_python/requirements.txt
 
+      - name: Install Foundry for forensic receipt validation
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
       - name: Install Babashka
         run: |
           curl -fsSL https://raw.githubusercontent.com/babashka/babashka/master/install -o /tmp/install-bb.sh
