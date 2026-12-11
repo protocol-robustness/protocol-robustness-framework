@@ -1,5 +1,6 @@
 (ns resolver-sim.benchmark.distributed.fixed-chunks-test
   (:require [clojure.test :refer [deftest is]]
+            [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.benchmark.distributed.fixed-chunks :as sut]))
 
 (defn- root [digit] (str "sha256:" (apply str (repeat 64 digit))))
@@ -43,3 +44,12 @@
   (is (thrown? clojure.lang.ExceptionInfo
                (sut/derive-fixed-chunk-set (assoc-in plan [1 :execution/id] "execution-a")
                                            {:chunk-size 2 :sensitivity-root (root "d") :executable-distribution-root (root "e")}))))
+
+(deftest commits-floating-point-values-in-frozen-execution-descriptors
+  (let [floating-plan (assoc-in plan [0 :execution/descriptor :seed] 7.5)
+        derived (sut/derive-fixed-chunk-set
+                 floating-plan
+                 {:chunk-size 2
+                  :sensitivity-root (root "d")
+                  :executable-distribution-root (root "e")})]
+    (is (hash-ref/valid-sha256-ref? (:chunk-set/root derived)))))

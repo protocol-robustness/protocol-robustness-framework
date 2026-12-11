@@ -10,7 +10,8 @@
 (def ^:private chunk-set-domain "PRF_BENCHMARK_FIXED_CHUNK_SET_V1")
 
 (defn- root [domain value]
-  (hash-ref/sha256-ref (hc/domain-hash domain value)))
+  (hash-ref/sha256-ref
+   (hc/domain-hash domain (hc/project-committable-content value))))
 
 (defn- require-positive! [value]
   (when-not (and (integer? value) (pos? value))

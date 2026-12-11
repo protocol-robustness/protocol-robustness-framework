@@ -76,7 +76,7 @@
 (defn execution-id [descriptor]
   (hash-ref/sha256-ref (canonical/domain-hash
                         :benchmark-execution-descriptor-v4
-                        (canonical/project-canonical-safe descriptor))))
+                        (canonical/project-committable-content descriptor))))
 
 (defn directory-name [ordinal descriptor]
   (let [hash (hash-ref/parse-sha256-ref (execution-id descriptor))]
