@@ -1948,6 +1948,7 @@
     (doseq [tag ["EXTENSION_ENVELOPE_SHAPE_V1"
                  "EXTENSION_LOCKFILE_V1"
                  "EXTENSION_RESOLUTION_V1"
+                 "EXTENSION_RESOLUTION_V2"
                  "EXTENSION_CAPABILITY_DESCRIPTOR_V1"
                  "EXTENSION_PACKAGE_MANIFEST_V1"
                  "BENCHMARK_CONSERVATION_V1"

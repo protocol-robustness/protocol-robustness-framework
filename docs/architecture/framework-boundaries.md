@@ -12,7 +12,7 @@ Terminology used throughout:
 - **adapter** — a protocol-specific implementation of the framework interfaces
 - **primary protocol model** — the Sew protocol model; the primary validation target in this repo
 - **Sew adapter** — `protocols/sew.clj` + `protocols/sew/*`; the adapter code that wires the Sew protocol model into the framework interfaces; also the main worked example of the adapter pattern
-- **research track** — exploratory modules not part of stable framework API
+- **research track** — domain contracts, application adapters, and exploratory studies; the directory name does not assign one maturity level
 
 ## 1) What is reusable today (framework substrate)
 
@@ -151,17 +151,35 @@ Includes the complete Sew adapter and semantics.
 
 Typical namespaces: `protocols/sew/*`, Sew-backed providers under `generators/sew/*`, `io/sew/*`, Sew-integrated yield/accounting modules.
 
-### Exploratory research
+### Research domain contracts and exploratory studies
 
-Includes phase studies, hypothesis sweeps, and adversarial exploration.
+The `research/` source directory contains more than one maturity class. Keep
+contract-like domain logic distinct from exploratory analysis when reviewing,
+releasing, and making claims about its outputs.
 
-Typical namespaces: exploratory `sim/*`, `sim/adversarial/*`, research-oriented Python scripts under `python/*`.
+The current in-tree domain-contract subset includes
+`research/interactions.clj`, `research/ratification.clj`,
+`research/appeal_bond.clj`, and `research/policy_approval.clj`. These have
+invariant-focused tests and are candidates for stable semantic contracts; they
+remain in-tree and are not thereby independently released or production
+qualified. `assurance/subject_decisions.clj` is a domain-neutral acceptance
+substrate and accepts signature operations as an injected capability.
+
+Exploratory studies include phase studies, hypothesis sweeps, and adversarial
+exploration, such as `research/distributed_*.clj`,
+`research/parallel_*.clj`, and `research/accounting_*_comparison.clj`. Their
+results support bounded research claims, not framework API or protocol
+guarantees. Other `research/` namespaces require individual classification;
+neither directory placement nor a passing unit test promotes them automatically.
 
 ### Claiming guidance
 
 - For **framework** claims, cite only stable framework modules.
 - For **protocol-semantic** claims, cite Sew reference modules.
 - For **exploratory** claims, mark results as research/evidence, not framework API.
+- For research-domain contracts, cite the exact invariant and qualified source
+  revision; do not imply that the whole `research/` directory has the same
+  stability or evidentiary status.
 
 ### CDRS theory “claim” vs protocol “claimable”
 

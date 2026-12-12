@@ -50,6 +50,7 @@
   {:eligibility/researcher (principal left)
    :eligibility/reviewer (principal right)
    :eligibility/relationships []
+   :eligibility/relationships-complete? true
    :eligibility/assessment
    {:assessment/activity-root (:target/root target)
     :assessment/principal-refs (vec (sort [left right]))
@@ -250,7 +251,7 @@
                                                          successor-evidence-root)]
                               require-independent?
                               (conj (independence-check successor "principal/a" "principal/b"
-                                                       successor-evidence-root)))
+                                                        successor-evidence-root)))
         successor-interaction-records
         [(interactions/build-interaction
           {:activity-root (:target/root successor) :actor (principal "principal/d")

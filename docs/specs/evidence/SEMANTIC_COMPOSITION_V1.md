@@ -1,6 +1,9 @@
 Semantic Composition V1 — Specification
 Status
-Active — Phase 2A (authoritative constructor) + Phase 2C (benchmark integration)
+Active — Phase 2A (authoritative constructor) + Phase 2C (benchmark integration).
+The implementation contract below supersedes the fixed Sew module inventory
+and capability-to-module derivation described in earlier revisions of this
+document.
 
 Purpose
 This specification defines `semantic-composition.v1`: the canonical identity of a protocol's operational semantics, binding a frozen extension resolution to a set of operational module descriptors, capability identities, and policy roots. A semantic composition is the authoritative declaration of *which* semantics govern a run — not merely a label, but a content-addressed, tamper-evident commitment that propagates through evidence, finalization, and completion.
@@ -14,10 +17,11 @@ Design principles:
 1. Terminology
 
 Semantic Composition
-A map carrying `:semantic-composition/schema`, `:semantic-composition/root`, and the 12 projection fields. The root is a self-hash: it is computed over the projection (all 12 fields, canonicalized and domain-separated) and then attached as a 13th field.
+A map carrying the closed set of portable fields listed in §2. Its root is
+self-hashed over the same fields except `:semantic-composition/root`.
 
 Composition Root
-A `sha256:`-prefixed reference (e.g. `"sha256:49be81da..."`) produced by `resolver-sim.composition.semantic/root`. The reference format is `sha256:` + 64 lowercase hex digits, as enforced by `resolver-sim.hash.reference/sha256-ref`.
+A `sha256:`-prefixed reference (e.g. `"sha256:49be81da..."`) produced by `resolver-sim.composition.semantic/composition-root`. The reference format is `sha256:` + 64 lowercase hex digits.
 
 Self-hash field
 A field whose value is derived from the hash of the object *excluding* the field itself. `:semantic-composition/root` is the sole self-hash field in semantic-composition.v1. It is stripped from the projection before hashing (per `self-hash-keys` in `resolver-sim.hash.canonical`, canonical.clj:1290).
@@ -26,7 +30,9 @@ Domain Tag
 The ASCII string `"SEMANTIC_COMPOSITION_V1"` (registered as `:semantic-composition-v1` in `domain-tags`, canonical.clj:334). The domain tag is UTF-8 encoded and prepended to canonical bytes before SHA-256.
 
 Projection
-The 12-field canonical subset of a composition, produced by `resolver-sim.composition.semantic/projection`. The projection excludes `:semantic-composition/root`. Canonical value normalization: sets → sorted vectors, maps → sorted by key with canonical values, vectors/seqs → `mapv`.
+The canonical composition body produced by
+`resolver-sim.composition.semantic/portable-body`. The root is computed over
+that body with `:semantic-composition/root` removed.
 
 2. Schema
 
@@ -34,56 +40,79 @@ Every semantic-composition.v1 artifact MUST carry the following keys:
 
 | Key | Type | Required | Description |
 |-----|------|----------|-------------|
-| `:semantic-composition/schema` | string | yes | MUST be `"semantic-composition.v1"` |
 | `:semantic-composition/version` | integer | yes | MUST be `1` |
-| `:semantic-composition/protocol` | string | yes | MUST be `"sew-v1"` |
-| `:semantic-composition/profile` | keyword | yes | One of `:production-plain`, `:production-governed` |
+| `:semantic-composition/profile` | keyword | yes | Semantic profile |
+| `:semantic-composition/requested-capabilities` | vector of capability keys | yes | Explicit requested capability keys `[kind id]` |
 | `:semantic-composition/resolution-root` | string (sha256 ref) | yes | Root of the frozen extension resolution snapshot |
-| `:semantic-composition/resolution` | map | yes | The full extension resolution snapshot |
-| `:semantic-composition/packages` | vector | yes | Derived package set (sorted) |
-| `:semantic-composition/capabilities` | vector of 2-vectors | yes | Canonical capability keys `[kind id]` |
-| `:semantic-composition/action-modules` | vector | yes | Active action module descriptors (sorted by `:module/id`) |
-| `:semantic-composition/state-region-modules` | vector | yes | Active state-region module descriptors (sorted) |
-| `:semantic-composition/invariant-modules` | vector | yes | Active invariant module descriptors (sorted) |
-| `:semantic-composition/policy-bindings` | map | yes | Force-authorisation policy binding (or `{}` when inactive) |
-| `:semantic-composition/root` | string (sha256 ref) | conditional | Computed via §4; present when authoritative, nil when non-authoritative |
+| `:semantic-composition/packages` | map | yes | Resolved package identities and roots |
+| `:semantic-composition/capabilities` | map | yes | Capability keys to committed descriptor projections |
+| `:semantic-composition/dependencies` | vector | yes | Resolved capability dependency edges |
+| `:semantic-composition/selected-capabilities` | set | yes | Resolved capability keys `[kind id]` |
+| `:semantic-composition/provider-package-roots` | set of strings | yes | Resolved provider package roots |
+| `:semantic-composition/action-modules` | vector | yes | Flattened selected action members |
+| `:semantic-composition/state-modules` | vector | yes | Flattened selected state-region members |
+| `:semantic-composition/invariant-modules` | vector | yes | Flattened selected invariant members |
+| `:semantic-composition/policy-bindings` | map | yes | Policy keys to resolved schema roots |
+| `:semantic-composition/root` | string | yes | Recomputed by `verify-portable!` from the exact closed body |
 
-No other keys are permitted. Unknown keys are rejected by `semantic/validate` (`{:violation/id :semantic-composition/unknown-field}`).
+No other keys are permitted in portable material. Unknown or missing keys are
+rejected by `semantic/verify-portable!`. The in-memory result of
+`compose-authoritative` also carries the resolver snapshot for admission use;
+that runtime value is not part of the portable body. Admission requiring
+extension declarations must receive that verified snapshot separately and
+fails closed when it is unavailable.
 
-3. Module Descriptors
+3. Capability-Owned Semantic Declarations
 
-Each module descriptor is a map with this exact shape (produced by `semantic/module`):
+Capability manifests may declare protocol-owned semantics using these optional
+identity fields:
 
-| Key | Type | Description |
-|-----|------|-------------|
-| `:module/id` | keyword | Unique module identifier |
-| `:module/version` | integer | Module version |
-| `:module/actions` | vector | Sorted action strings |
-| `:module/state-regions` | vector | Sorted state-region keywords |
-| `:module/invariant-ids` | vector | Sorted invariant id keywords |
+| Capability field | Shape | Meaning |
+|------------------|-------|---------|
+| `:semantic-operation-classes` | map of qualified operation keyword to class | Classifies an operation as `:ordinary`, `:force-authorisation-override`, or `:never-overrideable`. |
+| `:semantic-composition/modules` | map with `:actions`, `:state-regions`, and/or `:invariants` | Declares the module members activated when the capability is selected. Members are keywords, strings, or non-empty vectors of those values. |
+| `:semantic-composition/policy-schema-refs` | map of policy key to qualified schema id | Binds a policy key to a schema root resolved for the selected capability. |
 
-The canonical force-authorisation module set (active when `:sew/force-authorisation` / `:force-authorisation/custody-execution-v1` capability is selected):
+These fields are part of the capability descriptor projection. Their exact
+values therefore contribute to capability, package, and extension-resolution
+identity. Resolution must include each declared schema root and a unique
+provider package root. Core composition derives module members and policy
+bindings only from the selected rooted resolution; it has no protocol-specific
+module inventory.
 
-| Module | id | Version | Actions | State regions | Invariants |
-|--------|----|---------|---------|---------------|------------|
-| Action | `:sew.module/force-authorisation-actions` | 1 | 6 grant/revoke/execute actions | (none) | (none) |
-| State | `:sew.module/force-authorisation-state` | 1 | (none) | `:force-authorisations`, `:force-authorisations/consumed`, `:force-authorisations/consumption-records`, `:next-force-authorisation-id` | (none) |
-| Invariant | `:sew.module/force-authorisation-invariants` | 1 | (none) | (none) | `:force-authorisations-lifecycle-consistent`, `:force-authorisations-governance-origin` |
+The held-admission boundary retains only protocol-neutral exceptional override
+operation identities. Other operation classes are accepted only when exactly
+one selected capability declares them in a verified rooted resolution with
+exactly one provider package root. Missing, conflicting, invalid, or unrooted
+declarations classify as `:never-overrideable`.
 
-Only the custody-execution capability activates live Sew modules. Scope-verification and governed-permit capabilities do NOT activate modules.
+The Sew force-authorisation action, state-region, invariant, and operation
+identities are declared by the Sew-owned extension package. PRF core does not
+define those identities.
 
-4. Root Construction
+4. Module Materialization
+
+There is no separate module descriptor object in the current semantic
+composition. The composer flattens members declared by selected capabilities
+into distinct action, state-region, and invariant vectors. Module member
+identities are opaque to PRF. `state-region-invalidation` applies the generic
+check to region keys supplied by the owning extension.
+
+5. Root Construction
 
 ```
-compositional-projection(composition) :=
-    canonicalize(selectKeys(composition, PROJECTION_FIELDS))
-    ;; :semantic-composition/root is excluded (self-hash field)
+portable-body(composition) :=
+    resolver-sim.composition.semantic/portable-body(composition)
+    ;; excludes runtime-only resolution snapshot
+
+projection :=
+    project-canonical-safe(dissoc portable-body :semantic-composition/root)
 
 ROOT = sha256-ref(
     SHA256(
         UTF8("SEMANTIC_COMPOSITION_V1")
         ||
-        canonical-bytes(compositional-projection(composition))
+        canonical-bytes(projection)
     )
 )
 ```
@@ -94,45 +123,40 @@ Where:
 - Type tags are 1 byte; strings are `tag || 4-byte LE len || UTF-8 bytes`; ints are `tag || 8-byte BE signed`
 - The root field itself is NOT part of the preimage
 
-5. Validation Rules
+6. Validation Rules
 
 A semantic-composition.v1 MUST satisfy:
 
-    • `validate` (structural): no unknown keys, no missing required keys, correct schema/version/protocol, `resolution-root` is a string, capabilities are 2-vectors, and if `:semantic-composition/root` is present it must match `root(composition)`.
-    • `validate-module-consistency` (derivation): the action-modules, state-region-modules, and invariant-modules MUST exactly match the canonical derivation from capabilities (`derive-modules`). Surplus or missing modules are rejected (`{:violation/id :semantic-composition/action-module-mismatch}` etc.).
-    • `validate-authoritative` combines both.
+    • `verify-portable!` (structural and identity): requires the exact portable key set and supported version, validates the closed material, then recomputes and checks `:semantic-composition/root`.
+    • Module vectors MUST have distinct, valid member identities. The authoritative constructor derives them from selected capability declarations; portable validation checks their closed shape and the composition root.
+    • `validate` checks the in-memory composition's module shape; authoritative construction derives that shape from resolution declarations.
 
 Construction:
-    • `build-authoritative` (production): derives every field from a canonical extension resolution. Caller supplies only `extension-map`, `requested-capabilities`, and opts (`:schemas`, `:runtime-profile`, `:sealed?`, `:effect-schemas`, `:force-authorisation-policy`). Fails closed on any resolution failure.
-    • `build-unchecked` (legacy/fixture): manual constructor. Does NOT validate resolution against physical manifests. Retained for backwards compatibility.
+    • `compose-authoritative` (production): derives every field from a canonical extension resolution. Caller supplies profile, `extension-map`, `requested-capabilities`, and resolution opts (`:schemas`, `:runtime-profile`, `:sealed?`, `:effect-schemas`). Fails closed on any resolution failure.
+    • `build` (legacy/fixture): manual constructor. It is not an authoritative production path.
 
-6. Profile Derivation
+7. Profile
 
-    • All capabilities with `:production-governed` profile → `:production-governed`
-    • All capabilities with nil profile → `:production-plain`
-    • Mixed profiles → throws (fail closed)
+The caller supplies a keyword profile to `compose-authoritative`. It is
+committed into the portable body; the current constructor does not derive it
+from capability profiles.
 
-7. Policy Binding
+8. Policy Binding
 
-When custody-execution is active (capability `[:sew/force-authorisation :force-authorisation/custody-execution-v1]` selected):
-    • A force-authorisation policy artifact is required (canonical default if not supplied)
-    • Policy MUST conform to the canonical three-member/2-of-3 standard (`canonical-policy-conforming?`)
-    • Policy root is the self-committing hash of the policy artifact
-    • Issuance assurance = `:governed-research-authority`
+Policy bindings are derived from selected capabilities' policy-schema references
+and the matching resolved schema roots. Conflicting schema references or
+unresolved roots invalidate composition. Domain policy validation remains the
+owning extension's responsibility.
 
-When custody-execution is NOT active:
-    • `:semantic-composition/policy-bindings` is `{}`
+9. State-Region Invalidation
 
-8. State-Region Invalidation
+`state-region-invalidation` checks that a world-state map does not contain
+extension-owned live state keys when the active composition does not select
+them. The extension supplies the keys; core applies the generic check.
 
-`state-region-invalidation` checks that a world-state map does not contain live force-authorisation state keys when the active composition does not own them. When no composition is supplied (`nil`), ALL force-authorisation live state keys are violations — no ambient default enables force-auth state ownership.
+10. Benchmark Integration (Phase 2C)
 
-Live state keys (owned by the force-authorisation state module):
-    `:force-authorisations`, `:force-authorisations/consumed`, `:force-authorisations/consumption-records`, `:next-force-authorisation-id`
-
-9. Benchmark Integration (Phase 2C)
-
-9.1 Scenario Input Declaration
+10.1 Scenario Input Declaration
 
 A benchmark scenario input MAY declare a semantic composition by carrying:
 
@@ -148,11 +172,11 @@ A benchmark scenario input MAY declare a semantic composition by carrying:
     • `:execution-mode :authoritative` marks the run as composition-authoritative.
     • The scenario input is committed in the `input_set` (covered by `input_set_root`).
 
-9.2 Evidence Propagation
+10.2 Evidence Propagation
 
 Each evidence result entry carries `:semantic-composition-root` — the composition root string (or nil for legacy results without composition). The bundle-root commitment (`hashable-evidence`) covers `:results` entries (excluding `:scenario/artifacts` only), so `:semantic-composition-root` is part of the committed evidence hash. Stripping or substituting the root without re-stamping `:evidence/hash` fails the bundle-root verification.
 
-9.3 Finalization
+10.3 Finalization
 
 `finalization.json` carries `semantic_composition_root`:
     • Non-authoritative (legacy): `""` (empty string)
@@ -160,11 +184,11 @@ Each evidence result entry carries `:semantic-composition-root` — the composit
 
 The finalization projection (`prf/benchmark-finalization/v1`) includes `semantic_composition_root`, which feeds the `final_ref` hash. A different composition root yields a different `final_ref`.
 
-9.4 Completion
+10.4 Completion
 
 `completion.json` carries `semantic_composition_root` with the same value as finalization. The verifier checks finalization == completion consistency.
 
-9.5 Verification Checks (Phase 2C)
+10.5 Verification Checks (Phase 2C)
 
 The verifier (`resolver-sim.benchmark.verify`) performs these checks:
 
@@ -174,16 +198,16 @@ The verifier (`resolver-sim.benchmark.verify`) performs these checks:
 
 The independent authoritative discriminator is the `input_set` itself — scenario input snapshots are committed via `input_set_root`. An attacker cannot strip or substitute the composition root in evidence without also changing the committed scenario input, which would break the `input-set-root` check.
 
-10. Root Comparison
+11. Root Comparison
 
 Composition roots are `sha256:`-prefixed 64-hex-digit references. Comparison is exact string equality on the full reference form (including prefix). The CC3 composition root (`resolver-sim.composition.v1/composition-root`) is bare hex (no prefix) and is distinct from the Phase-2A root — the two systems are domain-separated by tag (`PRF_COMPOSITION_V1` vs `SEMANTIC_COMPOSITION_V1`) and MUST NOT be compared directly.
 
-11. Legacy Compatibility
+12. Legacy Compatibility
 
     • When no `:semantic-composition` is present in the scenario input, the run is non-authoritative: `input_set_declares-authoritative?` returns nil/false, `semantic_composition_root` is `""` everywhere, and all Phase 2C checks pass trivially.
     • The `:semantic-composition/root` key name in EDN (`.clj` maps) corresponds to the JSON field `semantic_composition_root` (underscore) in `finalization.json`/`completion.json`. Evidence results use the kebab-case `:semantic-composition-root` key.
 
-12. Security Considerations
+13. Security Considerations
 
     • Root substitution: The `composition-root-derivation` check prevents substituting composition B while leaving the committed scenario at A. Even if an attacker rewrites evidence/finalization/completion to carry root B and recomputes `final_ref`, the committed scenario input (covered by `input-set-root`) still carries root A, so the derivation check fails.
     • Root stripping: The `authoritative-composition-presence` check prevents stripping `:semantic-composition-root` from evidence results to downgrade to legacy. Stripping changes the bundle-root hash (since results are part of `hashable-evidence`).

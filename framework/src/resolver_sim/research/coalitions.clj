@@ -16,10 +16,12 @@
 (defn independence-assessment
   "Evaluate apparent reviewer independence against the evaluator's complete
    relationship set using the existing activity-scoped independence contract."
-  [{:keys [activity-root author reviewer relationships as-of assessment]}]
+  [{:keys [activity-root author reviewer relationships relationships-complete?
+           as-of assessment]}]
   (interactions/independence-result
    {:activity-root activity-root :researcher author :reviewer reviewer
-    :relationships relationships :as-of as-of
+    :relationships relationships :relationships-complete? relationships-complete?
+    :as-of as-of
     :eligibility-assessment assessment}))
 
 (defn- nonnegative-integer? [x]

@@ -153,9 +153,7 @@
                    (every? integer? seeds)
                    (apply = id-counts)
                    (every? #(= (set (first ids-by-seed)) (set %)) ids-by-seed)
-                   (every? (fn [[_ rows]]
-                             (= (count rows) (count (set (map :id rows)))))
-                           rows-by-seed)
+                   (every? (fn [ids] (= (count ids) (count (set ids)))) (map (fn [[_ rows]] (map :id rows)) rows-by-seed))
                    (= seed-count (count baseline-rows))
                    (= 1 (count (set (map :parameters experiments))))
                    (< 1 (count (set (vals changed-values-by-id))))

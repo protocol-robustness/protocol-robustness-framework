@@ -48,6 +48,12 @@
    :output-schema
    :composition-contract
    :declared-dependencies
+   ;; Optional authority and composition declarations are data, not entrypoints.
+   ;; They are included in the descriptor projection so a rooted resolution
+   ;; cannot be reinterpreted using an uncommitted registry-side table.
+   :semantic-operation-classes
+   :semantic-composition/modules
+   :semantic-composition/policy-schema-refs
    :verification/contract
    ;; A verifier capability declares the exact subject contract it can assess.
    ;; This field is part of descriptor identity so selection cannot be changed
@@ -76,7 +82,8 @@
     (integer? v) v
     (string? v) v
     (keyword? v) v
-    (set? v) (vec (sort (map project-canonical v)))
+    (set? v) (vec (sort-by hc/canonical-bytes-hex
+                           (map project-canonical v)))
     (map? v) (into {} (map (fn [[k val]] [k (project-canonical val)])) v)
     (vector? v) (mapv project-canonical v)
     (seq? v) (mapv project-canonical v)
@@ -176,6 +183,77 @@
     (conj {:violation/id :violation/missing-composition-output
            :details {}})))
 
+(def ^:private semantic-operation-classes
+  #{:ordinary :force-authorisation-override :never-overrideable})
+
+(defn- distinct-vector-or-set?
+  [values]
+  (and (or (vector? values) (set? values))
+       (or (set? values) (= (count values) (count (distinct values))))
+       (every? some? values)))
+
+(defn- valid-module-identity?
+  [value]
+  (or (keyword? value)
+      (string? value)
+      (and (vector? value)
+           (seq value)
+           (every? #(or (keyword? %) (string? %)) value))))
+
+(defn- validate-semantic-operation-classes
+  [classes]
+  (cond
+    (nil? classes) []
+    (not (map? classes))
+    [{:violation/id :violation/invalid-semantic-operation-classes
+      :details {:value classes}}]
+    :else
+    (into []
+          (keep (fn [[operation-id class]]
+                  (when-not (and (keyword? operation-id)
+                                 (namespace operation-id)
+                                 (contains? semantic-operation-classes class))
+                    {:violation/id :violation/invalid-semantic-operation-class
+                     :details {:operation-id operation-id :class class}})))
+          classes)))
+
+(defn- validate-semantic-composition-modules
+  [modules]
+  (cond
+    (nil? modules) []
+    (not (map? modules))
+    [{:violation/id :violation/invalid-semantic-composition-modules
+      :details {:value modules}}]
+    (seq (remove #{:actions :state-regions :invariants} (keys modules)))
+    [{:violation/id :violation/unknown-semantic-composition-module-kind
+      :details {:keys (vec (remove #{:actions :state-regions :invariants}
+                                   (keys modules)))}}]
+    :else
+    (into []
+          (mapcat (fn [[module-kind values]]
+                    (when-not (and (distinct-vector-or-set? values)
+                                   (every? valid-module-identity? values))
+                      [{:violation/id :violation/invalid-semantic-composition-module-members
+                        :details {:module-kind module-kind :values values}}])))
+          modules)))
+
+(defn- validate-semantic-policy-schema-refs
+  [refs]
+  (cond
+    (nil? refs) []
+    (not (map? refs))
+    [{:violation/id :violation/invalid-semantic-policy-schema-refs
+      :details {:value refs}}]
+    :else
+    (into []
+          (keep (fn [[policy-key schema-id]]
+                  (when-not (and (keyword? policy-key)
+                                 (keyword? schema-id)
+                                 (namespace schema-id))
+                    {:violation/id :violation/invalid-semantic-policy-schema-ref
+                     :details {:policy-key policy-key :schema-id schema-id}})))
+          refs)))
+
 (defn validate-capability
   "Validate a capability descriptor structurally.
    Returns {:valid? bool, :violations [violation-maps]}."
@@ -273,7 +351,13 @@
                   v deps)
         v (if-let [cc (:composition-contract cap)]
             (into v (validate-embedded-composition-contract cc))
-            v)]
+            v)
+        v (into v (validate-semantic-operation-classes
+                   (:semantic-operation-classes cap)))
+        v (into v (validate-semantic-composition-modules
+                   (:semantic-composition/modules cap)))
+        v (into v (validate-semantic-policy-schema-refs
+                   (:semantic-composition/policy-schema-refs cap)))]
     {:valid? (empty? v)
      :violations (vec v)}))
 
@@ -312,6 +396,24 @@
    package identity and sealing roots, not the executable artifact itself."
   [pkg]
   (hc/domain-hash package-manifest-domain-tag (package-projection pkg)))
+
+(defn valid-package-projection?
+  "True when a serialized package projection has the closed shape emitted by
+   `package-projection`. This lets portable resolution verification recompute
+   package roots without loading a package or consulting a registry."
+  [projection]
+  (and (map? projection)
+       (contains? projection :extension/capabilities)
+       (every? (conj (set package-identity-fields) :extension/capabilities)
+               (keys projection))
+       (vector? (:extension/capabilities projection))
+       (every? (fn [capability]
+                 (and (map? capability)
+                      (every? (set capability-projection-fields)
+                              (keys capability))
+                      (keyword? (:capability/kind capability))
+                      (keyword? (:capability/id capability))))
+               (:extension/capabilities projection))))
 
 ;; ── package validation ────────────────────────────────────────────────────
 

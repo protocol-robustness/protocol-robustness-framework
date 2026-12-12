@@ -22,7 +22,9 @@
             [clojure.string :as str]
             [resolver-sim.assurance.subject-decisions :as d]
             [resolver-sim.accounting.partial-fill-review :as a]
-            [resolver-sim.hash.canonical :as canonical])
+            [resolver-sim.hash.canonical :as canonical]
+            [resolver-sim.benchmark.signing :as signing]
+            [resolver-sim.evidence.finalization-signature :as signatures])
   (:import [java.security KeyPairGenerator]
            [java.util Base64]
            [java.nio.file Files]))
@@ -43,12 +45,41 @@
 (defn pem [pair]
   (str "-----BEGIN PUBLIC KEY-----\n" (.encodeToString (Base64/getEncoder) (.getEncoded (.getPublic pair))) "\n-----END PUBLIC KEY-----\n"))
 
+(def signature-operations
+  {:canonical-public-key (fn [content]
+                           (let [key (signing/parse-public-key-content content)]
+                             (str "-----BEGIN PUBLIC KEY-----\n"
+                                  (.encodeToString (Base64/getEncoder) (.getEncoded key))
+                                  "\n-----END PUBLIC KEY-----\n")))
+   :build-envelope signatures/build-envelope*
+   :verify-envelope (fn [profile envelope content]
+                      (signatures/verify-envelope*
+                       profile envelope (signing/parse-public-key-content content)))})
+
+(defn decision-policy [fields]
+  (d/policy signature-operations fields))
+
+(defn decision-initial-state [policy]
+  (d/initial-state signature-operations policy))
+
+(defn decision-sign [request private-key]
+  (d/sign-decision signature-operations request private-key))
+
+(defn decision-reconstruct [policy verifier subjects history]
+  (d/reconstruct signature-operations policy verifier subjects history))
+
+(defn decision-reconstruct-at [policy verifier subjects history checkpoint]
+  (d/reconstruct-at signature-operations policy verifier subjects history checkpoint))
+
+(defn decision-append [policy verifier subjects history event]
+  (d/append signature-operations policy verifier subjects history event))
+
 (defn build-log [p verifier subjects actions keys]
   (reduce (fn [history [subject action]]
-            (let [state (d/reconstruct p verifier subjects history)
+            (let [state (decision-reconstruct p verifier subjects history)
                   request (d/decision p state verifier subject action)
-                  event (d/sign-decision request (.getPrivate (keys (if (= action :ratify) :ratifier :reviewer))))]
-              (d/append p verifier subjects history event))) [] actions))
+                  event (decision-sign request (.getPrivate (keys (if (= action :ratify) :ratifier :reviewer))))]
+              (decision-append p verifier subjects history event))) [] actions))
 
 (defn decision-view [event]
   {:root (:artifact/root event) :action (name (:decision event))
@@ -83,8 +114,8 @@
         invalid (first (filter :synthetic? (:allocation by-phase)))
         settled (first (:realized by-phase))
         history-view (fn [p events]
-                       (let [state (d/reconstruct p verifier subjects events)]
-                         {:policy (policy-view p (d/initial-state p))
+                       (let [state (decision-reconstruct p verifier subjects events)]
+                         {:policy (policy-view p (decision-initial-state p))
                           :events (mapv decision-view events)
                           :checkpoint {:root (:history/root state) :sequence (:sequence state)}
                           :authoritativeSubject (get-in state [:authoritative :subject/root])}))]
@@ -159,7 +190,7 @@
           verification (read-edn directory "verification.edn")
           artifacts (concat [a/validation-definition] (vals policies) (vals subjects) (mapcat val histories))
           heads (into {} (for [[phase p] policies]
-                           [phase (let [state (d/reconstruct-at p verifier subjects (histories phase) (checkpoints phase))]
+                           [phase (let [state (decision-reconstruct-at p verifier subjects (histories phase) (checkpoints phase))]
                                     (d/ensure! (some? (:authoritative state)) :missing-ratified-statement)
                                     (get-in state [:authoritative :subject/root]))]))]
       (when anchors
@@ -254,10 +285,10 @@
   (let [source (a/load-evidence! source-directory source-manifest-pin) verifier (a/verifier source)
         keys {:reviewer (keypair) :ratifier (keypair)}
         policies (into {} (for [phase [:allocation :realized]]
-                            [phase (d/policy {:domain a/domain :purpose (a/purposes phase) :scope a/scope :subject-schema a/schema
-                                             :validation-root a/validation-root
-                                             :reviewer {:id "local-accounting-reviewer" :public-key (pem (:reviewer keys))}
-                                             :ratifier {:id "local-accounting-ratifier" :public-key (pem (:ratifier keys))}})]))
+                            [phase (decision-policy {:domain a/domain :purpose (a/purposes phase) :scope a/scope :subject-schema a/schema
+                                                     :validation-root a/validation-root
+                                                     :reviewer {:id "local-accounting-reviewer" :public-key (pem (:reviewer keys))}
+                                                     :ratifier {:id "local-accounting-ratifier" :public-key (pem (:ratifier keys))}})]))
         original (a/statement source :allocation) invalid (a/statement source :allocation true nil)
         realized (a/statement source :realized)
         subjects (into {} (map (juxt :artifact/root identity) [original invalid realized]))
@@ -265,11 +296,11 @@
                                           [[original :accept] [invalid :reject] [original :ratify]] keys)
                    :realized (build-log (:realized policies) verifier subjects [[realized :accept] [realized :ratify]] keys)}
         checkpoints (into {} (for [[phase p] policies]
-                               [phase (select-keys (d/reconstruct p verifier subjects (histories phase)) [:history/root :sequence])]))
+                               [phase (select-keys (decision-reconstruct p verifier subjects (histories phase)) [:history/root :sequence])]))
         verification (into {} (for [[id s] subjects] [id (verifier s)]))
         artifacts (concat [a/validation-definition] (vals policies) (vals subjects) (mapcat val histories))]
     (doseq [[file data] {"policies.edn" policies "subjects.edn" subjects "histories.edn" histories
-                        "checkpoints.edn" checkpoints "verification.edn" verification}]
+                         "checkpoints.edn" checkpoints "verification.edn" verification}]
       (write-edn directory file data))
     (spit (io/file directory "summary.json") (json/write-str (summary source-manifest-pin source policies subjects histories verifier) :indent true))
     (spit (io/file directory "canonical-preimages.json") (json/write-str (canonical-preimages artifacts) :indent true))
@@ -287,14 +318,14 @@
                              :realizedRecordFileSha256 (sha-of "accounting-ratification-realized.edn")}
                             :indent true)))
     (doseq [[output input] {"subject-decisions.clj" "framework/src/resolver_sim/assurance/subject_decisions.clj"
-                           "partial-fill-review.clj" "framework/src/resolver_sim/accounting/partial_fill_review.clj"
-                           "run.clj" "examples/partial-fill/accounting-review/run.clj"
-                           "README.md" "examples/partial-fill/accounting-review/README.md"
-                           "ui-description.md" "examples/partial-fill/accounting-review/ui-description.md"
-                           "subject-decisions-test.clj" "framework/test/resolver_sim/assurance/subject_decisions_test.clj"
-                           "partial-fill-review-test.clj" "framework/test/resolver_sim/accounting/partial_fill_review_test.clj"
-                           "AccountingReviewBoundary.t.sol" "examples/partial-fill/accounting-review/AccountingReviewBoundary.t.sol"
-                           "architecture.md" "docs/architecture/subject-decisions-and-accounting.md"}]
+                            "partial-fill-review.clj" "framework/src/resolver_sim/accounting/partial_fill_review.clj"
+                            "run.clj" "examples/partial-fill/accounting-review/run.clj"
+                            "README.md" "examples/partial-fill/accounting-review/README.md"
+                            "ui-description.md" "examples/partial-fill/accounting-review/ui-description.md"
+                            "subject-decisions-test.clj" "framework/test/resolver_sim/assurance/subject_decisions_test.clj"
+                            "partial-fill-review-test.clj" "framework/test/resolver_sim/accounting/partial_fill_review_test.clj"
+                            "AccountingReviewBoundary.t.sol" "examples/partial-fill/accounting-review/AccountingReviewBoundary.t.sol"
+                            "architecture.md" "docs/architecture/subject-decisions-and-accounting.md"}]
       (io/copy (io/file input) (io/file directory output)))
     (write-bundle-manifest! directory)
     (let [bundle-manifest (a/file-root (Files/readAllBytes (.toPath (io/file directory "manifest.json"))))

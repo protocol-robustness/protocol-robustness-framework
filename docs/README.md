@@ -12,9 +12,6 @@ Primary project framing and status live in the root `../README.md`.
 | Run validation suite | `testing/RUNNING_TESTS.md` |
 | Understand adapter / framework boundaries | `architecture/framework-boundaries.md` |
 | Define adopter-owned protocol and assurance responsibilities | `architecture/ADOPTER_RESPONSIBILITIES.md` |
-| Define Sew accounting conservation semantics and bucket taxonomy | `architecture/SEW_ACCOUNTING_SEMANTICS_V1.md` |
-| Define Sew canonical domain-qualified asset identity | `architecture/SEW_ASSET_IDENTITY_V1.md` |
-| Define Sew canonical accounting projection | `architecture/SEW_ACCOUNTING_PROJECTION_V1.md` |
 | Define successor and admission rules | `architecture/SUCCESSOR_RULES.md`, `architecture/ADMISSION_INTEGRATION.md` |
 | Scenario index and protocol properties | `scenarios.md` |
 | Protocol design findings index | `findings/` |
@@ -129,7 +126,7 @@ Primary project framing and status live in the root `../README.md`.
 | `architecture/CLAIMS_AND_REGISTRY_ARCHITECTURE.md` | Claim semantics, evaluator paths, dependencies, registry boundaries, and auditability |
 | `architecture/ADAPTER_AUTHORING_GUIDE.md` | How to implement a protocol adapter |
 | `architecture/DECISION_FRAMEWORK.md` | Confidence-level calibration for reviewers |
-| `architecture/framework-boundaries.md` | Framework / adapter / Sew / research track boundaries |
+| `architecture/framework-boundaries.md` | Framework and application boundaries |
 | `architecture/ADOPTER_RESPONSIBILITIES.md` | Protocol-author responsibilities for semantics, policy, and assurance claims |
 | `architecture/SUCCESSOR_RULES.md` | Protocol-owned successor topology, correction, and finalization rules |
 | `architecture/ADMISSION_INTEGRATION.md` | Adopter-owned admission policy and authoritative outcome contract |
@@ -191,24 +188,6 @@ Primary project framing and status live in the root `../README.md`.
 | `security-model.md` | Simulation threat model and security assumptions |
 | `research/FORCE_AUTHORISATION_AND_CUSTODY_THREAT_MODEL.md` | Bounded force-authorisation, custody, and forensic-evidence threat model |
 | `requirements/sybil-mitigation-roadmap.md` | Sybil ring mitigation requirements |
-
-## Protocol-specific reference
-
-### Sew (dispute resolution / escrow / yield)
-
-| Document | Description |
-|---|---|
-| `protocols/sew/STATE_MACHINE_GENERATED.md` | Sew protocol state machine (canonical) |
-| `protocols/sew/TRANSITION_COVERAGE_GENERATED.md` | Sew transition coverage (canonical) |
-| `protocols/sew/sew_action_identifiers.md` | Sew action identifier reference |
-| `overview/REUSABLE_COMPONENTS.md` | Adapter/harness/fixture reuse guide |
-| `overview/OUTCOME_MODEL.md` | Cross-protocol outcome model and migration plan |
-| `overview/USE_OF_FUNDS.md` | Use-of-funds accounting contract |
-| `overview/CAPABILITY_STATUS.md` | Current capability, coverage, parity, and limitation matrix |
-| `overview/SEMANTIC_VOCAB.md` | Semantic vocabulary registry |
-| `overview/SEMANTIC_REGISTRY.edn` | Semantic registry EDN data |
-| `yield/YIELD_INVARIANTS.md` | Yield-general invariant catalog |
-| `yield/YIELD_BEARING_INVARIANTS.md` | Yield-bearing asset invariants |
 
 ### Proposed Solidity upgrades
 

@@ -49,6 +49,10 @@
   {:package/id (:extension/id package)
    :package/version (:extension/version package)
    :package-root (em/package-root package)
+   ;; Keep the identity projection beside the provider only until resolution is
+   ;; materialized. Portable snapshots need it to verify capability inclusion
+   ;; under the claimed package root without consulting a live registry.
+   :package-projection (em/package-projection package)
    :sealed (em/sealed-classification package)})
 
 (defn- entry

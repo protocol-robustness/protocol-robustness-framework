@@ -17,9 +17,9 @@ parameter space?*
 trials. No state machine; no per-event accounting. Uses `stochastic/` for
 the payoff functions.
 
-**Calibration:** `stochastic/economics.clj` uses the same fee/bond formula
-(`quot (* escrow fee-bps) 10000`) as `protocols/sew/accounting.clj`. They are
-independently implemented but numerically identical by design.
+**Calibration:** `stochastic/economics.clj` uses the fee/bond formula
+`(quot (* escrow fee-bps) 10000)`. Payoff estimation and protocol accounting
+remain separate implementations.
 
 **Output:** Dominance ratios, expected-value tables, parameter sensitivity
 surfaces.
@@ -30,8 +30,9 @@ surfaces.
 
 **Question:** *Does this specific attack sequence violate a protocol guarantee?*
 
-**Mechanism:** Replays deterministic event sequences through the Sew state
-machine (`contract_model/replay`), checking all 31 invariants at every step.
+**Mechanism:** Replays deterministic event sequences through a protocol state
+machine (`contract_model/replay`), checking the configured invariants at each
+step.
 Produces machine-readable JSON traces (`data/fixtures/traces/`).
 
 **Output:** Pass/fail per invariant, minimal counterexample traces.

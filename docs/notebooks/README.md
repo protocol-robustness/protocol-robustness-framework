@@ -65,7 +65,7 @@ dataset, and serves the notebook in your browser. For manual steps instead:
 ```bash
 make xtdb          # or: bb xtdb:up
 bb explorer:seed
-clojure -M:notebooks:with-sew -m notebooks.serve
+clojure -M:notebooks:with-protocol -m notebooks.serve
 ```
 
 `bb explorer:seed` truncates and repopulates the explorer `sim_*` tables; it is
@@ -143,7 +143,7 @@ Each workbench section links to the backing artifact where available.
 ## Architecture
 
 Workbenches are Clojure files that:
-1. Require the same `protocols/sew/` and `contract_model/` namespaces used by the
+1. Require the protocol adapter and `contract_model/` namespaces used by the
    production simulation — there is no separate "notebook data model."
 2. Call `clerk/html` and `clerk/md` to render results as rich HTML inside the Clerk
    viewer.

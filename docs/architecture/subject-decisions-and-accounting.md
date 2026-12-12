@@ -12,6 +12,10 @@ must declare that same root; statements cannot select another verifier. The
 method record specifies checks and the independent verifier's spec/corpus.
 This is an explicit trusted-code boundary, not a proof of arbitrary code: the
 retained source snapshots permit inspection and replay of the implementation.
+Signature handling is also injected: policy construction receives a canonical
+public-key function, while decision signing and reconstruction receive envelope
+build/verify functions. The acceptance state machine imports neither benchmark
+signing nor evidence finalization and cannot select a provider itself.
 
 The accounting adapter owns the statement schema, retained-evidence validation,
 allocation/reconciliation checks, eligibility, accounting purposes and scope.
@@ -22,8 +26,7 @@ Inspected existing implementations:
 | Existing mechanism | Reused boundary / reason for keeping semantics intact |
 | --- | --- |
 | `hash.canonical` / `hash.reference` | Existing canonical V1 encoding and SHA-256 references; new string domains only |
-| `evidence.finalization-signature` generic profile API | Existing detached Ed25519 encoding and cryptographic verification, under an additive subject-decision profile |
-| `benchmark.signing` | Existing Ed25519 PEM parsing |
+| Caller-supplied signature operations | Provider supplies canonical public-key normalization and profile-bound envelope build/verify behavior; the acceptance state machine treats these as trusted operations |
 | `network.researcher-challenges` | Signed-history pattern, but challenge/reward/enrollment decisions remain research-specific and unchanged |
 | `benchmark.research-claim-acceptance` | Canonical claim assertion, explicitly lacks independent authentication of its opaque decision evidence; cannot be reused as signed accounting acceptance |
 | `governed-authority-transition` | V1 explicitly fixes configuration adoption; not a generic subject-decision kernel |
@@ -31,7 +34,9 @@ Inspected existing implementations:
 | Accounting reductions | Additive arithmetic does not establish restricted-capital rights, payment coverage or acceptance |
 | Independent exact pro-rata verifier | Reconstruct per-recipient amounts from source requests, caps and available capital, without calling the allocator |
 
-No primitive extraction or research/canonical identity migration is required.
+No signature primitive extraction or research/canonical identity migration is
+required. An adapter may continue to compose the existing Ed25519 envelope and
+key-parsing functions, but that choice is outside the assurance substrate.
 
 ## Three states and separate authorities
 

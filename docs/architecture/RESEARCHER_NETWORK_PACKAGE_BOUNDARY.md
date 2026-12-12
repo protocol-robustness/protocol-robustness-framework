@@ -30,9 +30,12 @@ network closure. No reverse dependency or cycle was found.
 
 The network formerly imported implementation namespaces directly for
 verification, claim derivation, acceptance, lifecycle and rewards. Those
-imports now cross the two façade APIs. Other direct requirements—signing,
-canonical hashing/reference handling, and forensic evidence composition—are
-shared foundation APIs and are intentionally not copied into research.
+imports now cross the two façade APIs. Canonical hashing/reference handling and
+forensic evidence composition remain shared foundation dependencies. The
+domain-neutral `assurance.subject-decisions` substrate does not import
+benchmark signing or evidence finalization; callers inject canonical-key,
+envelope-build, and envelope-verify operations. This keeps signature-provider
+selection outside the acceptance state machine.
 
 The research-contract and incentive package candidates now each have an
 explicit dependency manifest under `packages/prf-research-contracts/` and

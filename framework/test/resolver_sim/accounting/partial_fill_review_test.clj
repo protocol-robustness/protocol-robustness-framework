@@ -13,7 +13,8 @@
 
 (defn setup [phase]
   (let [reviewer (helpers/keypair) ratifier (helpers/keypair)
-        p (d/policy {:domain a/domain :purpose (a/purposes phase) :scope a/scope :subject-schema a/schema
+        p (d/policy helpers/signature-operations
+                    {:domain a/domain :purpose (a/purposes phase) :scope a/scope :subject-schema a/schema
                      :validation-root a/validation-root
                      :reviewer {:id "fixture-accounting-reviewer" :public-key (helpers/public-pem reviewer)}
                      :ratifier {:id "fixture-accounting-ratifier" :public-key (helpers/public-pem ratifier)}})
@@ -49,9 +50,9 @@
   (doseq [phase [:allocation :realized]]
     (let [{:keys [p verifier subjects subject] :as f} (setup phase)
           a (helpers/request f [] :accept)
-          accepted (d/reconstruct p verifier subjects [a])
+          accepted (d/reconstruct helpers/signature-operations p verifier subjects [a])
           ratification (helpers/request f [a] :ratify)
-          state (d/reconstruct p verifier subjects [a ratification])]
+          state (d/reconstruct helpers/signature-operations p verifier subjects [a ratification])]
       (is (nil? (:authoritative accepted)))
       (is (= (:artifact/root subject) (get-in state [:authoritative :subject/root])))
       (is (= (:artifact/root a) (get-in state [:authoritative :acceptance/root])))
@@ -63,9 +64,9 @@
         f (assoc f :subject bad :subjects {(:artifact/root bad) bad})
         {:keys [verifier subjects]} f
         review (helpers/request f [] :reject)]
-    (is (thrown? Exception (d/reconstruct p verifier subjects [(helpers/request f [] :accept)])))
-    (is (= :reject (get-in (d/reconstruct p verifier subjects [review]) [:decisions (:artifact/root bad) :decision])))
-    (is (thrown? Exception (d/reconstruct p verifier subjects [review (helpers/request f [review] :ratify)])))))
+    (is (thrown? Exception (d/reconstruct helpers/signature-operations p verifier subjects [(helpers/request f [] :accept)])))
+    (is (= :reject (get-in (d/reconstruct helpers/signature-operations p verifier subjects [review]) [:decisions (:artifact/root bad) :decision])))
+    (is (thrown? Exception (d/reconstruct helpers/signature-operations p verifier subjects [review (helpers/request f [review] :ratify)])))))
 
 (deftest accounting-bindings-and-coverage-cannot-be-silently-expanded
   (let [original (a/statement @evidence :realized)]
@@ -107,12 +108,12 @@
         accept (helpers/request f [] :accept)
         reject (helpers/request f [] :reject)]
     (is (false? (:verified? (a/verify-statement @evidence incomplete))))
-    (is (thrown? Exception (d/reconstruct p verifier (:subjects f) [accept])))
+    (is (thrown? Exception (d/reconstruct helpers/signature-operations p verifier (:subjects f) [accept])))
     (is (= :reject
-           (get-in (d/reconstruct p verifier (:subjects f) [reject])
+           (get-in (d/reconstruct helpers/signature-operations p verifier (:subjects f) [reject])
                    [:decisions (:artifact/root incomplete) :decision])))
     (is (thrown? Exception
-                 (d/reconstruct p verifier (:subjects f)
+                 (d/reconstruct helpers/signature-operations p verifier (:subjects f)
                                 [reject (helpers/request f [reject] :ratify)])))))
 
 (deftest cross-history-consistency-requires-shared-operation-and-evidence

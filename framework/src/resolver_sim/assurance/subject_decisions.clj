@@ -3,10 +3,7 @@
    A trusted policy and verifier are inputs, never inferred from signed history.
    This API has no capital, obligation-creation, network or execution capability."
   (:require [resolver-sim.hash.canonical :as canonical]
-            [resolver-sim.hash.reference :as reference]
-            [resolver-sim.benchmark.signing :as signing]
-            [resolver-sim.evidence.finalization-signature :as signatures])
-  (:import [java.util Base64]))
+            [resolver-sim.hash.reference :as reference]))
 
 (def decision-schema "subject-decision.v2")
 (def history-schema "subject-decision-history.v2")
@@ -49,23 +46,28 @@
   (let [body (assoc fields :artifact/schema schema)]
     (assoc body :artifact/root (artifact-root body))))
 
-(defn canonical-key [pem]
-  (let [key (signing/parse-public-key-content pem)]
-    (str "-----BEGIN PUBLIC KEY-----\n"
-         (.encodeToString (Base64/getEncoder) (.getEncoded key))
-         "\n-----END PUBLIC KEY-----\n")))
+(defn- require-signature-operations! [operations]
+  (ensure! (and (map? operations)
+                (every? ifn? (map operations [:canonical-public-key
+                                              :build-envelope
+                                              :verify-envelope])))
+           :invalid-signature-operations)
+  operations)
 
 (defn policy
   "The consumer independently pins this complete policy/root and key material.
    V1 uses immutable roles, one purpose, and supersession rather than revocation."
-  [{:keys [domain purpose scope subject-schema validation-root reviewer ratifier]}]
+  [signature-operations
+   {:keys [domain purpose scope subject-schema validation-root reviewer ratifier]}]
+  (require-signature-operations! signature-operations)
   (ensure! (and (qualified-keyword? domain) (qualified-keyword? purpose)
                 (string? scope) (seq scope) (string? subject-schema)
                 (reference/valid-sha256-ref? validation-root)
                 (every? #(= #{:id :public-key} (set (keys %))) [reviewer ratifier])
                 (every? #(and (string? (:id %)) (seq (:id %))) [reviewer ratifier]))
            :invalid-policy)
-  (let [reviewer (update reviewer :public-key canonical-key)
+  (let [canonical-key (:canonical-public-key signature-operations)
+        reviewer (update reviewer :public-key canonical-key)
         ratifier (update ratifier :public-key canonical-key)]
     (ensure! (and (not= (:id reviewer) (:id ratifier))
                   (not= (:public-key reviewer) (:public-key ratifier))) :roles-must-be-distinct)
@@ -75,13 +77,14 @@
              :revocation :immutable-decisions-successor-only
              :effects :content-adoption-only})))
 
-(defn validate-policy! [p]
-  (ensure! (= p (policy (select-keys p [:domain :purpose :scope :subject-schema :validation-root :reviewer :ratifier])))
+(defn validate-policy! [signature-operations p]
+  (ensure! (= p (policy signature-operations
+                        (select-keys p [:domain :purpose :scope :subject-schema :validation-root :reviewer :ratifier])))
            :policy-identity-mismatch)
   p)
 
-(defn initial-state [p]
-  (validate-policy! p)
+(defn initial-state [signature-operations p]
+  (validate-policy! signature-operations p)
   {:history/root (root history-schema {:policy/root (:artifact/root p)})
    :sequence 0 :decisions {} :authoritative nil})
 
@@ -151,12 +154,14 @@
                                 (get-in state [:decisions (:artifact/root subject) :artifact/root]))
              :supersedes/root (when (= :ratify action) (get-in state [:authoritative :subject/root]))})))
 
-(defn sign-decision [request private-key]
+(defn sign-decision [signature-operations request private-key]
+  (require-signature-operations! signature-operations)
   (assoc request :authorization
-         (signatures/build-envelope* signature-profile (:artifact/root request)
-                                     (:authority/id request) private-key)))
+         ((:build-envelope signature-operations) signature-profile
+                                                 (:artifact/root request) (:authority/id request) private-key)))
 
-(defn- authenticate! [p event]
+(defn- authenticate! [signature-operations p event]
+  (require-signature-operations! signature-operations)
   (let [authority (if (= :ratify (:decision event)) (:ratifier p) (:reviewer p))
         envelope (:authorization event)
         digest (:artifact/root event)
@@ -168,12 +173,11 @@
                   (= payload (:payload envelope))
                   (= #{:algorithm :key-id :value} (set (keys (:signature envelope))))
                   (= (:id authority) (get-in envelope [:signature :key-id]))
-                  (:valid? (signatures/verify-envelope*
-                            signature-profile envelope
-                            (signing/parse-public-key-content (:public-key authority)))))
+                  (:valid? ((:verify-envelope signature-operations)
+                            signature-profile envelope (:public-key authority))))
              :invalid-or-unauthorized-signature)))
 
-(defn- advance [p verifier subjects state event]
+(defn- advance [signature-operations p verifier subjects state event]
   (ensure! (and (= decision-fields (set (keys event)))
                 (= decision-schema (:artifact/schema event))
                 (= (:artifact/root event) (artifact-root event))
@@ -182,7 +186,7 @@
                 (= (:artifact/root p) (:policy/root event))) :invalid-decision-binding)
   (ensure! (and (= (:history/root state) (:history/predecessor-root event))
                 (= (:sequence state) (:sequence event))) :stale-or-replayed-decision)
-  (authenticate! p event)
+  (authenticate! signature-operations p event)
   (let [subject (get subjects (:subject/root event))
         {report :report verification-root :verification/root} (verify-subject p verifier subject)
         prior (get-in state [:decisions (:subject/root event)])
@@ -220,19 +224,21 @@
   "Replay the entire authenticated history from a pinned policy and evidence
    resolver. No supplied cached state, verification report or head is trusted.
    This local log detects known conflicts; it does not prove global latestness."
-  [p verifier subjects history]
+  [signature-operations p verifier subjects history]
   (ensure! (and (map? subjects) (vector? history)) :invalid-reconstruction-input)
-  (reduce #(advance p verifier subjects %1 %2) (initial-state p) history))
+  (require-signature-operations! signature-operations)
+  (reduce #(advance signature-operations p verifier subjects %1 %2)
+          (initial-state signature-operations p) history))
 
-(defn append [p verifier subjects history event]
+(defn append [signature-operations p verifier subjects history event]
   (let [candidate (conj history event)]
-    (reconstruct p verifier subjects candidate)
+    (reconstruct signature-operations p verifier subjects candidate)
     candidate))
 
 (defn reconstruct-at
   "Verify a complete history against an independently retained head/count.
    A trusted checkpoint detects truncation; a self-supplied head does not."
-  [p verifier subjects history checkpoint]
-  (let [state (reconstruct p verifier subjects history)]
+  [signature-operations p verifier subjects history checkpoint]
+  (let [state (reconstruct signature-operations p verifier subjects history)]
     (ensure! (= checkpoint (select-keys state [:history/root :sequence])) :checkpoint-mismatch)
     state))

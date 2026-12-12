@@ -1,5 +1,10 @@
 Semantic Composition V1 — Conformance Test Vectors
 
+Status: Historical vectors. The fixed Sew module derivation in this document
+was superseded by the capability-owned semantic declaration contract in
+`SEMANTIC_COMPOSITION_V1.md` (§3–§4). These examples are retained for historical
+traceability and are not conformance evidence for the current constructor.
+
 Overview
 This document defines conformance test vectors for `semantic-composition.v1` (Phase 2A authoritative constructor). Each vector specifies a composition input (a map of composition fields, excluding `:semantic-composition/root` which is derived), the expected canonical projection, and the expected composition root.
 

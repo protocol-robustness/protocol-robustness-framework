@@ -132,11 +132,12 @@
       (is (= :reject (:admission d)))
       (is (some #{:selection-stale-or-absent} (:blocking-reasons d))))))
 
-(deftest ordinary-ingress-independent-of-extension-selection
-  (testing "ordinary ingress proceeds regardless of extension installation/selection"
+(deftest domain-operation-without-rooted-declaration-fails-closed
+  (testing "an operation is not ordinary based on its identity alone"
     (doseq [[cfg sel] [[h1 nil] [h1 (selected-selection h1)] [nil nil]]]
       (let [d (selection/classify-under-authoritative-selection
                installed-packages cfg sel
-               {:operation-id :sew/escrow-principal-deposited
+               {:operation-id :example/escrow-principal-deposited
                 :scope (scope :in 100) :permits []})]
-        (is (= :proceed-ordinary (:admission d)))))))
+        (is (= :reject (:admission d)))
+        (is (= :never-overrideable (:semantic-operation-class d)))))))

@@ -1,6 +1,9 @@
 (ns resolver-sim.research.interactions-test
   (:require [clojure.test :refer [deftest is testing]]
+            [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [resolver-sim.assurance.subject-decisions :as subject-decisions]
+            [resolver-sim.assurance.subject-decisions-test :as subject-decision-fixtures]
             [resolver-sim.hash.reference :as ref]
             [resolver-sim.research.interactions :as interactions])
   (:import [java.security KeyPairGenerator]
@@ -28,12 +31,13 @@
               :reason :no-applicable-relationship-record
               :relationship-roots []}
              (interactions/independence-result
-              {:activity-root activity :researcher a :reviewer b :relationships []}))))
+              {:activity-root activity :researcher a :reviewer b :relationships []
+               :relationships-complete? true}))))
     (testing "the same principal cannot review their own work, even with an admitted assessment"
       (is (= :self-review
              (:reason (interactions/independence-result
                        {:activity-root activity :researcher a :reviewer a
-                        :relationships []
+                        :relationships [] :relationships-complete? true
                         :eligibility-assessment
                         {:assessment/activity-root activity
                          :assessment/principal-refs ["researcher-a" "researcher-a"]
@@ -42,7 +46,8 @@
                          :assessment/result :independent}})))))
     (testing "eligibility basis is rooted and policy scoped"
       (let [request {:activity-root activity :researcher a :reviewer b
-                     :relationships [] :policy-root policy}
+                     :relationships [] :relationships-complete? true
+                     :policy-root policy}
             basis (interactions/eligibility-basis request)]
         (is (ref/valid-sha256-ref? (:eligibility/root basis)))
         (is (= :independence-unknown (:eligibility/result basis)))
@@ -80,7 +85,7 @@
                      :status :declared :supersedes-root (:relationship/root old)})
         forged-correction (assoc correction :relationship/root (root "9"))
         request {:activity-root activity :researcher a :reviewer b
-                 :eligibility-assessment assessment}]
+                 :relationships-complete? true :eligibility-assessment assessment}]
     (testing "a retained supersession chain excludes the old verified conflict"
       (let [relationships [old correction]
             result (interactions/independence-result
@@ -105,6 +110,82 @@
         (is (= :independent
                (:status (interactions/independence-result
                          (assoc request :relationships [expired] :as-of 10)))))))))
+
+(deftest incomplete-relationship-set-does-not-assert-independence
+  (let [activity (root "a") a (principal "researcher-a") b (principal "researcher-b")
+        verified (interactions/build-relationship
+                  {:type :common-control :subjects [a b] :activity-root activity
+                   :provenance :adjudicated :evidence-roots [(root "c")]
+                   :status :verified :determination-root (root "d")})
+        result (interactions/independence-result
+                {:activity-root activity :researcher a :reviewer b
+                 :relationships [verified]})
+        basis (interactions/eligibility-basis
+               {:activity-root activity :researcher a :reviewer b :relationships []
+                :relationships-complete? false :policy-root (root "b")})
+        classification (interactions/classify-independence
+                        {:status :independence-unknown
+                         :reason :no-applicable-relationship-record}
+                        {:policy/root (root "e") :unknown-policy :allow-unknown})]
+    (is (= :independence-unresolved (:status result)))
+    (is (= :relationship-set-incomplete (:reason result)))
+    (is (= :independence-unresolved (:eligibility/result basis)))
+    (is (= :provisionally-eligible (:status classification)))
+    (is (= (root "e") (:policy/root classification)))
+    (is (= :allow-unknown (:policy/unknown-policy classification)))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #"rooted policy citation"
+                          (interactions/classify-independence
+                           {:status :independence-unknown}
+                           {:unknown-policy :allow-unknown})))))
+
+(deftest independence-relationship-fixture-exercises-admitted-status-semantics
+  (let [fixture (edn/read-string
+                 (slurp (io/resource
+                         "examples/researcher-incentive/eas-02/independence-relationships.edn")))
+        activity (:activity fixture)
+        researcher (:researcher fixture)
+        reviewer (:reviewer fixture)
+        principal-by-ref {(:principal/ref researcher) researcher
+                          (:principal/ref reviewer) reviewer}
+        build (fn [{:keys [type status provenance subjects evidence determination
+                           supersedes valid-until]}]
+                (interactions/build-relationship
+                 {:type type :status status :provenance provenance
+                  :activity-root activity
+                  :subjects (mapv principal-by-ref subjects)
+                  :evidence-roots (cond-> [] evidence (conj evidence))
+                  :determination-root determination
+                  :supersedes-root supersedes
+                  :valid-until valid-until}))
+        records (into {} (map (juxt :id (comp build identity)) (:records fixture)))
+        independence (fn [relationships & [as-of]]
+                       (interactions/independence-result
+                        {:activity-root activity :researcher researcher :reviewer reviewer
+                         :relationships relationships :relationships-complete? true
+                         :as-of as-of}))]
+    (is (= :synthetic (:fixture/class fixture)))
+    (testing "a declaration is not promoted to an established conflict"
+      (is (= :independence-unknown
+             (:status (independence [(records :declared-authorship)])))))
+    (testing "a verified, evidence-backed authorship record excludes the reviewer"
+      (is (= :not-independent
+             (:status (independence [(records :verified-authorship)])))))
+    (testing "disputed and unresolved conflicts remain unresolved"
+      (is (= :independence-unresolved
+             (:status (independence [(records :disputed-review-conflict)]))))
+      (is (= :independence-unresolved
+             (:status (independence [(records :unresolved-financial-interest)])))))
+    (testing "superseded records do not establish the current result"
+      (is (= :independence-unknown
+             (:status (independence [(records :superseded-authorship)])))))
+    (testing "validity windows are evaluated at the requested activity time"
+      (is (= :independence-unresolved
+             (:status (independence [(records :expired-financial-interest)] 49))))
+      (is (= :independence-unknown
+             (:status (independence [(records :expired-financial-interest)] 50))))
+      (is (= :independence-unknown
+             (:status (independence [(records :expired-authorship)] 49)))))))
 
 (deftest responsibility-needs-an-exact-explicit-subject-acceptance
   (let [activity (root "a")
@@ -134,13 +215,14 @@
         ratifier (keypair)
         activity (root "a")
         evidence-root (root "c")
-        p (subject-decisions/policy
-           {:domain :prf/research :purpose :prf/accountability
-            :scope "accountability/eas-02"
-            :subject-schema "researcher-responsibility.v1"
-            :validation-root (root "d")
-            :reviewer {:id "researcher-a" :public-key (public-pem reviewer)}
-            :ratifier {:id "independent-ratifier" :public-key (public-pem ratifier)}})
+        signature-operations subject-decision-fixtures/signature-operations
+        p (subject-decisions/policy signature-operations
+                                    {:domain :prf/research :purpose :prf/accountability
+                                     :scope "accountability/eas-02"
+                                     :subject-schema "researcher-responsibility.v1"
+                                     :validation-root (root "d")
+                                     :reviewer {:id "researcher-a" :public-key (public-pem reviewer)}
+                                     :ratifier {:id "independent-ratifier" :public-key (public-pem ratifier)}})
         responsibility (interactions/build-responsibility
                         {:activity-root activity :policy-root (:artifact/root p)
                          :principal (principal "researcher-a") :role :reviewer
@@ -163,16 +245,19 @@
                                  :evidence/root evidence-root}))
                    {:validation/root (:validation-root p)})
         subjects {(:artifact/root subject) subject}
-        request (subject-decisions/decision p (subject-decisions/initial-state p)
+        request (subject-decisions/decision p
+                                            (subject-decisions/initial-state signature-operations p)
                                             verifier subject :accept)
-        history [(subject-decisions/sign-decision request (.getPrivate reviewer))]
-        state (subject-decisions/reconstruct p verifier subjects history)]
+        history [(subject-decisions/sign-decision signature-operations request
+                                                  (.getPrivate reviewer))]
+        state (subject-decisions/reconstruct signature-operations p verifier subjects history)]
     (is (interactions/accepted-responsibility? state responsibility))
     (is (not (interactions/accepted-responsibility? state
                                                     (assoc responsibility
                                                            :responsibility/scope "other"))))
     (is (not (interactions/accepted-responsibility?
-              (subject-decisions/reconstruct p verifier subjects []) responsibility)))))
+              (subject-decisions/reconstruct signature-operations p verifier subjects [])
+              responsibility)))))
 
 (deftest accountability-outcomes-remain-evidence-bound-and-have-no-implicit-consequences
   (let [activity (root "a") policy (root "b")

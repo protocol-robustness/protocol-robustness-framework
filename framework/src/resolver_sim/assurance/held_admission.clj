@@ -3,14 +3,11 @@
 
    Separates two concerns:
 
-     A. SEMANTIC OPERATION CLASSIFICATION (core-owned, no optional extension):
-        maps a semantic operation identity to :ordinary /
-        :force-authorisation-override / :never-overrideable. Ordinary ingress
-        (escrow-principal-deposited, appeal-bond-posted, resolver-yield-accrued,
-        deferred-yield-reserved, yield-accrued, bounty-custody-reserve,
-        pro-rata-held-credit) is available WITHOUT the optional held-custody
-        override extension. Only :held-custody/force-auth-mutation requires the
-        exceptional capability.
+     A. SEMANTIC OPERATION CLASSIFICATION:
+        keeps protocol-neutral held-custody override operation identities in
+        core. Other operation classes are read only from declarations in a
+        verified, rooted extension resolution. Unknown or unrooted operations
+        are :never-overrideable.
 
      B. EXCEPTIONAL OVERRIDE RESOLUTION (authoritatively selected physical
         package): for :force-authorisation-override operations, the boundary
@@ -32,52 +29,28 @@
         provider unavailable. A merely-registered alternate implementation can
         never substitute for the provider named by the explicit rooted resolution.
 
-   Core Sew calls `admit-held-mutation` (this boundary) before any low-level
-   held mutation reaches accounting. The low-level accounting mutation
-   (resolver-sim.protocols.sew.accounting/add-held) remains the effect
-   implementation and independently verifies exact force-authorisation scope
-   and consumption (defense-in-depth, not classifier-as-sole-check).
+   Protocol adapters call `admit-held-mutation` before any low-level held
+   mutation reaches accounting. The adapter's accounting mutation remains the
+   effect implementation and independently verifies exact force-authorisation
+   scope and consumption (defense-in-depth, not classifier-as-sole-check).
 
    BOUNDARY GUARD — This namespace MUST NOT import or depend on:
-     - resolver-sim.protocols.sew         (the accounting layer is the CONSUMER)
+     - protocol implementation namespaces (the accounting layer is the CONSUMER)
      - any form under protocols_src/
      - prf.extensions.*                   (resolved only at runtime via the
                                           extension registry; never a compile dep)
      - resolver-sim.evidence.force-authorisation (deleted legacy core domain)"
   (:require [resolver-sim.extensions.resolution :as resolution]))
 
-;; ── A. semantic operation classification (core-owned) ───────────────────────
+;; ── A. core-owned exceptional operations ────────────────────────────────────
 
-(def semantic-operation-classes
-  "Semantic operation identity -> admission class. Ordinary ingress operations
-   are classified here and are available without the optional held-custody
-   override extension. Only :held-custody/force-auth-mutation requires the
-   exceptional capability. Unknown operations fail closed to
-   :never-overrideable. Closed by design (see changelog: governed
-   extension-contributed operation classes are a future, non-implemented
-   authority expansion)."
+(def ^:private core-semantic-operation-classes
+  "Protocol-neutral force-authorised held-custody operations. Domain operation
+   classes are contributed by selected capabilities and read from their rooted
+   resolution declarations below."
   {:held-custody/force-auth-mutation :force-authorisation-override
    :held-custody/force-authorised-release :force-authorisation-override
-   :held-custody/force-authorised-refund :force-authorisation-override
-   :sew/escrow-principal-deposited   :ordinary
-   :sew/appeal-bond-posted           :ordinary
-   :sew/resolver-yield-accrued       :ordinary
-   :sew/deferred-yield-reserved      :ordinary
-   :sew/yield-accrued                :ordinary
-   :sew/bounty-custody-reserve       :ordinary
-   :sew/bounty-direct-payout         :ordinary
-   :sew/pro-rata-held-credit         :ordinary
-   :sew/ordinary-release            :ordinary
-   :sew/ordinary-refund             :ordinary
-   :sew/ordinary-settlement         :ordinary})
-
-(defn semantic-operation-class
-  "Admission class for a semantic operation identity. Fails closed: an unknown
-   operation identity is :never-overrideable (forbidden regardless of any
-   permit), so a future operation must be explicitly classified before it can
-   execute."
-  [operation-id]
-  (get semantic-operation-classes operation-id :never-overrideable))
+   :held-custody/force-authorised-refund :force-authorisation-override})
 
 ;; ── B. exceptional override resolution (rooted selection) ───────────────────
 
@@ -155,6 +128,41 @@
   [snapshot key]
   (:providers (get-in snapshot [:extensions/capability-providers key] [])))
 
+(defn- declared-semantic-operation-class
+  [operation-id extension-resolution]
+  (let [normalized (normalize-extension-resolution extension-resolution)]
+    (when normalized
+      (let [snapshot (:resolution normalized)]
+        (when (try (resolution/verify-portable! snapshot) true
+                   (catch Throwable _ false))
+          (let [capabilities (capability-projections snapshot)
+                declarations (into []
+                                   (keep (fn [[capability-key projection]]
+                                           (let [class (get-in projection
+                                                               [:semantic-operation-classes operation-id])
+                                                 providers (provider-roots-of snapshot capability-key)]
+                                             (when (some? class)
+                                               {:class class :provider-roots providers}))))
+                                   capabilities)]
+            (when (and (= 1 (count declarations))
+                       (= 1 (count (:provider-roots (first declarations))))
+                       (contains? #{:ordinary :force-authorisation-override
+                                    :never-overrideable}
+                                  (:class (first declarations))))
+              (:class (first declarations)))))))))
+
+(defn semantic-operation-class
+  "Admission class for a semantic operation identity. Protocol-neutral
+   exceptional operations are classified by core. Other classes are accepted
+   only from one unambiguous capability in a verified rooted extension
+   resolution. Unknown, conflicting, or unrooted declarations fail closed."
+  ([operation-id]
+   (get core-semantic-operation-classes operation-id :never-overrideable))
+  ([operation-id extension-resolution]
+   (or (get core-semantic-operation-classes operation-id)
+       (declared-semantic-operation-class operation-id extension-resolution)
+       :never-overrideable)))
+
 (defn- projection-pinned?
   "True when the selected capability projection agrees with the pinned override
    capability identity (kind, id, version, contract-version, verification)."
@@ -201,34 +209,48 @@
     (if (nil? normalized)
       {:available? false :implementation nil :reason :resolution-invalid}
       (let [snapshot (:resolution normalized)]
-        (if-not (try (resolution/verify-portable! snapshot) true
-                     (catch Throwable _ false))
-          {:available? false :implementation nil :reason :resolution-unrooted}
-          (let [projection (get (capability-projections snapshot) override-capability-key)]
-            (cond
-              (nil? projection)
-              {:available? false :implementation nil :reason :capability-absent}
+        (let [verification-error
+              (try
+                (resolution/verify-portable! snapshot)
+                nil
+                (catch clojure.lang.ExceptionInfo cause
+                  (:error (ex-data cause)))
+                (catch Throwable _ :extensions/invalid-portable-resolution))]
+          (cond
+            (= :extensions/ambiguous-provider-binding verification-error)
+            {:available? false :implementation nil :reason :ambiguous-providers}
 
-              (not (projection-pinned? projection))
-              {:available? false :implementation nil :reason :capability-wrong-identity}
+            verification-error
+            {:available? false :implementation nil :reason :resolution-unrooted}
 
-              (not= 1 (count (provider-roots-of snapshot override-capability-key)))
-              {:available? false :implementation nil :reason :ambiguous-providers}
+            :else
+            (let [projection (get (capability-projections snapshot) override-capability-key)]
+              (cond
+                (nil? projection)
+                {:available? false :implementation nil :reason :capability-absent}
 
-              :else
-              (if-let [impl (resolve-entrypoint projection)]
-                {:available? true :implementation impl :reason nil}
-                {:available? false :implementation nil :reason :provider-unavailable}))))))))
+                (not (projection-pinned? projection))
+                {:available? false :implementation nil :reason :capability-wrong-identity}
+
+                (not= 1 (count (provider-roots-of snapshot override-capability-key)))
+                {:available? false :implementation nil :reason :ambiguous-providers}
+
+                :else
+                (if-let [impl (resolve-entrypoint projection)]
+                  {:available? true :implementation impl :reason nil}
+                  {:available? false :implementation nil :reason :provider-unavailable})))))))))
 
 ;; ── single core admission decision ──────────────────────────────────────────
 
 (defn admit-held-mutation
-  "The single core-owned admission decision for a held-custody mutation. Core
-   Sew calls this before any low-level held mutation reaches accounting.
+  "The single core-owned admission decision for a held-custody mutation.
+   Protocol adapters call this before any low-level held mutation reaches
+   accounting.
 
    opts:
      :operation-id           semantic operation identity (see
-                             semantic-operation-classes)
+                             :semantic-operation-classes in its rooted
+                             capability declaration)
      :scope                  the exact authorized scope being requested
      :permits                candidate force-authorisation permits (collection)
      :consumption-registry   {authorization-id consumption-entry}
@@ -254,8 +276,10 @@
    alongside the concrete resolution failure in :blocking-reasons.
    Rejected classifications change nothing (no mutation, no consumption)."
   [{:keys [operation-id scope permits consumption-registry now-ts
-           configuration-head extension-resolution]}]
-  (let [class (semantic-operation-class operation-id)]
+           configuration-head extension-resolution operation-resolution]}]
+  (let [operation-resolution (or operation-resolution extension-resolution)
+        extension-resolution (or extension-resolution operation-resolution)
+        class (semantic-operation-class operation-id operation-resolution)]
     (case class
       :ordinary
       {:admission :proceed-ordinary

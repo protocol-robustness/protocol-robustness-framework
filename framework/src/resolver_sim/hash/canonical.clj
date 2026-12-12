@@ -549,6 +549,7 @@
    :extension-envelope-shape-v1 "EXTENSION_ENVELOPE_SHAPE_V1"
    :extension-lockfile-v1 "EXTENSION_LOCKFILE_V1"
    :extension-resolution-v1 "EXTENSION_RESOLUTION_V1"
+   :extension-resolution-v2 "EXTENSION_RESOLUTION_V2"
    :extension-registry-v1 "EXTENSION_REGISTRY_V1"
    :extension-capability-descriptor-v1 "EXTENSION_CAPABILITY_DESCRIPTOR_V1"
    :extension-package-manifest-v1 "EXTENSION_PACKAGE_MANIFEST_V1"

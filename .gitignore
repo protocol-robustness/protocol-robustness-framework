@@ -110,7 +110,6 @@ test_output.txt
 test_output.log
 
 # Agent / project metadata
-AGENTS.md
 docs/technical-summary-for-franz.md
 
 # Private discovery workspace temporary files

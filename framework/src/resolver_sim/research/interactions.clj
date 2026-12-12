@@ -206,10 +206,14 @@
   "Evaluate two activity participants against the supplied, admitted records.
    Only verified conflicts can establish ineligibility. Disputed or unresolved
    applicable records yield `:unresolved`; absence of a record yields
-   `:unknown`, never a claim of real-world independence. An explicit
-   application-admitted assessment may establish contextual eligibility."
+   `:unknown`, never a claim of real-world independence. The caller must set
+   `:relationships-complete?` true only when the relationship set is complete
+   for this activity, participant pair and `as-of` point. Missing completeness
+   makes the result unresolved because an omitted superseding record could
+   change which records are active. An explicit application-admitted assessment
+   may establish contextual eligibility only over a complete relationship set."
   [{:keys [activity-root researcher reviewer relationships as-of
-           eligibility-assessment]}]
+           relationships-complete? eligibility-assessment]}]
   (let [same-principal? (and (valid-principal? researcher)
                              (valid-principal? reviewer)
                              (= (:principal/ref researcher)
@@ -246,6 +250,11 @@
        :reason (if same-principal? :self-review :invalid-or-duplicate-principal)
        :relationship-roots []}
 
+      (not (true? relationships-complete?))
+      {:status :independence-unresolved
+       :reason :relationship-set-incomplete
+       :relationship-roots (mapv :relationship/root contextual)}
+
       (seq verified) {:status :not-independent
                       :reason :verified-conflict
                       :relationship-roots (mapv :relationship/root verified)}
@@ -275,12 +284,14 @@
   "Freeze a policy-scoped reviewer decision together with every relationship
    record considered and a stable reason code. This is an evaluation artifact,
    not proof of real-world independence. Callers retain it with the round."
-  [{:keys [activity-root researcher reviewer relationships policy-root as-of]
+  [{:keys [activity-root researcher reviewer relationships relationships-complete?
+           policy-root as-of]
     :as request}]
   (when-not (and (ref/valid-sha256-ref? activity-root)
                  (ref/valid-sha256-ref? policy-root)
                  (valid-principal? researcher)
                  (valid-principal? reviewer)
+                 (boolean? relationships-complete?)
                  (vector? relationships))
     (throw (ex-info "Invalid researcher eligibility request"
                     {:error :invalid-eligibility-request})))
@@ -290,18 +301,19 @@
                                 (map :relationship/root)
                                 (filter ref/valid-sha256-ref?)
                                 distinct sort vec)
-        basis {:eligibility/schema "researcher-eligibility-basis.v1"
+        basis {:eligibility/schema "researcher-eligibility-basis.v2"
                :eligibility/activity-root activity-root
                :eligibility/policy-root policy-root
                :eligibility/researcher researcher
                :eligibility/reviewer reviewer
                :eligibility/as-of as-of
+               :eligibility/relationships-complete? relationships-complete?
                :eligibility/relationship-roots relationship-roots
                :eligibility/result (:status result)
                :eligibility/reason (:reason result)}]
     (assoc basis :eligibility/root
            (ref/sha256-ref
-            (canonical/domain-hash "PRF_RESEARCHER_ELIGIBILITY_BASIS_V1" basis)))))
+            (canonical/domain-hash "PRF_RESEARCHER_ELIGIBILITY_BASIS_V2" basis)))))
 
 (defn eligible-reviewer?
   "True only for an explicitly admitted contextual independence assessment."
@@ -309,15 +321,31 @@
   (= :independent (:status result)))
 
 (defn classify-independence
+  "Classify a contextual independence result while retaining the policy basis.
+   An unknown result accepted by policy is explicitly provisional and carries
+   the `:allow-unknown` policy citation for downstream consumers."
   [result policy]
-  (case (:status result)
-    :not-independent :ineligible
-    :independence-unresolved :unresolved
-    :independence-unknown (if (= :allow-unknown (:unknown-policy policy))
-                            :eligible-with-unknown-independence
-                            :unresolved)
-    :independent :eligible
-    :unresolved))
+  (let [unknown? (= :independence-unknown (:status result))
+        allow-unknown? (= :allow-unknown (:unknown-policy policy))
+        status (case (:status result)
+                 :not-independent :ineligible
+                 :independence-unresolved :unresolved
+                 :independence-unknown (if allow-unknown?
+                                         :provisionally-eligible
+                                         :unresolved)
+                 :independent :eligible
+                 :unresolved)]
+    (when (and unknown? allow-unknown?
+               (not (ref/valid-sha256-ref? (:policy/root policy))))
+      (throw (ex-info "Allow-unknown classification requires a rooted policy citation"
+                      {:error :missing-independence-policy-root})))
+    {:status status
+     :reason (if (= :provisionally-eligible status)
+               :policy-allows-unknown-independence
+               (:reason result))
+     :independence/status (:status result)
+     :policy/root (:policy/root policy)
+     :policy/unknown-policy (when unknown? (:unknown-policy policy))}))
 
 (defn append-interaction
   "Append one exact interaction artifact to an immutable event history. A

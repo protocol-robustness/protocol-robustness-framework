@@ -745,6 +745,7 @@
     {:eligibility/researcher {:principal/kind :opaque-id :principal/ref left}
      :eligibility/reviewer {:principal/kind :opaque-id :principal/ref right}
      :eligibility/relationships (vec relationships)
+     :eligibility/relationships-complete? true
      :eligibility/assessment
      {:assessment/activity-root (:target/root target)
       :assessment/principal-refs refs
@@ -917,7 +918,8 @@
     {:target target :policy policy :contributions approvals
      :key-bindings key-bindings
      :mandatory-validation-input {:policy p :subject subject :subjects subjects
-                                  :history validation-history :verifier verifier}}))
+                                  :history validation-history :verifier verifier
+                                  :signature-operations (:signature-operations decision-fixture)}}))
 
 (deftest mandatory-validation-gate-cannot-be-overridden-by-approvals
   (let [valid-inputs (mandatory-validation-fixture true)

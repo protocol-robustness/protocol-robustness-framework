@@ -296,6 +296,8 @@
                                        :reviewer (:eligibility/reviewer check)
                                        :as-of (:eligibility/as-of check)
                                        :relationships (:eligibility/relationships check)
+                                       :relationships-complete?
+                                       (:eligibility/relationships-complete? check)
                                        :eligibility-assessment (:eligibility/assessment check)}))]
                          {:pair [left right]
                           :basis basis
@@ -403,6 +405,8 @@
                   :reviewer (:eligibility/reviewer check)
                   :as-of (:eligibility/as-of check)
                   :relationships (:eligibility/relationships check)
+                  :relationships-complete?
+                  (:eligibility/relationships-complete? check)
                   :eligibility-assessment (:eligibility/assessment check)}))
         observed-refs (when basis (remove nil? [(get-in basis [:eligibility/researcher :principal/ref])
                                                 (get-in basis [:eligibility/reviewer :principal/ref])]))]
@@ -577,11 +581,13 @@
   (if-not (:policy/require-validation? policy)
     {:status :not-required}
     (try
-      (let [{validation-policy :policy :keys [subject subjects history verifier]} validation
+      (let [{validation-policy :policy :keys [subject subjects history verifier
+                                              signature-operations]} validation
             subject-root (:target/subject-root target)
             state (when (and validation-policy subject subjects (vector? history)
-                             (ifn? verifier))
-                    (subject-decisions/reconstruct validation-policy verifier subjects history))
+                             (ifn? verifier) (map? signature-operations))
+                    (subject-decisions/reconstruct signature-operations
+                                                   validation-policy verifier subjects history))
             decision (get-in state [:decisions subject-root])
             bound-subject? (and (= subject-root (:artifact/root subject))
                                 (= subject-root (subject-decisions/artifact-root subject))

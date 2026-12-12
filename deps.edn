@@ -134,7 +134,12 @@
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}}
+                                :git/sha "792c328d8362c18bf469d4f1ffec7d575b7d6706"}}}
+
+   ;; PRF notebook validation needs framework-owned protocol adapters and data,
+   ;; without activating the optional Sew runtime/test dependency graph.
+   :prf-notebook-runtime
+   {:extra-paths [:paths/protocols-runtime :paths/benchmark-data]}
 
    ;; Corruption guard: load-all / def-inventory integrity checks.
    :check
@@ -390,12 +395,12 @@
 
    :clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
+                                :git/sha "792c328d8362c18bf469d4f1ffec7d575b7d6706"}}
     :main-opts ["-m" "notebooks.serve"]}
 
    :build-clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
+                                :git/sha "792c328d8362c18bf469d4f1ffec7d575b7d6706"}}
     :main-opts ["-m" "prf.notebooks.build"]}
 
    :observability
@@ -404,7 +409,7 @@
      {:git/url "https://github.com/nextjournal/clerk"
       :git/sha "8772a0889218274384a30e79165b4c194b59560f"}}
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
+                                :git/sha "792c328d8362c18bf469d4f1ffec7d575b7d6706"}}
     :main-opts ["-m" "notebooks.serve"]}
 
    :telemetry-seed
@@ -457,7 +462,7 @@
    :search-docs
    {:extra-paths [:paths/scripts]
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
+                                :git/sha "792c328d8362c18bf469d4f1ffec7d575b7d6706"}}
     :main-opts ["-m" "scripts.search_docs_sentinel.run"]}
 
 }}

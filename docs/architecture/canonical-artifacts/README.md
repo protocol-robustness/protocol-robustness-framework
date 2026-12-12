@@ -234,7 +234,7 @@ artifacts of `other/certified-round-lifecycle`, documented and implemented in
 Their cutpoints and failure/rollback receipt semantics differ from NOW activation
 and atomic withdrawal. They are outside this tranche's manifest and must not be
 reinterpreted as the missing NOW artifacts. The existing cancellation artifact
-map similarly documents Sew party-cancellation and certified-round surfaces;
+map similarly documents protocol party-cancellation and certified-round surfaces;
 their existence does not implement Protected Capital cancellation consequences.
 
 ### Adopted ownership decisions
@@ -482,10 +482,10 @@ Material extraction costs found:
   semantic input range. Preserve narrow admission limits and test boundary
   rejection before promising broader cross-language equivalence.
 - **Solidity interfaces are less independent than their names imply.**
-  `PrfStatementAdmission` imports concrete `SewConfigurationExecutor` and
+  `PrfStatementAdmission` imports a concrete protocol configuration executor and
   `PrfVerifierRegistry`; source controllers and allocation custody are paired.
   Read-only classification here does not fix those dependencies or generalize
-  Sew. A future generic admission package needs an explicit existing configuration
+  this path. A future generic admission package needs an explicit existing configuration
   interface boundary.
 - **Test ownership currently crosses host paths.** The Rust core entitlement
   test imports the vector materializer from
@@ -645,7 +645,7 @@ owner implementation and tests are wired in.
   `bb fmt:check` passed after dependencies were made available. `bb validate`
   passed lint, notebook support, all notebook checks, and SPEDS.
 - `bb backstop` completed its yield unit tests (**179 tests / 969 assertions**),
-  yield provider scenarios (**14/14**) and sew yield scenarios (**15/15**). Its
+  yield provider scenarios (**14/14**) and protocol yield scenarios (**15/15**). Its
   formatting check initially could not write missing dependencies to the
   sandboxed Maven cache; the separately rerun `bb fmt:check` passed. The backstop
   gate is not claimed as fully passed.

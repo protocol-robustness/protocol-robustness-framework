@@ -162,9 +162,9 @@
         participant {:participant/id :a :role :reviewer :hidden-relationships [hidden]}
         view (coalitions/coalition-view participant {:oracle {:correct? false}})
         result (coalitions/independence-assessment
-                {:activity-root activity :author a :reviewer b :relationships [hidden]})
+                {:activity-root activity :author a :reviewer b :relationships [hidden] :relationships-complete? true})
         concealed (coalitions/independence-assessment
-                   {:activity-root activity :author a :reviewer b :relationships []})]
+                   {:activity-root activity :author a :reviewer b :relationships [] :relationships-complete? true})]
     (is (not (contains? view :hidden-relationships)))
     (is (not (contains? view :oracle)))
     (is (= :not-independent (:status result)))

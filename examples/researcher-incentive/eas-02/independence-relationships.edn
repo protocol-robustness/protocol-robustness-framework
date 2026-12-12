@@ -1,0 +1,46 @@
+{:schema/version "prf/research-independence-relationships.v1"
+ :fixture/class :synthetic
+ :activity "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ :researcher {:principal/kind :opaque-id :principal/ref "researcher-a"}
+ :reviewer {:principal/kind :opaque-id :principal/ref "reviewer-b"}
+ :records
+ [{:id :declared-authorship
+   :type :authorship
+   :status :declared
+   :provenance :participant-declaration
+   :subjects ["researcher-a" "reviewer-b"]}
+  {:id :verified-authorship
+   :type :authorship
+   :status :verified
+   :provenance :independent-determination
+   :subjects ["researcher-a" "reviewer-b"]
+   :evidence "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   :determination "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+  {:id :disputed-review-conflict
+   :type :review-conflict
+   :status :disputed
+   :provenance :submitted-challenge
+   :subjects ["researcher-a" "reviewer-b"]}
+  {:id :unresolved-financial-interest
+   :type :financial-interest
+   :status :unresolved
+   :provenance :incomplete-review
+   :subjects ["researcher-a" "reviewer-b"]}
+  {:id :superseded-authorship
+   :type :authorship
+   :status :superseded
+   :provenance :superseded-determination
+   :subjects ["researcher-a" "reviewer-b"]
+   :supersedes "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+  {:id :expired-financial-interest
+   :type :financial-interest
+   :status :unresolved
+   :provenance :time-bounded-disclosure
+   :subjects ["researcher-a" "reviewer-b"]
+   :valid-until 50}
+  {:id :expired-authorship
+   :type :authorship
+   :status :expired
+   :provenance :expired-determination
+   :subjects ["researcher-a" "reviewer-b"]
+   :valid-until 50}]}
