@@ -207,7 +207,7 @@
                   :trusted-trust-root trust-root :trusted-verifier-root verifier-root})]
     (is (= :pass (:receipt/status receipt)))
     (is (:valid? (readback/verify-receipt receipt view evidence registry
-                                         trust-root verifier-root)))
+                                          trust-root verifier-root)))
     (is (false? (:valid? (readback/verify-receipt
                           receipt view {:manifest/root (root :substituted)} registry
                           trust-root verifier-root))))))

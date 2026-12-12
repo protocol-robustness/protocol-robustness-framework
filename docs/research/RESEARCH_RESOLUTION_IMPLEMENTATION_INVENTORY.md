@@ -1,21 +1,22 @@
 # Research Resolution Implementation Inventory
 
-**Baseline:** local `integration-dev` `dfb2ec695b89` (`Continue integration-dev`; parent `0215fd852b13`)  
+**Baseline:** local `integration-dev` `60effb3c` (`feat(research): add scope-bound RCC workflows`; includes agent-c-3's admitted changes)  
 **Purpose:** implementation inventory for PRO-217–PRO-225; this is not an authority freeze or an assertion that resolution is implemented.
 
-This candidate was selectively replayed onto the local `integration-dev` bookmark. The local bookmark was not refreshed from `origin`; commits that exist only remotely are not included.
+This candidate was selectively replayed onto the current local `integration-dev` bookmark. The remote-tracking bookmark still points to `1b78c9a1`; commits that exist only remotely are not included.
 
 ## Current replay status — 2026-12-12
 
-The RLC changes have been selectively replayed onto local `integration-dev` `1b78c9a1` and are ready for review. Ratification V1 compatibility is preserved: the builder omits optional independence and mandatory-validation fields when callers do not specify them, and reconstruction retains the legacy V1 artifact shape and approval-count semantics for histories that do not opt into the newer policy or challenge extensions. Explicit extension settings remain committed and validated. The V1 ratification, closure and report golden roots pass on this base.
+The RLC changes have been selectively replayed onto local `integration-dev` `60effb3c`, which now includes agent-c-3's RCC workflow changes. The four previously overlapping files were replayed together with that base; Jujutsu reports no unresolved conflicts. Ratification V1 compatibility is preserved: the builder omits optional independence and mandatory-validation fields when callers do not specify them, and reconstruction retains the legacy V1 artifact shape and approval-count semantics for histories that do not opt into the newer policy or challenge extensions. Explicit extension settings remain committed and validated. The V1 ratification, closure and report golden roots pass on this base.
 
-Latest local qualifications:
+Latest local qualifications (rerun on the formatted replay candidate, 2026-12-13):
 
-* RLC isolated bundle: 67 tests / 782 assertions passed; content-set root `sha256:3777fcd96db7643776f1e3f0e1125ed4afeba778596424fc9c081f3ec91e64de`.
-* Research-contract closure: 30 tests / 78 assertions passed; content-set root `sha256:7e117ae009544e78975cb27227de4662e592f42104cb49b2ddb7b483970cff4e`.
-* Research API closure: 2 tests / 23 assertions passed; content-set root `sha256:5c30e911e10d1f09370b8168fd23646067eddba4c6718025e477ebf15fcf2327`.
-* Incentives API closure: 8 tests / 64 assertions passed; content-set root `sha256:b1f38ade55d92dca70772dd72920ea02cac6dfdc984b78e8a66a4fb6ce089046`.
+* RLC isolated bundle: 67 tests / 782 assertions passed; content-set root `sha256:a0a6fa12fe5b94a445b788ba8eb0263759a1d0ceb2afa03c804d9e37d98a1b13`.
+* Research-contract closure: 30 tests / 78 assertions passed; content-set root `sha256:f2932a5a5da5493c219b7bb2189e103acc2bd0551f6385bd9a70e58b6c95d941`.
+* Research API closure: 2 tests / 23 assertions passed; content-set root `sha256:dec8306d85e45c0135219ad46144121f7dca2a13599e3fd531c7c3926007732d`.
+* Incentives API closure: 8 tests / 64 assertions passed; content-set root `sha256:127a2003b2b300ac3fc69d7c481b1e47e6dbdb6d00967674be9da192470f01e0`.
 * Python canonical vectors: 23 tests passed with pytest plugin autoload disabled. Default plugin teardown requires the unavailable optional `sortedcontainers` package.
+* RLC Clojure files pass targeted `cljfmt` checking. Whole-repository `clojure -M:lint/core` remains blocked by the pre-existing unmatched parenthesis in `framework/test/resolver_sim/benchmark/research_definition_test.clj` (lines 55 and 228); 135 warnings were also reported.
 
 These are local producer-run checks, not independent review or authorization. The local `integration-dev` bookmark was not refreshed from `origin`; commits that exist only remotely are not included. PRO-222 authenticated independence assessment and exact manifest acceptance inputs remain an unresolved coordination dependency and are not yet consumed by this RLC candidate.
 

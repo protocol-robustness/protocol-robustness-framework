@@ -116,9 +116,9 @@
         policy (resolution/build-policy
                 {:target-root target :method-root (root "multi-source-method")
                  :intake-sources [(source "register-a" genesis-a cutoff-a "key-register-a"
-                                           (root "principal-register-a"))
+                                          (root "principal-register-a"))
                                   (source "register-b" genesis-b cutoff-b "key-register-b"
-                                           (root "principal-register-b"))]
+                                          (root "principal-register-b"))]
                  :disposition-authority-root (root "multi-source-disposition-authority")
                  :exception-authority-root (root "multi-source-exception-authority")
                  :ratification-policy-root (root "multi-source-ratification-policy")})
@@ -142,9 +142,9 @@
         (resolution/build-policy
          {:target-root target :method-root (root "multi-source-method")
           :intake-sources [(source "register-a" genesis-a cutoff-a "key-register-a"
-                                    (root "principal-register-a"))
+                                   (root "principal-register-a"))
                            (source "register-b" genesis-b duplicate-cutoff-b "key-register-b"
-                                    (root "principal-register-b"))]
+                                   (root "principal-register-b"))]
           :disposition-authority-root (root "multi-source-disposition-authority")
           :exception-authority-root (root "multi-source-exception-authority")
           :ratification-policy-root (root "multi-source-ratification-policy")})
@@ -579,7 +579,7 @@
     (is (false? (:valid? tampered)))
     (is (some #(re-find #"cutoff-root-mismatch|out-of-scope-entry-not-excluded|event-root-mismatch"
                         (name %))
-               (:errors tampered)))
+              (:errors tampered)))
     (is (false? (:valid? branch-supplied))
         "a supplied competing same-sequence branch must not be merged into the prefix")
     (is (not (contains? (:report branch-supplied) :completeness/root)))))
@@ -587,7 +587,7 @@
 (deftest rejects-invalid-exclusion-and-duplicate-aliases
   (testing "an in-scope rejected or quarantined item cannot omit its challenge identity"
     (doseq [[classification reason] [[:excluded :intake/rejected]
-                                    [:quarantined :intake/quarantined]]]
+                                     [:quarantined :intake/quarantined]]]
       (let [key (key-pair!)
             target (root (str "missing-root-target-" (name classification)))
             genesis (root (str "missing-root-genesis-" (name classification)))
@@ -1083,7 +1083,7 @@
               (:errors (resolution/verify-disposition-set
                         (assoc input
                                :dispositions [(assoc first-disposition
-                                                      :disposition/policy-root (root "substituted-policy"))
+                                                     :disposition/policy-root (root "substituted-policy"))
                                               successor])))))
     (is (some #{:disposition-target-mismatch}
               (:errors (resolution/verify-disposition-set
@@ -1225,7 +1225,7 @@
                                         (:disposition/root disposition))
                                    (assoc candidate :disposition/evidence-roots [])
                                    candidate))
-                         dispositions)))))
+                               dispositions)))))
           (str (:disposition/status disposition)
                " requires evidence even when the root/signature is changed")))
     (is (every? #{:upheld :inconclusive :duplicate}
@@ -1535,7 +1535,7 @@
                          :fixtures-root fixtures-root
                          :verification-class :independent-reimplementation
                          :verify (fn [evidence] (when (= method-evidence evidence)
-                                                 method-result))}
+                                                  method-result))}
         method-result-artifact
         (method-verification/verify-method
          {:target-root target-root :policy-root (:policy/root policy)
@@ -1949,8 +1949,8 @@
         unresolved-source (assoc source :source/cutoff-sequence 1
                                  :source/cutoff-root unresolved-cutoff)
         unresolved-authority (resolution/build-authority-set
-                             [(assoc reviewer :authority/allowed-dispositions
-                                     [:dismissed :upheld])])
+                              [(assoc reviewer :authority/allowed-dispositions
+                                      [:dismissed :upheld])])
         unresolved-policy (resolution/build-policy
                            {:target-root target-root :method-root method-root
                             :intake-sources [unresolved-source]
@@ -2378,9 +2378,9 @@
            (get-in invalid-disposition-signature-closure
                    [:report :closure/completeness-root])))
     (is (nil? (get-in invalid-disposition-signature-closure
-                       [:report :closure/disposition-manifest-root])))
+                      [:report :closure/disposition-manifest-root])))
     (is (= [] (get-in invalid-disposition-signature-closure
-                       [:report :closure/unresolved-dispositions])))
+                      [:report :closure/unresolved-dispositions])))
     (is (= [:invalid-disposition-signature]
            (get-in invalid-disposition-signature-closure
                    [:report :closure/blockers])))
@@ -2392,9 +2392,9 @@
            (get-in invalid-disposition-manifest-signature-closure
                    [:report :closure/completeness-root])))
     (is (nil? (get-in invalid-disposition-manifest-signature-closure
-                       [:report :closure/disposition-manifest-root])))
+                      [:report :closure/disposition-manifest-root])))
     (is (= [] (get-in invalid-disposition-manifest-signature-closure
-                       [:report :closure/unresolved-dispositions])))
+                      [:report :closure/unresolved-dispositions])))
     (is (= [:invalid-disposition-manifest-signature]
            (get-in invalid-disposition-manifest-signature-closure
                    [:report :closure/blockers])))
@@ -2432,7 +2432,7 @@
     (is (= [{:method-verification-invalid nil
              :errors [:invalid-fields :unsupported-schema :invalid-root
                       :invalid-verification-class :invalid-status :invalid-limitations
-                               :root-mismatch :method-case-policy-binding-mismatch]}]
+                      :root-mismatch :method-case-policy-binding-mismatch]}]
            (get-in malformed-method-closure
                    [:report :closure/method-verification-errors])))
     (is (= [:method-provenance-and-independent-verification-not-qualified
@@ -2457,7 +2457,7 @@
     (is (= :blocked (:status substituted-ratification-closure)))
     (is (:valid? substituted-ratification-verification))
     (is (nil? (get-in substituted-ratification-closure
-                       [:report :closure/ratification-root])))
+                      [:report :closure/ratification-root])))
     (is (= [:ratification-mismatch :ratification-root-mismatch]
            (get-in substituted-ratification-closure [:report :closure/blockers])))
     (is (= "sha256:93ff69b574bcf422499b81ac02cd66879e464fc519d88844622a2aa997c69560"
@@ -2470,7 +2470,7 @@
     (is (= :blocked (:status incomplete-ratification-closure)))
     (is (:valid? incomplete-ratification-verification))
     (is (nil? (get-in incomplete-ratification-closure
-                       [:report :closure/ratification-root])))
+                      [:report :closure/ratification-root])))
     (is (= [:policy-empty-eligible-principals
             :policy-invalid-challenge-policy
             :policy-invalid-dissent-policy
@@ -2486,9 +2486,9 @@
     (is (= :blocked (:status substituted-persisted-completeness-closure)))
     (is (:valid? substituted-persisted-completeness-verification))
     (is (nil? (get-in substituted-persisted-completeness-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (nil? (get-in substituted-persisted-completeness-closure
-                       [:report :closure/disposition-manifest-root])))
+                      [:report :closure/disposition-manifest-root])))
     (is (= [:completeness-artifact-mismatch]
            (get-in substituted-persisted-completeness-closure
                    [:report :closure/blockers])))
@@ -2663,7 +2663,7 @@
     (is (= :blocked (:status unsupported-policy-closure)))
     (is (:valid? unsupported-policy-verification))
     (is (nil? (get-in unsupported-policy-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:method-provenance-and-independent-verification-not-qualified
             :unsupported-policy-schema]
            (get-in unsupported-policy-closure [:report :closure/blockers])))
@@ -2672,7 +2672,7 @@
     (is (= :blocked (:status invalid-source-policy-closure)))
     (is (:valid? invalid-source-policy-verification))
     (is (nil? (get-in invalid-source-policy-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:invalid-source-policy
             :method-provenance-and-independent-verification-not-qualified]
            (get-in invalid-source-policy-closure [:report :closure/blockers])))
@@ -2681,7 +2681,7 @@
     (is (= :blocked (:status invalid-policy-method-root-closure)))
     (is (:valid? invalid-policy-method-root-verification))
     (is (nil? (get-in invalid-policy-method-root-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:invalid-policy-method-root
             :method-provenance-and-independent-verification-not-qualified]
            (get-in invalid-policy-method-root-closure [:report :closure/blockers])))
@@ -2690,7 +2690,7 @@
     (is (= :blocked (:status empty-source-universe-closure)))
     (is (:valid? empty-source-universe-verification))
     (is (nil? (get-in empty-source-universe-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:empty-or-invalid-required-source-universe
             :method-provenance-and-independent-verification-not-qualified
             :undeclared-source-history]
@@ -2700,7 +2700,7 @@
     (is (= :blocked (:status multi-source-failure-closure)))
     (is (:valid? multi-source-failure-verification))
     (is (nil? (get-in multi-source-failure-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:closure-register-b-cutoff-count-mismatch
             :closure-register-b-missing-required-source-history
             :closure-register-cutoff-count-mismatch
@@ -2712,7 +2712,7 @@
     (is (= :blocked (:status noncanonical-multi-source-closure)))
     (is (:valid? noncanonical-multi-source-verification))
     (is (nil? (get-in noncanonical-multi-source-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:method-provenance-and-independent-verification-not-qualified
             :noncanonical-source-order]
            (get-in noncanonical-multi-source-closure [:report :closure/blockers])))
@@ -2721,7 +2721,7 @@
     (is (= :blocked (:status duplicate-multi-source-closure)))
     (is (:valid? duplicate-multi-source-verification))
     (is (nil? (get-in duplicate-multi-source-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:duplicate-source-id
             :method-provenance-and-independent-verification-not-qualified]
            (get-in duplicate-multi-source-closure [:report :closure/blockers])))
@@ -2730,7 +2730,7 @@
     (is (= :blocked (:status combined-invalid-multi-source-closure)))
     (is (:valid? combined-invalid-multi-source-verification))
     (is (nil? (get-in combined-invalid-multi-source-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:invalid-source-policy
             :method-provenance-and-independent-verification-not-qualified
             :noncanonical-source-order]
@@ -2759,7 +2759,7 @@
     (is (= :blocked (:status multi-source-replaced-history-closure)))
     (is (:valid? multi-source-replaced-history-verification))
     (is (nil? (get-in multi-source-replaced-history-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:closure-register-b-cutoff-count-mismatch
             :closure-register-b-missing-required-source-history
             :closure-register-cutoff-count-mismatch
@@ -2773,7 +2773,7 @@
     (is (= :blocked (:status malformed-history-map-closure)))
     (is (:valid? malformed-history-map-verification))
     (is (nil? (get-in malformed-history-map-closure
-                       [:report :closure/completeness-root])))
+                      [:report :closure/completeness-root])))
     (is (= [:closure-register-missing-required-source-history
             :invalid-source-history-map]
            (get-in malformed-history-map-closure [:report :closure/blockers])))
@@ -2807,7 +2807,7 @@
            (take 1 (get-in duplicate-malformed-exception-closure
                            [:report :closure/accepted-risk-exception-errors]))))
     (is (= 3 (count (get-in duplicate-malformed-exception-closure
-                             [:report :closure/accepted-risk-exception-errors]))))
+                            [:report :closure/accepted-risk-exception-errors]))))
     (is (= [:accepted-risk-exception-verification-failed]
            (get-in duplicate-malformed-exception-closure [:report :closure/blockers])))
     (is (= :blocked (:status duplicate-malformed-exception-closure)))
@@ -3019,8 +3019,8 @@
                           :key-id "review-key"
                           :private-key-path (:private-path key)})
                   next-head (resolution/intake-link-root "challenge-register"
-                                                          (inc index) previous
-                                                          (:event/root event))]
+                                                         (inc index) previous
+                                                         (:event/root event))]
               (recur (next remaining) next-head (conj result event)))
             result))
         link-1 (resolution/intake-link-root "challenge-register" 1 genesis
@@ -3270,7 +3270,7 @@
            (get-in closure-with-remediation
                    [:report :closure/remediation-verification-roots])))
     (is (empty? (get-in closure-with-remediation
-                         [:report :closure/unresolved-dispositions])))
+                        [:report :closure/unresolved-dispositions])))
     (is (some #{:method-provenance-and-independent-verification-not-qualified}
               (get-in closure-with-remediation [:report :closure/blockers])))
     (is (= [(:exception/root exception)]

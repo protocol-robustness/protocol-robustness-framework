@@ -14,7 +14,7 @@
                         :historically-closed
                         :historically-closed-with-accepted-exceptions})
 (def applicability-statuses #{:current-observed :stale-or-unknown :superseded
-                               :expired :invalidated :conflicting})
+                              :expired :invalidated :conflicting})
 (def verdicts #{:pass :fail :not-established :not-applicable})
 (def required-sub-verdicts
   #{:structure :authority :history-completeness :disposition-coverage
@@ -100,20 +100,20 @@
         as-of-seconds (as-of-epoch-seconds as-of)
         _counts-valid (when-not (and (nonnegative-integer? challenge-total)
                                      (<= disposition-total challenge-total))
-            (throw (ex-info "Challenge/disposition totals are inconsistent"
-                            {:reason :inconsistent-challenge-disposition-totals})))
+                        (throw (ex-info "Challenge/disposition totals are inconsistent"
+                                        {:reason :inconsistent-challenge-disposition-totals})))
         _as-of-valid (when-not (integer? as-of-seconds)
-            (throw (ex-info "Readback as-of must be an ISO-8601 instant"
-                            {:reason :invalid-as-of-instant})))
+                       (throw (ex-info "Readback as-of must be an ISO-8601 instant"
+                                       {:reason :invalid-as-of-instant})))
         observation-age (when (integer? observation-observed-at-epoch-seconds)
                           (when (and (integer? as-of-seconds)
                                      (<= observation-observed-at-epoch-seconds as-of-seconds))
                             (- as-of-seconds observation-observed-at-epoch-seconds)))
         _observation-valid (when (and (some? observation-observed-at-epoch-seconds)
-                                     (not (and (integer? observation-observed-at-epoch-seconds)
-                                               (<= observation-observed-at-epoch-seconds as-of-seconds))))
-            (throw (ex-info "Observation time is invalid for the supplied as-of instant"
-                            {:reason :invalid-observation-time})))
+                                      (not (and (integer? observation-observed-at-epoch-seconds)
+                                                (<= observation-observed-at-epoch-seconds as-of-seconds))))
+                             (throw (ex-info "Observation time is invalid for the supplied as-of instant"
+                                             {:reason :invalid-observation-time})))
         body {:schema/version view-schema
               :view/subject-root subject-root :view/claim-root claim-root
               :view/policy-root policy-root
@@ -256,7 +256,7 @@
   (when-not (:valid? (validate-view view))
     (throw (ex-info "Cannot issue receipt for invalid readback" {:reason :invalid-view})))
   (let [replay (replay-trusted-verifier view evidence-bundle verifier-registry
-                                       trusted-trust-root trusted-verifier-root)]
+                                        trusted-trust-root trusted-verifier-root)]
     (when-not replay
       (throw (ex-info "Trusted research-resolution verifier replay failed"
                       {:reason :untrusted-or-invalid-verifier-result})))

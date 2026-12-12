@@ -61,7 +61,7 @@
                           (= (:time/context-root context)
                              (root {:as-of (:time/as-of-epoch-seconds context)})))}
         obs (fn [{:keys [status current-revision-root sequence expires-at-epoch-seconds
-                        superseded-by-root]}]
+                         superseded-by-root]}]
               (applicability/sign-observation
                {:policy policy :subject-root (:policy/subject-root policy)
                 :historical-closure-root (:policy/historical-closure-root policy)
@@ -380,7 +380,7 @@
     (is (some #{:conflicting-applicability-records} (:reasons result)))
     (is (not= :current-observed (:applicability/status (:assessment result))))
     (is (:valid? (applicability/verify-assessment (:assessment result)
-                                                   (inputs setup [original conflicting] 1000))))))
+                                                  (inputs setup [original conflicting] 1000))))))
 
 (deftest supersession-link-rejects-nonlater-successors
   (let [setup (setup!)
@@ -483,7 +483,7 @@
     (let [invalidated-result
           (applicability/derive-applicability
            (assoc input :observations [(sign-with key-a "key-a" 1 :invalidated)
-                                      (sign-with key-b "key-b" 2 :current)]))]
+                                       (sign-with key-b "key-b" 2 :current)]))]
       (is (= :stale-or-unknown (:status invalidated-result))
           "a terminal label cannot bypass the distinct-principal threshold")
       (is (some #{:distinct-observer-threshold-not-met}

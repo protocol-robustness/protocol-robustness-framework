@@ -152,12 +152,12 @@
 (defn- active-observer [authority key-id sequence]
   (when (integer? sequence)
     (some (fn [observer]
-          (when (and (= key-id (:observer/key-id observer))
-                     (<= (:observer/valid-from-sequence observer) sequence)
-                     (or (nil? (:observer/revoked-from-sequence observer))
-                         (< sequence (:observer/revoked-from-sequence observer))))
-            observer))
-        (:authority/observers authority))))
+            (when (and (= key-id (:observer/key-id observer))
+                       (<= (:observer/valid-from-sequence observer) sequence)
+                       (or (nil? (:observer/revoked-from-sequence observer))
+                           (< sequence (:observer/revoked-from-sequence observer))))
+              observer))
+          (:authority/observers authority))))
 
 (defn sign-observation
   [{:keys [policy subject-root historical-closure-root current-revision-root
@@ -317,32 +317,32 @@
                  :stale-or-unknown
                  :else :current-observed)
         reasons (vec (sort (distinct
-                           (concat
-                            (when-not policy-valid? [:untrusted-or-invalid-policy])
-                            (when-not authority-valid? [:untrusted-or-invalid-observer-authority])
-                            (when-not time-valid? [:untrusted-or-invalid-as-of-context])
-                            (when invalid-observation?
-                              [:invalid-or-unauthorized-observation])
-                            (when invalid-supersession-link?
-                              [:supersession-successor-not-verified])
-                            (when (or (not (integer? (:policy/required-observer-count policy)))
-                                      (< (count observer-principals)
-                                         (:policy/required-observer-count policy)))
-                              [:distinct-observer-threshold-not-met])
-                            (when (or (not (integer? (:policy/required-observer-count policy)))
-                                      (< (count unique-records)
-                                         (:policy/required-observer-count policy)))
-                              [:observation-threshold-not-met])
-                            (when expired? [:observations-expired])
-                            (when future-record? [:observation-after-as-of])
-                            (when too-old? [:observation-exceeds-max-age])
-                            (when (= :conflicting status) [:conflicting-applicability-records])
-                            (when (= :superseded status) [:subject-superseded])
-                            (when (= :invalidated status) [:subject-invalidated])
-                            (when-not (contains? #{:current-observed :superseded :invalidated
-                                                   :conflicting :expired}
-                                                 status)
-                              [:current-applicability-not-established])))))
+                            (concat
+                             (when-not policy-valid? [:untrusted-or-invalid-policy])
+                             (when-not authority-valid? [:untrusted-or-invalid-observer-authority])
+                             (when-not time-valid? [:untrusted-or-invalid-as-of-context])
+                             (when invalid-observation?
+                               [:invalid-or-unauthorized-observation])
+                             (when invalid-supersession-link?
+                               [:supersession-successor-not-verified])
+                             (when (or (not (integer? (:policy/required-observer-count policy)))
+                                       (< (count observer-principals)
+                                          (:policy/required-observer-count policy)))
+                               [:distinct-observer-threshold-not-met])
+                             (when (or (not (integer? (:policy/required-observer-count policy)))
+                                       (< (count unique-records)
+                                          (:policy/required-observer-count policy)))
+                               [:observation-threshold-not-met])
+                             (when expired? [:observations-expired])
+                             (when future-record? [:observation-after-as-of])
+                             (when too-old? [:observation-exceeds-max-age])
+                             (when (= :conflicting status) [:conflicting-applicability-records])
+                             (when (= :superseded status) [:subject-superseded])
+                             (when (= :invalidated status) [:subject-invalidated])
+                             (when-not (contains? #{:current-observed :superseded :invalidated
+                                                    :conflicting :expired}
+                                                  status)
+                               [:current-applicability-not-established])))))
         base {:schema/version assessment-schema
               :applicability/policy-root (:policy/root policy)
               :applicability/subject-root (:policy/subject-root policy)
@@ -369,9 +369,9 @@
                      [[(not (exact-fields? assessment assessment-fields)) :invalid-assessment-fields]
                       [(not= assessment-schema (:schema/version assessment)) :unsupported-assessment-schema]
                       [(not-every? root? (map assessment [:applicability/policy-root
-                                                         :applicability/subject-root
-                                                         :applicability/historical-closure-root
-                                                         :applicability/root]))
+                                                          :applicability/subject-root
+                                                          :applicability/historical-closure-root
+                                                          :applicability/root]))
                        :invalid-assessment-root-reference]
                       [(not (or (nil? (:applicability/time-context-root assessment))
                                 (root? (:applicability/time-context-root assessment))))
