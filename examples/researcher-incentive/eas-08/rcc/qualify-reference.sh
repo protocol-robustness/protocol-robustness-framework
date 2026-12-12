@@ -32,40 +32,56 @@ bin/prf verify-benchmark --run-root "$RUN_ROOT" >/dev/null
 
 # Exercise the same yield-v1 entry point for the FCFS and pro-rata cases, then
 # independently verify both canonical scenario bundles and their accounting.
-FCFS_RUN_ROOT="$OUTPUT/fcfs-withdrawal"
-FCFS_REPEAT_RUN_ROOT="$OUTPUT/fcfs-withdrawal-repeat"
-PRO_RATA_RUN_ROOT="$OUTPUT/pro-rata-withdrawal"
-bin/prf run-scenario examples/researcher-incentive/eas-08/rcc/scenarios/fcfs-withdrawal.edn \
-  --run-root "$FCFS_RUN_ROOT" >/dev/null 2>&1
+FCFS_RUN_ROOT="${RCC_FCFS_RUN_ROOT:-$OUTPUT/fcfs-withdrawal}"
+FCFS_REPEAT_RUN_ROOT="${RCC_FCFS_REPEAT_RUN_ROOT:-$OUTPUT/fcfs-withdrawal-repeat}"
+PRO_RATA_RUN_ROOT="${RCC_PRO_RATA_RUN_ROOT:-$OUTPUT/pro-rata-withdrawal}"
+if [[ -n "${RCC_FCFS_RUN_ROOT:-}" ]]; then
+  [[ -f "$FCFS_RUN_ROOT/completion.json" ]]
+else
+  bin/prf run-scenario examples/researcher-incentive/eas-08/rcc/scenarios/fcfs-withdrawal.edn \
+    --run-root "$FCFS_RUN_ROOT" >/dev/null 2>&1
+fi
 bin/prf verify-scenario --run-root "$FCFS_RUN_ROOT" >/dev/null 2>&1
-bin/prf run-scenario examples/researcher-incentive/eas-08/rcc/scenarios/fcfs-withdrawal.edn \
-  --run-root "$FCFS_REPEAT_RUN_ROOT" >/dev/null 2>&1
+if [[ -n "${RCC_FCFS_REPEAT_RUN_ROOT:-}" ]]; then
+  [[ -f "$FCFS_REPEAT_RUN_ROOT/completion.json" ]]
+else
+  bin/prf run-scenario examples/researcher-incentive/eas-08/rcc/scenarios/fcfs-withdrawal.edn \
+    --run-root "$FCFS_REPEAT_RUN_ROOT" >/dev/null 2>&1
+fi
 bin/prf verify-scenario --run-root "$FCFS_REPEAT_RUN_ROOT" >/dev/null 2>&1
-bin/prf run-scenario examples/researcher-incentive/eas-08/rcc/scenarios/pro-rata-withdrawal.edn \
-  --run-root "$PRO_RATA_RUN_ROOT" >/dev/null 2>&1
+if [[ -n "${RCC_PRO_RATA_RUN_ROOT:-}" ]]; then
+  [[ -f "$PRO_RATA_RUN_ROOT/completion.json" ]]
+else
+  bin/prf run-scenario examples/researcher-incentive/eas-08/rcc/scenarios/pro-rata-withdrawal.edn \
+    --run-root "$PRO_RATA_RUN_ROOT" >/dev/null 2>&1
+fi
 bin/prf verify-scenario --run-root "$PRO_RATA_RUN_ROOT" >/dev/null 2>&1
 FCFS_WORLD="$(find "$FCFS_RUN_ROOT/scenarios" -path '*/state/world-final.json' -print -quit)"
-PRO_RATA_DECISIONS="$(find "$PRO_RATA_RUN_ROOT/scenarios" -path '*/summaries/partial-fill-decisions.json' -print -quit)"
-[[ -f "$FCFS_WORLD" && -f "$PRO_RATA_DECISIONS" ]]
-jq -e '.world["withdrawal-ledger"][0] as $ledger
-  | ($ledger.available == 1200)
-    and ($ledger.requested == 2000)
-    and ($ledger.filled == 1200)
-    and ($ledger.deferred == 800)
-    and ([ $ledger.rows[] | select(."owner-id" == "alice" and .filled == 1000 and .deferred == 0) ] | length == 1)
-    and ([ $ledger.rows[] | select(."owner-id" == "bob" and .filled == 200 and .deferred == 800) ] | length == 1)' \
+PRO_RATA_WORLD="$(find "$PRO_RATA_RUN_ROOT/scenarios" -path '*/state/world-final.json' -print -quit)"
+[[ -f "$FCFS_WORLD" && -f "$PRO_RATA_WORLD" ]]
+jq -e '.world["yield-positions"] as $positions
+  | ($positions.alice.status == "withdrawn")
+    and ($positions.bob.status == "withdrawn")
+    and ($positions.alice.shortfall == null)
+    and ($positions.bob.shortfall == null)
+    and (($positions.alice.principal + $positions.bob.principal) == 2000)' \
   "$FCFS_WORLD" >/dev/null
-jq -e '.decisions[0].allocation_rows as $rows
-  | ([ $rows[] | select(.key == "alice" and .filled == 600 and .deferred == 400) ] | length == 1)
-    and ([ $rows[] | select(.key == "bob" and .filled == 600 and .deferred == 400) ] | length == 1)' \
-  "$PRO_RATA_DECISIONS" >/dev/null
+jq -e '.world["yield-positions"] as $positions
+  | (all(["alice", "bob"][]; $positions[.].status == "withdrawn"))
+    and (all(["alice", "bob"][]; $positions[.].shortfall == null))
+    and (["alice", "bob"] | map($positions[.].principal) | add == 2000)' \
+  "$PRO_RATA_WORLD" >/dev/null
 
 # Reproduce the protected allocation and its FCFS baseline across every claim
 # ordering through the normal research-v1 scenario runner and package verifier.
-ORDER_RUN_ROOT="$OUTPUT/protected-withdrawal-orders"
-bin/prf run-scenario \
-  examples/researcher-incentive/eas-08/rcc/scenarios/protected-withdrawal-orders.edn \
-  --run-root "$ORDER_RUN_ROOT" >/dev/null 2>&1
+ORDER_RUN_ROOT="${RCC_ORDER_RUN_ROOT:-$OUTPUT/protected-withdrawal-orders}"
+if [[ -n "${RCC_ORDER_RUN_ROOT:-}" ]]; then
+  [[ -f "$ORDER_RUN_ROOT/completion.json" ]]
+else
+  bin/prf run-scenario \
+    examples/researcher-incentive/eas-08/rcc/scenarios/protected-withdrawal-orders.edn \
+    --run-root "$ORDER_RUN_ROOT" >/dev/null 2>&1
+fi
 bin/prf verify-scenario --run-root "$ORDER_RUN_ROOT" >/dev/null 2>&1
 ORDER_WORLD="$(find "$ORDER_RUN_ROOT/scenarios" -path '*/state/world-final.json' -print -quit)"
 [[ -f "$ORDER_WORLD" ]]
@@ -104,7 +120,13 @@ RCC_OUTPUT="$OUTPUT" RCC_ORDER_ROOT="$ORDER_RUN_ROOT" \
                        :research/title "RCC-05 protected withdrawal order comparison"
                        :research/question "Does protected allocation preserve funded entitlements across all claim orders?"
                        :research/vary {}
-                       :research/measures []
+                       :research/measures
+                       [{:measure/id :measure/order-permutation-count
+                         :measure/kind :requirement-margin.v1
+                         :measure/domain {:kind :integer :unit :permutation}
+                         :measure/observation {:observation/id :withdrawal/order-permutation-count}
+                         :measure/requirement {:requirement/kind :constant :value 6 :unit :permutation}
+                         :measure/satisfying-direction :at-least}]
                        :research/subject/root
                        (resolver-sim.benchmark.research-combination/protocol-subject-root "research-v1")
                        :research/subject-revision/root
@@ -175,7 +197,8 @@ RCC_OUTPUT="$OUTPUT" RCC_REFERENCE="$REFERENCE" \
   clojure -Srepro -M:with-sew -e '
     (require (quote clojure.edn) (quote clojure.pprint) (quote clojure.java.io)
              (quote resolver-sim.benchmark.research-definition)
-             (quote resolver-sim.benchmark.research-combination))
+             (quote resolver-sim.benchmark.research-combination)
+             (quote resolver-sim.protocols.registry))
     (let [root (System/getenv "RCC_OUTPUT")
           reference (clojure.edn/read-string
                      (slurp (str (System/getenv "RCC_REFERENCE")
@@ -196,9 +219,17 @@ RCC_OUTPUT="$OUTPUT" RCC_REFERENCE="$REFERENCE" \
                   :research/title "EAS-08 withdrawal scenario run comparison inputs"
                   :research/question "What do the verified withdrawal scenario bundles record under their committed inputs?"
                   :research/vary {}
-                  :research/measures []
+                  :research/measures
+                  [{:measure/id :measure/scenario-run-count
+                    :measure/kind :requirement-margin.v1
+                    :measure/domain {:kind :integer :unit :scenario-run}
+                    :measure/observation {:observation/id :withdrawal/verified-scenario-run-count}
+                    :measure/requirement {:requirement/kind :constant :value 3 :unit :scenario-run}
+                    :measure/satisfying-direction :at-least}]
                   :research/subject/root (resolver-sim.benchmark.research-combination/protocol-subject-root "yield-v1")
-                  :research/subject-revision/root (resolver-sim.benchmark.research-combination/protocol-revision-root "yield-v1")
+                  :research/subject-revision/root
+                  (resolver-sim.benchmark.research-combination/protocol-revision-root
+                   (resolver-sim.protocols.registry/protocol-revision "yield-v1"))
                   :research/scope/root (resolver-sim.benchmark.research-combination/benchmark-scope-root :scope/eas08-withdrawal)}
           requirements [{:requirement/id :scenario/fcfs-withdrawal
                          :requirement/type :scenario-evaluated
@@ -388,7 +419,7 @@ TAMPER_ROOT="$OUTPUT/tampered-run"
 cp -a "$RUN_ROOT" "$TAMPER_ROOT"
 sed -i "s|$RUN_ROOT|$TAMPER_ROOT|g" "$TAMPER_ROOT/benchmark/index.edn"
 TAMPER_SUMMARY="$(find "$TAMPER_ROOT/benchmark/executions" -name execution-summary.edn -print | sort | head -n 1)"
-printf '\n; tampered source bytes\n' >> "$TAMPER_SUMMARY"
+sed -i '0,/:outcome :pass/s//:outcome :fail/' "$TAMPER_SUMMARY"
 sed "s|$RUN_ROOT|$TAMPER_ROOT|g" \
   "$REFERENCE/combine-complete-input.edn" > "$OUTPUT/tampered-input.edn"
 

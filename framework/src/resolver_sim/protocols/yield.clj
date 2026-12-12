@@ -126,6 +126,27 @@
       (catch Exception e
         (err :yield-withdraw-failed {:message (.getMessage e)})))
 
+    "yield_withdraw_many"
+    (try
+      (let [mid (module-id world event)
+            tok (token-kw event)
+            owner-ids (param event :owner-ids)
+            world' (yield-ops/apply-yield-op
+                    world
+                    {:op/type :yield/withdraw-many
+                     :module/id mid
+                     :token tok
+                     :ops (mapv (fn [oid]
+                                  {:op/type :yield/withdraw
+                                   :module/id mid
+                                   :owner/id oid
+                                   :token tok})
+                                owner-ids)})]
+        (with-held-sync world'))
+      (catch Exception e
+        (err :yield-withdraw-many-failed {:message (.getMessage e)
+                                          :data (ex-data e)})))
+
     "yield_withdraw_shared"
     (try
       (let [mid (module-id world event)

@@ -5,9 +5,13 @@
             [resolver-sim.benchmark.research-assignment :as assignment]
             [resolver-sim.benchmark.research-command :as command]
             [resolver-sim.benchmark.research-workflow :as workflow]
+            [resolver-sim.benchmark.research-combination :as combination]
+            [resolver-sim.benchmark.research-completion :as completion]
+            [resolver-sim.benchmark.research-analysis-comparison :as analysis-comparison]
             [resolver-sim.benchmark.researcher-reward :as reward]
             [resolver-sim.composition.semantic :as composition]
-            [resolver-sim.commands.boundary :as boundary]))
+            [resolver-sim.commands.boundary :as boundary]
+            [resolver-sim.hash.reference :as hash-ref]))
 
 (defn- restore-composition [context]
   (if-let [portable (:semantic-composition context)]
@@ -108,7 +112,37 @@
   (invoke opts workflow/submit admitted-success? false))
 
 (defn verify [opts]
-  (invoke opts workflow/verify verified-success? false))
+  (invoke opts (fn [input]
+                 (cond
+                   (:completion input) (completion/verify-completion input)
+                   (:combination input) (combination/verify-combination input)
+                   (:research-analysis-comparison input)
+                   (analysis-comparison/verify-comparison input)
+                   (:research-differential input)
+                   (workflow/verify-differential input)
+                   :else (workflow/verify input)))
+          #(or (true? (:valid? %)) (verified-success? %)) false))
+
+(defn combine [opts]
+  (invoke opts combination/combine-research
+          #(hash-ref/valid-sha256-ref? (:research-combination/root %)) true))
+
+(defn complete [opts]
+  (invoke opts
+          (fn [input]
+            (when-not (or (:check opts) (:output opts))
+              (throw (ex-info "research complete requires --output or --check"
+                              {:exit-code 2})))
+            (let [artifact (completion/evaluate-completion input)]
+              (if (:check opts)
+                {:research-definition/root (:research-definition/root artifact)
+                 :research-combination/root (:research-combination/root artifact)
+                 :status (:status artifact)
+                 :requirements (:requirements artifact)
+                 :outstanding (:outstanding artifact)
+                 :subject-assessment (:subject-assessment artifact)}
+                artifact)))
+          (if (:check opts) #(= :complete (:status %)) (constantly true)) false))
 
 (defn reproduce [opts]
   (invoke opts (fn [{:keys [mode original reproduced]}]

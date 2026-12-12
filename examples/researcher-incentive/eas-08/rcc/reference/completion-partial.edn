@@ -1,0 +1,81 @@
+{:research-definition/root
+ "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+ :requirements
+ [{:id :evidence/first-execution,
+   :requirement/status :satisfied,
+   :evidence-roots
+   ["sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"]}
+  {:id :invariant/final-state-evaluated,
+   :requirement/status :satisfied,
+   :evidence-roots
+   ["sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"
+    "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+  {:id :invariant/settlement-accounting-evaluated,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :invariant/settlement-transition-evaluated,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-complete-withdrawal-and-challenge,
+   :requirement/status :satisfied,
+   :evidence-roots
+   ["sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"
+    "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+  {:id :scenario/eas-08-missing-adjudicator-consent,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-quota-deficient-successor-ratification,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-restricted-capital-negative-control,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-stale-interaction-fails-closed,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-truncated-adjudicator-consent-history,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-unknown-independence-fails-closed,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-withdrawal-after-operator-timeout,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-withdrawal-challenge-forfeit,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-withdrawal-challenge-held-inconclusive,
+   :requirement/status :missing,
+   :evidence-roots []}
+  {:id :scenario/eas-08-wrong-adjudicator-consent,
+   :requirement/status :missing,
+   :evidence-roots []}],
+ :research-completion/root
+ "sha256:5d43baeefeee1e1e8f594d82db53e3b3c25eaf272d9234ec107ecc10052af71f",
+ :subject/revision-root
+ "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+ :subject/root
+ "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+ :scope/root
+ "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+ :artifact/schema "research-completion.v1",
+ :status :incomplete,
+ :trust-context/root
+ "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+ :subject-assessment :inconclusive,
+ :research-combination/root
+ "sha256:a492a68d87b6542191c3c34aec40bae4631708a1dc54f60899e66c935c5084c4",
+ :outstanding
+ [:invariant/settlement-accounting-evaluated
+  :invariant/settlement-transition-evaluated
+  :scenario/eas-08-missing-adjudicator-consent
+  :scenario/eas-08-quota-deficient-successor-ratification
+  :scenario/eas-08-restricted-capital-negative-control
+  :scenario/eas-08-stale-interaction-fails-closed
+  :scenario/eas-08-truncated-adjudicator-consent-history
+  :scenario/eas-08-unknown-independence-fails-closed
+  :scenario/eas-08-withdrawal-after-operator-timeout
+  :scenario/eas-08-withdrawal-challenge-forfeit
+  :scenario/eas-08-withdrawal-challenge-held-inconclusive
+  :scenario/eas-08-wrong-adjudicator-consent]}

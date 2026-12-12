@@ -1,0 +1,112 @@
+{:research-definition
+ {:research-definition
+  {:research/subject/root
+   "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+   :research/parameters {},
+   :research/hypotheses [],
+   :research/title "EAS-08 protected withdrawal and challenge",
+   :research/scope/root
+   "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+   :research/measures [],
+   :artifact/schema "research-definition.v1",
+   :research/cases [#:case{:id :generated/case-0, :parameters {}}],
+   :research/subject-revision/root
+   "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+   :research/question
+   "Does the registered protected withdrawal and researcher challenge workflow evaluate its declared scenarios?",
+   :research/id :prf/eas-08-withdrawal-reference,
+   :research/completion-requirements
+   [{:requirement/id :evidence/first-execution,
+     :requirement/type :evidence-verified,
+     :source/root
+     "sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"}
+    {:requirement/id :invariant/final-state-evaluated,
+     :requirement/type :invariant-evaluated,
+     :invariant/id :invariant/research-withdrawal-final-state}
+    {:requirement/id :invariant/settlement-accounting-evaluated,
+     :requirement/type :invariant-evaluated,
+     :invariant/id :invariant/settlement-accounting-invalid}
+    {:requirement/id :invariant/settlement-transition-evaluated,
+     :requirement/type :invariant-evaluated,
+     :invariant/id :invariant/settlement-transition-invalid}
+    {:requirement/id
+     :scenario/eas-08-complete-withdrawal-and-challenge,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-complete-withdrawal-and-challenge}
+    {:requirement/id :scenario/eas-08-missing-adjudicator-consent,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-missing-adjudicator-consent}
+    {:requirement/id
+     :scenario/eas-08-quota-deficient-successor-ratification,
+     :requirement/type :scenario-evaluated,
+     :scenario/id
+     :scenario/eas-08-quota-deficient-successor-ratification}
+    {:requirement/id
+     :scenario/eas-08-restricted-capital-negative-control,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-restricted-capital-negative-control}
+    {:requirement/id :scenario/eas-08-stale-interaction-fails-closed,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-stale-interaction-fails-closed}
+    {:requirement/id
+     :scenario/eas-08-truncated-adjudicator-consent-history,
+     :requirement/type :scenario-evaluated,
+     :scenario/id
+     :scenario/eas-08-truncated-adjudicator-consent-history}
+    {:requirement/id
+     :scenario/eas-08-unknown-independence-fails-closed,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-unknown-independence-fails-closed}
+    {:requirement/id
+     :scenario/eas-08-withdrawal-after-operator-timeout,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-withdrawal-after-operator-timeout}
+    {:requirement/id :scenario/eas-08-withdrawal-challenge-forfeit,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-withdrawal-challenge-forfeit}
+    {:requirement/id
+     :scenario/eas-08-withdrawal-challenge-held-inconclusive,
+     :requirement/type :scenario-evaluated,
+     :scenario/id
+     :scenario/eas-08-withdrawal-challenge-held-inconclusive}
+    {:requirement/id :scenario/eas-08-wrong-adjudicator-consent,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-wrong-adjudicator-consent}]},
+  :research-definition/root
+  "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+  :derived
+  {:case-axis
+   {:artifact/schema "research-axis.v1",
+    :axis/kind :case,
+    :axis/members
+    [#:axis{:key 0,
+            :id :generated/case-0,
+            :member #:case{:id :generated/case-0, :parameters {}}}],
+    :axis/root
+    "sha256:c865f293e914a4d9de2db9949fe3afd3383cb21d27339c909a972f1282660309"},
+   :case-axis/root
+   "sha256:c865f293e914a4d9de2db9949fe3afd3383cb21d27339c909a972f1282660309",
+   :measure-axis
+   {:artifact/schema "research-axis.v1",
+    :axis/kind :measure,
+    :axis/members [],
+    :axis/root
+    "sha256:2961b13225bcad590fdfdb65eabba7db4f6cdee52727ea7a6f62b236df7051ac"},
+   :measure-axis/root
+   "sha256:2961b13225bcad590fdfdb65eabba7db4f6cdee52727ea7a6f62b236df7051ac"}},
+ :trust-context
+ {:verifiers
+  [{:id :prf/benchmark-package-verifier,
+    :revision "benchmark-verification.v1"}],
+  :adapters
+  [{:id :prf/benchmark-run-package,
+    :revision "benchmark-run-package.v1",
+    :implementation/root
+    "sha256:7f50349e95493c293f4af2224b3c1415fec53b5616a890ba66a66326e02e1aa6"}],
+  :registry-roots
+  ["sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]},
+ :sources
+ [{:source/adapter :prf/benchmark-run-package,
+   :source/package-root
+   "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+   :run-root "/tmp/eas08-rcc-invariant-run-final"}]}

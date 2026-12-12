@@ -1,0 +1,842 @@
+{:research-definition
+ {:research-definition
+  {:research/subject/root
+   "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+   :research/parameters {},
+   :research/hypotheses [],
+   :research/title "EAS-08 protected withdrawal and challenge",
+   :research/scope/root
+   "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+   :research/measures [],
+   :artifact/schema "research-definition.v1",
+   :research/cases [#:case{:id :generated/case-0, :parameters {}}],
+   :research/subject-revision/root
+   "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+   :research/question
+   "Does the registered protected withdrawal and researcher challenge workflow evaluate its declared scenarios?",
+   :research/id :prf/eas-08-withdrawal-reference,
+   :research/completion-requirements
+   [{:requirement/id :evidence/first-execution,
+     :requirement/type :evidence-verified,
+     :source/root
+     "sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"}
+    {:requirement/id :invariant/final-state-evaluated,
+     :requirement/type :invariant-evaluated,
+     :invariant/id :invariant/research-withdrawal-final-state}
+    {:requirement/id :invariant/settlement-accounting-evaluated,
+     :requirement/type :invariant-evaluated,
+     :invariant/id :invariant/settlement-accounting-invalid}
+    {:requirement/id :invariant/settlement-transition-evaluated,
+     :requirement/type :invariant-evaluated,
+     :invariant/id :invariant/settlement-transition-invalid}
+    {:requirement/id
+     :scenario/eas-08-complete-withdrawal-and-challenge,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-complete-withdrawal-and-challenge}
+    {:requirement/id :scenario/eas-08-missing-adjudicator-consent,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-missing-adjudicator-consent}
+    {:requirement/id
+     :scenario/eas-08-quota-deficient-successor-ratification,
+     :requirement/type :scenario-evaluated,
+     :scenario/id
+     :scenario/eas-08-quota-deficient-successor-ratification}
+    {:requirement/id
+     :scenario/eas-08-restricted-capital-negative-control,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-restricted-capital-negative-control}
+    {:requirement/id :scenario/eas-08-stale-interaction-fails-closed,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-stale-interaction-fails-closed}
+    {:requirement/id
+     :scenario/eas-08-truncated-adjudicator-consent-history,
+     :requirement/type :scenario-evaluated,
+     :scenario/id
+     :scenario/eas-08-truncated-adjudicator-consent-history}
+    {:requirement/id
+     :scenario/eas-08-unknown-independence-fails-closed,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-unknown-independence-fails-closed}
+    {:requirement/id
+     :scenario/eas-08-withdrawal-after-operator-timeout,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-withdrawal-after-operator-timeout}
+    {:requirement/id :scenario/eas-08-withdrawal-challenge-forfeit,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-withdrawal-challenge-forfeit}
+    {:requirement/id
+     :scenario/eas-08-withdrawal-challenge-held-inconclusive,
+     :requirement/type :scenario-evaluated,
+     :scenario/id
+     :scenario/eas-08-withdrawal-challenge-held-inconclusive}
+    {:requirement/id :scenario/eas-08-wrong-adjudicator-consent,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/eas-08-wrong-adjudicator-consent}]},
+  :research-definition/root
+  "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+  :derived
+  {:case-axis
+   {:artifact/schema "research-axis.v1",
+    :axis/kind :case,
+    :axis/members
+    [#:axis{:key 0,
+            :id :generated/case-0,
+            :member #:case{:id :generated/case-0, :parameters {}}}],
+    :axis/root
+    "sha256:c865f293e914a4d9de2db9949fe3afd3383cb21d27339c909a972f1282660309"},
+   :case-axis/root
+   "sha256:c865f293e914a4d9de2db9949fe3afd3383cb21d27339c909a972f1282660309",
+   :measure-axis
+   {:artifact/schema "research-axis.v1",
+    :axis/kind :measure,
+    :axis/members [],
+    :axis/root
+    "sha256:2961b13225bcad590fdfdb65eabba7db4f6cdee52727ea7a6f62b236df7051ac"},
+   :measure-axis/root
+   "sha256:2961b13225bcad590fdfdb65eabba7db4f6cdee52727ea7a6f62b236df7051ac"}},
+ :trust-context
+ {:verifiers
+  [{:id :prf/benchmark-package-verifier,
+    :revision "benchmark-verification.v1"}],
+  :adapters
+  [{:id :prf/benchmark-run-package,
+    :revision "benchmark-run-package.v1",
+    :implementation/root
+    "sha256:7f50349e95493c293f4af2224b3c1415fec53b5616a890ba66a66326e02e1aa6"}],
+  :registry-roots
+  ["sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]},
+ :sources
+ [{:source/adapter :prf/benchmark-run-package,
+   :source/package-root
+   "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+   :run-root "/tmp/eas08-rcc-invariant-run-final"}],
+ :combination
+ {:research-definition/root
+  "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+  :subject/revision-root
+  "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+  :subject/root
+  "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+  :comparison-roots [],
+  :scope/root
+  "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+  :source-roots
+  ["sha256:0df8617da0cb6bb687ced6a63d3d344e0a8654bb7679c9cf8ed206c32639a549"
+   "sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"
+   "sha256:1b8eaa332d3d9cc225d936c5a5be276f4fe50378750e5db25249a4de0e7e56b3"
+   "sha256:2a9f06c822650a67adae1de38e415605ccc49f60d69267f5370c52f8377d984f"
+   "sha256:2f29a4dbde6f8ab7f363ce3d43fbc0755f9d5592068939e6fa1f31578b7d7964"
+   "sha256:65800d2864996a0c6ae1303da1061c1df103165369ee6ebe7080a46c85e2638b"
+   "sha256:8dd20bbdf58b634de4b7b6933238e02278eaaf3e8cf132474dd495e1939d3f34"
+   "sha256:94f5a8ad0a56710043376b36f1912087801963314a5d3f4e09df645c0f667e32"
+   "sha256:cf75851022defdb2353d7467381cbe0268fc53b85daf3b156c9c7fdde77144dc"
+   "sha256:e7ba9d4d75684be46ddac891aad71892db01c0700e9792302e7d8a85d7ae61cd"
+   "sha256:e8d29bf70d8a611752a5002babcf878322509b9a0ac24d09b128aa7230728a8b"
+   "sha256:e9f6eb17f527c575b39704f40e42f3673d824d7e36aa211d59321e820ab7b179"],
+  :artifact/schema "research-combination.v1",
+  :trust-context/root
+  "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+  :research-combination/root
+  "sha256:577209cd822ca253cd1bd679c44b8229732161d024706feb6a308d09aedab4d5",
+  :projection
+  {:sources
+   [{:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id :scenario/eas-08-withdrawal-challenge-forfeit,
+       :conditions/root
+       "sha256:c4a08f8516df70d792f6edcb9cb370a4eb0deb8c002e8ed740c321bb4895cfff",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:3c0da39e3ce70e2bcde39d4dff2a8de35d0b17385e6d0b6f9adf686b081216bb",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:0df8617da0cb6bb687ced6a63d3d344e0a8654bb7679c9cf8ed206c32639a549"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:0df8617da0cb6bb687ced6a63d3d344e0a8654bb7679c9cf8ed206c32639a549",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:c4a08f8516df70d792f6edcb9cb370a4eb0deb8c002e8ed740c321bb4895cfff",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:9828620331af5e0905d9247eecc4508695ebd74972cf9f8c14f3ab5aea76abc7",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:0df8617da0cb6bb687ced6a63d3d344e0a8654bb7679c9cf8ed206c32639a549"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id :scenario/eas-08-complete-withdrawal-and-challenge,
+       :conditions/root
+       "sha256:1c1ee5a4decd1fe2b71ac05a6effb8a4401e34a6b6bf4bdaaf76b1f56b1f504b",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:92f6a4c4aab455dda1124fa6ca87e54d5aedcea622c9e823d1b965f096717f29",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:1c1ee5a4decd1fe2b71ac05a6effb8a4401e34a6b6bf4bdaaf76b1f56b1f504b",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:93d2852eae6b493681ab8d69c5c9fc5dadaa8034db44f00123e1b399521f852e",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id
+       :scenario/eas-08-withdrawal-challenge-held-inconclusive,
+       :conditions/root
+       "sha256:bb88c52a88ba975be874bd36fa62a2ae991d53efa8a99fea7555f662f2ed77a4",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:1c8a2bde28974d08bfee398770700d94f6458d810b9a36862c2f3cdc5d7a79d6",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:1b8eaa332d3d9cc225d936c5a5be276f4fe50378750e5db25249a4de0e7e56b3"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:1b8eaa332d3d9cc225d936c5a5be276f4fe50378750e5db25249a4de0e7e56b3",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:bb88c52a88ba975be874bd36fa62a2ae991d53efa8a99fea7555f662f2ed77a4",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:743592b8cd2954403edfef8013c77e4dd72dc3a9b2449df110a5166e32877f62",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:1b8eaa332d3d9cc225d936c5a5be276f4fe50378750e5db25249a4de0e7e56b3"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id :scenario/eas-08-unknown-independence-fails-closed,
+       :conditions/root
+       "sha256:362cbdf95e8d46cf27a00055050b366450843157f2adfb4d85a5e9b4963e2222",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:f60f55cbf0c8e2f75bfce4afee6e1ba2f54f4ec02edb98a8ae770b75909a507c",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:2a9f06c822650a67adae1de38e415605ccc49f60d69267f5370c52f8377d984f"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:2a9f06c822650a67adae1de38e415605ccc49f60d69267f5370c52f8377d984f",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:362cbdf95e8d46cf27a00055050b366450843157f2adfb4d85a5e9b4963e2222",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:e4b1a77b9bce4c0b5f69204f566e7d37fbf122bff4399ce880b506e3f0e2c3c9",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:2a9f06c822650a67adae1de38e415605ccc49f60d69267f5370c52f8377d984f"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id :scenario/eas-08-missing-adjudicator-consent,
+       :conditions/root
+       "sha256:8836da0ea04297207e210e1c3da1489cba1fb6546c08f7c48c021c250db8996e",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:d3c4a4577d652113dd260039a7e840e51ab4da6dc86e266deced23aff7c610b6",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:2f29a4dbde6f8ab7f363ce3d43fbc0755f9d5592068939e6fa1f31578b7d7964"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:2f29a4dbde6f8ab7f363ce3d43fbc0755f9d5592068939e6fa1f31578b7d7964",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:8836da0ea04297207e210e1c3da1489cba1fb6546c08f7c48c021c250db8996e",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:53d9523efa7fc7a7ef6c82b305b54b69c1172ed91d8f20b1b97190c2daa2abda",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:2f29a4dbde6f8ab7f363ce3d43fbc0755f9d5592068939e6fa1f31578b7d7964"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id
+       :scenario/eas-08-truncated-adjudicator-consent-history,
+       :conditions/root
+       "sha256:c17430ab2f275c13bea71f1afe9be1818490b921e8c2cbdc569824111dcc45de",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:e82b22b56dc0a37e41ad8ae6e2ea40b378ec1a37cc0f2edd52ae0b787327f2af",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:65800d2864996a0c6ae1303da1061c1df103165369ee6ebe7080a46c85e2638b"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:65800d2864996a0c6ae1303da1061c1df103165369ee6ebe7080a46c85e2638b",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:c17430ab2f275c13bea71f1afe9be1818490b921e8c2cbdc569824111dcc45de",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:b7e12543b02d0eb9e87520efb3ea5f8930e38700f1d18229682ae690726359c9",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:65800d2864996a0c6ae1303da1061c1df103165369ee6ebe7080a46c85e2638b"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id :scenario/eas-08-stale-interaction-fails-closed,
+       :conditions/root
+       "sha256:4b441abf33cd59ae2eabac192e113050ae42b66034303aae003caacac96d37b4",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:251574e917ea98617eda15d114e665bf1295926f8dbaf820ed6d5f3668dc1fed",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:8dd20bbdf58b634de4b7b6933238e02278eaaf3e8cf132474dd495e1939d3f34"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:8dd20bbdf58b634de4b7b6933238e02278eaaf3e8cf132474dd495e1939d3f34",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:4b441abf33cd59ae2eabac192e113050ae42b66034303aae003caacac96d37b4",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:64bcae75fa35eac5e869a995d8cd7d61b313560b2cd1d6d319d0896b957f9da3",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:8dd20bbdf58b634de4b7b6933238e02278eaaf3e8cf132474dd495e1939d3f34"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id :scenario/eas-08-wrong-adjudicator-consent,
+       :conditions/root
+       "sha256:51cbd79b0776af21fa3f80fe15d5539e2473e956ed236be05ee176a9bcdd131a",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:e268c47000a2c12c9533e1e5e76a0c326dbd74b7bfe0b002428a5abfb39bf1a3",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:94f5a8ad0a56710043376b36f1912087801963314a5d3f4e09df645c0f667e32"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:94f5a8ad0a56710043376b36f1912087801963314a5d3f4e09df645c0f667e32",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:51cbd79b0776af21fa3f80fe15d5539e2473e956ed236be05ee176a9bcdd131a",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:814152f45b4cba0703471f09006786ebcc259d129e9cdde32e5c171dbab6a42a",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:94f5a8ad0a56710043376b36f1912087801963314a5d3f4e09df645c0f667e32"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id :scenario/eas-08-complete-withdrawal-and-challenge,
+       :conditions/root
+       "sha256:1794fd53b5ae4d9f457e62887aadbe116de00dd26e11624e295803d5e3832de8",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:18cd9f0543f52d558a0730bb487cf9ed167150e31da64b720cb4def2aeac91c2",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:cf75851022defdb2353d7467381cbe0268fc53b85daf3b156c9c7fdde77144dc"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:cf75851022defdb2353d7467381cbe0268fc53b85daf3b156c9c7fdde77144dc",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:1794fd53b5ae4d9f457e62887aadbe116de00dd26e11624e295803d5e3832de8",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:5fbd9d3edfac18f60f1b4a9bd8d0ed493eb01817cf0469f3a952edcbefb9195c",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:cf75851022defdb2353d7467381cbe0268fc53b85daf3b156c9c7fdde77144dc"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id
+       :scenario/eas-08-quota-deficient-successor-ratification,
+       :conditions/root
+       "sha256:245097d737e78bde79d7dce3307e4d01de8d71f991c26c61c03ae3f8de97d385",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:9b1c98b014ddab830e94937ece74d82c559a8188309fae23d2ba7b43d7a44ea5",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:e7ba9d4d75684be46ddac891aad71892db01c0700e9792302e7d8a85d7ae61cd"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:e7ba9d4d75684be46ddac891aad71892db01c0700e9792302e7d8a85d7ae61cd",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:245097d737e78bde79d7dce3307e4d01de8d71f991c26c61c03ae3f8de97d385",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:b1e9dde396db782cbe6bda39230b88ae181965a3b9aae0239920c9c724347fd2",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:e7ba9d4d75684be46ddac891aad71892db01c0700e9792302e7d8a85d7ae61cd"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id :scenario/eas-08-withdrawal-after-operator-timeout,
+       :conditions/root
+       "sha256:50ed76184a011cfd5ee601c5193b2ba1f4616b02b24dceba426276d81457cc85",
+       :claim/root
+       "sha256:ef1adb219369ef05df3441d1cee8342d53b800ca96442ab76c78700d4916a3ca",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:6d51052c1d262d49b52928f9598a33ba2c1891e58b94d23c26a0944d4de2dbf8",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:e8d29bf70d8a611752a5002babcf878322509b9a0ac24d09b128aa7230728a8b"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:e8d29bf70d8a611752a5002babcf878322509b9a0ac24d09b128aa7230728a8b",
+     :invariant-results
+     [{:invariant/id :invariant/research-withdrawal-final-state,
+       :conditions/root
+       "sha256:50ed76184a011cfd5ee601c5193b2ba1f4616b02b24dceba426276d81457cc85",
+       :claim/root
+       "sha256:a6a4a5dde36706def241f94d47d41025ad5e7d277f470a22401ab514dc03108e",
+       :method/root
+       "sha256:8169806a7b967146201429927590e11fb3612b9870b176724a89b1c1b1da5829",
+       :result-binding/root
+       "sha256:9403a5d4d089420945835ea7ecda189274eedca5b248fd8df953c782da1a81d9",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :holds,
+       :evidence-roots
+       ["sha256:e8d29bf70d8a611752a5002babcf878322509b9a0ac24d09b128aa7230728a8b"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}
+    {:research-definition/root
+     "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+     :subject/revision-root
+     "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+     :scenario-results
+     [{:scenario/id
+       :scenario/eas-08-restricted-capital-negative-control,
+       :conditions/root
+       "sha256:257988c68dd88924f03753e47138359b12c79cf952fc0df1c5ed79ec55a82b1c",
+       :claim/root
+       "sha256:95602e5744d4b3f5f4dcd2c8b5cf4bcf43c3e8d4bbaaa82d3d37d2ba4a04ae3b",
+       :method/root
+       "sha256:014c845d925d25285720dbe6e6833b7da7547e07b412c335ebc6128467c0f3a8",
+       :result-binding/root
+       "sha256:5e24d6f926b9c3286b252d8749cba73032f271b616b6122b62380678f375d85c",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :violated,
+       :evidence-roots
+       ["sha256:e9f6eb17f527c575b39704f40e42f3673d824d7e36aa211d59321e820ab7b179"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :subject/root
+     "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+     :source/container-root
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b",
+     :source/verification :verified,
+     :comparison-roots [],
+     :scope/root
+     "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+     :trust-context/root
+     "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+     :source/root
+     "sha256:e9f6eb17f527c575b39704f40e42f3673d824d7e36aa211d59321e820ab7b179",
+     :invariant-results
+     [{:invariant/id :invariant/settlement-accounting-invalid,
+       :conditions/root
+       "sha256:257988c68dd88924f03753e47138359b12c79cf952fc0df1c5ed79ec55a82b1c",
+       :claim/root
+       "sha256:da1287611212970caa2ba6b9d591b4b9d90a3f92f3731186b5231e089af07728",
+       :method/root
+       "sha256:014c845d925d25285720dbe6e6833b7da7547e07b412c335ebc6128467c0f3a8",
+       :result-binding/root
+       "sha256:82be5e550622734eb24dbbb2020f388d5850ae1605e8b676ef948431c54c1e39",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :violated,
+       :evidence-roots
+       ["sha256:e9f6eb17f527c575b39704f40e42f3673d824d7e36aa211d59321e820ab7b179"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+      {:invariant/id :invariant/settlement-transition-invalid,
+       :conditions/root
+       "sha256:257988c68dd88924f03753e47138359b12c79cf952fc0df1c5ed79ec55a82b1c",
+       :claim/root
+       "sha256:c91f9f619b99eaa492573f7d948bce3bb39b332e8bde505f6868c08534cbcf38",
+       :method/root
+       "sha256:014c845d925d25285720dbe6e6833b7da7547e07b412c335ebc6128467c0f3a8",
+       :result-binding/root
+       "sha256:92781895ff6ce80fb51fd6cb977abaa5f6dad8c6fa538540f84f5cddc3dd32da",
+       :evaluation/status :evaluated,
+       :evaluation/outcome :violated,
+       :evidence-roots
+       ["sha256:e9f6eb17f527c575b39704f40e42f3673d824d7e36aa211d59321e820ab7b179"
+        "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+     :source/applicability :current,
+     :source/schema "benchmark-execution.v1"}],
+   :conflicts []}},
+ :completion
+ {:research-definition/root
+  "sha256:c1b3027470b3c44a6ac61e04ac6963c2de8e50fda856b1e32bf39af14998f03d",
+  :requirements
+  [{:id :evidence/first-execution,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"]}
+   {:id :invariant/final-state-evaluated,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:0df8617da0cb6bb687ced6a63d3d344e0a8654bb7679c9cf8ed206c32639a549"
+     "sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"
+     "sha256:1b8eaa332d3d9cc225d936c5a5be276f4fe50378750e5db25249a4de0e7e56b3"
+     "sha256:2a9f06c822650a67adae1de38e415605ccc49f60d69267f5370c52f8377d984f"
+     "sha256:2f29a4dbde6f8ab7f363ce3d43fbc0755f9d5592068939e6fa1f31578b7d7964"
+     "sha256:65800d2864996a0c6ae1303da1061c1df103165369ee6ebe7080a46c85e2638b"
+     "sha256:8dd20bbdf58b634de4b7b6933238e02278eaaf3e8cf132474dd495e1939d3f34"
+     "sha256:94f5a8ad0a56710043376b36f1912087801963314a5d3f4e09df645c0f667e32"
+     "sha256:cf75851022defdb2353d7467381cbe0268fc53b85daf3b156c9c7fdde77144dc"
+     "sha256:e7ba9d4d75684be46ddac891aad71892db01c0700e9792302e7d8a85d7ae61cd"
+     "sha256:e8d29bf70d8a611752a5002babcf878322509b9a0ac24d09b128aa7230728a8b"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :invariant/settlement-accounting-evaluated,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:e9f6eb17f527c575b39704f40e42f3673d824d7e36aa211d59321e820ab7b179"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :invariant/settlement-transition-evaluated,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:e9f6eb17f527c575b39704f40e42f3673d824d7e36aa211d59321e820ab7b179"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-complete-withdrawal-and-challenge,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:10e7826d983110beb1fd32854313a5d4b37dd936f4afc59aa0ef6bc9a4da9734"
+     "sha256:cf75851022defdb2353d7467381cbe0268fc53b85daf3b156c9c7fdde77144dc"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-missing-adjudicator-consent,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:2f29a4dbde6f8ab7f363ce3d43fbc0755f9d5592068939e6fa1f31578b7d7964"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-quota-deficient-successor-ratification,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:e7ba9d4d75684be46ddac891aad71892db01c0700e9792302e7d8a85d7ae61cd"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-restricted-capital-negative-control,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:e9f6eb17f527c575b39704f40e42f3673d824d7e36aa211d59321e820ab7b179"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-stale-interaction-fails-closed,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:8dd20bbdf58b634de4b7b6933238e02278eaaf3e8cf132474dd495e1939d3f34"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-truncated-adjudicator-consent-history,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:65800d2864996a0c6ae1303da1061c1df103165369ee6ebe7080a46c85e2638b"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-unknown-independence-fails-closed,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:2a9f06c822650a67adae1de38e415605ccc49f60d69267f5370c52f8377d984f"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-withdrawal-after-operator-timeout,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:e8d29bf70d8a611752a5002babcf878322509b9a0ac24d09b128aa7230728a8b"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-withdrawal-challenge-forfeit,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:0df8617da0cb6bb687ced6a63d3d344e0a8654bb7679c9cf8ed206c32639a549"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-withdrawal-challenge-held-inconclusive,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:1b8eaa332d3d9cc225d936c5a5be276f4fe50378750e5db25249a4de0e7e56b3"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}
+   {:id :scenario/eas-08-wrong-adjudicator-consent,
+    :requirement/status :satisfied,
+    :evidence-roots
+    ["sha256:94f5a8ad0a56710043376b36f1912087801963314a5d3f4e09df645c0f667e32"
+     "sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]}],
+  :research-completion/root
+  "sha256:e4e771f626735fd4866e4c08f09a8963969085a0d3cb48554742d056f236d0d6",
+  :subject/revision-root
+  "sha256:053776e77f26fdde7c684c94305dfdfb644e4ddd0b6a60f1972d8cf5292a21d6",
+  :subject/root
+  "sha256:5738314c8ba57c6356b75b6cf36191f7ab0e17871a45f666a9a7dd0dbe17518a",
+  :scope/root
+  "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97",
+  :artifact/schema "research-completion.v1",
+  :status :complete,
+  :trust-context/root
+  "sha256:efecb41ae3aebda3afdd54e2449a3cdd044415b63fc0f538bc0fe66d10cadf20",
+  :subject-assessment :violations-found,
+  :research-combination/root
+  "sha256:577209cd822ca253cd1bd679c44b8229732161d024706feb6a308d09aedab4d5",
+  :outstanding []}}

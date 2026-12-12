@@ -70,3 +70,19 @@
                            [(:proof-of-possession left) (:proof-of-possession right)]}
                           (scope left))]
     (assoc comparison :research-analysis-comparison/root (comparison-root comparison))))
+
+(defn verify-comparison
+  "Re-derive a rooted comparison from its two source analyses and require the
+   persisted projection and root to match exactly."
+  [{:keys [left right research-analysis-comparison]}]
+  (try
+    (let [expected (compare-analyses left right)
+          valid? (= expected research-analysis-comparison)]
+      {:valid? valid?
+       :expected/root (:research-analysis-comparison/root expected)
+       :actual/root (:research-analysis-comparison/root research-analysis-comparison)
+       :reason (if valid? :ok :projection-mismatch)})
+    (catch Exception error
+      {:valid? false
+       :reason :comparison-rederivation-failed
+       :message (.getMessage error)})))

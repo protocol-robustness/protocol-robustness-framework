@@ -704,12 +704,16 @@
         all-inv-ids (:ids post-invariant-result)
         post-check (:results post-invariant-result)
         inv-results (mapv (fn [id]
-                            {:id id
-                             :result (cond
-                                       (contains? step-failures id) :fail
-                                       (get post-check id) :pass
-                                       (false? (get-in post-check [id :holds?])) :fail
-                                       :else :pass)})
+                            (let [post-result (get post-check id)
+                                  holds? (if (map? post-result)
+                                           (:holds? post-result)
+                                           post-result)]
+                              {:id id
+                               :result (cond
+                                         (contains? step-failures id) :fail
+                                         (true? holds?) :pass
+                                         (false? holds?) :fail
+                                         :else :inconclusive)}))
                           all-inv-ids)
         _ (when-let [summary-path (get-in execution-package [:scenario/summary])]
             (spit summary-path (ppedn/ppr-str {:scenario/source-path (:input/ref scenario-source)

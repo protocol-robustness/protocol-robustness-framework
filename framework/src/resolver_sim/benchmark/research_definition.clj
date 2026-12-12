@@ -26,6 +26,9 @@
 
 (def ^:const source-schema "research-source.v1")
 (def ^:const definition-schema "research-definition.v1")
+(def ^:private subject-root-key (keyword "research" "subject/root"))
+(def ^:private subject-revision-root-key (keyword "research" "subject-revision/root"))
+(def ^:private scope-root-key (keyword "research" "scope/root"))
 (def ^:const axis-schema "research-axis.v1")
 (def ^:const diff-schema "research-definition-diff.v1")
 (def ^:const result-matrix-schema "research-result-matrix.v1")
@@ -155,6 +158,39 @@
     (throw (ex-info "Invalid requirement-margin measure"
                     {:measure measure}))))
 
+(def ^:private completion-requirement-fields
+  {:scenario-evaluated #{:requirement/id :requirement/type :scenario/id}
+   :invariant-evaluated #{:requirement/id :requirement/type :invariant/id}
+   :invariant-holds #{:requirement/id :requirement/type :invariant/id}
+   :comparison-verified #{:requirement/id :requirement/type :comparison/id}
+   :evidence-verified #{:requirement/id :requirement/type :source/root}})
+
+(defn- validate-completion-requirements! [requirements]
+  (when-not (vector? requirements)
+    (throw (ex-info "Research completion requirements must be a vector" {:requirements requirements})))
+  (let [ids (mapv :requirement/id requirements)]
+    (when-not (= (count ids) (count (set ids)))
+      (throw (ex-info "Research completion requirement IDs must be unique" {:ids ids})))
+    (doseq [requirement requirements]
+      (let [kind (:requirement/type requirement)
+            expected (get completion-requirement-fields kind)
+            value (case kind
+                    :scenario-evaluated (:scenario/id requirement)
+                    :invariant-evaluated (:invariant/id requirement)
+                    :invariant-holds (:invariant/id requirement)
+                    :comparison-verified (:comparison/id requirement)
+                    :evidence-verified (:source/root requirement)
+                    nil)]
+        (when-not (and (map? requirement)
+                       (non-empty-qualified-keyword? (:requirement/id requirement))
+                       expected (= expected (set (keys requirement)))
+                       (if (= kind :evidence-verified)
+                         (hash-ref/valid-sha256-ref? value)
+                         (non-empty-qualified-keyword? value)))
+          (throw (ex-info "Unsupported or malformed research completion requirement"
+                          {:requirement requirement}))))))
+  (vec (sort-by (comp str :requirement/id) requirements)))
+
 (defn- resolve-source [source {:keys [templates]}]
   (when-not (= source-schema (:artifact/schema source))
     (throw (ex-info "Unsupported research source schema" {:source source})))
@@ -176,10 +212,18 @@
                                 (every? integer? values)))
                          (:research/vary source))
                  (vector? (:research/measures source))
-                 (seq (:research/measures source)))
+                 (or (seq (:research/measures source))
+                     (seq (:research/completion-requirements source))))
     (throw (ex-info "Invalid research source" {:source source})))
   (doseq [measure (:research/measures source)]
     (validate-measure! measure))
+  (when (contains? source :research/completion-requirements)
+    (validate-completion-requirements! (:research/completion-requirements source)))
+  (doseq [root-key [subject-root-key subject-revision-root-key scope-root-key]
+          :when (contains? source root-key)]
+    (when-not (hash-ref/valid-sha256-ref? (get source root-key))
+      (throw (ex-info "Research definition binding is not a SHA-256 reference"
+                      {:field root-key :value (get source root-key)}))))
   source)
 
 (defn axis-root [axis]
@@ -252,14 +296,23 @@
   ([source context]
    (let [resolved (-> source (resolve-source context) validate-source!)
          cases (canonical-cases (:research/vary resolved))
-         definition {:artifact/schema definition-schema
-                     :research/id (:research/id resolved)
-                     :research/title (:research/title resolved)
-                     :research/question (:research/question resolved)
-                     :research/parameters (into {} (sorted-entries (:research/vary resolved)))
-                     :research/cases cases
-                     :research/measures (vec (sort-by (comp str :measure/id) (:research/measures resolved)))
-                     :research/hypotheses (vec (or (:research/hypotheses resolved) []))}
+         definition (cond-> {:artifact/schema definition-schema
+                             :research/id (:research/id resolved)
+                             :research/title (:research/title resolved)
+                             :research/question (:research/question resolved)
+                             :research/parameters (into {} (sorted-entries (:research/vary resolved)))
+                             :research/cases cases
+                             :research/measures (vec (sort-by (comp str :measure/id) (:research/measures resolved)))
+                             :research/hypotheses (vec (or (:research/hypotheses resolved) []))}
+                      (contains? resolved :research/completion-requirements)
+                      (assoc :research/completion-requirements
+                             (validate-completion-requirements! (:research/completion-requirements resolved)))
+                      (contains? resolved subject-root-key)
+                      (assoc subject-root-key (get resolved subject-root-key))
+                      (contains? resolved subject-revision-root-key)
+                      (assoc subject-revision-root-key (get resolved subject-revision-root-key))
+                      (contains? resolved scope-root-key)
+                      (assoc scope-root-key (get resolved scope-root-key)))
          case-axis (build-axis :case cases)
          measure-axis (build-axis :measure (:research/measures definition))]
      {:research-definition definition
@@ -268,6 +321,40 @@
                 :case-axis/root (:axis/root case-axis)
                 :measure-axis measure-axis
                 :measure-axis/root (:axis/root measure-axis)}})))
+
+(defn validate-frozen-definition
+  "Validate the frozen definition envelope, definition commitment, and axes."
+  [frozen]
+  (let [definition (:research-definition frozen)
+        expected-root (when (map? definition) (definition-root definition))
+        case-axis (get-in frozen [:derived :case-axis])
+        measure-axis (get-in frozen [:derived :measure-axis])
+        valid? (and (map? definition)
+                    (= definition-schema (:artifact/schema definition))
+                    (non-empty-qualified-keyword? (:research/id definition))
+                    (string? (:research/title definition))
+                    (string? (:research/question definition))
+                    (map? (:research/parameters definition))
+                    (vector? (:research/cases definition))
+                    (vector? (:research/measures definition))
+                    (vector? (:research/hypotheses definition))
+                    (hash-ref/valid-sha256-ref? (:research-definition/root frozen))
+                    (= expected-root (:research-definition/root frozen))
+                    (map? case-axis)
+                    (map? measure-axis)
+                    (= :case (:axis/kind case-axis))
+                    (= :measure (:axis/kind measure-axis))
+                    (= (:axis/root case-axis) (axis-root case-axis))
+                    (= (:axis/root measure-axis) (axis-root measure-axis))
+                    (= (:axis/root case-axis) (get-in frozen [:derived :case-axis/root]))
+                    (= (:axis/root measure-axis) (get-in frozen [:derived :measure-axis/root]))
+                    (= (count (:research/cases definition))
+                       (count (:axis/members case-axis)))
+                    (= (count (:research/measures definition))
+                       (count (:axis/members measure-axis))))]
+    {:valid? (boolean valid?)
+     :research-definition/root expected-root
+     :reason (if valid? :ok :frozen-definition-mismatch)}))
 
 (defn- axes-by-id [frozen]
   {:case (into {} (map (juxt :axis/id :axis/key) (get-in frozen [:derived :case-axis :axis/members])))

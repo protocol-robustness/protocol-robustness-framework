@@ -123,13 +123,12 @@
 (defn- normalise-policy-fields
   "Apply defaults and sort order."
   [fields]
-  (let [with-defaults (cond-> fields
-                        true (assoc "schema_version" schema-version
-                                    "policy_family_id" (get fields "policy_family_id" policy-family-id))
-                        (nil? (get-in fields ["verdict" "mapping"]))
-                        (assoc-in ["verdict" "mapping"] {"pass" "pass" "fail" "fail"}))]
-    (update with-defaults "immutable_inputs"
-            #(vec (sort-by (fn [e] (get e "logical_id")) %)))))
+  (-> fields
+      (assoc "schema_version" schema-version
+             "policy_family_id" (get fields "policy_family_id" policy-family-id))
+      (update "verdict" dissoc "mapping")
+      (update "immutable_inputs"
+              #(vec (sort-by (fn [e] (get e "logical_id")) %)))))
 
 ;;; ============================================================
 ;;; Shared canonical constructor
@@ -156,8 +155,7 @@
    {"schema_version" schema-version
     "policy_id" policy-id
     "run" {"id" run-id "type" run-type}
-    "verdict" {"semantic_outcome" semantic-outcome
-               "mapping" {"pass" "pass" "fail" "fail"}}
+    "verdict" {"semantic_outcome" semantic-outcome}
     "registries" registries
     "evaluator_implementation" evaluator-implementation
     "distribution_provenance" distribution-provenance

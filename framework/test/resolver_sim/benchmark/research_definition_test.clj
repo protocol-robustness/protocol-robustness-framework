@@ -52,6 +52,12 @@
                     :research/from :template/coverage-under-stress}
                    {:templates {:template/coverage-under-stress template}})))))
 
+(deftest frozen-definition-validation-recomputes-definition-and-axis-roots
+  (let [frozen (research/freeze-research source)
+        tampered (assoc-in frozen [:derived :case-axis :axis/members 0 :axis/key] 9)]
+    (is (:valid? (research/validate-frozen-definition frozen)))
+    (is (false? (:valid? (research/validate-frozen-definition tampered))))))
+
 (deftest requirement-margin-normalizes-direction-and-classifies-results
   (is (= 20N (research/requirement-margin {:observed 120N :requirement 100N
                                            :domain {:kind :integer :unit :usdc}

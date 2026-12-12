@@ -115,6 +115,8 @@
    :research-run 'resolver-sim.commands.research/run
    :research-submit 'resolver-sim.commands.research/submit
    :research-verify 'resolver-sim.commands.research/verify
+   :research-combine 'resolver-sim.commands.research/combine
+   :research-complete 'resolver-sim.commands.research/complete
    :research-reproduce 'resolver-sim.commands.research/reproduce
    :research-diff 'resolver-sim.commands.research/diff
    :research-inspect 'resolver-sim.commands.research/inspect
@@ -159,6 +161,7 @@
   ;; closure in scripts/build.clj.
   #{:backstop :backstop-fast :check-ownership :commands-validate :fmt-check
     :dx-inspect :forensic-reproduce :forensic-run :forensic-validate :forensic-verify
+    :research-verify :research-combine :research-complete
     :lint :manifest-show :manifest-validate :manifest-seal :manifest-compare
     :manifest-verify :manifest-publish
     :validate})

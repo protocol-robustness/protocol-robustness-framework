@@ -162,6 +162,13 @@
 (defn value-at-risk-timeline-summary [execution]
   (value-at-risk-timeline-projection (read-snapshot execution)))
 
+(defn- selected-protocol-id [snapshot replay]
+  (let [protocol-id (or (:protocol snapshot) (:protocol/id replay))]
+    (cond
+      (keyword? protocol-id) (name protocol-id)
+      (string? protocol-id) protocol-id
+      :else nil)))
+
 (defn write! [context execution]
   (let [dir (io/file (str (:manifest/dir context)))
         status (if (zero? (:exit-code execution)) "pass" "fail")
@@ -185,16 +192,23 @@
         value-at-risk-validation (value-at-risk/validate-persisted
                                   value-at-risk snapshot replay (:input/provenance execution)
                                   (str (paths/scenarios-root) "/" (:scenario/slug context) "/execution/replay-output.json"))
+        sew-projection? (= "sew-v1" (selected-protocol-id snapshot replay))
         _ (when (and (not= "not-declared" (get value-at-risk "status"))
                      (not= "pass" (get value-at-risk-validation "status")))
             (throw (ex-info "Declared value-at-risk observation failed validation"
                             {:code :value-at-risk/invalid-observation
                              :reasons (get value-at-risk-validation "reason_codes")})))
-        overview (value-at-risk-summary execution)
+        ;; The legacy protected-amount projection is defined for Sew custody
+        ;; actions only. Other protocols use the explicit scenario declaration,
+        ;; or report that no value-at-risk measure was declared.
+        overview (if sew-projection?
+                   (value-at-risk-summary execution)
+                   value-at-risk)
         value-at-risk-persisted (if (= "not-declared" (get value-at-risk "status"))
                                   overview
                                   value-at-risk)
-        timeline-persisted (if (= "not-declared" (get value-at-risk-timeline "status"))
+        timeline-persisted (if (and sew-projection?
+                                    (= "not-declared" (get value-at-risk-timeline "status")))
                              (value-at-risk-timeline-summary execution)
                              value-at-risk-timeline)
         summary {"manifest" {"schema_version" "summary.v1"}

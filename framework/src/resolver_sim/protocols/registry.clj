@@ -13,6 +13,10 @@
   {"yield-v1" 'resolver-sim.protocols.yield/protocol
    "dummy"    'resolver-sim.protocols.dummy/protocol})
 
+(def ^:private core-protocol-revision-registry
+  {"yield-v1" "yield-protocol.v1"
+   "dummy" "dummy-protocol.v1"})
+
 (defonce ^:private extension-protocol-symbol-registry
   (atom {}))
 
@@ -88,7 +92,8 @@
    contract; callers must not substitute a scenario-provided value."
   [protocol-id]
   (bootstrap-extension! protocol-id nil)
-  (get @extension-protocol-revision-registry protocol-id))
+  (or (get @extension-protocol-revision-registry protocol-id)
+      (get core-protocol-revision-registry protocol-id)))
 
 (defn known-protocol-namespaces
   "Return the list of protocol implementation namespace symbols (without the -protocol var suffix).

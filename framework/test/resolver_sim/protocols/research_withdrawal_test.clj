@@ -178,7 +178,7 @@
         liveness (nth (:results result) 9)
         accounting-gate (nth (:results result) 10)
         quota-deficient (nth (:results result) 11)]
-    (is (= 12 (:total result)))
+    (is (= 13 (:total result)))
     (is (:ok? result))
     (is (:pass? (first (:results result))))
     (is (true? (get-in (first (:results result))

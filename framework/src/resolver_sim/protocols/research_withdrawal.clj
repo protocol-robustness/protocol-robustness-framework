@@ -57,7 +57,10 @@
                             (:rows reproduction)))
                  (conj :independent-reproduction-mismatch)
                  (and settlement
-                      (not= (:cash settlement) (- (:available case) paid-total)))
+                      (not= (:cash settlement)
+                            (- (+ (:available case)
+                                  (get-in world [:research/recovery-state :recovery-paid] 0))
+                               paid-total)))
                  (conj :settlement-available-cash-mismatch)
                  (and settlement
                       (neg? outstanding-total))
@@ -76,7 +79,9 @@
                  (and settlement
                       (not (:valid? (withdrawal/accounting-check
                                      {:opening-available (:available case)
-                                      :opening-restricted (:restricted case) :credits 0
+                                      :opening-restricted (:restricted case)
+                                      :credits (get-in world [:research/recovery-state
+                                                              :recovery-paid] 0)
                                       :payments (reduce + 0 (vals (:paid settlement)))
                                       :closing-available (:cash settlement)
                                       :closing-restricted (:restricted settlement)}))))
@@ -96,6 +101,52 @@
     {:ok? (empty? errors)
      :violations (when (seq errors)
                    (into {} (map (fn [error] [error {:holds? false}]) errors)))}))
+
+(defn runner-post-invariants
+  "Return protocol-owned, reproducible terminal checks for benchmark evidence.
+
+   Step failures are supplied separately by the benchmark runner. Terminal
+   checks here cover the withdrawal state and, when present, the persisted
+   six-order comparison projection."
+  [world]
+  (let [state-check (invariant-result world)
+        comparison (:research/order-comparison world)
+        case (:research/case world)
+        order-present? (some? comparison)
+        order-conservation?
+        (and (= 6 (count comparison))
+             (every? (fn [row]
+                       (and (zero? (:liability-delta row))
+                            (= (:restricted case) (get-in row [:baseline :restricted-cash]))
+                            (= (:restricted case) (get-in row [:protected :restricted-cash]))
+                            (true? (get-in row [:accounting :baseline :valid?]))
+                            (true? (get-in row [:accounting :protected :valid?]))))
+                     comparison))
+        protected-allocations (set (map #(get-in % [:protected :rows]) comparison))
+        protected-order-invariance? (and order-present?
+                                         (= 1 (count protected-allocations)))
+        baseline-allocations (set (map #(get-in % [:baseline :rows]) comparison))
+        baseline-order-sensitivity? (and order-present?
+                                         (> (count baseline-allocations) 1))
+        results (cond->
+                 {:research-withdrawal-final-state
+                  {:holds? (:ok? state-check)
+                   :violations (:violations state-check)}
+                  ;; Transition failures are independently retained in replay
+                  ;; metrics and take precedence in benchmark aggregation.
+                  :settlement-accounting-invalid
+                  {:holds? (not (contains? (:violations state-check)
+                                           :settlement-accounting-invalid))}
+                  :settlement-transition-invalid {:holds? true}}
+                  order-present?
+                  (assoc :research-withdrawal-order-conservation
+                         {:holds? order-conservation?}
+                         :research-withdrawal-protected-order-invariance
+                         {:holds? protected-order-invariance?}
+                         :research-withdrawal-baseline-order-sensitivity
+                         {:holds? baseline-order-sensitivity?}))]
+    {:ids (vec (sort (keys results)))
+     :results results}))
 
 (deftype ResearchWithdrawalProtocol []
   proto/SimulationAdapter
@@ -204,11 +255,70 @@
                             :research/settlement settlement)]
             {:ok true :world (record-transition next :withdrawal/allocated allocation)})
 
+          "research-withdrawal-recover"
+          (let [settlement (:research/settlement world)
+                prior (:research/recovery-state world)
+                state (withdrawal/account-recovery
+                       {:policy (:policy params)
+                        :rows (:rows settlement)
+                        :credited (or (:credited prior)
+                                      (zipmap (keys (:rows settlement)) (repeat 0)))
+                        :recovery-events (:recovery-events prior)}
+                       (:recovery-id params) (:amount params))
+                replay? (true? (:recovery-replayed? state))
+                recovered-rows
+                (into {} (map (fn [[owner row]]
+                                [owner (assoc row :unmet-request
+                                              (- (:requested row)
+                                                 (:funded-entitlement row)))])
+                              (:rows state)))
+                paid (if replay? 0 (:recovery-paid state))
+                next-settlement (if replay?
+                                  settlement
+                                  (-> settlement
+                                      (update :cash + paid)
+                                      (assoc :rows recovered-rows)))
+                accounting (withdrawal/accounting-check
+                            {:opening-available (:available (:research/case world))
+                             :opening-restricted (:restricted (:research/case world))
+                             :credits (:recovery-paid state)
+                             :payments (reduce + 0 (vals (:paid next-settlement)))
+                             :closing-available (:cash next-settlement)
+                             :closing-restricted (:restricted next-settlement)})
+                recovery-state (assoc state :rows recovered-rows)
+                next (assoc world :research/settlement next-settlement
+                            :research/recovery-state recovery-state
+                            :research/recovery-accounting accounting)]
+            (if (:valid? accounting)
+              {:ok true :world (record-transition
+                                next :withdrawal/recovered
+                                {:recovery-id (:recovery-id params)
+                                 :input-amount (:amount params)
+                                 :recovery-paid (:recovery-paid state)
+                                 :recovery-unapplied (:recovery-unapplied state)
+                                 :recovery-replayed? replay?
+                                 :credited (:credited recovery-state)
+                                 :accounting accounting})}
+              {:ok false :error :research-withdrawal-recovery-accounting-invalid
+               :extra accounting}))
+
           "research-withdrawal-reproduce"
           (let [reproduction (independent-allocation (:research/case world))
                 next (assoc world :research/reproduction reproduction)]
             {:ok true :world (record-transition next :withdrawal/independently-reproduced
                                                 reproduction)})
+
+          "research-withdrawal-compare-orders"
+          (let [comparison (withdrawal/all-orders (:research/case world))
+                comparison-root (root {:scenario (get-in world [:params :scenario-id])
+                                       :comparison comparison})
+                next (assoc world
+                            :research/order-comparison comparison
+                            :research/order-comparison-root comparison-root)]
+            {:ok true :world (record-transition
+                              next :withdrawal/orders-compared
+                              {:comparison comparison
+                               :comparison-root comparison-root})})
 
           "research-withdrawal-operator-timeout"
           (let [{:keys [deadline fallback max-delay] :as policy}
@@ -572,6 +682,13 @@
                :research/withdrawal-attempts (:research/withdrawal-attempts world)
                :research/operator-service (:research/operator-service world)
                :research/self-service-payments (:research/self-service-payments world)}
+        (:research/recovery-state world)
+        (assoc :research/recovery-state (:research/recovery-state world))
+        (:research/recovery-accounting world)
+        (assoc :research/recovery-accounting (:research/recovery-accounting world))
+        (:research/order-comparison world)
+        (assoc :research/order-comparison (:research/order-comparison world)
+               :research/order-comparison-root (:research/order-comparison-root world))
         (:research/operator-liveness world)
         (assoc :research/operator-liveness (:research/operator-liveness world))
         (:research/accounting-review world)

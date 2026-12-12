@@ -29,6 +29,12 @@
                         {:proof-of-possession/requirement :required
                          :proof-of-possession/status :established})
         result (comparison/compare-analyses left right)]
+    (is (:valid? (comparison/verify-comparison
+                  {:left left :right right :research-analysis-comparison result})))
+    (is (false? (:valid? (comparison/verify-comparison
+                          {:left left :right right
+                           :research-analysis-comparison
+                           (assoc result :comparison/output [])}))))
     (is (= [:equal :different :not-comparable :missing]
            (mapv :comparison/status (:comparison/output result))))
     (is (= :missing (get-in result [:comparison/output 3 :left/value])))

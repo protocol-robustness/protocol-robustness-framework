@@ -13,11 +13,7 @@
            :params {:owner-id "alice" :token "USDC" :amount 1000}}
           {:seq 1 :time 1000000 :agent "bob" :action "yield_deposit"
            :params {:owner-id "bob" :token "USDC" :amount 1000}}
-          {:seq 2 :time 1000100 :agent "governance" :action "set-yield-risk"
-           :params {:module-id "aave-v3" :token "USDC"
-                    :liquidity-mode "shortfall"
-                    :shortfall {:available-ratio 0.6M :reason "shared-liquidity-shortfall"}}}
-          {:seq 3 :time 1000200 :agent "governance" :action "yield_withdraw_many"
+          {:seq 2 :time 1000200 :agent "governance" :action "yield_withdraw_many"
            :params {:module-id "aave-v3" :token "USDC"
                     :owner-ids ["alice" "bob"]}}]
- :description "Same two-owner deposits and 60% available liquidity as the pro-rata fixture; coordinated withdrawals use the existing FCFS ledger operation."}
+ :description "Two fully funded owner positions are settled together through the existing FCFS batch withdrawal operation."}

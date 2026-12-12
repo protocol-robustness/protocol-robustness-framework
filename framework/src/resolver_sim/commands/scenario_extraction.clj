@@ -1,6 +1,7 @@
 (ns resolver-sim.commands.scenario-extraction
   "Pure scenario-bundle extraction projections."
   (:require [clojure.data.json :as json]
+            [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [resolver-sim.protocols.protocol :as sim-protocol]
@@ -59,7 +60,7 @@
                ;; Normalized runner results retain the raw replay at
                ;; :execution/raw; preserve it as the extraction source when the
                ;; convenience :replay-result field is absent.
-               :world (json-safe-value (:world replay)))))
+               :world (:world replay))))
     bundle))
 
 (defn- action [event] (or (:action event) (:event-type event) "?"))
@@ -137,15 +138,15 @@
     "world" (if (= profile :public) (public-world world) world) "derived_from" provenance}))
 
 (def ^:private schema-map
-  {"mechanism-summary.v1" {"description" "Protocol-scoped mechanism or action summary. Sew mechanism fields are emitted only for Sew."
+  {"mechanism-summary.v1" {"description" "Protocol-scoped mechanism or action summary. Protocol-specific fields are emitted only when supported by the selected protocol."
                            "fields" {"scenario_id" "Unique identifier of the scenario." "protocol_id" "Selected protocol adapter identifier."
                                      "outcome" "Final simulation outcome (pass/fail)."
                                      "summary_status" "Whether the selected protocol mechanism projection applies."
                                      "action_counts" "Observed action counts when no protocol-specific mechanism projection applies."
-                                     "escrow" "Sew-only aggregated escrow lifecycle statistics."
-                                     "dispute" "Sew-only aggregated dispute statistics."
-                                     "slashing" "Sew-only aggregated slashing statistics."
-                                     "claimable" "Sew-only claimable fund classification summary."
+                                     "escrow" "Optional protocol-specific escrow lifecycle statistics."
+                                     "dispute" "Optional protocol-specific dispute statistics."
+                                     "slashing" "Optional protocol-specific slashing statistics."
+                                     "claimable" "Optional protocol-specific claimable-custody classification."
                                      "temporal" "Temporal statistics (steps, consistency)."}}
    "scenario-metrics.v1" {"description" "Raw numeric metrics collected during simulation."
                           "fields" {"scenario_id" "Unique identifier of the scenario." "metrics" "Detailed numeric metrics."}}})
@@ -209,6 +210,14 @@
   [replay provenance]
   (let [decisions (->> (get-in replay [:world :yield/partial-fill-decisions] {})
                        vals
+                       (map (fn [persisted]
+                              (let [preimage (:decision/preimage persisted)
+                                    body (if preimage
+                                           (edn/read-string preimage)
+                                           (dissoc persisted :decision/id :decision/hash))]
+                                (assoc body
+                                       :decision/id (:decision/id persisted)
+                                       :decision/hash (:decision/hash persisted)))))
                        (sort-by :decision/id)
                        vec)
         project (fn [decision]
@@ -379,7 +388,7 @@
        "run_id" run-id
        "protocol_id" protocol-id
        "status" "not-applicable"
-       "reason" "selected protocol does not define the Sew claimable-custody projection"})))
+       "reason" "selected protocol does not provide a claimable-custody classification"})))
 
 (defn plain-trace [replay]
   (str "# Plain Language Trace Summary\n\n"
@@ -476,26 +485,32 @@
   ([context] (extract! context nil))
   ([context execution]
    (let [replay-file (io/file (str (:replay/file context)))
-         source (when-not execution (slurp replay-file))
-         raw (when source (json/read-str source))
+         source (slurp replay-file)
+         persisted-bundle (json/read-str source :key-fn keyword)
          bundle (if execution
                   (assoc (:bundle-root execution)
-                         :run/scenario-results (json-safe-value (get-in execution [:run-result :results])))
-                  (json/read-str source :key-fn keyword))
+                         :run/scenario-results (get-in execution [:run-result :results]))
+                  persisted-bundle)
          replay (normalize-replay bundle)
-         observed-world (if execution
-                          (get-in execution [:run-result :results 0 :world] {})
-                          (if (= "bundle-root.v1" (get raw "bundle/schema-version"))
-                            (get-in raw ["run/scenario-results" 0 "world"] {})
-                            (get raw "world" {})))
-         terminal-state (when-not (seq observed-world)
+         persisted-replay (when execution (normalize-replay persisted-bundle))
+         replay (if persisted-replay
+                  (assoc replay :world (:world persisted-replay))
+                  replay)
+         execution-world (when execution
+                           (get-in execution [:run-result :results 0 :world]))
+         observed-world (or (get-in persisted-bundle [:run/scenario-results 0 :world])
+                            (:world persisted-bundle)
+                            {})
+         terminal-state (when-not (seq execution-world)
                           (persisted-terminal-world (:forensic/dir context)
                                                     (:events-processed replay)))
          replay (cond-> replay
                   (and terminal-state (map? (:world terminal-state)))
-                  (assoc :world (json-safe-value (:world terminal-state))
-                         :world/source (:source terminal-state)))
-         raw-world (if (seq observed-world) observed-world (:world terminal-state {}))
+                  (assoc :world/source (:source terminal-state)))
+         raw-world (or (when (seq execution-world) execution-world)
+                       (:world terminal-state {})
+                       (when (seq observed-world) observed-world)
+                       {})
          provenance {"path" (str (:replay/file context))}
          result (write-basic-projections! (:scenario/root context) replay provenance
                                           (:sensitivity/profile context) (:run/id context) raw-world)]

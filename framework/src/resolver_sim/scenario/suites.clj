@@ -168,7 +168,8 @@ OVERLAP WARNING:
    "resource:examples/researcher-incentive/eas-08/withdrawal-negative-control.edn"
    "resource:examples/researcher-incentive/eas-08/withdrawal-operator-timeout.edn"
    "resource:examples/researcher-incentive/eas-08/withdrawal-accounting-gate-failure.edn"
-   "resource:examples/researcher-incentive/eas-08/withdrawal-quota-deficient-ratification.edn"])
+   "resource:examples/researcher-incentive/eas-08/withdrawal-quota-deficient-ratification.edn"
+   "resource:examples/researcher-incentive/eas-08/rcc/scenarios/protected-withdrawal-orders-rcc05.edn"])
 
 (def ^:private reference-validation-scenario-ids
   ["S25_profit-maximizer-slash-lifecycle"
@@ -342,7 +343,7 @@ OVERLAP WARNING:
    {:paths eas-08-withdrawal-scenario-paths
     :protocol-id "research-v1"
     :title "EAS-08 withdrawal and challenge benchmark suite"
-    :description "Research-v1 scenarios for withdrawal, challenge lifecycle, expected rejection, and accounting invariant qualification."
+    :description "Research-v1 scenarios for withdrawal, challenge lifecycle, protected-order comparison, expected rejection, and accounting invariant qualification."
     :kind :file-path-suite
     :ci-tier :reference}
    :suite/reference-validation-v1 {:scenario-ids reference-validation-scenario-ids

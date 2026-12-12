@@ -111,9 +111,11 @@ transition evidence files, finalizes the evidence chain, and seals a package
 that registers the replay output. `world-final.json` uses the selected adapter's
 curated public research projection from persisted terminal transition
 evidence. The registered `prf-core/researcher-withdrawal-challenge-v1` benchmark
-also runs the suite through canonical `run-benchmark`; the 12-execution local
-package passed `verify-benchmark`, covering its registered scenarios and
-persisted package commitments. The held-bond scenario also completes through
+also runs the suite through canonical `run-benchmark`; the retained
+12-execution local package passed `verify-benchmark` for the suite version it
+contains. The registered suite now includes a scope-bound RCC-05 protected-order
+scenario with protocol-owned terminal invariant checks; that expanded suite has
+not yet been qualified or archived. The held-bond scenario also completes through
 `run-scenario`; its nine transition snapshots persist the unresolved
 ratification and held custody state. The separate six-event operator-timeout
 scenario demonstrates only the configured owner fallback and delay bound.

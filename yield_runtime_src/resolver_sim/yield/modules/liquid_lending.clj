@@ -2515,7 +2515,8 @@
     :ops
     {:yield/deposit deposit
      :yield/withdraw withdraw
-     :yield/withdraw-many withdraw-many
+     :yield/withdraw-many (fn [world module op]
+                            (withdraw-many world module (:ops op)))
      :yield/withdraw-shared withdraw-shared
      :yield/accrue accrue
      :yield/emergency-unwind emergency-unwind

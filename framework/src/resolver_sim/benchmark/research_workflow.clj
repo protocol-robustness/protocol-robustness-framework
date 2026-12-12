@@ -6,10 +6,13 @@
    extension-composition contracts.  It neither grants chain authority nor
    interprets a valid epistemic conclusion (including disagreement) as an
    execution failure."
-  (:require [resolver-sim.benchmark.research-analysis-closure :as closure]
+  (:require [clojure.set :as set]
+            [resolver-sim.benchmark.research-analysis-closure :as closure]
             [resolver-sim.benchmark.research-analysis :as analysis]
             [resolver-sim.benchmark.research-assignment :as assignment]
             [resolver-sim.benchmark.research-command :as command]
+            [resolver-sim.benchmark.research-combination :as combination]
+            [resolver-sim.benchmark.research-completion :as completion]
             [resolver-sim.benchmark.outcome-manifest :as outcome]
             [resolver-sim.composition.research-provenance :as executable-provenance]
             [resolver-sim.composition.semantic :as composition]
@@ -333,6 +336,130 @@
           (or (and (= mode :exact-environment) exact?)
               (and (= mode :independent-conforming) command-same?)))}))
 
+(defn- combination-findings [combination-artifact]
+  (->> (get-in combination-artifact [:projection :sources])
+       (mapcat (fn [source]
+                 (concat
+                  (map (fn [result]
+                         {:kind :scenario :id (:scenario/id result)
+                          :conditions/root (:conditions/root result)
+                          :claim/root (:claim/root result)
+                          :method/root (:method/root result)
+                          :result-binding/root (:result-binding/root result)
+                          :outcome (:evaluation/outcome result) :source/root (:source/root source)
+                          :evidence-roots (:evidence-roots result)})
+                       (:scenario-results source))
+                  (map (fn [result]
+                         {:kind :invariant :id (:invariant/id result)
+                          :conditions/root (:conditions/root result)
+                          :claim/root (:claim/root result)
+                          :method/root (:method/root result)
+                          :result-binding/root (:result-binding/root result)
+                          :outcome (:evaluation/outcome result)
+                          :source/root (:source/root source)
+                          :evidence-roots (:evidence-roots result)})
+                       (:invariant-results source)))))
+       (sort-by (juxt (comp str :kind) (comp str :id)
+                      :result-binding/root :source/root (comp str :outcome)))
+       vec))
+
+(defn- verified-combination-context! [context side]
+  (let [combination-artifact (:research-combination context)
+        completion-artifact (:research-completion context)
+        combination-check (combination/verify-combination
+                           (assoc context :combination combination-artifact))
+        completion-check (completion/verify-completion
+                          (assoc context :combination combination-artifact
+                                 :completion completion-artifact))]
+    (when-not (and (:valid? combination-check) (:valid? completion-check))
+      (throw (ex-info "Research comparison requires independently verified combination and completion inputs"
+                      {:side side :combination-verification combination-check
+                       :completion-verification completion-check})))
+    {:combination combination-artifact :completion completion-artifact
+     :research-definition (:research-definition context)}))
+
+(defn- compatible-revision-definitions? [left right]
+  (let [revision-key (keyword "research" "subject-revision/root")
+        left-body (:research-definition left)
+        right-body (:research-definition right)]
+    (and (map? left-body) (map? right-body)
+         (not= (get left-body revision-key) (get right-body revision-key))
+         (= (dissoc left-body revision-key) (dissoc right-body revision-key)))))
+
+(defn- cross-revision-findings [left-findings right-findings]
+  (let [comparison-key (juxt :kind :id :conditions/root :claim/root)
+        left-groups (group-by comparison-key left-findings)
+        right-groups (group-by comparison-key right-findings)
+        keys (sort-by pr-str (set/union (set (keys left-groups)) (set (keys right-groups))))]
+    (mapv (fn [[kind id conditions-root claim-root :as key]]
+            (let [left-results (get left-groups key [])
+                  right-results (get right-groups key [])
+                  comparable? (and (seq left-results) (seq right-results)
+                                   (= (set (map :method/root left-results))
+                                      (set (map :method/root right-results))))]
+              {:kind kind :id id :conditions/root conditions-root :claim/root claim-root
+               :baseline/results (vec (sort-by pr-str left-results))
+               :protected/results (vec (sort-by pr-str right-results))
+               :comparison/status (if comparable?
+                                    (if (= (set (map :outcome left-results))
+                                           (set (map :outcome right-results))) :equal :different)
+                                    (if (or (empty? left-results) (empty? right-results))
+                                      :missing :not-comparable))}))
+          keys)))
+
+(defn- differential-combinations [left right]
+  (let [{lc :combination ldone :completion ld :research-definition}
+        (verified-combination-context! left :left)
+        {rc :combination rdone :completion rd :research-definition}
+        (verified-combination-context! right :right)
+        binding-fields [:research-definition/root :subject/root :subject/revision-root
+                        :scope/root :trust-context/root]
+        lb (select-keys lc binding-fields) rb (select-keys rc binding-fields)
+        same? (= lb rb)
+        cross? (and (= (:subject/root lc) (:subject/root rc))
+                    (= (:scope/root lc) (:scope/root rc))
+                    (= (:trust-context/root lc) (:trust-context/root rc))
+                    (compatible-revision-definitions? ld rd))]
+    (when-not (or same? cross?)
+      (throw (ex-info "Research comparison requires identical progress bindings or compatible baseline/protected definitions"
+                      {:left-bindings lb :right-bindings rb})))
+    (let [lf (combination-findings lc) rf (combination-findings rc)
+          finding-key (juxt :kind :id :result-binding/root :outcome :source/root)
+          left-keys (set (map finding-key lf))
+          violations (fn [rows] (set (map (juxt :kind :id :result-binding/root)
+                                          (filter #(= :violated (:outcome %)) rows))))
+          left-requirements (into {} (map (juxt :id :requirement/status) (:requirements ldone)))
+          right-requirements (into {} (map (juxt :id :requirement/status) (:requirements rdone)))
+          changed (->> (sort-by str (set/union (set (keys left-requirements))
+                                               (set (keys right-requirements))))
+                       (keep (fn [id] (let [a (get left-requirements id :absent)
+                                            b (get right-requirements id :absent)]
+                                        (when (not= a b) {:requirement/id id
+                                                          :left/status a :right/status b})))) vec)]
+      (cond-> {:schema-version "research-differential.v1"
+               :comparison/policy (if cross? :research-baseline-protected.v1
+                                      :research-combination-progress.v1)
+               :comparison/verified? true
+               :comparison/bindings (if same? lb {:left lb :right rb})
+               :comparison/left {:research-combination/root (:research-combination/root lc)
+                                 :research-completion/root (:research-completion/root ldone)}
+               :comparison/right {:research-combination/root (:research-combination/root rc)
+                                  :research-completion/root (:research-completion/root rdone)}
+               :sources/added (vec (sort (set/difference (set (:source-roots rc))
+                                                         (set (:source-roots lc)))))
+               :findings/added (vec (remove #(contains? left-keys (finding-key %)) rf))
+               :violations/new (if cross? []
+                                   (vec (filter #(and (= :violated (:outcome %))
+                                                      (not (contains? (violations lf)
+                                                                      ((juxt :kind :id :result-binding/root) %)))) rf)))
+               :coverage/changed changed
+               :outstanding/added (vec (sort-by str (set/difference (set (:outstanding rdone))
+                                                                    (set (:outstanding ldone)))))
+               :outstanding/resolved (vec (sort-by str (set/difference (set (:outstanding ldone))
+                                                                       (set (:outstanding rdone)))))
+               :comparison/claimable? true}
+        cross? (assoc :findings/compared (cross-revision-findings lf rf))))))
+
 (defn- semantic-projection [context]
   (let [execution (:execution context)
         manifest (:outcome-manifest context)]
@@ -351,19 +478,38 @@
    is deliberately excluded. A successful comparison establishes that the
    requested forbidden canonical differences are empty."
   [left right]
-  (let [a (semantic-projection left)
-        b (semantic-projection right)
-        differences (into {}
-                          (keep (fn [k] (when (not= (get a k) (get b k))
-                                          [k {:left (get a k) :right (get b k)}])))
-                          (keys a))]
-    {:schema-version "research-differential.v1"
-     :comparison/policy :research-semantic-projection.v1
-     :comparison/left a
-     :comparison/right b
-     :comparison/canonical-differences differences
-     :comparison/forbidden-canonical-differences differences
-     :comparison/equivalent? (empty? differences)
-     :comparison/claimable? (and (empty? differences)
-                                 (:verified? (verify left))
-                                 (:verified? (verify right)))}))
+  (let [derived (if (and (:research-combination left) (:research-completion left)
+                         (:research-combination right) (:research-completion right))
+                  (differential-combinations left right)
+                  (let [a (semantic-projection left)
+                        b (semantic-projection right)
+                        differences (into {}
+                                          (keep (fn [k] (when (not= (get a k) (get b k))
+                                                          [k {:left (get a k) :right (get b k)}])))
+                                          (keys a))]
+                    {:schema-version "research-differential.v1"
+                     :comparison/policy :research-semantic-projection.v1
+                     :comparison/left a :comparison/right b
+                     :comparison/canonical-differences differences
+                     :comparison/forbidden-canonical-differences differences
+                     :comparison/equivalent? (empty? differences)
+                     :comparison/claimable? (and (empty? differences)
+                                                 (:verified? (verify left))
+                                                 (:verified? (verify right)))}))]
+    (assoc derived :research-differential/root
+           (hash-ref/sha256-ref
+            (hc/domain-hash "prf:research-differential.v1:"
+                            (dissoc derived :research-differential/root))))))
+
+(defn verify-differential
+  "Independently rederive a differential from its two concrete research sides."
+  [{:keys [left right research-differential]}]
+  (try
+    (let [expected (differential left right)]
+      {:valid? (= expected research-differential)
+       :expected/root (:research-differential/root expected)
+       :actual/root (:research-differential/root research-differential)
+       :errors (if (= expected research-differential) [] [:research-differential/mismatch])})
+    (catch clojure.lang.ExceptionInfo e
+      {:valid? false :errors [:research-differential/invalid-input]
+       :message (.getMessage e)})))
