@@ -1,0 +1,19 @@
+{:schema-version "1.0"
+ :scenario-id "rcc-protected-withdrawal-orders"
+ :scenario-author "PRF RCC-05 bounded withdrawal comparison"
+ :research/scope/root "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ :protocol "research-v1"
+ :protocol-params {:research-case {:gross 80
+                                  :available 70
+                                  :restricted 10
+                                  :claims [{:owner :alice :requested 50}
+                                           {:owner :bob :requested 30}
+                                           {:owner :carol :requested 20}]}}
+ :initial-block-time 1000
+ :agents [{:id "researcher" :address "research:rcc-05"}]
+ :events [{:seq 0 :time 1000 :agent "researcher"
+           :action "research-withdrawal-allocate" :params {}}
+          {:seq 1 :time 1010 :agent "researcher"
+           :action "research-withdrawal-reproduce" :params {}}
+          {:seq 2 :time 1020 :agent "researcher"
+           :action "research-withdrawal-compare-orders" :params {}}]}

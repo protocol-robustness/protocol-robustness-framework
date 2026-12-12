@@ -1,0 +1,28 @@
+{:research-definition/root
+ "sha256:26297bdec8f962092a269fa116cf4bba3c54a6d9c0cf606e1ebdea05148ec20f",
+ :requirements
+ [{:id :scenario/fcfs-withdrawal,
+   :requirement/status :satisfied,
+   :evidence-roots
+   ["sha256:a3323ec938b5337543a3ee6d0b31fcc4274734eb0a60cd6ae0388c17186c68ae"
+    "sha256:c7510da8d9a7d7a5a3594f01b20318d725b0915792073eb09bcebfc3ee771f84"]}
+  {:id :scenario/pro-rata-withdrawal,
+   :requirement/status :satisfied,
+   :evidence-roots
+   ["sha256:a649a8b0a4ed77795a240821768d26513bb3c6783559b39e12211bc563f45a4f"]}],
+ :research-completion/root
+ "sha256:a55f4ad7122635d748593c9063ea61424e55fca28555fec3857bf254316a67ae",
+ :subject/revision-root
+ "sha256:54d1143f8f4ecdbc656873d86d7ab932778e1d0d51729cf16e12d5f9ed515f70",
+ :subject/root
+ "sha256:9363f31e7d80b73d432d4bc5818e1f1208f50125bb2df15a50fcef6e3cbd8f87",
+ :scope/root
+ "sha256:bc27b1227e83d53736df394a72b0a1e5600fc83c85d8b360a0a8295f5c7d2eac",
+ :artifact/schema "research-completion.v1",
+ :status :complete,
+ :trust-context/root
+ "sha256:e039122c1e90066c0edbca1846c0c5508186fc86b6aa48451d68b8fb4516e96a",
+ :subject-assessment :inconclusive,
+ :research-combination/root
+ "sha256:9c2d0780ef4094ac2841b1035e70e1e708e86441899483d81a679b704703870a",
+ :outstanding []}

@@ -13,6 +13,8 @@ that validate, list, or resolve the benchmark registry (`registry.edn`,
 |-------------------------------|--------------------|------------------------------|
 | `dispute-liveness.edn` | legacy prototype | Retained as historical source; its former Sew pack destination is no longer registered. |
 | `eas-08-reference-run-2026-12-11/` | local synthetic reference evidence | Retained canonical benchmark package for `prf-core/researcher-withdrawal-challenge-v1`; see its README for roots, verification, and scope limits. |
+| `eas-08-rcc-withdrawal-reference-scope-bound-2026-12-12.tar.gz` | local synthetic reference evidence | Fresh scope-bound FCFS/pro-rata packages and regenerated RCC scenario-run inputs and outputs; see `README-eas-08-rcc-withdrawal-scope-bound-2026-12-12.md`. |
+| `eas-08-rcc-05-withdrawal-reference-scope-bound-2026-12-12.tar.gz` | local synthetic reference evidence | Fresh RCC-05 benchmark and scope-bound recovery workflow; see `README-eas-08-rcc-05-scope-bound-2026-12-12.md`. |
 
 ## Policy
 

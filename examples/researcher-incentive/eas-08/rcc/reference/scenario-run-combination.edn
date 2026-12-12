@@ -1,0 +1,120 @@
+{:research-definition/root
+ "sha256:26297bdec8f962092a269fa116cf4bba3c54a6d9c0cf606e1ebdea05148ec20f",
+ :subject/revision-root
+ "sha256:54d1143f8f4ecdbc656873d86d7ab932778e1d0d51729cf16e12d5f9ed515f70",
+ :subject/root
+ "sha256:9363f31e7d80b73d432d4bc5818e1f1208f50125bb2df15a50fcef6e3cbd8f87",
+ :comparison-roots [],
+ :scope/root
+ "sha256:bc27b1227e83d53736df394a72b0a1e5600fc83c85d8b360a0a8295f5c7d2eac",
+ :source-roots
+ ["sha256:a3323ec938b5337543a3ee6d0b31fcc4274734eb0a60cd6ae0388c17186c68ae"
+  "sha256:a649a8b0a4ed77795a240821768d26513bb3c6783559b39e12211bc563f45a4f"
+  "sha256:c7510da8d9a7d7a5a3594f01b20318d725b0915792073eb09bcebfc3ee771f84"],
+ :artifact/schema "research-combination.v1",
+ :trust-context/root
+ "sha256:e039122c1e90066c0edbca1846c0c5508186fc86b6aa48451d68b8fb4516e96a",
+ :research-combination/root
+ "sha256:9c2d0780ef4094ac2841b1035e70e1e708e86441899483d81a679b704703870a",
+ :projection
+ {:sources
+  [{:research-definition/root
+    "sha256:26297bdec8f962092a269fa116cf4bba3c54a6d9c0cf606e1ebdea05148ec20f",
+    :subject/revision-root
+    "sha256:54d1143f8f4ecdbc656873d86d7ab932778e1d0d51729cf16e12d5f9ed515f70",
+    :scenario-results
+    [{:scenario/id :scenario/rcc-fcfs-withdrawal,
+      :conditions/root
+      "sha256:133dab78dbeb79e6f5ee520179878c4b85dd7f2d4401e609e3e58b7a292d0316",
+      :claim/root
+      "sha256:75a606ec79320a8fe870a9082990d235ab1656261595046e9ab35fcb26a4f939",
+      :method/root
+      "sha256:036dd08b86f327aef8d9333d8f29a514eab61734128305f88f605dfe07b6643e",
+      :result-binding/root
+      "sha256:9d35397a97415e199f21e9790db08373af4fb32eee955f307403dbb4224c6a14",
+      :evaluation/status :evaluated,
+      :evaluation/outcome :holds,
+      :evidence-roots
+      ["sha256:a3323ec938b5337543a3ee6d0b31fcc4274734eb0a60cd6ae0388c17186c68ae"]}],
+    :subject/root
+    "sha256:9363f31e7d80b73d432d4bc5818e1f1208f50125bb2df15a50fcef6e3cbd8f87",
+    :source/container-root
+    "sha256:a3323ec938b5337543a3ee6d0b31fcc4274734eb0a60cd6ae0388c17186c68ae",
+    :source/verification :verified,
+    :comparison-roots [],
+    :scope/root
+    "sha256:bc27b1227e83d53736df394a72b0a1e5600fc83c85d8b360a0a8295f5c7d2eac",
+    :trust-context/root
+    "sha256:e039122c1e90066c0edbca1846c0c5508186fc86b6aa48451d68b8fb4516e96a",
+    :source/root
+    "sha256:a3323ec938b5337543a3ee6d0b31fcc4274734eb0a60cd6ae0388c17186c68ae",
+    :invariant-results [],
+    :source/applicability :current,
+    :source/schema "scenario-run-package.v1"}
+   {:research-definition/root
+    "sha256:26297bdec8f962092a269fa116cf4bba3c54a6d9c0cf606e1ebdea05148ec20f",
+    :subject/revision-root
+    "sha256:54d1143f8f4ecdbc656873d86d7ab932778e1d0d51729cf16e12d5f9ed515f70",
+    :scenario-results
+    [{:scenario/id :scenario/rcc-pro-rata-withdrawal,
+      :conditions/root
+      "sha256:e8d6c685c7fbf1a00d9d1ce2aee3511db185ce5d08be659494c1c21ec31e9bb5",
+      :claim/root
+      "sha256:db1db421040bef76be65221e5b151614e4ec5e3ddb46a1395bf6f657911690b5",
+      :method/root
+      "sha256:036dd08b86f327aef8d9333d8f29a514eab61734128305f88f605dfe07b6643e",
+      :result-binding/root
+      "sha256:60b57835bce9da15608fcc7011fa6db5a353ce3785a1a3591ee7189cb0ba4e07",
+      :evaluation/status :evaluated,
+      :evaluation/outcome :holds,
+      :evidence-roots
+      ["sha256:a649a8b0a4ed77795a240821768d26513bb3c6783559b39e12211bc563f45a4f"]}],
+    :subject/root
+    "sha256:9363f31e7d80b73d432d4bc5818e1f1208f50125bb2df15a50fcef6e3cbd8f87",
+    :source/container-root
+    "sha256:a649a8b0a4ed77795a240821768d26513bb3c6783559b39e12211bc563f45a4f",
+    :source/verification :verified,
+    :comparison-roots [],
+    :scope/root
+    "sha256:bc27b1227e83d53736df394a72b0a1e5600fc83c85d8b360a0a8295f5c7d2eac",
+    :trust-context/root
+    "sha256:e039122c1e90066c0edbca1846c0c5508186fc86b6aa48451d68b8fb4516e96a",
+    :source/root
+    "sha256:a649a8b0a4ed77795a240821768d26513bb3c6783559b39e12211bc563f45a4f",
+    :invariant-results [],
+    :source/applicability :current,
+    :source/schema "scenario-run-package.v1"}
+   {:research-definition/root
+    "sha256:26297bdec8f962092a269fa116cf4bba3c54a6d9c0cf606e1ebdea05148ec20f",
+    :subject/revision-root
+    "sha256:54d1143f8f4ecdbc656873d86d7ab932778e1d0d51729cf16e12d5f9ed515f70",
+    :scenario-results
+    [{:scenario/id :scenario/rcc-fcfs-withdrawal,
+      :conditions/root
+      "sha256:133dab78dbeb79e6f5ee520179878c4b85dd7f2d4401e609e3e58b7a292d0316",
+      :claim/root
+      "sha256:75a606ec79320a8fe870a9082990d235ab1656261595046e9ab35fcb26a4f939",
+      :method/root
+      "sha256:036dd08b86f327aef8d9333d8f29a514eab61734128305f88f605dfe07b6643e",
+      :result-binding/root
+      "sha256:9d35397a97415e199f21e9790db08373af4fb32eee955f307403dbb4224c6a14",
+      :evaluation/status :evaluated,
+      :evaluation/outcome :holds,
+      :evidence-roots
+      ["sha256:c7510da8d9a7d7a5a3594f01b20318d725b0915792073eb09bcebfc3ee771f84"]}],
+    :subject/root
+    "sha256:9363f31e7d80b73d432d4bc5818e1f1208f50125bb2df15a50fcef6e3cbd8f87",
+    :source/container-root
+    "sha256:c7510da8d9a7d7a5a3594f01b20318d725b0915792073eb09bcebfc3ee771f84",
+    :source/verification :verified,
+    :comparison-roots [],
+    :scope/root
+    "sha256:bc27b1227e83d53736df394a72b0a1e5600fc83c85d8b360a0a8295f5c7d2eac",
+    :trust-context/root
+    "sha256:e039122c1e90066c0edbca1846c0c5508186fc86b6aa48451d68b8fb4516e96a",
+    :source/root
+    "sha256:c7510da8d9a7d7a5a3594f01b20318d725b0915792073eb09bcebfc3ee771f84",
+    :invariant-results [],
+    :source/applicability :current,
+    :source/schema "scenario-run-package.v1"}],
+  :conflicts []}}

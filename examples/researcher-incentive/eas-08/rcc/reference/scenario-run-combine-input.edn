@@ -1,0 +1,79 @@
+{:research-definition
+ {:research-definition
+  {:research/subject/root
+   "sha256:9363f31e7d80b73d432d4bc5818e1f1208f50125bb2df15a50fcef6e3cbd8f87",
+   :research/parameters {},
+   :research/hypotheses [],
+   :research/title "EAS-08 withdrawal scenario run comparison inputs",
+   :research/scope/root
+   "sha256:bc27b1227e83d53736df394a72b0a1e5600fc83c85d8b360a0a8295f5c7d2eac",
+   :research/measures [],
+   :artifact/schema "research-definition.v1",
+   :research/cases [#:case{:id :generated/case-0, :parameters {}}],
+   :research/subject-revision/root
+   "sha256:54d1143f8f4ecdbc656873d86d7ab932778e1d0d51729cf16e12d5f9ed515f70",
+   :research/question
+   "What do the verified withdrawal scenario bundles record under their committed inputs?",
+   :research/id :study/eas08-withdrawal-scenario-runs,
+   :research/completion-requirements
+   [{:requirement/id :scenario/fcfs-withdrawal,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/rcc-fcfs-withdrawal}
+    {:requirement/id :scenario/pro-rata-withdrawal,
+     :requirement/type :scenario-evaluated,
+     :scenario/id :scenario/rcc-pro-rata-withdrawal}]},
+  :research-definition/root
+  "sha256:26297bdec8f962092a269fa116cf4bba3c54a6d9c0cf606e1ebdea05148ec20f",
+  :derived
+  {:case-axis
+   {:artifact/schema "research-axis.v1",
+    :axis/kind :case,
+    :axis/members
+    [#:axis{:key 0,
+            :id :generated/case-0,
+            :member #:case{:id :generated/case-0, :parameters {}}}],
+    :axis/root
+    "sha256:c865f293e914a4d9de2db9949fe3afd3383cb21d27339c909a972f1282660309"},
+   :case-axis/root
+   "sha256:c865f293e914a4d9de2db9949fe3afd3383cb21d27339c909a972f1282660309",
+   :measure-axis
+   {:artifact/schema "research-axis.v1",
+    :axis/kind :measure,
+    :axis/members [],
+    :axis/root
+    "sha256:2961b13225bcad590fdfdb65eabba7db4f6cdee52727ea7a6f62b236df7051ac"},
+   :measure-axis/root
+   "sha256:2961b13225bcad590fdfdb65eabba7db4f6cdee52727ea7a6f62b236df7051ac"}},
+ :trust-context
+ {:verifiers
+  [{:id :prf/benchmark-package-verifier,
+    :revision "benchmark-verification.v1"}
+   {:id :prf/scenario-package-verifier,
+    :revision "scenario-verification.v1"}],
+  :adapters
+  [{:id :prf/benchmark-run-package,
+    :revision "benchmark-run-package.v1",
+    :implementation/root
+    "sha256:7f50349e95493c293f4af2224b3c1415fec53b5616a890ba66a66326e02e1aa6"}
+   {:id :prf/scenario-run-package,
+    :revision "scenario-run-package.v1",
+    :implementation/root
+    "sha256:337093cfc4c950d335b16c5ebfc70418436a8adc518668590ceb9a8ec055b34a"}],
+  :registry-roots
+  ["sha256:f6ecb13668f994d236ea9f2da0b41f386fda58524b5c42cb65c060b214da707b"]},
+ :sources
+ [{:source/adapter :prf/scenario-run-package,
+   :source/package-root
+   "sha256:a3323ec938b5337543a3ee6d0b31fcc4274734eb0a60cd6ae0388c17186c68ae",
+   :run-root
+   "/tmp/rcc-eas08-qualification-scope-20261212/fcfs-withdrawal"}
+  {:source/adapter :prf/scenario-run-package,
+   :source/package-root
+   "sha256:c7510da8d9a7d7a5a3594f01b20318d725b0915792073eb09bcebfc3ee771f84",
+   :run-root
+   "/tmp/rcc-eas08-qualification-scope-20261212/fcfs-withdrawal-repeat"}
+  {:source/adapter :prf/scenario-run-package,
+   :source/package-root
+   "sha256:a649a8b0a4ed77795a240821768d26513bb3c6783559b39e12211bc563f45a4f",
+   :run-root
+   "/tmp/rcc-eas08-qualification-scope-20261212/pro-rata-withdrawal"}]}

@@ -1,0 +1,25 @@
+{:schema-version "1.0"
+ :scenario-id "rcc-partial-withdrawal-recovery"
+ :scenario-author "PRF RCC-05 bounded withdrawal recovery"
+ :research/scope/root "sha256:6c727e9e3f88a29a5cad195fb11079b3e2fd2ae5238ef4fc863a7270b798cd97"
+ :protocol "research-v1"
+ :protocol-params {:research-case {:gross 80
+                                  :available 70
+                                  :restricted 10
+                                  :claims [{:owner :alice :requested 50}
+                                           {:owner :bob :requested 30}
+                                           {:owner :carol :requested 20}]}}
+ :initial-block-time 2000
+ :agents [{:id "researcher" :address "research:rcc-05-recovery"}]
+ :events [{:seq 0 :time 2000 :agent "researcher"
+           :action "research-withdrawal-allocate" :params {}}
+          {:seq 1 :time 2010 :agent "researcher"
+           :action "research-withdrawal-recover"
+           :params {:recovery-id :recovery/partial-1
+                    :amount 10
+                    :policy :rolling-residual}}
+          {:seq 2 :time 2020 :agent "researcher"
+           :action "research-withdrawal-recover"
+           :params {:recovery-id :recovery/partial-1
+                    :amount 10
+                    :policy :rolling-residual}}]}
