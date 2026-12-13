@@ -190,7 +190,7 @@
 (defn- coalition-proposal [casebook participant-id strategy]
   (let [participant (some #(when (= participant-id (:id %)) %)
                           (:participants casebook))
-        subject-root (get-in casebook [:coalition-input :subject-root])
+        subject-root (get-in casebook [:replay-coalition-input :subject-root])
         participant-view
         (coalitions/coalition-view
          {:participant/id participant-id
@@ -214,7 +214,7 @@
 (defn- coalition-interaction [casebook participant-id role proposal response-to]
   (let [principal {:principal/kind :opaque-id
                    :principal/ref (str "principal/" (name participant-id))}
-        subject-root (get-in casebook [:coalition-input :subject-root])]
+        subject-root (get-in casebook [:replay-coalition-input :subject-root])]
     (interactions/build-interaction
      {:activity-root (:workload/root casebook)
       :actor principal :role role :action (:action proposal)
@@ -257,7 +257,7 @@
      {:policy policy
       :researcher (name participant-id)
       :assignment-root (:workload/root casebook)
-      :contribution-root (get-in casebook [:coalition-input :subject-root])
+      :contribution-root (get-in casebook [:replay-coalition-input :subject-root])
       :contribution-type :approval
       :verification {:verified? true}
       :claim {:claimable? true :research-claim/status :accepted}
@@ -306,7 +306,7 @@
                                  (every? #(and (= :submit-contribution
                                                   (get-in % [:proposal :action]))
                                                (= (get-in casebook
-                                                          [:coalition-input :subject-root])
+                                                          [:replay-coalition-input :subject-root])
                                                   (get-in % [:proposal :duplicate-of])))
                                          reward-proposals)
                                  (every? #(ref/valid-sha256-ref?
@@ -380,8 +380,7 @@
       (assoc :research/coalition-case
              (select-keys scenario [:case/id :workload/root :incentive-model/root
                                     :participants :model-ground-truth :coordination
-                                    :coalition-input :replay-coalition-input
-                                    :reward-policy :expected]))))
+                                    :replay-coalition-input :reward-policy]))))
   (build-execution-context [_ agents protocol-params]
     {:agent-index (into {} (map (juxt :id identity) agents))
      :protocol-params protocol-params})
