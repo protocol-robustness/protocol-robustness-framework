@@ -429,6 +429,25 @@
   (content-store/resolve-durable-artifact store result-root
                                           valid-simulation-event-result?))
 
+(defn persist-simulation-event-result!
+  "Persist one completed simulation event projection in the existing durable CAS."
+  [store protocol event trace-entry]
+  (let [artifact (build-simulation-event-result (proto/protocol-id protocol)
+                                                event trace-entry)
+        result-root (:simulation/event-result-root artifact)
+        stored (content-store/put-if-absent!
+                store {:hash-reference result-root
+                       :artifact artifact
+                       :verify valid-simulation-event-result?})]
+    (when-not (:crash-durable? stored)
+      (throw (ex-info "Simulation event result was not durably installed"
+                      {:reason :simulation-recovery/result-not-durable
+                       :result/root result-root})))
+    {:simulation/event-root (:simulation/event-root artifact)
+     :simulation/event-result-root result-root
+     :status (:status stored)
+     :crash-durable? true}))
+
 (defn persist-simulation-recovery-receipt!
   "Persist generic recovery evidence for a reproduced and resumed simulation.
 
@@ -518,20 +537,10 @@
                        :checkpoint/continuation-valid? checkpoint-continuation-valid?})))
     (let [completed-results
           (->> (map (fn [event trace-entry]
-                      (let [work-root (simulation-event-work-root protocol-id event)
-                            result-artifact (build-simulation-event-result
-                                             protocol-id event trace-entry)
-                            result-root (:simulation/event-result-root result-artifact)
-                            stored (content-store/put-if-absent!
-                                    store {:hash-reference result-root
-                                           :artifact result-artifact
-                                           :verify valid-simulation-event-result?})]
-                        (when-not (:crash-durable? stored)
-                          (throw (ex-info "Simulation event result was not durably installed"
-                                          {:reason :simulation-recovery/result-not-durable
-                                           :result/root result-root})))
-                        {:execution/work-root work-root
-                         :execution/result-root result-root}))
+                      (let [persisted (persist-simulation-event-result!
+                                       store protocol event trace-entry)]
+                        {:execution/work-root (:simulation/event-root persisted)
+                         :execution/result-root (:simulation/event-result-root persisted)}))
                     processed-events appended-trace)
                (sort-by :execution/work-root)
                vec)

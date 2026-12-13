@@ -148,6 +148,10 @@
   "Load and verify a durably retained simulation event-result projection."
   replay-checkpoints/load-simulation-event-result)
 
+(def persist-simulation-event-result!
+  "Persist one completed event-result projection in the existing durable CAS."
+  replay-checkpoints/persist-simulation-event-result!)
+
 (def simulation-event-work-root
   "Root one simulation event as an execution work identity."
   replay-checkpoints/simulation-event-work-root)
@@ -212,7 +216,13 @@
     (if (and binding-valid?
              (:valid? reproduction)
              (string? (:root recovery-store)))
-      (let [resumed (resume-from-snapshot protocol
+      (let [runtime-options
+            (assoc (:options replay-inputs)
+                   :execution/event-result-persist!
+                   (fn [event trace-entry]
+                     (replay-checkpoints/persist-simulation-event-result!
+                      recovery-store protocol event trace-entry)))
+            resumed (resume-from-snapshot protocol
                                           (:agents replay-inputs)
                                           (:protocol-params replay-inputs)
                                           (:scenario-id replay-inputs)
@@ -220,7 +230,7 @@
                                           (:events replay-inputs)
                                           (:trace replay-inputs)
                                           (:metrics replay-inputs)
-                                          (:options replay-inputs))
+                                          runtime-options)
             recovery-evidence
             (try
               (replay-checkpoints/persist-simulation-recovery-receipt!

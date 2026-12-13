@@ -630,6 +630,10 @@
 ;; Simulation Loop
 ;; ---------------------------------------------------------------------------
 
+(defn- persist-event-result! [options event trace-entry]
+  (when-let [persist! (:execution/event-result-persist! options)]
+    (persist! event trace-entry)))
+
 (defn run-simulation-loop
   "INTERNAL KERNEL — execute the core simulation loop from a given world state
    and event sequence.
@@ -728,6 +732,7 @@
                                                       (assoc :expected-failure?
                                                              (contains? expected-errors-set
                                                                         [(:seq event) (:action event) :batch-conflict])))]
+                                        (persist-event-result! options event entry)
                                         (-> (update-batch-checkpoints acc protocol event
                                                                       working-world working-world replay-flags)
                                             (update :trace conj entry)
@@ -739,6 +744,7 @@
                                               entry (assoc entry0 :commit-status :rejected)
                                               checkpointed (update-batch-checkpoints
                                                             acc protocol event working-world working-world replay-flags)]
+                                          (persist-event-result! options event entry)
                                           (-> checkpointed
                                               (update :trace conj entry)
                                               (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile))))
@@ -759,6 +765,7 @@
                                                       (assoc :reject-class (:error entry0)
                                                              :reject-phase reject-phase
                                                              :expected-failure? expected-failure?))
+                                              _ (persist-event-result! options event entry)
                                               new-world (if (= :ok (:result entry)) (:world step) working-world)
                                               alias-key (:save-id-as event)
                                               agent-alias-key (:save-agent-as event)
@@ -895,6 +902,7 @@
                 diagnostics' (:diagnostics states-result)
                 checkpoint-log'' (checkpoint-evidence-log replay-flags
                                                            checkpoint-log' event)]
+            (persist-event-result! options event entry)
             ;; Checkpoint evidence remains best-effort by default. Required mode
             ;; aborts the replay if a declared boundary cannot be evidenced.
             (let [forbidden (set (:fail-on-short-circuits replay-flags))
