@@ -48,7 +48,7 @@
             [resolver-sim.io.edn :as ppedn])
   (:import [java.math BigInteger]
            [java.nio.file Files LinkOption StandardCopyOption]
-           [java.util UUID]
+           [java.util UUID Base64]
            [java.util.concurrent Callable ExecutorCompletionService Executors]
            [java.security MessageDigest]))
 
@@ -450,6 +450,156 @@
           (artifact-manifest/rooted-manifest
            {:artifact/manifest-version artifact-manifest/schema
             :artifacts artifacts}))))))
+
+(defn- safe-artifact-path [root relative-path]
+  (let [root-path (.normalize (.toAbsolutePath (.toPath (io/file root))))
+        rel-path (java.nio.file.Paths/get (str relative-path) (make-array String 0))
+        target (.normalize (.resolve root-path rel-path))]
+    (when (or (not (string? relative-path))
+              (str/blank? relative-path)
+              (.isAbsolute rel-path)
+              (= 0 (.getNameCount rel-path))
+              (not (.startsWith target root-path)))
+      (throw (ex-info "Detached artifact path escapes its execution directory"
+                      {:reason :unsafe-detached-artifact-path
+                       :relative-path relative-path})))
+    target))
+
+(defn- assert-no-symlink-components! [root target]
+  (let [root-path (.normalize (.toAbsolutePath (.toPath (io/file root))))
+        target-path (.normalize (.toAbsolutePath target))]
+    (when-not (.startsWith target-path root-path)
+      (throw (ex-info "Artifact restoration path is outside its staging root"
+                      {:reason :unsafe-artifact-restoration-path
+                       :root (str root-path) :target (str target-path)})))
+    (loop [current root-path
+           parts (seq (.relativize root-path target-path))]
+      (when-let [part (first parts)]
+        (let [next-path (.resolve current part)]
+          (when (Files/isSymbolicLink next-path)
+            (throw (ex-info "Artifact restoration path crosses a symbolic link"
+                            {:reason :unsafe-artifact-restoration-symlink
+                             :path (str next-path)})))
+          (recur next-path (next parts)))))))
+
+(defn- capture-staged-artifact-bundle
+  "Retain the raw bytes behind a rooted staged-artifact manifest for restart
+   recovery. The manifest remains the semantic commitment; this bundle is only
+   an immutable transport copy used to reconstruct missing staging files."
+  [row]
+  (let [manifest (:scenario/artifact-manifest row)
+        directory (get-in row [:scenario/artifacts :scenario/artifact-dir])]
+    (when (and manifest directory)
+      (let [_ (when-not (artifact-manifest/verify-rooted-manifest manifest)
+                (throw (ex-info "Cannot retain files for an invalid artifact manifest"
+                                {:reason :invalid-staged-artifact-manifest
+                                 :execution/id (:execution/id row)})))
+            observed (artifact-manifest-for-dir directory
+                                               (:scenario/evidence-root row))]
+        (when-not (and observed
+                       (= (:artifact-manifest/root manifest)
+                          (:artifact-manifest/root observed)))
+          (throw (ex-info "Cannot retain staged artifact bytes that differ from their manifest"
+                          {:reason :staged-artifact-bundle-source-mismatch
+                           :execution/id (:execution/id row)
+                           :expected/root (:artifact-manifest/root manifest)
+                           :actual/root (:artifact-manifest/root observed)})))
+        (let [files (mapv (fn [{:artifact/keys [relative-path]}]
+                            (let [path (safe-artifact-path directory relative-path)
+                                  file (.toFile path)]
+                              (when (or (Files/isSymbolicLink path)
+                                        (not (Files/isRegularFile path
+                                                                  (make-array LinkOption 0))))
+                                (throw (ex-info "Staged artifact bundle contains an unsafe file"
+                                                {:reason :unsafe-staged-artifact-bundle-file
+                                                 :execution/id (:execution/id row)
+                                                 :path relative-path})))
+                              {:artifact/relative-path relative-path
+                               :artifact/base64
+                               (.encodeToString (Base64/getEncoder)
+                                                (Files/readAllBytes path))}))
+                          (:artifacts manifest))]
+          (let [rechecked (artifact-manifest-for-dir directory
+                                                    (:scenario/evidence-root row))]
+            (when-not (= (:artifact-manifest/root manifest)
+                         (:artifact-manifest/root rechecked))
+              (throw (ex-info "Staged artifact directory changed while retaining its bytes"
+                              {:reason :staged-artifact-bundle-source-changed
+                               :execution/id (:execution/id row)}))))
+          (assoc row :scenario/artifact-bundle
+                 (artifact-manifest/build-staged-bundle manifest files)))))))
+
+(defn- materialize-staged-artifact-bundle!
+  "Restore a missing staged directory from its retained bundle, then validate
+   the reconstructed bytes against the same rooted artifact manifest."
+  [staging-root plan-entry row]
+  (let [manifest (:scenario/artifact-manifest row)
+        bundle (:scenario/artifact-bundle row)
+        target (staging-execution-dir staging-root plan-entry)]
+    (when-not (or (.exists (io/file target))
+                  (and manifest
+                       (artifact-manifest/verify-rooted-manifest manifest)
+                       (artifact-manifest/valid-staged-bundle? bundle manifest)))
+      (throw (ex-info "Retained benchmark result has no artifact bundle bound to its manifest"
+                      {:reason :retained-artifact-bundle-unavailable
+                       :execution/id (:execution/id row)})))
+    (when-not (.exists (io/file target))
+      (let [target-file (io/file target)
+            parent (.getParentFile target-file)
+            root-path (.normalize (.toAbsolutePath (.toPath (io/file staging-root))))
+            target-path (.normalize (.toAbsolutePath (.toPath target-file)))
+            expected-files (mapv :artifact/relative-path (:artifacts manifest))
+            bundled-files (mapv :artifact/relative-path
+                                (:artifact-bundle/files bundle))]
+        (when-not (and parent (.startsWith target-path root-path)
+                       (= expected-files bundled-files)
+                       (= bundled-files (vec (sort (distinct bundled-files)))))
+          (throw (ex-info "Retained artifact bundle has invalid execution scope or file ordering"
+                          {:reason :invalid-retained-artifact-bundle
+                           :execution/id (:execution/id row)})))
+        (assert-no-symlink-components! staging-root target-path)
+        (Files/createDirectories (.toPath parent) (make-array java.nio.file.attribute.FileAttribute 0))
+        (assert-no-symlink-components! staging-root target-path)
+        (let [temporary (Files/createTempDirectory
+                         (.toPath parent) ".prf-artifact-restore-"
+                         (make-array java.nio.file.attribute.FileAttribute 0))]
+          (try
+            (doseq [file-entry (:artifact-bundle/files bundle)]
+              (let [relative-path (:artifact/relative-path file-entry)
+                    base64 (:artifact/base64 file-entry)
+                    path (safe-artifact-path (.toFile temporary) relative-path)
+                    bytes (try (when-not (string? base64)
+                                 (throw (IllegalArgumentException. "artifact payload must be a string")))
+                               (.decode (Base64/getDecoder) ^String base64)
+                               (catch IllegalArgumentException error
+                                 (throw (ex-info "Retained artifact bytes are not valid base64"
+                                                 {:reason :invalid-retained-artifact-bytes
+                                                  :execution/id (:execution/id row)
+                                                  :path relative-path}
+                                                 error))))]
+                (Files/createDirectories (.getParent path)
+                                         (make-array java.nio.file.attribute.FileAttribute 0))
+                (Files/write path bytes (make-array java.nio.file.OpenOption 0))))
+            (let [observed (artifact-manifest-for-dir (.toFile temporary)
+                                                      (:scenario/evidence-root row))]
+              (when-not (= (:artifact-manifest/root manifest)
+                           (:artifact-manifest/root observed))
+                (throw (ex-info "Retained artifact bundle bytes do not match their manifest"
+                                {:reason :retained-artifact-bundle-root-mismatch
+                                 :execution/id (:execution/id row)
+                                 :expected/root (:artifact-manifest/root manifest)
+                                 :actual/root (:artifact-manifest/root observed)}))))
+            (Files/move temporary (.toPath target-file)
+                        (into-array StandardCopyOption [StandardCopyOption/ATOMIC_MOVE]))
+            (catch java.nio.file.FileAlreadyExistsException _
+              ;; A concurrent recovery may have materialized this same immutable
+              ;; directory. The caller's subsequent root check decides whether
+              ;; it is the same content.
+              (delete-tree! (.toFile temporary)))
+            (catch Exception error
+              (delete-tree! (.toFile temporary))
+              (throw error))))))
+    row))
 
 (defn- reconcile-artifact-manifests!
   "Pure artifact-manifest reconciliation enforced by the coordinator before any
@@ -927,8 +1077,6 @@
    frozen-protocol-adapters runtime-execution-context exclusive-protocol-ids]
   (let [allow-dirty? chain/*allow-dirty*
         coordinator (:benchmark/coordinator runtime-execution-context)
-        run-id (or (:benchmark/run-id runtime-execution-context)
-                   (str "benchmark-" (subs (str (:execution/id (first plan))) 0 16)))
         sensitivity-root (or (:benchmark/sensitivity-root runtime-execution-context)
                              (distributed-sensitivity/default-root))
         execution-plan-root (fixed-chunks/execution-plan-root plan)
@@ -975,17 +1123,79 @@
                    plan {:chunk-size (long (or chunk-size 1))
                          :sensitivity-root sensitivity-root
                          :executable-distribution-root
-                         (:executable-distribution/root binding)})]
+                         (:executable-distribution/root binding)})
+        run-id (or (:benchmark/run-id runtime-execution-context)
+                   (str "benchmark-"
+                        (subs (hash-ref/sha256-ref
+                               (hc/domain-hash
+                                "PRF_BENCHMARK_RUN_ID_V1"
+                                {:benchmark/id (:benchmark/id runtime-execution-context)
+                                 :run-plan/root (:run-plan/root fixed-set)
+                                 :chunk-set/root (:chunk-set/root fixed-set)}))
+                              (count "sha256:"))))]
+    (when-let [record-run-id! (:benchmark/run-id-recorder runtime-execution-context)]
+      (record-run-id! run-id fixed-set))
     (local-coordinator/register-run! coordinator run-id fixed-set)
-    ;; Claim the complete fixed set before submitting any worker task. This is
-    ;; the admission boundary: no unclaimed work can enter the scheduler.
-    (let [claims (mapv (fn [_]
+    ;; Resolve durable completions before claiming work. A restarted process
+    ;; reuses only rows whose complete execution payload has been independently
+    ;; reloaded and checked by its coordinator adapter.
+    (let [entries-by-id (into {} (map (juxt :execution/id identity) plan))
+          resolved (mapv (fn [chunk]
+                           {:chunk chunk
+                            :completion
+                            (local-coordinator/resolve-chunk-completion!
+                             coordinator run-id (:chunk/id chunk))})
+                         (:chunks fixed-set))
+          recovered (mapcat (fn [{:keys [chunk completion]}]
+                              (when completion
+                                (let [rows (:execution-results completion)]
+                                  (when-not (and (vector? rows)
+                                                 (= (:chunk/execution-ids chunk)
+                                                    (mapv :execution/id rows)))
+                                    (throw (ex-info
+                                            "Coordinator completion lacks the verified execution rows needed for resume"
+                                            {:reason :coordinator-completion-payload-unavailable
+                                             :run-id run-id :chunk-id (:chunk/id chunk)})))
+                                  rows)))
+                            resolved)
+          _ (doseq [row recovered]
+              (let [execution-id (:execution/id row)
+                    entry (get entries-by-id execution-id)
+                    _ (when-not entry
+                        (throw (ex-info "Retained benchmark result is outside the frozen execution plan"
+                                        {:reason :retained-execution-outside-frozen-plan
+                                         :run-id run-id :execution/id execution-id})))
+                    _ (materialize-staged-artifact-bundle! staging-root entry row)
+                    expected (:scenario/artifact-manifest row)
+                    staged (artifact-manifest-for-dir
+                            (staging-execution-dir staging-root entry)
+                            (:scenario/evidence-root row))]
+                (when-not (and expected
+                               (= (:artifact-manifest/root expected)
+                                  (:artifact-manifest/root staged)))
+                  (throw (ex-info "Retained benchmark result has no matching staged artifact directory"
+                                  {:reason :retained-staged-artifact-unavailable
+                                   :run-id run-id :execution/id execution-id
+                                   :expected/root (:artifact-manifest/root expected)
+                                   :actual/root (:artifact-manifest/root staged)})))
+                (verify-staged-matches-worker! expected staged execution-id)))
+          outstanding (filterv (fn [{:keys [completion]}] (nil? completion)) resolved)
+          ;; Claim every outstanding chunk before submitting any worker task.
+          ;; This is the admission boundary: no unclaimed work enters the scheduler.
+          claims (mapv (fn [{:keys [chunk]}]
                          (or (local-coordinator/claim-chunk!
-                              coordinator run-id {:lease-ms 600000})
+                              coordinator run-id {:chunk-id (:chunk/id chunk)
+                                                  :lease-ms 600000})
                              (throw (ex-info "Coordinator could not claim fixed chunk"
-                                             {:run-id run-id}))))
-                       (:chunks fixed-set))
-          entries-by-id (into {} (map (juxt :execution/id identity) plan))
+                                             {:run-id run-id
+                                              :chunk-id (:chunk/id chunk)}))))
+                       outstanding)
+          _ (when-not (= (mapv :chunk/id (map :chunk outstanding))
+                         (mapv :chunk/id claims))
+              (throw (ex-info "Coordinator claims do not match the outstanding fixed chunks"
+                              {:reason :coordinator-claim-order-mismatch
+                               :expected (mapv :chunk/id (map :chunk outstanding))
+                               :actual (mapv :chunk/id claims)})))
           ;; Authorization is the admission boundary. Build closed handles before
           ;; submitting any task; workers receive only their authorized handle.
           handles (mapv (fn [claim]
@@ -1016,32 +1226,35 @@
                                                      staging-root allow-dirty?
                                                      frozen-protocol-adapters
                                                      runtime-execution-context entry)]
-                       result)))]
+                       result)))
+          retained-results (mapv capture-staged-artifact-bundle results)]
       (doseq [handle handles]
         (let [claim (:claimed-chunk handle)
               ids (set (:chunk/execution-ids claim))
-              rows (filter #(contains? ids (:execution/id %)) results)
-              manifest (chunk-execution/finalize-chunk!
-                        handle (mapv (fn [row]
-                                       {:execution/id (:execution/id row)
-                                        :staged-artifact-manifest/root
-                                        (get-in row [:scenario/artifact-manifest :artifact-manifest/root])})
-                                     rows))
+              rows (filter #(contains? ids (:execution/id %)) retained-results)
+              manifest (chunk-execution/finalize-chunk! handle rows)
               completion (local-coordinator/complete-chunk!
                           coordinator run-id
                           {:chunk-id (:chunk/id claim)
                            :lease-token (:lease/token claim)
                            :fence (:fence claim)
-                           :detached-chunk-result manifest})]
+                           :detached-chunk-result manifest
+                           :execution-results (vec rows)})]
           (when-not (#{:completed :idempotent-completion} (:outcome completion))
             (throw (ex-info "Coordinator rejected chunk completion"
                             {:run-id run-id :chunk-id (:chunk/id claim)
                              :completion completion})))))
       (let [terminal (local-coordinator/mark-run-execution-complete! coordinator run-id)]
-        (when-not (= :execution-complete (:outcome terminal))
+        (when-not (#{:execution-complete :idempotent-execution-complete}
+                    (:outcome terminal))
           (throw (ex-info "Coordinator could not terminalize benchmark run"
                           {:run-id run-id :terminal terminal}))))
-      results)))
+      (reduce-in-original-order plan
+                                (into (into {} (map (fn [row]
+                                                      [(:execution/id row)
+                                                       (dissoc row :scenario/artifact-bundle)])
+                                                    recovered))
+                                      (map (juxt :execution/id identity) results))))))
 
 (defn- execute-plan-bounded!
   ([suite-kw plan source-by-id run-count staging-root parallelism chunk-size]
@@ -1483,6 +1696,7 @@
                                   execution/quiescence-timeout-seconds creation/provenance
                                   research-pack research-context benchmark/coordinator
                                   benchmark/run-id benchmark/sensitivity-root
+                                  benchmark/run-id-recorder
                                   benchmark/executable-artifact-root
                                   benchmark/executable-distribution
                                   benchmark/resolve-executable-distribution benchmark/raw-observation-projection]}]
@@ -1551,8 +1765,11 @@
                                                     (int budget)))
                                      :always (assoc :execution/quiescence-timeout-seconds
                                                     resolved-quiescence-seconds)
+                                     :always (assoc :benchmark/id (:benchmark/id manifest))
                                      coordinator (assoc :benchmark/coordinator coordinator)
                                      run-id (assoc :benchmark/run-id run-id)
+                                     run-id-recorder
+                                     (assoc :benchmark/run-id-recorder run-id-recorder)
                                      sensitivity-root (assoc :benchmark/sensitivity-root sensitivity-root)
                                      executable-artifact-root
                                      (assoc :benchmark/executable-artifact-root

@@ -676,6 +676,7 @@
              (if (quiesce/quiescence-failed? e)
                (do
                  (reset! quiescence-failed? true)
+                 (lifecycle/retain-run-lock! lock)
                  (lifecycle/mark-quiescence-unknown! (:run/root context) (:run/id context) :scenario
                                                      {:quiescence/error (.getMessage e)
                                                       :quiescence/ex-data (ex-data e)})

@@ -104,7 +104,9 @@
                             (>= (active-local-key-usage run now (:local-key/id claim))
                                 (min (:local-key/capacity claim) (:local-key/budget claim))))
                      (do (reset! refusal (capacity-refusal run now claim)) run)
-                     (if-let [chunk (first (filter #(claimable? now %)
+                     (if-let [chunk (first (filter #(and (or (nil? (:chunk-id claim))
+                                                             (= (:chunk-id claim) (:chunk/id %)))
+                                                         (claimable? now %))
                                                    (sort-by :chunk/id (vals (:chunks run)))))]
                        (let [next (assoc chunk :status :leased :fence (inc (:fence chunk))
                                          :lease/token (str (java.util.UUID/randomUUID))

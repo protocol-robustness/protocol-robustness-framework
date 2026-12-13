@@ -12,6 +12,8 @@
             [resolver-sim.benchmark.manifest :as benchmark-manifest]
 
             [resolver-sim.benchmark.research-pack :as research-pack]
+            [resolver-sim.benchmark.distributed.result-store :as distributed-result-store]
+            [resolver-sim.benchmark.distributed.postgres-coordinator :as postgres-coordinator]
 
             [resolver-sim.hash.canonical :as canonical]
             [resolver-sim.hash.reference :as hash-ref]
@@ -42,6 +44,8 @@
             [resolver-sim.run.distribution-provenance :as distribution]
             [resolver-sim.validation.integration.artifact-registry :as artifact-registry]
             [resolver-sim.commands.witness-build :as witness-build]
+            [resolver-sim.db.pool :as db-pool]
+            [resolver-sim.sensitivity.sentinel :as sensitivity-sentinel]
 
             [resolver-sim.util.thread-quiescence :as quiesce])
   (:import [java.nio.file Files StandardCopyOption]))
@@ -671,7 +675,9 @@
 
 (defn- invoke! [benchmark-id {:keys [output key scenario-output-dir benchmark-index-path execution-plan-path
                                      parallelism chunk-size claimant-parallelism claimant-parallel-threshold
-                                     budget quiescence-timeout-seconds creation/provenance]}]
+                                     budget quiescence-timeout-seconds creation/provenance
+                                     benchmark/coordinator benchmark/run-id benchmark/sensitivity-root
+                                     benchmark/run-id-recorder]}]
   (let [benchmark-runner (requiring-resolve 'resolver-sim.benchmark.cli/run-and-report)
         write-evidence (requiring-resolve 'resolver-sim.benchmark.runner/write-evidence)
         benchmark-artifact-dir (some-> output io/file .getParent)
@@ -688,6 +694,10 @@
                                                  :execution/claimant-parallel-threshold claimant-parallel-threshold
                                                  :execution/budget budget
                                                  :execution/quiescence-timeout-seconds quiescence-timeout-seconds
+                                                 :benchmark/coordinator coordinator
+                                                 :benchmark/run-id run-id
+                                                 :benchmark/sensitivity-root sensitivity-root
+                                                 :benchmark/run-id-recorder run-id-recorder
                                                  :creation/provenance provenance}))]
     (when-let [evidence (:evidence result)]
       (write-evidence evidence output))
@@ -766,10 +776,27 @@
                  (safety/scan-internal-bundle! (:run/root context)))]
     (safety/write-sensitivity-report! (:manifest/dir context) result)))
 
+(declare snapshot-definition-source!)
+
 (defn- snapshot-definition! [context evidence]
   (let [ref (get-in evidence [:run/manifest :benchmark/manifest-source])]
     (when-not ref (throw (ex-info "Benchmark evidence omitted manifest source" {})))
-    (lifecycle/snapshot-input! (:run/root context) (input-source/source ref) (:benchmark/definition-file context))))
+    (snapshot-definition-source! context ref)))
+
+(defn- snapshot-definition-source! [context ref]
+  (let [target (:benchmark/definition-file context)
+        source (input-source/source ref)
+        expected (input-source/freeze-source source)]
+    (if (.isFile (io/file (str target)))
+      (let [actual (Files/readAllBytes (.toPath (io/file (str target))))]
+        (when-not (java.util.Arrays/equals ^bytes expected ^bytes actual)
+          (throw (ex-info "Benchmark definition differs from the source frozen in this run root"
+                          {:reason :benchmark-definition-snapshot-mismatch
+                           :run/root (str (:run/root context)) :input/ref ref})))
+        {:input/origin ref :input/snapshot (str target)
+         :input/sha256 (input-source/sha256 source)
+         :input/bytes (alength ^bytes expected)})
+      (lifecycle/snapshot-input! (:run/root context) source target))))
 
 (defn- snapshot-claim-registry!
   "Materialize the claim registry selected for this run into the bundle at the
@@ -780,8 +807,17 @@
   (let [cli-path (or (:claim-registry/path context) *claim-registry-path*)
         path (claim-registry/claim-registry-path cli-path)
         source (input-source/source path)
-        target (io/file (str (:run/root context)) path)]
-    (lifecycle/snapshot-input! (:run/root context) source target)))
+        target (io/file (str (:run/root context)) path)
+        expected (input-source/freeze-source source)]
+    (if (.isFile target)
+      (let [actual (Files/readAllBytes (.toPath target))]
+        (when-not (java.util.Arrays/equals ^bytes expected ^bytes actual)
+          (throw (ex-info "Claim registry differs from the source frozen in this run root"
+                          {:reason :claim-registry-snapshot-mismatch :input/ref path})))
+        {:input/origin path :input/snapshot (.getPath target)
+         :input/sha256 (input-source/sha256 source)
+         :input/bytes (alength ^bytes expected)})
+      (lifecycle/snapshot-input! (:run/root context) source target))))
 
 (defn- write-conservation! [context evidence]
   (let [root (.toPath (io/file (str (:run/root context))))
@@ -955,16 +991,31 @@
      (edn/read-string (slurp (io/file path)))
      {:path path})))
 
+(defn- write-frozen-edn! [target value artifact-label]
+  (let [target (io/file target)]
+    (io/make-parents target)
+    (if (.isFile target)
+      (let [existing (edn/read-string (slurp target))]
+        (when-not (= existing value)
+          (throw (ex-info "Frozen run input differs from the value already bound to this root"
+                          {:reason :frozen-run-input-mismatch
+                           :artifact artifact-label :path (.getPath target)})))
+        target)
+      (do (spit target (pr-str value)) target))))
+
 (defn- snapshot-research-pack!
   "Verify and snapshot a frozen plan before any runner work. The same portable
    artifact used for execution enters the package closure."
   [context pack]
-  (when pack
-    (ensure-valid-persisted-research-pack! pack {})
-    (let [target (io/file (str (:run/root context)) "benchmark/research-pack.edn")]
-      (io/make-parents target)
-      (spit target (pr-str pack))
-      target)))
+  (let [target (io/file (str (:run/root context)) "benchmark/research-pack.edn")
+        persisted (when (.isFile target) (edn/read-string (slurp target)))
+        effective (or pack persisted)]
+    (when (and pack persisted (not= pack persisted))
+      (throw (ex-info "Research pack differs from the value already bound to this run root"
+                      {:reason :frozen-run-input-mismatch :artifact :research-pack})))
+    (when effective
+      (ensure-valid-persisted-research-pack! effective {})
+      (write-frozen-edn! target effective :research-pack))))
 
 (defn run-with-root!
   "Run a canonical benchmark root. Optional overrides replace phase functions
@@ -1008,7 +1059,7 @@
         context (cond-> (assoc (benchmark-run/build-run-context
                                 (or (get-in overrides [:prf/benchmark-manifest :benchmark/id])
                                     benchmark-id)
-                                run-root ".")
+                                run-root "." (:run/resume? overrides) sensitivity-profile)
                                :sensitivity/profile sensitivity-profile
                                :execution/parallelism (or (:execution/parallelism overrides) 1)
                                :execution/chunk-size (or (:execution/chunk-size overrides) 1)
@@ -1027,22 +1078,55 @@
       (benchmark-run/initialize! context)
       (when-let [application-binding (:prf/application-binding overrides)]
         (let [target (io/file (str (:manifest/dir context)) "application-binding.edn")]
-          (io/make-parents target)
-          (spit target (pr-str application-binding))))
+          (write-frozen-edn! target application-binding :application-binding)))
       (when-let [application-execution (:prf/application-execution overrides)]
         (let [target (io/file (str (:manifest/dir context)) "application-execution.edn")]
-          (io/make-parents target)
-          (spit target (pr-str application-execution))))
+          (write-frozen-edn! target application-execution :application-execution)))
       (let [benchmark-selection
             (when-let [manifest (:prf/benchmark-manifest overrides)]
               (let [target (io/file (str (:manifest/dir context)) "resolved-benchmark.edn")]
-                (io/make-parents target)
-                (spit target (pr-str manifest))
+                (write-frozen-edn! target manifest :resolved-benchmark-manifest)
                 (.getPath target)))
             research-pack-file (snapshot-research-pack! context (:research-pack overrides))
+            research-pack (when research-pack-file
+                            (edn/read-string (slurp research-pack-file)))
             context (cond-> context
                       research-pack-file (assoc :research-pack/file research-pack-file)
                       benchmark-selection (assoc :benchmark/manifest-selection benchmark-selection))
+            _ (snapshot-claim-registry! context)
+            definition-snapshot
+            (snapshot-definition-source!
+             context
+             (benchmark-cli/resolve-benchmark-manifest
+              (or benchmark-selection benchmark-id)))
+            execution-basis
+            {:run/id (:run/id context)
+             :benchmark/id (:benchmark/id context)
+             :sensitivity/profile (:sensitivity/profile context)
+             :benchmark/definition-sha256 (:input/sha256 definition-snapshot)
+             :research-pack/root (:research-pack/root research-pack)
+             :prf/manifest-binding binding
+             :benchmark/coordinator-run-id (:benchmark/run-id overrides)
+             :benchmark/coordinator-config (:benchmark/coordinator-config overrides)
+             :benchmark/sensitivity-root (:benchmark/sensitivity-root overrides)
+             :execution/chunk-size (or (:execution/chunk-size overrides) 1)}
+            persisted-run-state (when (:run/resuming? context)
+                                  (edn/read-string (slurp (:lifecycle/state-file context))))
+            persisted-execution-basis (get-in persisted-run-state
+                                              [:run/metadata :execution/basis])
+            coordinator-run-id (or (:benchmark/run-id overrides)
+                                   (get-in persisted-run-state
+                                           [:run/metadata :benchmark/coordinator-run-id]))
+            _ (if (:run/resuming? context)
+                (when-not (= execution-basis persisted-execution-basis)
+                  (throw (ex-info "Resume inputs differ from the basis frozen in the run state"
+                                  {:reason :execution-basis-mismatch
+                                   :expected persisted-execution-basis
+                                   :actual execution-basis})))
+                (lifecycle/mark-running!
+                 (:run/root context) (:run/id context) :benchmark
+                 {:sensitivity/profile (:sensitivity/profile context)
+                  :execution/basis execution-basis}))
             benchmark-conclusion (atom nil)
             {:keys [execution]} (orchestration/run!
                                  context
@@ -1061,7 +1145,17 @@
                                                                      :claimant-parallel-threshold (:execution/claimant-parallel-threshold context)
                                                                      :budget (:execution/budget context)
                                                                      :quiescence-timeout-seconds (:execution/quiescence-timeout-seconds context)
-                                                                     :research-pack (:research-pack overrides)})]
+                                                                     :benchmark/coordinator (:benchmark/coordinator overrides)
+                                                                     :benchmark/run-id coordinator-run-id
+                                                                     :benchmark/sensitivity-root (:benchmark/sensitivity-root overrides)
+                                                                     :benchmark/run-id-recorder
+                                                                     (fn [coordinator-run-id fixed-set]
+                                                                       (lifecycle/record-coordinator-binding!
+                                                                        (:run/root context) (:run/id context)
+                                                                        coordinator-run-id
+                                                                        (:execution-plan/root fixed-set)
+                                                                        (:chunk-set/root fixed-set)))
+                                                                     :research-pack research-pack})]
                                                 (when-not (:evidence result)
                                                   (throw (ex-info "Benchmark execution produced no evidence; finalization aborted"
                                                                   {:benchmark benchmark-id :exit-code (:exit-code result)})))
@@ -1092,6 +1186,7 @@
         (if (quiesce/quiescence-failed? e)
           (do
             (reset! quiescence-failed? true)
+            (lifecycle/retain-run-lock! lock)
             (lifecycle/mark-quiescence-unknown! (:run/root context) (:run/id context) :benchmark
                                                 {:quiescence/error (.getMessage e)
                                                  :quiescence/ex-data (ex-data e)})
@@ -1165,7 +1260,72 @@
        (min (max 1 scenario-count) ceiling))
      (or parallelism-opt 1))))
 
-(defn run
+(defn- configured-coordinator
+  "Construct the existing PostgreSQL fixed-chunk coordinator when requested by
+   the CLI. Database credentials come from DATABASE_URL; all other durable
+   recovery inputs are explicit options so separate processes can share them."
+  [{:keys [coordinator coordinator-result-store coordinator-checkpoint-dir
+           coordinator-worker-id coordinator-lease-ms coordinator-sensitivity-level]}]
+  (when coordinator
+    (when-not (= "postgres" coordinator)
+      (throw (ex-info "Unsupported benchmark coordinator" {:coordinator coordinator})))
+    (let [database-url (System/getenv "DATABASE_URL")
+          sensitivity-level (some-> coordinator-sensitivity-level
+                                     (str/replace-first "^:" "")
+                                     keyword)
+          missing (cond-> []
+                    (not (and (string? database-url) (not (str/blank? database-url))))
+                    (conj "DATABASE_URL")
+                    (not (and (string? coordinator-result-store)
+                              (not (str/blank? coordinator-result-store))))
+                    (conj "--coordinator-result-store")
+                    (not (and (string? coordinator-checkpoint-dir)
+                              (not (str/blank? coordinator-checkpoint-dir))))
+                    (conj "--coordinator-checkpoint-dir")
+                    (not (and (string? coordinator-worker-id)
+                              (not (str/blank? coordinator-worker-id))))
+                    (conj "--coordinator-worker-id")
+                    (not (contains? sensitivity-sentinel/level-set sensitivity-level))
+                    (conj "--coordinator-sensitivity-level"))]
+      (when (seq missing)
+        (throw (ex-info "PostgreSQL benchmark recovery requires explicit shared storage and worker provenance"
+                        {:reason :incomplete-postgres-coordinator-configuration
+                         :missing missing})))
+      (let [datasource (db-pool/pool database-url {})]
+        (try
+          (let [database-uri (java.net.URI. (str/replace-first database-url "^jdbc:" ""))
+                _ (when-not (and (= "postgresql" (.getScheme database-uri))
+                                 (string? (.getHost database-uri))
+                                 (seq (.getHost database-uri)))
+                    (throw (ex-info "DATABASE_URL must identify a PostgreSQL endpoint"
+                                    {:reason :invalid-postgres-database-url})))
+                database-root
+                (hash-ref/sha256-ref
+                 (canonical/domain-hash
+                  "PRF_BENCHMARK_COORDINATOR_DATABASE_ENDPOINT_V1"
+                  {:scheme (.getScheme database-uri)
+                   :host (.getHost database-uri)
+                   :port (.getPort database-uri)
+                   :database (some-> (.getPath database-uri)
+                                     (str/replace-first "^/" ""))}))]
+          {:coordinator
+           (postgres-coordinator/postgres-coordinator
+            datasource
+            (distributed-result-store/filesystem-store coordinator-result-store)
+            coordinator-worker-id
+            (or coordinator-lease-ms 600000)
+            {:sensitivity/level sensitivity-level}
+            coordinator-checkpoint-dir)
+           :config {:database/root database-root
+                    :result-store/root coordinator-result-store
+                    :checkpoint/root coordinator-checkpoint-dir
+                    :sensitivity/level sensitivity-level}
+           :close #(db-pool/close! datasource)})
+          (catch Exception error
+            (db-pool/close! datasource)
+            (throw error)))))))
+
+(defn- run*
   "Run a benchmark. `--run-root` creates a canonical benchmark-owned bundle;
     `--output` remains the legacy standalone evidence export destination.
     The `parallel-benchmark-run` command path is a bounded capability
@@ -1178,7 +1338,7 @@
     execution budget defaults to the effective outer parallelism, so nested
     claimant work borrows spare capacity rather than multiplying threads
     unbounded."
-  [{:keys [output key run-root sensitivity-profile claim-registry execution-budget
+  [{:keys [output key run-root resume-run-root sensitivity-profile claim-registry execution-budget
            parallel-ceiling quiescence-timeout-seconds research-pack manifest-root
            resolved-composition-root prf-manifest manifest-use-case-registry
            manifest-capability-descriptors manifest-composition-artifacts
@@ -1190,6 +1350,8 @@
   (let [benchmark-id (or (first (:cmd/args opts))
                          (:benchmark-id opts)
                          (:benchmark opts))
+        _ (when (and resume-run-root (not run-root))
+            (throw (ex-info "--resume-run-root requires --run-root" {})))
         loaded-research-pack (try
                                (load-research-pack! research-pack)
                                (catch Exception e
@@ -1332,6 +1494,11 @@
                          :execution/budget effective-execution-budget
                          :execution/quiescence-timeout-seconds (hardening/quiescence-timeout-seconds
                                                                 quiescence-timeout-seconds)
+                         :benchmark/coordinator (:benchmark/coordinator opts)
+                         :benchmark/coordinator-config (:benchmark/coordinator-config opts)
+                         :benchmark/run-id (:benchmark/run-id opts)
+                         :benchmark/sensitivity-root (:benchmark/sensitivity-root opts)
+                         :run/resume? (boolean resume-run-root)
                          :research-pack loaded-research-pack
                          :prf/manifest-root effective-manifest-root
                          :prf/resolved-composition-root effective-composition-root
@@ -1356,8 +1523,28 @@
                                                                            (hardening/claimant-parallel-threshold))
                                           :budget effective-execution-budget
                                           :quiescence-timeout-seconds (hardening/quiescence-timeout-seconds
-                                                                       quiescence-timeout-seconds)})]
+                                                                       quiescence-timeout-seconds)
+                                          :benchmark/coordinator (:benchmark/coordinator opts)
+                                          :benchmark/run-id (:benchmark/run-id opts)
+                                          :benchmark/sensitivity-root (:benchmark/sensitivity-root opts)})]
         {:exit-code (or (:exit-code result) 1)})
 
       :else
       {:exit-code 2 :message "Specify --run-root for a canonical benchmark bundle or --output for a legacy export"})))
+
+(defn run
+  "Run a benchmark, optionally provisioning the existing PostgreSQL
+   coordinator from explicit CLI recovery inputs. Programmatic callers may
+   continue to inject `:benchmark/coordinator` directly."
+  [opts]
+  (let [opts (cond-> opts
+               (:benchmark-run-id opts)
+               (assoc :benchmark/run-id (:benchmark-run-id opts)))]
+    (if (:benchmark/coordinator opts)
+      (run* opts)
+      (if-let [{:keys [coordinator config close]} (configured-coordinator opts)]
+        (try
+          (run* (assoc opts :benchmark/coordinator coordinator
+                            :benchmark/coordinator-config config))
+          (finally (close)))
+        (run* opts)))))

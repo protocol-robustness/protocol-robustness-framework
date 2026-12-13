@@ -258,6 +258,10 @@
                                      :execution/claimant-parallel-threshold (:execution/claimant-parallel-threshold options)
                                      :execution/budget (:execution/budget options)
                                      :execution/quiescence-timeout-seconds (:execution/quiescence-timeout-seconds options)
+                                     :benchmark/coordinator (:benchmark/coordinator options)
+                                     :benchmark/run-id (:benchmark/run-id options)
+                                     :benchmark/sensitivity-root (:benchmark/sensitivity-root options)
+                                     :benchmark/run-id-recorder (:benchmark/run-id-recorder options)
                                      :benchmark/executable-artifact-root
                                      (executable-distribution/current-runtime-artifact-root)
                                      :benchmark/resolve-executable-distribution

@@ -4,7 +4,8 @@
    A completed database row is only a fenced detached-result acceptance. The
    coordinator must still retrieve, verify, reconcile, reduce, close work, and
    publish through the established benchmark lifecycle."
-  (:require [clojure.string :as str]
+  (:require [clojure.edn :as edn]
+            [clojure.string :as str]
             [next.jdbc :as jdbc]
             [next.jdbc.result-set :as rs]
             [resolver-sim.hash.canonical :as hc]
@@ -51,13 +52,33 @@
     (throw (ex-info "Distributed execution run requires at least one fixed chunk"
                     {:reason :empty-distributed-execution-plan})))
   (let [descriptors
-        (mapv (fn [{:keys [chunk-id expected-input-root expected-work-root]}]
+        (mapv (fn [{:keys [chunk-id expected-input-root expected-work-root
+                          expected-sensitivity-root expected-executable-distribution-root
+                          execution-ids]}]
                 (nonblank! :chunk-id chunk-id)
                 (root! :expected-input-root expected-input-root)
                 (root! :expected-work-root expected-work-root)
-                {:chunk/id chunk-id
-                 :chunk/expected-input-root expected-input-root
-                 :chunk/expected-execution-root expected-work-root})
+                (let [descriptor? (some some? [expected-sensitivity-root
+                                               expected-executable-distribution-root
+                                               execution-ids])]
+                  (when descriptor?
+                    (root! :expected-sensitivity-root expected-sensitivity-root)
+                    (root! :expected-executable-distribution-root
+                           expected-executable-distribution-root)
+                    (when-not (and (vector? execution-ids) (seq execution-ids)
+                                   (every? #(and (string? %) (not (str/blank? %))) execution-ids)
+                                   (= (count execution-ids) (count (distinct execution-ids))))
+                      (throw (ex-info "Fixed chunk execution IDs must be unique nonblank strings"
+                                      {:reason :invalid-fixed-chunk-execution-ids
+                                       :chunk-id chunk-id :execution-ids execution-ids}))))
+                  (cond-> {:chunk/id chunk-id
+                           :chunk/expected-input-root expected-input-root
+                           :chunk/expected-execution-root expected-work-root}
+                    descriptor?
+                    (assoc :chunk/expected-sensitivity-root expected-sensitivity-root
+                           :chunk/expected-executable-distribution-root
+                           expected-executable-distribution-root
+                           :chunk/execution-ids execution-ids))))
               chunks)
         ids (mapv :chunk/id descriptors)]
     (when-not (= (count ids) (count (set ids)))
@@ -80,11 +101,18 @@
 
 (defn- stored-chunks [tx run-id]
   (mapv (fn [row]
-          {:chunk/id (:chunk_id row)
-           :chunk/expected-input-root (:expected_input_root row)
-           :chunk/expected-execution-root (:expected_work_root row)})
+          (cond-> {:chunk/id (:chunk_id row)
+                   :chunk/expected-input-root (:expected_input_root row)
+                   :chunk/expected-execution-root (:expected_work_root row)}
+            (:expected_sensitivity_root row)
+            (assoc :chunk/expected-sensitivity-root (:expected_sensitivity_root row)
+                   :chunk/expected-executable-distribution-root
+                   (:expected_executable_distribution_root row)
+                   :chunk/execution-ids (edn/read-string (:expected_execution_ids_edn row)))))
         (jdbc/execute! tx
-                       ["SELECT chunk_id, expected_input_root, expected_work_root
+                       ["SELECT chunk_id, expected_input_root, expected_work_root,
+                               expected_sensitivity_root, expected_executable_distribution_root,
+                               expected_execution_ids_edn
                          FROM benchmark_execution_chunk
                          WHERE run_id = ? ORDER BY chunk_id" run-id]
                        builder)))
@@ -121,12 +149,18 @@
                          (= chunks (stored-chunks tx run-id)))
             (registration-conflict! run-id))
           (do
-            (doseq [{:chunk/keys [id expected-input-root expected-execution-root]} chunks]
+            (doseq [{:chunk/keys [id expected-input-root expected-execution-root
+                                  expected-sensitivity-root
+                                  expected-executable-distribution-root execution-ids]} chunks]
               (jdbc/execute-one! tx
                                  ["INSERT INTO benchmark_execution_chunk
-                                   (run_id, chunk_id, expected_input_root, expected_work_root)
-                                   VALUES (?, ?, ?, ?)"
-                                  run-id id expected-input-root expected-execution-root]
+                                   (run_id, chunk_id, expected_input_root, expected_work_root,
+                                    expected_sensitivity_root, expected_executable_distribution_root,
+                                    expected_execution_ids_edn)
+                                   VALUES (?, ?, ?, ?, ?, ?, ?)"
+                                  run-id id expected-input-root expected-execution-root
+                                  expected-sensitivity-root expected-executable-distribution-root
+                                  (when execution-ids (pr-str execution-ids))]
                                  builder))
             (jdbc/execute-one! tx
                                ["UPDATE benchmark_execution_run
@@ -143,10 +177,11 @@
   "Claim one pending or DB-expired chunk only while its run is dispatching.
    The shared run lock serializes terminal transitions without serializing
    claims for independent chunks."
-  [ds {:keys [run-id worker-id lease-ms]}]
+  [ds {:keys [run-id worker-id lease-ms chunk-id]}]
   (nonblank! :run-id run-id)
   (nonblank! :worker-id worker-id)
   (positive! :lease-ms lease-ms)
+  (when (some? chunk-id) (nonblank! :chunk-id chunk-id))
   (jdbc/with-transaction [tx ds]
     (let [run (run-row-for-update! tx run-id "FOR SHARE")]
       (when (= "dispatching" (:coordination_status run))
@@ -157,6 +192,7 @@
                                  SELECT c.run_id, c.chunk_id
                                  FROM benchmark_execution_chunk c, db_clock
                                  WHERE c.run_id = ?
+                                   AND (CAST(? AS TEXT) IS NULL OR c.chunk_id = ?)
                                    AND (c.status = 'pending'
                                      OR (c.status = 'leased' AND c.lease_expires_at <= db_clock.now))
                                  ORDER BY c.chunk_id
@@ -169,15 +205,24 @@
                                                  + (? * INTERVAL '1 millisecond')
                           FROM candidate
                           WHERE c.run_id = candidate.run_id AND c.chunk_id = candidate.chunk_id
-                          RETURNING c.*, (SELECT execution_plan_root FROM benchmark_execution_run
-                                          WHERE run_id = c.run_id) AS execution_plan_root"
-                         run-id worker-id lease-ms]
+                          RETURNING c.*,
+                                    (SELECT run_plan_root FROM benchmark_execution_run
+                                     WHERE run_id = c.run_id) AS run_plan_root,
+                                    (SELECT execution_plan_root FROM benchmark_execution_run
+                                     WHERE run_id = c.run_id) AS execution_plan_root"
+                         run-id chunk-id chunk-id worker-id lease-ms]
                         builder)]
           {:outcome :leased
            :run-id (:run_id row) :chunk-id (:chunk_id row)
+           :run-plan-root (:run_plan_root row)
            :execution-plan-root (:execution_plan_root row)
            :expected-input-root (:expected_input_root row)
            :expected-work-root (:expected_work_root row)
+           :expected-sensitivity-root (:expected_sensitivity_root row)
+           :expected-executable-distribution-root
+           (:expected_executable_distribution_root row)
+           :execution-ids (when-let [ids (:expected_execution_ids_edn row)]
+                            (edn/read-string ids))
            :worker-id (:worker_id row) :fence (:fence row) :attempt (:attempt row)
            :lease-expires-at (:lease_expires_at row)})))))
 
@@ -308,15 +353,64 @@
    This does not publish or merge the detached result."
   [ds run-id chunk-id]
   (let [row (jdbc/execute-one! ds
-                               ["SELECT c.*, r.execution_plan_root FROM benchmark_execution_chunk c
+                               ["SELECT c.*, r.run_plan_root, r.execution_plan_root FROM benchmark_execution_chunk c
                                  JOIN benchmark_execution_run r ON r.run_id = c.run_id
                                  WHERE c.run_id = ? AND c.chunk_id = ?" run-id chunk-id]
                                builder)]
     (when (= "completed" (:status row))
       {:outcome :completed :run-id run-id :chunk-id chunk-id
+       :run-plan-root (:run_plan_root row)
        :execution-plan-root (:execution_plan_root row)
        :expected-input-root (:expected_input_root row)
        :expected-work-root (:expected_work_root row)
+       :expected-sensitivity-root (:expected_sensitivity_root row)
+       :expected-executable-distribution-root
+       (:expected_executable_distribution_root row)
+       :execution-ids (when-let [ids (:expected_execution_ids_edn row)]
+                        (edn/read-string ids))
        :result-root (:result_root row) :result-manifest-root (:result_manifest_root row)
        :result-ref (:result_ref row) :sensitivity-root (:sensitivity_root row)
        :sensitivity-level (db->level (:sensitivity_level row))})))
+
+(defn checkpoint-view
+  "Read one consistent snapshot of the durable fixed-chunk coordinator state.
+   This is an evidence projection only; it neither claims work nor changes
+   coordinator authority."
+  [ds run-id]
+  (nonblank! :run-id run-id)
+  (let [rows (jdbc/execute! ds
+                            ["SELECT r.*, c.* FROM benchmark_execution_run r
+                              LEFT JOIN benchmark_execution_chunk c ON c.run_id = r.run_id
+                              WHERE r.run_id = ? ORDER BY c.chunk_id" run-id]
+                            builder)
+        run (first rows)]
+    (when run
+      {:run/id (:run_id run)
+       :run/plan-root (:run_plan_root run)
+       :execution/plan-root (:execution_plan_root run)
+       :chunk-set/root (:chunk_set_root run)
+       :chunk-set/expected-count (:expected_chunk_count run)
+       :run/registration-complete? (:registration_complete run)
+       :run/status (keyword (:coordination_status run))
+       :chunks (->> rows
+                    (remove (comp nil? :chunk_id))
+                    (mapv (fn [row]
+                            (cond-> {:chunk/id (:chunk_id row)
+                                     :chunk/expected-input-root (:expected_input_root row)
+                                     :chunk/expected-work-root (:expected_work_root row)
+                                     :chunk/status (keyword (:status row))
+                                     :chunk/fence (:fence row)
+                                     :chunk/attempt (:attempt row)}
+                              (:expected_sensitivity_root row)
+                              (assoc :chunk/expected-sensitivity-root
+                                     (:expected_sensitivity_root row)
+                                     :chunk/expected-executable-distribution-root
+                                     (:expected_executable_distribution_root row)
+                                     :chunk/execution-ids
+                                     (edn/read-string (:expected_execution_ids_edn row)))
+                              (= "completed" (:status row))
+                              (assoc :chunk/result-root (:result_root row)
+                                     :chunk/result-manifest-root (:result_manifest_root row)
+                                     :chunk/result-ref (:result_ref row)
+                                     :chunk/sensitivity-root (:sensitivity_root row)
+                                     :chunk/sensitivity-level (db->level (:sensitivity_level row)))))))})))

@@ -198,6 +198,48 @@
        (string? (:approval-authority/id obligation))
        (= (:researcher-reward-obligation/root obligation) (obligation-root obligation))))
 
+(defn checkpoint-manifest-bindings
+  "Bind one existing valid reward obligation and its contribution identity to
+   generic execution-manifest evidence references. This preserves an exact
+   obligation across recovery; it does not issue obligations or prove payment."
+  [obligation]
+  (when-not (and (valid-obligation? obligation)
+                 (every? root? [(:contribution/root obligation)
+                                (:research-assignment/root obligation)
+                                (:researcher-reward-policy/root obligation)]))
+    (throw (ex-info "Cannot bind an invalid researcher reward obligation to execution"
+                    {:reason :invalid-researcher-reward-obligation})))
+  {:checkpoint/evidence-roots
+   (into (sorted-map)
+         {:researcher-incentive/obligation
+          (:researcher-reward-obligation/root obligation)
+          :researcher-incentive/reward-key (:reward/key obligation)
+          :researcher-incentive/proposal
+          (:researcher-reward-proposal/root obligation)
+          :researcher-incentive/eligibility
+          (:researcher-reward-eligibility/root obligation)
+          :researcher-incentive/contribution (:contribution/root obligation)
+          :researcher-incentive/assignment (:research-assignment/root obligation)
+          :researcher-incentive/policy (:researcher-reward-policy/root obligation)})})
+
+(defn verify-checkpoint-manifest-binding
+  "Verify that a research execution manifest commits the same reward
+   obligation and stable contribution identity. The manifest remains validated
+   by its research execution owner."
+  [execution-manifest obligation]
+  (try
+    (let [expected (:checkpoint/evidence-roots
+                    (checkpoint-manifest-bindings obligation))
+          declared (or (:checkpoint/evidence-roots execution-manifest) {})
+          errors (cond-> []
+                   (not (every? (fn [[id root]] (= root (get declared id))) expected))
+                   (conj :researcher-incentive/checkpoint-evidence-not-committed))]
+      {:valid? (empty? errors) :errors errors})
+    (catch Exception error
+      {:valid? false
+       :errors [:researcher-incentive/invalid-checkpoint-manifest-binding]
+       :message (.getMessage error)})))
+
 (defn verify-adversarial-finding-lineage
   "Verify an existing reward obligation backwards to the exact Solidity subject
    commissioned by its generic research assignment. This composes validators;

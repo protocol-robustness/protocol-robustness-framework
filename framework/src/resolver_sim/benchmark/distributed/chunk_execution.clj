@@ -71,6 +71,7 @@
                               (:observed-executable-distribution/root handle)
                               :chunk/execution-ids (mapv :execution/id rows)
                               :chunk/staged-artifact-manifest-roots (mapv :staged-artifact-manifest/root rows)
+                              :chunk/execution-result-roots (mapv result/execution-result-root rows)
                               :sensitivity/root sensitivity-root}))))
 
 (defn execute-chunk!
