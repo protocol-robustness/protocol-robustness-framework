@@ -63,10 +63,20 @@
    the finding onto a successor, ratify that successor, and refund the bond.
    Returns every rooted intermediate artifact and the final bond state."
   [{:keys [subject-root evidence-root successor-evidence-root strategy
-           challenge-valid? payoff-costs bond-amount]}]
+           challenge-valid? payoff-costs bond-amount require-independent?
+           pending-challenge-policy]}]
   (let [subject-root (or subject-root (root :research-subject-v1 :withdrawal))
         evidence-root (or evidence-root (root :research-evidence-v1 :allocation))
         bond-amount (or bond-amount bond/reference-bond)
+        require-independent? (or require-independent? false)
+        pending-challenge-policy (or pending-challenge-policy :block-ratification)
+        challenges-block? (= :block-ratification pending-challenge-policy)
+        _ (when-not (and (boolean? require-independent?)
+                         (contains? #{:block-ratification :allow-pending-ratification}
+                                    pending-challenge-policy))
+            (throw (ex-info "Challenge reference received an unsupported ratification policy"
+                            {:require-independent? require-independent?
+                             :pending-challenge-policy pending-challenge-policy})))
         _ (when-not (and (integer? bond-amount) (not (neg? bond-amount)))
             (throw (ex-info "Challenge reference requires a nonnegative policy bond amount"
                             {:bond-amount bond-amount})))
@@ -99,11 +109,12 @@
         round-root (root :research-round-v1 :round-1)
         authority-root (root :research-authority-v1 :challenge-policy)
         policy (ratification/build-policy
-                {:id :research/eas-challenge
-                 :authority-root authority-root
-                 :eligible-principals (set (vals principals))
-                 :threshold 2 :allow-dissent? true :challenges-block? true
-                 :require-independent? false})
+                (cond-> {:id :research/eas-challenge
+                         :authority-root authority-root
+                         :eligible-principals (set (vals principals))
+                         :threshold 2 :allow-dissent? true
+                         :challenges-block? challenges-block?}
+                  require-independent? (assoc :require-independent? true)))
         target (ratification/build-target
                 {:domain :prf/research :subject-root subject-root
                  :evidence-root evidence-root :round-root round-root
@@ -188,9 +199,15 @@
                                                [] [rejected-disposition])
                      :interaction-records interaction-records
                      :independence-checks
-                     (when-not challenge-valid?
-                       [(independence-check target "principal/d" "principal/a" evidence-root)
-                        (independence-check target "principal/d" "principal/c" evidence-root)])}
+                     (cond-> []
+                       require-independent?
+                       (conj (independence-check target "principal/a" "principal/b"
+                                                 evidence-root))
+                       (not challenge-valid?)
+                       (into [(independence-check target "principal/d" "principal/a"
+                                                  evidence-root)
+                              (independence-check target "principal/d" "principal/c"
+                                                  evidence-root)]))}
         prior-ratification (ratification/reconstruct-ratification prior-input)
         successor (ratification/build-target
                    {:domain (:target/domain target)
@@ -227,10 +244,13 @@
          (contribution successor "researcher-b" "principal/b" :approve :approve nil)
          (contribution successor "researcher-c" "principal/c" :dissent :challenge
                        (:challenge/root challenge))]
-        independence-checks [(independence-check successor "principal/d" "principal/a"
-                                                 successor-evidence-root)
-                             (independence-check successor "principal/d" "principal/c"
-                                                 successor-evidence-root)]
+        independence-checks (cond-> [(independence-check successor "principal/d" "principal/a"
+                                                         successor-evidence-root)
+                                     (independence-check successor "principal/d" "principal/c"
+                                                         successor-evidence-root)]
+                              require-independent?
+                              (conj (independence-check successor "principal/a" "principal/b"
+                                                       successor-evidence-root)))
         successor-interaction-records
         [(interactions/build-interaction
           {:activity-root (:target/root successor) :actor (principal "principal/d")
@@ -261,9 +281,12 @@
                                  (:ratification/status successor-ratification))
                               (:valid? (ratification/validate-ratification
                                         successor-ratification successor-input)))
+        expected-prior-status (if (or challenges-block? require-independent?)
+                                :contested-unresolved
+                                :ratified-with-dissent)
         valid? (and (or (not bond-required?) (:accepted? bond-post))
                     (if challenge-valid?
-                      (and (= :contested-unresolved
+                      (and (= expected-prior-status
                               (:ratification/status prior-ratification))
                            successor-valid?)
                       (and prior-valid?
@@ -337,6 +360,10 @@
      :bond/required? bond-required?
      :bond/policy-status (if bond-required? :settled :not-required)
      :bond/amount bond-amount
+     :ratification/policy
+     {:require-independent? require-independent?
+      :pending-challenge-policy pending-challenge-policy
+      :policy/root (:policy/root policy)}
      :accounting {:challenger {:opening 500
                                :after-post (if bond-required?
                                              (get-in bond-post [:state :accounts "principal/c" :synthetic-unit])
@@ -344,10 +371,11 @@
                                :closing actual-balance}
                   :reserve {:closing actual-reserve}}
      :invariants (cond-> {:prior-ratification-valid? prior-valid?
-                          :challenge-blocked-prior? (if challenge-valid?
-                                                      (= :contested-unresolved
-                                                         (:ratification/status prior-ratification))
-                                                      true)
+                          :pending-challenge-policy-applied?
+                          (if challenge-valid?
+                            (= expected-prior-status
+                               (:ratification/status prior-ratification))
+                            true)
                           :successor-ratified? (if challenge-valid?
                                                  (= :ratified-with-dissent
                                                     (:ratification/status successor-ratification))
@@ -370,6 +398,7 @@
                   :prior (:ratification/root prior-ratification)
                   :successor (some-> successor-ratification :ratification/root)
                   :strategy (root :research-strategy-proposal-v1 proposal)
+                  :ratification-policy (:policy/root policy)
                   :bond/required? bond-required?
                   :bond/amount bond-amount
                   :bond (when bond-required?

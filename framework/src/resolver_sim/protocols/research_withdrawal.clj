@@ -415,7 +415,9 @@
              :prior-ratification (:research/prior-ratification world)
              :successor-vote-plan (:research/successor-vote-plan world)
              :payoff-costs (:payoff-costs params)
-             :bond-amount (:bond-amount params)})
+             :bond-amount (:bond-amount params)
+             :require-independent? (:require-independent? params)
+             :pending-challenge-policy (:pending-challenge-policy params)})
           challenge-stage (fn [stage]
                             (challenge/execute-reference
                              (assoc (challenge-input) :stop-after stage)))
@@ -873,6 +875,7 @@
                                                               :challenge/disposition :accounting
                                                               :bond/required?
                                                               :bond/policy-status :bond/amount
+                                                              :ratification/policy
                                                               :invariants :strategy/id
                                                               :strategy/payoff]))})
 

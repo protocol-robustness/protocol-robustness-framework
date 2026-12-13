@@ -3,7 +3,9 @@
  {:id :fixed-bond-no-bonus
   :policy-root "sha256:00000000000000000000000000000000000000000000000000000000000000b1"
   :challenge-bond-policy :fixed-100 :challenge-bonus 0
-  :reward-policy :accepted-contribution-only}
+  :reward-policy :accepted-contribution-only
+  :independence/requirement :not-required
+  :challenge/pending-policy :block-ratification}
  :paired-workload
  {:workload-root "sha256:00000000000000000000000000000000000000000000000000000000000000b2"
   :initial-state-root "sha256:00000000000000000000000000000000000000000000000000000000000000b3"
@@ -17,15 +19,17 @@
   {:id :higher-fixed-bond :baseline :fixed-bond-no-bonus
    :changed-variable :challenge/bond-policy :candidate-value :fixed-200}
   {:id :stronger-independence :baseline :fixed-bond-no-bonus
-   :changed-variable :independence/requirement :candidate-value :admitted-contextual-assessment}
+   :changed-variable :independence/requirement :candidate-value :required-for-ratification}
   {:id :pending-challenge-treatment :baseline :fixed-bond-no-bonus
-   :changed-variable :challenge/pending-policy :candidate-value :hold-until-adjudicated}]
+   :changed-variable :challenge/pending-policy :candidate-value :allow-pending-ratification}]
  :measures [:measure/correct-acceptance :measure/invalid-challenges-upheld
             :measure/independent-reproductions :measure/honest-net-payoff
             :measure/adversarial-net-payoff :measure/coalition-net-payoff
             :measure/capital-excluded :measure/ratification-epochs
             :measure/reward-obligations :measure/realised-payments]
  :evidence-scope :modeled-seeded-experiment
- :execution-status :planned
+ :execution-status :partially-exercised
  :limits [:one-policy-variable-per-pair :bounded-strategies
-          :not-executed :no-perfect-adjudication-assumption]}
+          :paired-multi-seed-matrix-not-executed
+          :reward-eligibility-variant-not-implemented
+          :no-perfect-adjudication-assumption]}

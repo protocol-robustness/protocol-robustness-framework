@@ -120,8 +120,10 @@
 
 (defn run-policy-sweep
   "Run a paired, one-policy-variable-at-a-time sweep through the existing
-   generic parameter-sweep and epoch runners. Every row pins workload,
-   opening state, changed variable, policy root and seed."
+   generic parameter-sweep and epoch runners. Each seed must contain the same
+   policy rows, with identical policy roots, values and fixed parameters, so
+   rows remain paired across a declared seed schedule. Every result pins
+   workload, opening state, changed variable, policy root and seed."
   [{:keys [experiments transition epochs initial-state workload-root initial-state-root
            baseline-id persist-trace-fn]}]
   (when-not (and (vector? experiments) (seq experiments)
@@ -130,11 +132,32 @@
     (throw (ex-info "Policy sweep requires paired rooted workload and state inputs"
                     {:baseline-id baseline-id :experiment-count (count experiments)})))
   (let [changed (set (map :changed-variable experiments))
-        seeds (set (map :seed experiments))]
+        seeds (set (map :seed experiments))
+        rows-by-seed (group-by :seed experiments)
+        ids-by-seed (map (fn [[_ rows]] (mapv :id rows)) rows-by-seed)
+        rows-by-id (group-by :id experiments)
+        seed-count (count seeds)
+        id-counts (map count ids-by-seed)
+        baseline-rows (get rows-by-id baseline-id)
+        changed-values-by-id (into {} (map (fn [[id rows]]
+                                             [id (first (set (map :changed-value rows)))])
+                                           rows-by-id))
+        consistent-policy-rows?
+        (every? (fn [[_ rows]]
+                  (and (= seed-count (count rows))
+                       (= 1 (count (set (map :policy-root rows))))
+                       (= 1 (count (set (map :changed-value rows))))
+                       (= 1 (count (set (map :parameters rows)))))
+                rows-by-id))]
     (when-not (and (= 1 (count changed))
-                   (= 1 (count seeds))
+                   (every? integer? seeds)
+                   (apply = id-counts)
+                   (every? #(= (set (first ids-by-seed)) (set %)) ids-by-seed)
+                   (every? #(= 1 (count %)) (map (fn [[_ rows]] (map :id rows)) rows-by-seed))
+                   (= seed-count (count baseline-rows))
                    (= 1 (count (set (map :parameters experiments))))
-                   (some #(= baseline-id (:id %)) experiments)
+                   (< 1 (count (set (vals changed-values-by-id))))
+                   consistent-policy-rows?
                    (every? (fn [experiment]
                              (and (keyword? (:id experiment))
                                   (root? (:policy-root experiment))
@@ -142,8 +165,11 @@
                                   (contains? experiment :changed-value)
                                   (map? (:parameters experiment))))
                            experiments))
-      (throw (ex-info "Initial policy sweep must pair a single change under one seed"
-                      {:changed-variables changed :seeds seeds})))
+      (throw (ex-info "Policy sweep must pair the same single-variable policy rows across seeds"
+                      {:changed-variables changed :seeds (vec (sort-by pr-str seeds))
+                       :rows-by-seed (into {} (map (fn [[seed rows]]
+                                                     [seed (mapv :id rows)]))
+                                           rows-by-seed)})))
     (engine/run-parameter-sweep
      experiments
      (fn [{:keys [id policy-root changed-variable changed-value seed parameters]}]

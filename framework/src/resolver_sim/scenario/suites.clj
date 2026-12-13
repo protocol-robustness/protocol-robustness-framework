@@ -306,6 +306,18 @@ OVERLAP WARNING:
                                       :title "EAS-11 rejected challenge without a bond"
                                       :description "Generic research replay of the rejected challenge path under an explicit no-bond policy."
                                       :kind :file-path-suite
+                                      :ci-tier :reference}
+   :eas-11-independent-ratification {:paths ["examples/researcher-incentive/eas-11/eas-11-independent-ratification.edn"]
+                                     :protocol-id "research-v1"
+                                     :title "EAS-11 independent ratification policy"
+                                     :description "Generic research replay requiring independent approvals for ratification."
+                                     :kind :file-path-suite
+                                     :ci-tier :reference}
+   :eas-11-allow-pending-ratification {:paths ["examples/researcher-incentive/eas-11/eas-11-allow-pending-ratification.edn"]
+                                      :protocol-id "research-v1"
+                                      :title "EAS-11 pending challenge treatment policy"
+                                      :description "Generic research replay allowing ratification while a challenge is pending, before its adjudication and successor round."
+                                      :kind :file-path-suite
                                       :ci-tier :reference}})
 
 (def pack-suites

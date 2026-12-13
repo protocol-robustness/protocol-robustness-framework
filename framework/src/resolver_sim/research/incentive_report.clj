@@ -19,10 +19,10 @@
   initial state, both policy roots, assumptions, seed schedule and measures.
   Missing or incomparable measures remain explicit in the analysis output.
   An observed difference is not promoted into a hypothesis verdict."
-  [{:keys [baseline candidate baseline-analysis candidate-analysis provenance
+  [{:keys [model baseline candidate baseline-analysis candidate-analysis provenance
            hypothesis-result]}]
   (let [{:keys [source-revision workload-root initial-state-root policy-roots
-                assumptions seed-schedule measures]} provenance
+                policy-variable sampling-policy-root assumptions seed-schedule measures]} provenance
         metadata-valid? (and (string? source-revision) (seq source-revision)
                              (root? workload-root) (root? initial-state-root)
                              (= 2 (count policy-roots))
@@ -39,7 +39,32 @@
                       {:baseline-valid? (outcome/manifest-valid? baseline)
                        :candidate-valid? (outcome/manifest-valid? candidate)
                        :provenance-valid? metadata-valid?})))
-    (let [scope (outcome/classify-outcome-compatibility baseline candidate)
+    (let [baseline-model-check (when model
+                                 (outcome/validate-manifest-against-model baseline model))
+          candidate-model-check (when model
+                                  (outcome/validate-manifest-against-model candidate model))
+          variation-policies [(get-in baseline [:execution/variation-roots policy-variable])
+                               (get-in candidate [:execution/variation-roots policy-variable])]
+          provenance-bindings
+          {:baseline-model-valid? (true? (:valid? baseline-model-check))
+           :candidate-model-valid? (true? (:valid? candidate-model-check))
+           :shared-workload? (and (= workload-root (:benchmark/content-root baseline))
+                                  (= workload-root (:benchmark/content-root candidate)))
+           :shared-initial-state? (and (root? (:execution/model-instance-root baseline))
+                                       (= initial-state-root
+                                          (:execution/model-instance-root baseline))
+                                       (= initial-state-root
+                                          (:execution/model-instance-root candidate)))
+           :policy-roots-match? (and (keyword? policy-variable)
+                                     (= (vec policy-roots) variation-policies)
+                                     (every? root? variation-policies))
+           :sampling-policy-match? (and (root? sampling-policy-root)
+                                        (= sampling-policy-root
+                                           (:execution/sampling-policy-root baseline))
+                                        (= sampling-policy-root
+                                           (:execution/sampling-policy-root candidate)))}
+          provenance-bound? (every? true? (vals provenance-bindings))
+          scope (outcome/classify-outcome-compatibility baseline candidate)
           metric-comparison (analysis/compare-analyses baseline-analysis candidate-analysis)
           computed (into {} (map (juxt :coordinate identity)
                                  (:comparison/output metric-comparison)))
@@ -49,7 +74,9 @@
                                    :right/value :missing :comparison/status :missing}))
                             measures)
           body {:report/schema schema
+                :report/status (if provenance-bound? :outcomes-bound :incomplete)
                 :comparison/scope scope
+                :comparison/provenance-bindings provenance-bindings
                 :comparison/baseline {:outcome-root (:benchmark-outcome/hash baseline)
                                       :analysis-root (:research-analysis/root baseline-analysis)}
                 :comparison/candidate {:outcome-root (:benchmark-outcome/hash candidate)
@@ -63,8 +90,13 @@
                 (vec (filter #(= :different (:comparison/status %)) metric-rows))
                 :comparison/hypothesis-result (or hypothesis-result :not-evaluated)
                 :report/limitations
-                [:bounded-workload :modeled-economics :no-external-identity-qualification
-                 :no-universal-incentive-compatibility-claim]}]
+                (cond-> [:bounded-workload :modeled-economics
+                         :no-external-identity-qualification
+                         :no-universal-incentive-compatibility-claim
+                         :analysis-roots-not-recomputed-by-this-reporter
+                         :source-revision-is-caller-declared
+                         :seed-schedule-is-not-reconstructed-from-sampling-policy]
+                  (not provenance-bound?) (conj :provenance-not-fully-bound-to-outcomes))}]
       (assoc body :report/root
              (ref/sha256-ref
               (canonical/domain-hash :research-analysis-comparison-v1 body))))))
