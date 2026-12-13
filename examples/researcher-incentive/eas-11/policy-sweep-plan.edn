@@ -31,5 +31,8 @@
  :execution-status :partially-exercised
  :limits [:one-policy-variable-per-pair :bounded-strategies
           :paired-multi-seed-matrix-not-executed
-          :reward-eligibility-variant-not-implemented
+          :reward-eligibility-variant-requires-research-assignment
+          :reward-eligibility-variant-requires-verified-analysis-claim
+          :challenge-reference-emits-no-accepted-analytical-claim
+          :do-not-substitute-caller-asserted-verification-or-claim-status
           :no-perfect-adjudication-assumption]}
