@@ -148,6 +148,33 @@
     {:ids (vec (sort (keys results)))
      :results results}))
 
+(defn- challenge-payoff-projection [replay-result]
+  (let [terminal-world (or (:world replay-result)
+                           (:world (last (:trace replay-result))))
+        workflow (:research/challenge terminal-world)
+        payoff (:strategy/payoff workflow)
+        challenge-event (last (filter #(and (= "research-challenge-lifecycle"
+                                               (some-> (:action %) name))
+                                            (= (:strategy/id workflow)
+                                               (get-in % [:params :strategy])))
+                                      (:trace replay-result)))
+        agent (:agent challenge-event)
+        strategy (:strategy/id workflow)]
+    (when (and (= :complete (:workflow/status workflow))
+               (seq (:invariants workflow))
+               (every? true? (vals (:invariants workflow)))
+               (number? (:net payoff))
+               (or (string? agent) (keyword? agent))
+               (or (string? strategy) (keyword? strategy)))
+      {:projection/id :research/withdrawal-challenge-payoffs
+       :projection/revision "reference-v1"
+       :basis :completed-challenge-terminal-payoff
+       :entries [{:measure/id :research/net-payoff
+                  :unit :synthetic-unit
+                  :agent/id agent
+                  :strategy/id strategy
+                  :value (:net payoff)}]})))
+
 (deftype ResearchWithdrawalProtocol []
   proto/SimulationAdapter
   (protocol-id [_] "research-v1")
@@ -712,6 +739,21 @@
                              :composition/economic-root :composition/use-case-root
                              :composition/operational-authority?])))
 
-      (get-in world query))))
+      (get-in world query)))
+
+  proto/AnalysisModule
+  (compute-projection [_ world]
+    [world (canonical/domain-hash :world-state world)])
+  (classify-transition [_ action result-kw]
+    {:action action :result result-kw})
+  (trace-projection [_ result]
+    (mapv #(select-keys % [:seq :action :result :error :world]) (:trace result)))
+  (io-projection [_ data target-type]
+    (case target-type
+      :strategic-payoff-view (challenge-payoff-projection data)
+      nil))
+  (mechanism-property-validators [_] [])
+  (equilibrium-concept-validators [_] [])
+  (reference-model [_ _scenario] nil))
 
 (def protocol (ResearchWithdrawalProtocol.))
