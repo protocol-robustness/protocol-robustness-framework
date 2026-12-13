@@ -23,6 +23,7 @@
             [resolver-sim.contract-model.replay.execution :as execution]
             [resolver-sim.contract-model.replay.frames :as frames]
             [resolver-sim.contract-model.replay.profile-adapter :as profile-adapter]
+            [resolver-sim.execution.api :as execution-checkpoint]
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.protocols.registry :as preg]
             [resolver-sim.util.attribution :as attr]
@@ -99,6 +100,159 @@
 (def base-metrics metrics/base-metrics)
 (def accum-metrics metrics/accum-metrics)
 
+(def world-state-root
+  "Root an adapter-owned serializable world projection for checkpoint binding."
+  replay-checkpoints/world-state-root)
+
+(def simulation-resume-inputs-root
+  "Root normalized replay continuation inputs for a frozen execution manifest."
+  replay-checkpoints/simulation-resume-inputs-root)
+
+(def simulation-protocol-root
+  "Root the adapter identity committed by a simulation checkpoint."
+  replay-checkpoints/simulation-protocol-root)
+
+(def simulation-execution-dependencies-root
+  "Root sorted semantic dependencies for a manifest-bound simulation run."
+  replay-checkpoints/simulation-execution-dependencies-root)
+
+(def build-execution-world-checkpoint
+  "Bind a replay world snapshot to the shared execution checkpoint contract."
+  replay-checkpoints/build-execution-world-checkpoint)
+
+(def validate-execution-world-checkpoint
+  "Validate a bound replay world checkpoint, optionally against a live world."
+  replay-checkpoints/validate-execution-world-checkpoint)
+
+(def persist-execution-world-checkpoint!
+  "Persist a bound operational replay world in an existing content-addressed store."
+  replay-checkpoints/persist-execution-world-checkpoint!)
+
+(def load-execution-world-checkpoint
+  "Load and validate a durably installed replay world checkpoint."
+  replay-checkpoints/load-execution-world-checkpoint)
+
+(def load-execution-world-checkpoint-lineage
+  "Load a durable simulation checkpoint with its validated predecessor chain."
+  replay-checkpoints/load-execution-world-checkpoint-lineage)
+
+(def validate-execution-world-checkpoint-successor
+  "Validate state, execution scope, authority, and replay continuity for a successor."
+  replay-checkpoints/validate-execution-world-checkpoint-successor)
+
+(def load-simulation-recovery-receipt
+  "Load and verify a durably retained simulation recovery receipt."
+  replay-checkpoints/load-simulation-recovery-receipt)
+
+(def load-simulation-event-result
+  "Load and verify a durably retained simulation event-result projection."
+  replay-checkpoints/load-simulation-event-result)
+
+(def simulation-event-work-root
+  "Root one simulation event as an execution work identity."
+  replay-checkpoints/simulation-event-work-root)
+
+(declare resume-from-snapshot reproduce-execution-world-checkpoint)
+
+(defn resume-from-execution-world-checkpoint
+  "Resume replay from a persisted checkpoint after binding and live-state checks.
+
+   The caller supplies the frozen execution identity and any authority issued
+   by its existing coordinator. This function does not issue recovery authority
+   or derive the continuation: replay context and remaining events are part of
+   the persisted checkpoint, and the caller supplies its trusted root. A
+   filesystem CAS store is required so event results and recovery receipts are
+   durably retained before a successful recovery report is returned."
+  [{:keys [protocol checkpoint checkpoint-lineage execution-checkpoint-root execution-manifest-root
+           expected-resume-inputs-root starting-basis-root dependencies
+           recovery-authority recovery-store]}]
+  (let [recovery-store-valid? (string? (:root recovery-store))
+        persisted-lineage (when recovery-store-valid?
+                            (try
+                              (replay-checkpoints/load-execution-world-checkpoint-lineage
+                               recovery-store protocol execution-checkpoint-root)
+                              (catch Exception _ nil)))
+        validation (replay-checkpoints/validate-execution-world-checkpoint
+                   protocol nil checkpoint)
+        binding (:execution/checkpoint-binding checkpoint)
+        replay-inputs (:simulation/resume-inputs checkpoint)
+        lineage-valid? (and (:valid? persisted-lineage)
+                            (:valid? checkpoint-lineage)
+                            (= execution-checkpoint-root
+                               (:checkpoint/root persisted-lineage))
+                            (= checkpoint
+                               (last (:checkpoint/artifacts persisted-lineage)))
+                            (= (:checkpoint/artifacts persisted-lineage)
+                               (:checkpoint/artifacts checkpoint-lineage))
+                            (= (:checkpoint/lineage-roots persisted-lineage)
+                               (:checkpoint/lineage-roots checkpoint-lineage))
+                            (= execution-checkpoint-root
+                               (last (:checkpoint/lineage-roots persisted-lineage))))
+        binding-valid? (and (:valid? validation)
+                            lineage-valid?
+                            (= execution-checkpoint-root
+                               (:simulation/execution-world-checkpoint-root checkpoint))
+                            (= expected-resume-inputs-root
+                               (:simulation/initial-resume-inputs-root checkpoint))
+                            (= execution-manifest-root (:execution/manifest-root binding))
+                            (= starting-basis-root (:checkpoint/starting-basis-root binding))
+                            (= dependencies (:checkpoint/dependencies binding))
+                            (if recovery-authority
+                              (execution-checkpoint/recovery-compatible?
+                               binding
+                               (assoc recovery-authority
+                                      :manifest-root execution-manifest-root
+                                      :state-root (:simulation/world-root checkpoint)
+                                      :dependencies dependencies))
+                              false))
+        reproduction (when binding-valid?
+                       (reproduce-execution-world-checkpoint
+                        protocol persisted-lineage checkpoint))]
+    (if (and binding-valid?
+             (:valid? reproduction)
+             (string? (:root recovery-store)))
+      (let [resumed (resume-from-snapshot protocol
+                                          (:agents replay-inputs)
+                                          (:protocol-params replay-inputs)
+                                          (:scenario-id replay-inputs)
+                                          (:simulation/world-state checkpoint)
+                                          (:events replay-inputs)
+                                          (:trace replay-inputs)
+                                          (:metrics replay-inputs)
+                                          (:options replay-inputs))
+            recovery-evidence
+            (try
+              (replay-checkpoints/persist-simulation-recovery-receipt!
+               recovery-store protocol persisted-lineage checkpoint resumed recovery-authority)
+              (catch Exception error
+                {:recovery/evidence-error (ex-data error)
+                 :recovery/evidence-error-type (str (class error))}))]
+        (if (:recovery/receipt-durable? recovery-evidence)
+          (merge resumed
+                 {:execution/checkpoint-root
+                  (:simulation/execution-world-checkpoint-root checkpoint)
+                  :recovery/status :resumed-from-reproduced-world
+                  :recovery/reproduction reproduction}
+                 recovery-evidence)
+          {:outcome :invalid
+           :halt-reason :simulation-recovery-evidence-not-durable
+           :execution/checkpoint-root
+           (:simulation/execution-world-checkpoint-root checkpoint)
+           :recovery/reproduction reproduction
+           :recovery/partial-result resumed
+           :recovery/evidence recovery-evidence}))
+      {:outcome :invalid
+       :halt-reason (cond (not recovery-store-valid?)
+                          :simulation-recovery-store-required
+                          (not binding-valid?)
+                          :simulation-checkpoint-binding-invalid
+                          (not (:valid? reproduction))
+                          :simulation-checkpoint-reproduction-failed
+                          :else :simulation-checkpoint-binding-invalid)
+       :checkpoint/validation validation
+       :checkpoint/reproduction reproduction
+       :checkpoint/binding-valid? binding-valid?})))
+
 ;; ---------------------------------------------------------------------------
 ;; Input validation (Generic scenario structure)
 ;; ---------------------------------------------------------------------------
@@ -147,7 +301,21 @@
    Callers (e.g. `replay-with-protocol`) add evidence chain I/O, signing,
    and risk monitoring layers externally."
   [protocol scenario & [opts]]
-  (let [flags (replay-flags/resolve-replay-flags scenario opts)
+  (let [flags (replay-flags/resolve-replay-flags
+               scenario (assoc (or opts {}) :protocol-id (proto/protocol-id protocol)))
+        checkpoint-policy-error
+        (try
+          (replay-checkpoints/apply-checkpoint-policy-strict
+           (:world-checkpoint-policy flags) [] {} (:world-checkpoint-actions flags))
+          (when (and (:require-checkpoint-evidence? flags)
+                     (or (not= :all (:evidence-mode flags))
+                         (= :omit (:world-checkpoint-policy flags))
+                         (and (some? (:world-checkpoint-actions flags))
+                              (empty? (:world-checkpoint-actions flags)))))
+            {:reason :required-checkpoint-evidence-disabled-by-policy})
+          (catch Exception error
+            (merge {:reason :invalid-checkpoint-policy}
+                   (ex-data error))))
         vocab (if (satisfies? proto/EconomicModel protocol)
                 (proto/metric-vocabulary protocol)
                 #{})
@@ -162,8 +330,17 @@
                            dt-check (yield-val (:events scenario []))]
                        (if (:ok dt-check) validation dt-check))
                      validation)]
-    (if-not (:ok validation)
+    (cond
+      checkpoint-policy-error
+      {:outcome :invalid :scenario-id (:scenario-id scenario) :events-processed 0
+       :trace [] :metrics (metrics/zero-metrics protocol (:metrics-profile flags))
+       :halt-reason (:reason checkpoint-policy-error) :protocol protocol
+       :checkpoint-policy/error checkpoint-policy-error}
+
+      (not (:ok validation))
       {:outcome :invalid :scenario-id (:scenario-id scenario) :events-processed 0 :trace [] :metrics (metrics/zero-metrics protocol (:metrics-profile flags)) :halt-reason (:error validation) :protocol protocol}
+
+      :else
       (binding [evcapture/*capture-event-evidence!* (if (= :none (:evidence-mode flags))
                                                       evcapture/noop-capture
                                                       evcapture/*capture-event-evidence!*)]
@@ -240,9 +417,10 @@
               raw-result (risk/with-fresh-risk-context
                            (let [result (run-loop)]
                              (assoc result :yield/risk-events (risk/events))))
-              trimmed-result (replay-checkpoints/apply-checkpoint-policy-to-result
+              trimmed-result (replay-checkpoints/apply-checkpoint-policy-to-result-strict
                               (:world-checkpoint-policy flags)
-                              raw-result)
+                              raw-result
+                              (:world-checkpoint-actions flags))
               triggered (set (mapcat :short-circuits (:yield/risk-events trimmed-result)))
               forbidden (set (:fail-on-short-circuits flags))
               policy-result (if-let [matched (seq (set/intersection triggered forbidden))]
@@ -445,13 +623,21 @@
   "Resume a simulation from a world snapshot and a sequence of events.
    Useful for exploring counterfactual subgames."
   [protocol agents p-params scenario-id world events trace metrics options]
-  (let [context (assoc (proto/build-execution-context protocol agents p-params)
+  (let [resolved-replay-flags (or (:replay-flags options)
+                                 (replay-flags/resolve-replay-flags
+                                  (:scenario options)
+                                  (assoc (or (:replay-opts options) {})
+                                         :protocol-id (proto/protocol-id protocol))))
+        context (assoc (proto/build-execution-context protocol agents p-params)
                        :replay/requirements
                        (set (or (get-in options [:scenario :replay/requirements])
                                 (:replay/requirements p-params)))
-                       :replay-flags (:replay-flags options))
+                       :replay-flags resolved-replay-flags)
         agent-index (:agent-index context)
-        metrics' (if (seq metrics) metrics (metrics/zero-metrics protocol))
+        metrics' (if (seq metrics)
+                   metrics
+                   (metrics/zero-metrics protocol
+                                         (:metrics-profile resolved-replay-flags :protocol)))
         expected-errors-set (set (map expected-error-key (:expected-errors (:scenario options) [])))
         strict-expected-errors? (boolean (:strict-expected-errors? (:scenario options) false))
         temporal-cfg (:temporal-evidence (:scenario options))
@@ -469,6 +655,223 @@
                                                         :run-id run-id}
                                                        options))]
       (assoc result :accepted-frames (frames/accepted-frames result)))))
+
+(defn reproduce-execution-world-checkpoint
+  "Independently replay retained checkpoint history from its lineage root.
+
+   This verifies that the committed operational world, trace and metrics can
+   be reproduced by the selected protocol adapter before continuation is
+   allowed. Event evidence capture is disabled for this examination pass."
+  [protocol checkpoint-lineage checkpoint]
+  (try
+    (let [artifacts (:checkpoint/artifacts checkpoint-lineage)
+          initial (first artifacts)
+          initial-inputs (:simulation/resume-inputs initial)
+          current-inputs (:simulation/resume-inputs checkpoint)
+          initial-events (:events initial-inputs)
+          remaining-events (:events current-inputs)
+          consumed-count (when (and (vector? initial-events)
+                                    (vector? remaining-events))
+                           (- (count initial-events) (count remaining-events)))
+          event-suffix? (and (some? consumed-count)
+                             (not (neg? consumed-count))
+                             (<= consumed-count (count initial-events))
+                             (= remaining-events
+                                (subvec initial-events consumed-count)))
+          errors (cond-> []
+                   (not (:valid? checkpoint-lineage))
+                   (conj :simulation-checkpoint/lineage-invalid)
+                   (not (and (map? initial) (map? initial-inputs)))
+                   (conj :simulation-checkpoint/lineage-root-unavailable)
+                   (not (vector? initial-events))
+                   (conj :simulation-checkpoint/initial-events-invalid)
+                   (not event-suffix?)
+                   (conj :simulation-checkpoint/event-continuation-mismatch))]
+      (if (seq errors)
+        {:valid? false :errors errors}
+        (let [consumed-events (subvec initial-events 0 consumed-count)
+              initial-world (:simulation/world-state initial)
+              options (:options initial-inputs)
+              resolved-flags (or (:replay-flags options)
+                                 (replay-flags/resolve-replay-flags
+                                  (:scenario options)
+                                  (assoc (or (:replay-opts options) {})
+                                         :protocol-id (proto/protocol-id protocol))))
+              run-id (or (:run-id options)
+                         (get-in initial-world [:run/id])
+                         (str (:scenario-id initial-inputs) "-run"))
+              examination-options (assoc options
+                                         :run-id run-id
+                                         :allow-open-entities? true
+                                         :allow-open-disputes? true
+                                         :strict-expected-errors? false
+                                         :scenario (-> (:scenario options)
+                                                       (assoc :allow-open-entities? true
+                                                              :allow-open-disputes? true
+                                                              :strict-expected-errors? false)
+                                                       (assoc :temporal-evidence nil))
+                                         :replay-flags (assoc resolved-flags
+                                                              :evidence-mode :none))
+              reproduced (risk/with-fresh-risk-context
+                           (resume-from-snapshot
+                            protocol
+                            (:agents initial-inputs)
+                            (:protocol-params initial-inputs)
+                            (:scenario-id initial-inputs)
+                            initial-world
+                            consumed-events
+                            (:trace initial-inputs)
+                            (:metrics initial-inputs)
+                            examination-options))
+              reproduced-world-root (when (map? (:world reproduced))
+                                       (replay-checkpoints/world-state-root
+                                        protocol (:world reproduced)))
+              matches? (and (= :pass (:outcome reproduced))
+                            (= (:simulation/world-root checkpoint)
+                               reproduced-world-root)
+                            (= (:trace current-inputs) (:trace reproduced))
+                            (= (:metrics current-inputs) (:metrics reproduced)))]
+          {:valid? matches?
+           :errors (cond-> []
+                     (not= :pass (:outcome reproduced))
+                     (conj :simulation-checkpoint/reproduction-did-not-complete)
+                     (not= (:simulation/world-root checkpoint) reproduced-world-root)
+                     (conj :simulation-checkpoint/reproduced-world-mismatch)
+                     (not= (:trace current-inputs) (:trace reproduced))
+                     (conj :simulation-checkpoint/reproduced-trace-mismatch)
+                     (not= (:metrics current-inputs) (:metrics reproduced))
+                     (conj :simulation-checkpoint/reproduced-metrics-mismatch))
+           :execution/reproduced-event-count (count consumed-events)
+           :simulation/reproduced-world-root reproduced-world-root})))
+    (catch Exception error
+      {:valid? false
+       :errors [:simulation-checkpoint/reproduction-error]
+       :error/type (str (class error))})))
+
+(defn reproduce-simulation-recovery-receipt
+  "Independently replay the exact event results retained by a recovery receipt."
+  [protocol store checkpoint-lineage checkpoint receipt-root]
+  (try
+    (let [persisted-lineage (try
+                              (replay-checkpoints/load-execution-world-checkpoint-lineage
+                               store protocol
+                               (:simulation/execution-world-checkpoint-root checkpoint))
+                              (catch Exception _ nil))
+          loaded (replay-checkpoints/load-simulation-recovery-receipt
+                 store (:simulation/execution-world-checkpoint-root checkpoint)
+                 receipt-root)
+          receipt (:recovery/receipt loaded)
+          initial (first (:checkpoint/artifacts persisted-lineage))
+          initial-inputs (:simulation/resume-inputs initial)
+          initial-events (:events initial-inputs)
+          initial-trace (:trace initial-inputs)
+          result-artifacts (:recovery/event-results loaded)
+          completed-results (:recovery/completed-results receipt)
+          completed-count (count completed-results)
+          artifact-by-work (into {} (map (juxt :simulation/event-root identity)
+                                         result-artifacts))
+          completed-events (when (and (vector? initial-events)
+                                      (<= completed-count (count initial-events)))
+                             (subvec initial-events 0 completed-count))
+          completed-work-roots (when (vector? completed-events)
+                                 (mapv #(simulation-event-work-root
+                                         (:simulation/protocol-id checkpoint) %)
+                                       completed-events))
+          outstanding-work-roots (when (and (vector? initial-events)
+                                            (<= completed-count (count initial-events)))
+                                   (->> (subvec initial-events completed-count)
+                                        (map #(simulation-event-work-root
+                                               (:simulation/protocol-id checkpoint) %))
+                                        distinct sort vec))
+          lineage-valid? (and (:valid? persisted-lineage)
+                              (:valid? checkpoint-lineage)
+                              (= (:checkpoint/artifacts persisted-lineage)
+                                 (:checkpoint/artifacts checkpoint-lineage))
+                              (= (:checkpoint/lineage-roots persisted-lineage)
+                                 (:checkpoint/lineage-roots checkpoint-lineage))
+                              (= checkpoint
+                                 (last (:checkpoint/artifacts persisted-lineage))))
+          inventory-valid? (and (= completed-count (count result-artifacts))
+                                (= completed-count (count completed-work-roots))
+                                (every? (fn [[event work-root]]
+                                          (let [artifact (get artifact-by-work work-root)]
+                                            (= event (:simulation/event artifact))))
+                                        (map vector completed-events completed-work-roots))
+                                (= (vec (sort completed-work-roots))
+                                   (mapv :execution/work-root completed-results))
+                                (= outstanding-work-roots
+                                   (:recovery/outstanding-work-roots receipt))
+                                (= (when (seq completed-work-roots)
+                                     (vec (sort completed-work-roots)))
+                                   (:recovery/reexecuted-work-roots receipt)))
+          errors (cond-> []
+                   (not= :available (:recovery/receipt-status loaded))
+                   (conj :simulation-recovery/receipt-unavailable)
+                   (not lineage-valid?)
+                   (conj :simulation-recovery/checkpoint-lineage-invalid)
+                   (not (and (vector? initial-events) (vector? initial-trace)))
+                   (conj :simulation-recovery/initial-context-invalid)
+                   (not inventory-valid?)
+                   (conj :simulation-recovery/work-inventory-mismatch))]
+      (if (seq errors)
+        {:valid? false :errors errors
+         :recovery/receipt-root receipt-root
+         :recovery/receipt-status (:recovery/receipt-status loaded)}
+        (let [initial-world (:simulation/world-state initial)
+              options (:options initial-inputs)
+              resolved-flags (or (:replay-flags options)
+                                 (replay-flags/resolve-replay-flags
+                                  (:scenario options)
+                                  (assoc (or (:replay-opts options) {})
+                                         :protocol-id (proto/protocol-id protocol))))
+              run-id (or (:run-id options)
+                         (get-in initial-world [:run/id])
+                         (str (:scenario-id initial-inputs) "-run"))
+              examination-options (assoc options
+                                         :run-id run-id
+                                         :allow-open-entities? true
+                                         :allow-open-disputes? true
+                                         :strict-expected-errors? false
+                                         :scenario (-> (:scenario options)
+                                                       (assoc :allow-open-entities? true
+                                                              :allow-open-disputes? true
+                                                              :strict-expected-errors? false
+                                                              :temporal-evidence nil))
+                                         :replay-flags (assoc resolved-flags
+                                                              :evidence-mode :none))
+              reproduced (risk/with-fresh-risk-context
+                           (resume-from-snapshot
+                            protocol
+                            (:agents initial-inputs)
+                            (:protocol-params initial-inputs)
+                            (:scenario-id initial-inputs)
+                            initial-world
+                            (subvec initial-events 0 completed-count)
+                            initial-trace
+                            (:metrics initial-inputs)
+                            examination-options))
+              reproduced-event-trace (when (and (vector? (:trace reproduced))
+                                                 (<= (count initial-trace)
+                                                     (count (:trace reproduced))))
+                                       (subvec (:trace reproduced)
+                                               (count initial-trace)))
+              retained-event-trace (mapv :simulation/trace-entry
+                                         (mapv artifact-by-work
+                                               completed-work-roots))
+              reproduced? (and reproduced-event-trace
+                                (= retained-event-trace reproduced-event-trace))]
+          {:valid? reproduced?
+           :errors (cond-> []
+                     (not reproduced?)
+                     (conj :simulation-recovery/reproduced-results-mismatch))
+           :recovery/receipt-root receipt-root
+           :recovery/reproduced-event-count completed-count
+           :recovery/reproduced-outcome (:outcome reproduced)})))
+    (catch Exception error
+      {:valid? false
+       :errors [:simulation-recovery/reproduction-error]
+       :recovery/receipt-root receipt-root
+       :error/type (str (class error))})))
 
 (defn result->json-str
   "Serialize a replay result to a JSON string."

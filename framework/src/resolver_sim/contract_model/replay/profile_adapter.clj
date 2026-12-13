@@ -61,6 +61,8 @@
   "Flag keys that the simple replay profile must not allow callers to override.
    These would re-enable evidence, persistence, telemetry, or checkpoint I/O."
   #{:evidence-mode :include-telemetry-evidence? :world-checkpoint-policy
+    :world-checkpoint-actions
+    :require-checkpoint-evidence?
     :projection-mode})
 
 (def allowed-simple-option-keys

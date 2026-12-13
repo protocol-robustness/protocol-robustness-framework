@@ -72,10 +72,10 @@
 
 (defn zero-metrics
   "Initialise the metrics accumulator for one replay run.
-   Optional second arg `metrics-profile` (:sew-integrated by default):
-     - :sew-integrated / :yield-provider — include protocol vocab metrics
+   Optional second arg `metrics-profile` (:protocol by default):
+     - :protocol / :sew-integrated / :yield-provider — include protocol vocab metrics
      - :base — only base metrics (no protocol vocab)"
-  ([protocol] (zero-metrics protocol :sew-integrated))
+  ([protocol] (zero-metrics protocol :protocol))
   ([protocol metrics-profile]
    (let [base {:attack-attempts      0
                :attack-successes     0
@@ -94,11 +94,11 @@
 
 (defn accum-metrics
   "Accumulate metrics after processing one event.
-   Optional last arg `metrics-profile` (:sew-integrated by default):
-     - :sew-integrated / :yield-provider — call protocol accum
+   Optional last arg `metrics-profile` (:protocol by default):
+     - :protocol / :sew-integrated / :yield-provider — call protocol accum
      - :base — skip protocol accum (base metrics only)"
   ([protocol metrics event trace-entry agent-index world-before]
-   (accum-metrics protocol metrics event trace-entry agent-index world-before :sew-integrated))
+   (accum-metrics protocol metrics event trace-entry agent-index world-before :protocol))
   ([protocol metrics event trace-entry agent-index world-before metrics-profile]
    (let [result-kw (:result trace-entry)
          accepted? (= result-kw :ok)

@@ -1,19 +1,22 @@
 (ns resolver-sim.contract-model.replay.flags
   "Replay capability flags — opt-in orchestration for theory, temporal, and validation.
 
-   Defaults preserve existing Sew invariant-suite behaviour. Use
-   `simple-replay` for library-style scenarios; `replay-events` for full control.")
+   Protocol-specific compatibility defaults are selected when the protocol is
+   known. Protocol-less resolution stays neutral. Use `simple-replay` for
+   library-style scenarios; `replay-events` for full control.")
 
 (def default-replay-flags
-  "Full replay: invariants on, expectations on, strict validation, temporal from scenario.
-  Default :metrics-profile is :sew-integrated; pass :metrics-profile for other protocols."
+  "Protocol-neutral full replay defaults. Protocol entry points select any
+  compatibility profile they own."
   {:check-invariants?        true
    :evaluate-expectations?    true
    :evaluate-theory?         nil
    :temporal-enabled?        nil
    :strict-validation?       true
-   :metrics-profile          :sew-integrated
+   :metrics-profile          :protocol
    :world-checkpoint-policy  :decision-nodes-only
+   :world-checkpoint-actions nil
+   :require-checkpoint-evidence? false
    :projection-mode          :full
    :require-event-id?        false
    :include-telemetry-evidence? false
@@ -43,6 +46,8 @@
   {:evidence-mode :none
    :include-telemetry-evidence? false
    :world-checkpoint-policy :omit
+   :world-checkpoint-actions nil
+   :require-checkpoint-evidence? false
    :projection-mode :finalize-only})
 
 (def minimal-replay-flags
@@ -120,8 +125,23 @@
                                                   (not (or (:minimal replay-opts) (= profile :minimal)))))
                             :metrics-profile
                             (keyword (name (or (flag-lookup scenario replay-opts :metrics-profile
-                                                            (if (or (:minimal replay-opts) (= profile :minimal)) :yield-provider :sew-integrated))
-                                               :sew-integrated)))
+                                                            (cond
+                                                              (or (:minimal replay-opts) (= profile :minimal)) :yield-provider
+                                                              (= "sew-v1" (:protocol-id replay-opts)) :sew-integrated
+                                                              (= "yield-v1" (:protocol-id replay-opts)) :yield-provider
+                                                              (:protocol-id replay-opts) :protocol
+                                                              :else :protocol))
+                                               :protocol)))
+                            :world-checkpoint-actions
+                            (let [actions (flag-lookup
+                                           scenario replay-opts :world-checkpoint-actions
+                                           (when (not= "sew-v1" (:protocol-id replay-opts))
+                                             []))]
+                              (if (and (nil? actions)
+                                       (:protocol-id replay-opts)
+                                       (not= "sew-v1" (:protocol-id replay-opts)))
+                                []
+                                actions))
                             :world-checkpoint-policy
                             (keyword (name (or (flag-lookup scenario replay-opts :world-checkpoint-policy
                                                             (if (or (:minimal replay-opts) (= profile :minimal)) :omit :decision-nodes-only))
@@ -132,6 +152,9 @@
                                                :full)))
                             :require-event-id?
                             (boolean (flag-lookup scenario replay-opts :require-event-id? false))
+                            :require-checkpoint-evidence?
+                            (boolean (flag-lookup scenario replay-opts
+                                                  :require-checkpoint-evidence? false))
                             :evidence-mode
                             (keyword (name (or (flag-lookup scenario replay-opts :evidence-mode
                                                             (if (or (:minimal replay-opts) (= profile :minimal)) :none :all))

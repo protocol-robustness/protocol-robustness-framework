@@ -69,8 +69,9 @@
 
 (defn- merge-metrics-for-profile
   [result scenario flags]
-  (case (:metrics-profile flags :sew-integrated)  ; Default is Sew-integrated
+  (case (:metrics-profile flags :protocol)
     :base result
+    :protocol result
     :yield-provider (-> result
                         (yield-metrics/merge-yield-metrics)
                         (yield-provider-metrics/merge-provider-metrics scenario))

@@ -1,7 +1,6 @@
 (ns resolver-sim.contract-model.replay.execution
   (:require [clojure.set :as set]
             [clojure.stacktrace :as st]
-            [clojure.string :as str]
             [resolver-sim.contract-model.replay.metrics :as metrics]
             [resolver-sim.contract-model.replay.analysis :as analysis]
             [resolver-sim.contract-model.replay.temporal :as temporal]
@@ -20,52 +19,14 @@
             [resolver-sim.logging :as log]
             [resolver-sim.yield.risk-monitor :as risk]))
 
-(defn- yield-accounting-action?
-  [action]
-  (or (= action "trigger-accrue")
-      (= action "claim-deferred-yield")
-      (str/includes? (or action "") "yield")))
-
-(defn- numeric-map-delta [before after]
-  (into {}
-        (for [k (into (set (keys (or before {}))) (keys (or after {})))
-              :let [delta (- (long (get (or after {}) k 0))
-                             (long (get (or before {}) k 0)))]
-              :when (not (zero? delta))]
-          [k delta])))
-
-(defn- claimable-total [world]
-  (reduce + 0
-          (for [[_ domains] (:claimable-v2 world {})
-                [_ recipients] domains
-                [_ amount] recipients]
-            (long amount))))
-
-(defn- yield-accounting-delta [world-before world-after]
-  {:held-by-token (numeric-map-delta (:total-held world-before)
-                                     (:total-held world-after))
-   :fees-by-token (numeric-map-delta (:total-fees world-before)
-                                     (:total-fees world-after))
-   :claimable-delta (- (claimable-total world-after) (claimable-total world-before))
-   :held-adjustment-ids (mapv :held-adjustment/id
-                              (drop (count (:held-adjustments world-before))
-                                    (:held-adjustments world-after)))})
-
-(defn- emit-yield-execution-node! [event accounting-delta]
+(defn- emit-protocol-execution-node! [node]
   (try
     (evidence-node/emit-execution-node!
-     {:execution-id :execution/yield-accounting
-      :status :pass
-      :inputs {:event/seq (:seq event)
-               :event/action (:action event)
-               :event/params (:params event)}
-      :outputs accounting-delta
-      :extensions {:yield/accounting-delta accounting-delta}
-      :execution-kind :yield-accounting
-      :runner :replay-kernel})
+     node)
     (catch Exception e
-      (log/error! :yield-execution-node-failed
-                  {:seq (:seq event) :action (:action event) :error (.getMessage e)})
+      (log/error! :protocol-execution-node-failed
+                  {:execution/id (:execution-id node)
+                   :error (.getMessage e)})
       nil)))
 
 ;; ---------------------------------------------------------------------------
@@ -81,6 +42,36 @@
     :all true
     :essential (#{:transition :invariant-failure} evidence-type)
     :none false))
+
+(defn- checkpoint-evidence-log [flags checkpoint-log event]
+  (if-not (evidence-mode-allows? flags :checkpoint)
+    checkpoint-log
+    (if-let [evidence-root
+             (replay-checkpoints/emit-checkpoint-evidence-at-strategic-point!
+              checkpoint-log event
+              {:required? (:require-checkpoint-evidence? flags)
+               :decision-actions (:world-checkpoint-actions flags)})]
+      (if-let [index (last (keep-indexed
+                            (fn [index entry]
+                              (when (and (= (:seq event) (:event/seq entry))
+                                         (= :world-checkpoints (:checkpoint/target entry))
+                                         (not= :conflicting (:checkpoint/status entry)))
+                                index))
+                            checkpoint-log))]
+        (-> checkpoint-log
+            (assoc-in [index :checkpoint/evidence-root] evidence-root)
+            (assoc-in [index :checkpoint/evidence-status] :registered))
+        checkpoint-log)
+      checkpoint-log)))
+
+(defn- capture-world-checkpoint? [flags event]
+  (case (:world-checkpoint-policy flags)
+    :retain-all true
+    :decision-nodes-only
+    (replay-checkpoints/decision-action?
+     (:action event) (:world-checkpoint-actions flags))
+    :omit false
+    false))
 
 (defn- experimental-fault-result [context world event]
   (let [fault (get-in context [:scenario :fault-injection])]
@@ -310,6 +301,26 @@
   [events]
   (let [t (:time (first events))]
     (split-with #(= t (:time %)) events)))
+
+(defn- update-batch-checkpoints [acc protocol event pre-world post-world replay-flags]
+  (let [checkpoint-state {:world-checkpoints (:world-checkpoints acc)
+                          :checkpoint-log (:checkpoint-log acc)
+                          :diagnostics (:diagnostics acc)}
+        world-result
+        (if (capture-world-checkpoint? replay-flags event)
+          (replay-checkpoints/secure-checkpoint-update-strict
+           checkpoint-state :world-checkpoints event pre-world)
+          checkpoint-state)
+        state-result
+        (replay-checkpoints/secure-checkpoint-update
+         world-result :states event (proto/world-snapshot protocol post-world))
+        checkpoint-log (checkpoint-evidence-log replay-flags
+                                                (:checkpoint-log state-result) event)]
+    (assoc acc
+           :world-checkpoints (:world-checkpoints state-result)
+           :states (:states state-result)
+           :checkpoint-log checkpoint-log
+           :diagnostics (:diagnostics state-result))))
 
 (defn- conflict-rejection-entry
   [protocol world-before event preflight-status conflict-domain conflict-with-seq flags]
@@ -545,11 +556,21 @@
                 protocol-evidence (protocol-transition-evidence
                                    protocol event result (:ctx/evidence-hash replay-ctx)
                                    world-t final-world)
-                yield-delta (when (and ok? (yield-accounting-action? (:action event)))
-                              (yield-accounting-delta world-t final-world))
-                yield-node (when (and yield-delta
-                                      (evidence-mode-allows? flags :execution-node))
-                             (emit-yield-execution-node! event yield-delta))]
+                execution-node-builder
+                (protocol-registry/get-capability
+                 (proto/protocol-id protocol) :replay/execution-node)
+                protocol-execution
+                (when (and ok? execution-node-builder)
+                  (execution-node-builder event world-t final-world))
+                execution-node
+                (when (and (:execution/node protocol-execution)
+                           (evidence-mode-allows? flags :execution-node))
+                  (emit-protocol-execution-node! (:execution/node protocol-execution)))
+                protocol-trace-extensions
+                (cond-> (:execution/trace-extensions protocol-execution)
+                  (keyword? (:execution/node-hash-trace-key protocol-execution))
+                  (assoc (:execution/node-hash-trace-key protocol-execution)
+                         (:node-hash execution-node)))]
             ;; Enrich context with projection fields once available
             (let [projection-ctx (assoc replay-ctx
                                         :ctx/projection-hash ph
@@ -586,12 +607,12 @@
                  :violations all-violations
                  :transition-assurance (:result assurance)
                  :trace-metadata metadata
-                 :yield/accounting-delta yield-delta
-                 :yield/execution-node-hash (:node-hash yield-node)
+                 :execution/node-hash (:node-hash execution-node)
                  :world (proto/world-snapshot protocol final-world)
                  :projection proj
                  :projection-hash (:ctx/projection-hash projection-ctx)}
-                protocol-evidence)
+                protocol-evidence
+                protocol-trace-extensions)
                :halted? violated?})))))))
 
 ;; ---------------------------------------------------------------------------
@@ -623,7 +644,7 @@
                 scenario replay-flags run-id]} options
         context (assoc context :run-id run-id :scenario scenario)
         check-inv? (:check-invariants? (or replay-flags replay-flags/default-replay-flags) true)
-        metrics-profile (:metrics-profile replay-flags :sew-integrated)
+        metrics-profile (:metrics-profile replay-flags :protocol)
         supports-alias? (satisfies? proto/SimulationAdapter protocol)]
     (loop [world world
            events events
@@ -638,7 +659,7 @@
         (let [open (when-not (or allow-open-entities? allow-open-disputes?)
                      (seq (proto/open-entities protocol world)))]
           (if open
-            {:outcome :fail :scenario-id scenario-id :events-processed (count trace) :halt-reason :open-entities-at-end :detail {:open-entities (vec open)} :trace trace :metrics metrics :agents agents :protocol protocol :last-valid-world world}
+            {:outcome :fail :scenario-id scenario-id :events-processed (count trace) :halt-reason :open-entities-at-end :detail {:open-entities (vec open)} :trace trace :metrics metrics :states states :world-checkpoints world-checkpoints :checkpoint-log checkpoint-log :diagnostics diagnostics :agents agents :protocol protocol :last-valid-world world}
             (let [expected-error-analysis (analysis/analyze-expected-errors scenario trace)
                   expected-errors-mismatch? (and strict-expected-errors?
                                                  (not (:ok? expected-error-analysis)))
@@ -707,17 +728,18 @@
                                                       (assoc :expected-failure?
                                                              (contains? expected-errors-set
                                                                         [(:seq event) (:action event) :batch-conflict])))]
-                                        (-> acc
+                                        (-> (update-batch-checkpoints acc protocol event
+                                                                      working-world working-world replay-flags)
                                             (update :trace conj entry)
-                                            (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile))
-                                            (assoc :states (assoc (:states acc) (:seq event) (proto/world-snapshot protocol working-world)))
-                                            (assoc :world-checkpoints (assoc (:world-checkpoints acc) (:seq event) working-world))))
+                                            (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile))))
 
                                       (if (= :ineligible pre-status)
                                         (let [step (process-step protocol context working-world event)
                                               entry0 (:trace-entry step)
-                                              entry (assoc entry0 :commit-status :rejected)]
-                                          (-> acc
+                                              entry (assoc entry0 :commit-status :rejected)
+                                              checkpointed (update-batch-checkpoints
+                                                            acc protocol event working-world working-world replay-flags)]
+                                          (-> checkpointed
                                               (update :trace conj entry)
                                               (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile))))
 
@@ -746,8 +768,10 @@
                                                              (:agent event))
                                               claimed' (if (= :ok (:result entry))
                                                          (reduce (fn [m d] (assoc m d (:seq event))) (:claimed-domains acc) domains)
-                                                         (:claimed-domains acc))]
-                                          (-> acc
+                                                         (:claimed-domains acc))
+                                              checkpointed (update-batch-checkpoints
+                                                            acc protocol event working-world new-world replay-flags)]
+                                          (-> checkpointed
                                               (assoc :world new-world
                                                      :claimed-domains claimed'
                                                      :halted? (:halted? step)
@@ -756,14 +780,14 @@
                                                                        (and alias-key new-id) (assoc alias-key new-id)
                                                                        (and agent-alias-key new-agent-id) (assoc agent-alias-key new-agent-id))))
                                               (update :trace conj entry)
-                                              (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile))
-                                              (assoc :states (assoc (:states acc) (:seq event) (proto/world-snapshot protocol new-world)))
-                                              (assoc :world-checkpoints (assoc (:world-checkpoints acc) (:seq event) working-world)))))))))
+                                              (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile)))))))))
                               {:world base-world
                                :trace trace
                                :metrics metrics'
                                :states states
                                :world-checkpoints world-checkpoints
+                               :checkpoint-log checkpoint-log
+                               :diagnostics diagnostics
                                :claimed-domains {}
                                :halted? false
                                :id-alias-map id-alias-map}
@@ -777,7 +801,7 @@
                     (emit-invariant-failure-evidence!
                      (or (:seq failed-entry) 0) scenario-id
                      (:violations failed-entry))))
-                {:outcome :fail :scenario-id scenario-id :events-processed (count (:trace batch-result)) :halt-reason :invariant-violation :trace (:trace batch-result) :metrics (:metrics batch-result) :execution {:mode :deterministic-batch :batch-policy batch-commit-policy} :protocol protocol :world-checkpoints (:world-checkpoints batch-result) :last-valid-world (:world batch-result)})
+                {:outcome :fail :scenario-id scenario-id :events-processed (count (:trace batch-result)) :halt-reason :invariant-violation :trace (:trace batch-result) :metrics (:metrics batch-result) :execution {:mode :deterministic-batch :batch-policy batch-commit-policy} :protocol protocol :states (:states batch-result) :world-checkpoints (:world-checkpoints batch-result) :checkpoint-log (:checkpoint-log batch-result) :diagnostics (:diagnostics batch-result) :last-valid-world (:world batch-result)})
               (let [post-single (when check-inv?
                                   (proto/check-invariants-single protocol (:world batch-result)))
                     post-trans (when check-inv?
@@ -818,16 +842,23 @@
                      :metrics metrics''
                      :execution {:mode :deterministic-batch :batch-policy batch-commit-policy}
                      :protocol protocol
+                     :states (:states batch-result)
                      :world-checkpoints (:world-checkpoints batch-result)
+                     :checkpoint-log (:checkpoint-log batch-result)
+                     :diagnostics (:diagnostics batch-result)
                      :last-valid-world (:world batch-result)})))))
           (let [raw-event (first events)
                 event (if (and supports-alias? (seq id-alias-map))
                         (let [res (proto/resolve-id-alias protocol raw-event id-alias-map)]
                           (if (:ok res) (:event res) raw-event))
                         raw-event)
-                cp-result (replay-checkpoints/secure-checkpoint-update
-                           {:world-checkpoints world-checkpoints :checkpoint-log checkpoint-log :diagnostics diagnostics}
-                           :world-checkpoints event world)
+                checkpoint-state {:world-checkpoints world-checkpoints
+                                  :checkpoint-log checkpoint-log
+                                  :diagnostics diagnostics}
+                cp-result (if (capture-world-checkpoint? replay-flags event)
+                            (replay-checkpoints/secure-checkpoint-update-strict
+                             checkpoint-state :world-checkpoints event world)
+                            checkpoint-state)
                 checkpoints' (:world-checkpoints cp-result)
                 log-after-wc (:checkpoint-log cp-result)
                 diag-after-wc (:diagnostics cp-result)
@@ -861,11 +892,11 @@
                                :states event (proto/world-snapshot protocol new-world))
                 new-states (:states states-result)
                 checkpoint-log' (:checkpoint-log states-result)
-                diagnostics' (:diagnostics states-result)]
-            ;; Emit checkpoint evidence at strategic decision points (best-effort, :all evidence-mode only)
-            (when (evidence-mode-allows? replay-flags :checkpoint)
-              (replay-checkpoints/emit-checkpoint-evidence-at-strategic-point!
-               checkpoint-log' event))
+                diagnostics' (:diagnostics states-result)
+                checkpoint-log'' (checkpoint-evidence-log replay-flags
+                                                           checkpoint-log' event)]
+            ;; Checkpoint evidence remains best-effort by default. Required mode
+            ;; aborts the replay if a declared boundary cannot be evidenced.
             (let [forbidden (set (:fail-on-short-circuits replay-flags))
                   matched (->> (risk/events)
                                (mapcat :short-circuits)
@@ -888,7 +919,10 @@
                    :execution {:mode :sequential}
                    :protocol protocol
                    :last-valid-world new-world
-                   :world-checkpoints checkpoints'})
+                   :states new-states
+                   :world-checkpoints checkpoints'
+                   :checkpoint-log checkpoint-log''
+                   :diagnostics diagnostics'})
 
                 (:halted? step)
                 (do
@@ -911,6 +945,9 @@
                    :execution {:mode :sequential}
                    :protocol protocol
                    :last-valid-world world
-                   :world-checkpoints checkpoints'})
+                   :states new-states
+                   :world-checkpoints checkpoints'
+                   :checkpoint-log checkpoint-log''
+                   :diagnostics diagnostics'})
                 :else
-                (recur new-world (rest events) new-trace new-metrics new-states checkpoints' checkpoint-log' diagnostics' new-alias-map)))))))))
+                (recur new-world (rest events) new-trace new-metrics new-states checkpoints' checkpoint-log'' diagnostics' new-alias-map)))))))))
