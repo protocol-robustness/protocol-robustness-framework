@@ -87,8 +87,27 @@
                             {:reason :simulation-checkpoint-unavailable
                              :checkpoint/root checkpoint-root
                              :status (:checkpoint/status loaded)})))
-        authority-store (result-store/filesystem-store checkpoint-dir)
         binding (:execution/checkpoint-binding (:checkpoint/artifact loaded))
+        lineage (replay/load-execution-world-checkpoint-lineage
+                 store (:protocol context) checkpoint-root)
+        _ (when-not (and (:valid? lineage)
+                         (= (:manifest-root context) (:execution/manifest-root binding))
+                         (= (:starting-basis-root context)
+                            (:checkpoint/starting-basis-root binding))
+                         (= (:dependencies context) (:checkpoint/dependencies binding))
+                         (= (:resume-inputs-root context)
+                            (:simulation/initial-resume-inputs-root
+                             (:checkpoint/artifact loaded))))
+            (throw (ex-info "Simulation checkpoint lineage differs from the frozen manifest"
+                            {:reason :simulation-checkpoint-binding-invalid
+                             :checkpoint/root checkpoint-root})))
+        reproduction (replay/reproduce-execution-world-checkpoint
+                      (:protocol context) lineage (:checkpoint/artifact loaded))
+        _ (when-not (:valid? reproduction)
+            (throw (ex-info "Simulation checkpoint state cannot be independently reproduced"
+                            {:reason :simulation-checkpoint-reproduction-failed
+                             :reproduction reproduction})))
+        authority-store (result-store/filesystem-store checkpoint-dir)
         authority (cond
                     (and (nil? generation) (nil? fence-root))
                     (:authority (result-store/claim-next-authority!
@@ -103,8 +122,6 @@
                     :else
                     (throw (ex-info "Simulation recovery generation and fence root must be supplied together"
                                     {:reason :incomplete-execution-authority})))
-        lineage (replay/load-execution-world-checkpoint-lineage
-                 store (:protocol context) checkpoint-root)
         recovered (replay/resume-from-execution-world-checkpoint
                    {:protocol (:protocol context)
                     :checkpoint (:checkpoint/artifact loaded)
