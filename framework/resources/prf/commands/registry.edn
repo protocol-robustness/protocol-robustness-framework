@@ -1914,8 +1914,11 @@
     :command/backstop-tier :manual
     :command/jar-availability :native
     :command/runtime :jvm
-    :command/options [{:name "--manifest" :type :string :doc "Frozen research execution manifest EDN" :required true}
-                      {:name "--results" :type :string :doc "Local content-addressed result store directory" :required true}
+    :command/options [{:name "--manifest" :type :string :doc "Frozen execution manifest EDN" :required true}
+                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default) or simulation"}
+                      {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}
+                      {:name "--simulation-inputs" :type :string :doc "EDN map containing the simulation world and full replay continuation; required for the simulation profile"}
+                      {:name "--results" :type :string :doc "Local content-addressed result store directory; required for the research profile"}
                       {:name "--starting-basis-root" :type :string :doc "Starting state root; defaults to the manifest binding"}
                       {:name "--state-root" :type :string :doc "Optional reached application-state root supplied by its owning domain"}
                       {:name "--generation" :type :integer :doc "Persisted execution generation; omit both authority values to claim the next local store fence"}
@@ -1927,7 +1930,7 @@
                       {:name "--out" :type :string :doc "Checkpoint artifact directory" :required true}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Create an immutable research checkpoint from a frozen manifest and revalidated retained results, claiming the next local fence for an initial checkpoint. Successors require a persisted recovery receipt and use its authority tuple."}
+    :command/description "Create an immutable research checkpoint from a frozen manifest and revalidated retained results, or create a manifest-bound simulation world checkpoint from the supplied world and full replay continuation. Simulation creation uses the registered protocol adapter and the existing content-addressed store."}
 
    {:command/id :execution-checkpoint-verify
     :command/path ["execution" "checkpoint" "verify"]

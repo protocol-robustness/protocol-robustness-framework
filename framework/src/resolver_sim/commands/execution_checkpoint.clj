@@ -289,9 +289,73 @@
              :checkpoint/work (count (:checkpoint/work rooted))}
             json?)))
 
+(def ^:private simulation-checkpoint-input-keys
+  #{:world :agents :protocol-params :scenario-id :events :trace :metrics :options})
+
+(defn- create-simulation*
+  [{:keys [manifest simulation-inputs out protocol dependencies generation fence-root json?]}]
+  (when-not (every? string? [manifest simulation-inputs out protocol dependencies])
+    (throw (ex-info "Simulation checkpoint creation requires manifest, simulation inputs, output store, protocol, and dependency file"
+                    {:reason :missing-simulation-checkpoint-input})))
+  (let [context (simulation-manifest-context manifest dependencies protocol)
+        supplied (read-map simulation-inputs)
+        _ (when-not (= simulation-checkpoint-input-keys (set (keys supplied)))
+            (throw (ex-info "Simulation checkpoint input must contain exactly the replay continuation fields"
+                            {:reason :invalid-simulation-checkpoint-input
+                             :expected-keys simulation-checkpoint-input-keys
+                             :actual-keys (set (keys supplied))})))
+        checkpoint-input (assoc supplied
+                                :protocol (:protocol context)
+                                :manifest-root (:manifest-root context)
+                                :starting-basis-root (:starting-basis-root context)
+                                :dependencies (:dependencies context))
+        resume-inputs (select-keys supplied
+                                   [:agents :protocol-params :scenario-id :events :trace :metrics :options])
+        actual-resume-root (replay/simulation-resume-inputs-root resume-inputs)
+        _ (when-not (= (:resume-inputs-root context) actual-resume-root)
+            (throw (ex-info "Simulation checkpoint continuation differs from the frozen manifest"
+                            {:reason :simulation-manifest-binding-mismatch
+                             :expected-resume-inputs-root (:resume-inputs-root context)
+                             :actual-resume-inputs-root actual-resume-root})))
+        authority-store (result-store/filesystem-store out)
+        authority (store-authority authority-store generation fence-root)
+        checkpoint-input (assoc checkpoint-input
+                                :generation (:checkpoint/generation authority)
+                                :fence-root (:checkpoint/fence-root authority))
+        content-store (content-store/create-store out)
+        persisted (replay/persist-execution-world-checkpoint! content-store checkpoint-input)
+        artifact (:checkpoint/artifact persisted)
+        _ (when-not (and (= :created (:status persisted))
+                         (:crash-durable? persisted))
+            (when-not (and (= :exists (:status persisted))
+                           (:crash-durable? persisted))
+              (throw (ex-info "Simulation checkpoint was not durably installed"
+                              {:reason :simulation-checkpoint-not-durable
+                               :status (:status persisted)
+                               :crash-durable? (:crash-durable? persisted)}))))]
+    (result {:valid? true
+             :checkpoint/profile :simulation
+             :simulation/execution-world-checkpoint-root
+             (:simulation/execution-world-checkpoint-root artifact)
+             :simulation/initial-resume-inputs-root actual-resume-root
+             :checkpoint/generation (:checkpoint/generation authority)
+             :checkpoint/fence-root (:checkpoint/fence-root authority)
+             :checkpoint/status (:status persisted)
+             :checkpoint/crash-durable? (:crash-durable? persisted)}
+            json?)))
+
 (defn create [options]
   (try
-    (create* options)
+    (case (profile-name (:checkpoint-profile options))
+      "simulation" (create-simulation* options)
+      "research" (do
+                   (when-not (every? string? (map options [:manifest :results :out]))
+                     (throw (ex-info "Research checkpoint creation requires manifest, results, and output directories"
+                                     {:reason :missing-research-checkpoint-input})))
+                   (create* options))
+      (throw (ex-info "Unsupported checkpoint creation profile"
+                      {:reason :unsupported-checkpoint-profile
+                       :checkpoint/profile (:checkpoint-profile options)})))
     (catch Exception error
       (failure-result :create error (:json? options)))))
 
