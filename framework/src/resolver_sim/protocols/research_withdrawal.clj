@@ -159,7 +159,11 @@
                                                (get-in % [:params :strategy])))
                                       (:trace replay-result)))
         agent (:agent challenge-event)
-        strategy (:strategy/id workflow)]
+        strategy (:strategy/id workflow)
+        identifier (fn [value]
+                     (if (and (keyword? value) (nil? (namespace value)))
+                       (name value)
+                       value))]
     (when (and (= :complete (:workflow/status workflow))
                (seq (:invariants workflow))
                (every? true? (vals (:invariants workflow)))
@@ -170,9 +174,9 @@
        :projection/revision "reference-v1"
        :basis :completed-challenge-terminal-payoff
        :entries [{:measure/id :research/net-payoff
-                  :unit :synthetic-unit
-                  :agent/id agent
-                  :strategy/id strategy
+                  :unit :research/synthetic-unit
+                  :agent/id (identifier agent)
+                  :strategy/id (identifier strategy)
                   :value (:net payoff)}]})))
 
 (deftype ResearchWithdrawalProtocol []
@@ -743,13 +747,17 @@
 
   proto/AnalysisModule
   (compute-projection [_ world]
-    [world (canonical/domain-hash :world-state world)])
+    (let [projection (canonical/project-world-to-structure-view world :protocol-state)]
+      [projection (canonical/domain-hash :world-state projection)]))
   (classify-transition [_ action result-kw]
     {:action action :result result-kw})
   (trace-projection [_ result]
-    (mapv #(select-keys % [:seq :action :result :error :world]) (:trace result)))
+    (some->> (:trace result)
+             last
+             (select-keys [:seq :action :result :error :world])))
   (io-projection [_ data target-type]
     (case target-type
+      :world-view {:block-time (:block-time data) :entity-count 0}
       :strategic-payoff-view (challenge-payoff-projection data)
       nil))
   (mechanism-property-validators [_] [])
