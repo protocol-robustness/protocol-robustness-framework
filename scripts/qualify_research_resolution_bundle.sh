@@ -77,6 +77,11 @@ cp framework/test/resolver_sim/assurance/subject_decisions_test.clj \
 mkdir -p "$probe_dir/framework/test/fixtures" "$probe_dir/framework/schemas"
 cp -R framework/test/fixtures/signing-keys "$probe_dir/framework/test/fixtures/signing-keys"
 cp framework/schemas/prf-research-*.json "$probe_dir/framework/schemas/"
+mkdir -p "$probe_dir/framework/test/forensic_python"
+cp framework/test/forensic_python/test_rlc_canonical_vectors.py \
+   "$probe_dir/framework/test/forensic_python/test_rlc_canonical_vectors.py"
+cp framework/test/forensic_python/requirements.txt \
+   "$probe_dir/qualification/python-requirements.txt"
 
 content_hash=$(cd "$probe_dir" && find src resources test framework/schemas qualification -type f -print0 \
   | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')
@@ -111,3 +116,6 @@ CLJ_CONFIG="$probe_dir/clj-config" clojure -J-XX:-UsePerfData -Srepro -Sdeps '{:
                 (quote resolver-sim.research.ratification-test))]
     (when (pos? (+ (:fail result) (:error result)))
       (System/exit 1)))'
+
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q \
+  framework/test/forensic_python/test_rlc_canonical_vectors.py

@@ -244,6 +244,8 @@
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.research.resolution-lifecycle :owner :prf-research :kind :public-contract
    :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.research.resolution-acceptance-context :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.research.remediation-verification :owner :prf-research :kind :public-contract
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.research.method-verification :owner :prf-research :kind :public-contract
@@ -281,6 +283,7 @@
     resolver-sim.research.ratification
     resolver-sim.research.resolution-view
     resolver-sim.research.resolution-lifecycle
+    resolver-sim.research.resolution-acceptance-context
     resolver-sim.research.remediation-verification
     resolver-sim.research.method-verification
     resolver-sim.research.resolution-readback-v2

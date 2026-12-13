@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-resolution-acceptance-context.v1.json",
+  "title": "PRF Research Resolution Acceptance Context v1",
+  "type": "object",
+  "required": [
+    "schema/version",
+    "profile/status",
+    "profile/closure-report-root",
+    "profile/closure-root",
+    "profile/manifest-root",
+    "profile/manifest-verifier-root",
+    "profile/acceptance-policy-root",
+    "profile/independence-policy-root",
+    "profile/assessment-root",
+    "profile/assessment-verifier-root",
+    "profile/operational-authority?",
+    "profile/errors",
+    "profile/root"
+  ],
+  "properties": {
+    "schema/version": {"const": "prf/research-resolution-acceptance-context.v1"},
+    "profile/status": {"enum": ["blocked", "satisfied"]},
+    "profile/closure-report-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "profile/closure-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "profile/manifest-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "profile/manifest-verifier-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "profile/acceptance-policy-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "profile/independence-policy-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "profile/assessment-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "profile/assessment-verifier-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "profile/operational-authority?": {"const": false},
+    "profile/errors": {"type": "array", "items": {"type": "string"}},
+    "profile/root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"profile/status": {"const": "satisfied"}}},
+      "then": {
+        "properties": {
+          "profile/closure-report-root": {"$ref": "#/$defs/root"},
+          "profile/closure-root": {"$ref": "#/$defs/root"},
+          "profile/manifest-root": {"$ref": "#/$defs/root"},
+          "profile/manifest-verifier-root": {"$ref": "#/$defs/root"},
+          "profile/acceptance-policy-root": {"$ref": "#/$defs/root"},
+          "profile/independence-policy-root": {"$ref": "#/$defs/root"},
+          "profile/assessment-root": {"$ref": "#/$defs/root"},
+          "profile/assessment-verifier-root": {"$ref": "#/$defs/root"},
+          "profile/errors": {"maxItems": 0},
+          "profile/root": {"$ref": "#/$defs/root"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"profile/status": {"const": "blocked"}}},
+      "then": {
+        "properties": {
+          "profile/errors": {"minItems": 1},
+          "profile/root": {"type": "null"}
+        }
+      }
+    }
+  ],
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

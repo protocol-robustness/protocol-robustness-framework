@@ -8,6 +8,7 @@
             [resolver-sim.benchmark.research-claim-lifecycle :as lifecycle]
             [resolver-sim.hash.reference :as canonical-reference]
             [resolver-sim.research.method-verification :as method-verification]
+            [resolver-sim.research.resolution-acceptance-context :as acceptance-context]
             [resolver-sim.research.resolution-readback-v2 :as readback-v2]
             [resolver-sim.research.api :as research]))
 
@@ -36,4 +37,8 @@
   (is (identical? method-verification/validate-artifact
                   research/validate-research-method-verification))
   (is (identical? method-verification/verify-artifact
-                  research/replay-research-method-verification)))
+                  research/replay-research-method-verification))
+  (is (identical? acceptance-context/derive-independence-aware-acceptance
+                  research/derive-research-independence-aware-acceptance))
+  (is (identical? acceptance-context/validate-independence-aware-acceptance
+                  research/validate-research-independence-aware-acceptance)))

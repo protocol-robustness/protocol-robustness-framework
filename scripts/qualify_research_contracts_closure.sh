@@ -33,6 +33,8 @@ mkdir -p "$probe_dir/resources/config" \
 cp config/defaults.edn "$probe_dir/resources/config/defaults.edn"
 cp framework/test/resolver_sim/research/research_contract_api_test.clj \
    "$probe_dir/test/resolver_sim/research/research_contract_api_test.clj"
+cp framework/test/resolver_sim/research/resolution_acceptance_context_test.clj \
+   "$probe_dir/test/resolver_sim/research/resolution_acceptance_context_test.clj"
 cp framework/test/resolver_sim/benchmark/research_claim_acceptance_test.clj \
    "$probe_dir/test/resolver_sim/benchmark/research_claim_acceptance_test.clj"
 cp framework/test/resolver_sim/benchmark/research_claim_lifecycle_test.clj \
@@ -55,10 +57,12 @@ clojure -Srepro -Sdeps '{:paths ["src" "test" "resources"]
   (require (quote clojure.test)
            (quote resolver-sim.research.api)
            (quote resolver-sim.research.research-contract-api-test)
+           (quote resolver-sim.research.resolution-acceptance-context-test)
            (quote resolver-sim.benchmark.research-claim-acceptance-test)
            (quote resolver-sim.benchmark.research-claim-lifecycle-test))
   (let [result (clojure.test/run-tests
                 (quote resolver-sim.research.research-contract-api-test)
+                (quote resolver-sim.research.resolution-acceptance-context-test)
                 (quote resolver-sim.benchmark.research-claim-acceptance-test)
                 (quote resolver-sim.benchmark.research-claim-lifecycle-test))]
     (when (pos? (+ (:fail result) (:error result)))

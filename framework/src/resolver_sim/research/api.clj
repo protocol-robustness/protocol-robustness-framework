@@ -11,6 +11,7 @@
             [resolver-sim.benchmark.research-claim-lifecycle :as lifecycle]
             [resolver-sim.research.resolution-view :as resolution-view]
             [resolver-sim.research.resolution-lifecycle :as resolution-lifecycle]
+            [resolver-sim.research.resolution-acceptance-context :as acceptance-context]
             [resolver-sim.research.dependency-assurance :as dependency]
             [resolver-sim.research.policy-approval :as policy-approval]
             [resolver-sim.research.integer-sum-verifier :as integer-sum-verifier]
@@ -82,6 +83,10 @@
   resolution-lifecycle/derive-historical-closure-report)
 (def verify-research-resolution-closure-report
   resolution-lifecycle/verify-historical-closure-report)
+(def derive-research-independence-aware-acceptance
+  acceptance-context/derive-independence-aware-acceptance)
+(def validate-research-independence-aware-acceptance
+  acceptance-context/validate-independence-aware-acceptance)
 
 ;; Research dependency drift is an explanatory report, not a freshness oracle.
 (def compare-research-dependency-state dependency/compare-dependency-state)

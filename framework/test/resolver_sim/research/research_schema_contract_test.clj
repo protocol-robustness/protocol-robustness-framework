@@ -5,6 +5,7 @@
             [resolver-sim.research.remediation-verification :as remediation]
             [resolver-sim.research.resolution-applicability :as applicability]
             [resolver-sim.research.resolution-lifecycle :as lifecycle]
+            [resolver-sim.research.resolution-acceptance-context :as acceptance-context]
             [resolver-sim.research.resolution-readback-v2 :as readback]
             [resolver-sim.research.resolution-view :as readback-v1]))
 
@@ -60,7 +61,9 @@
            ["prf-research-applicability-observation.v1.json"
             applicability/observation-fields applicability/observation-schema]
            ["prf-research-applicability-assessment.v1.json"
-            applicability/assessment-fields applicability/assessment-schema]]]
+            applicability/assessment-fields applicability/assessment-schema]
+           ["prf-research-resolution-acceptance-context.v1.json"
+            acceptance-context/profile-fields acceptance-context/schema]]]
     (let [document (schema filename)]
       (assert-object-contract document (json-field-names fields) [])
       (is (= version (get-in document

@@ -1563,6 +1563,207 @@
          :trusted-method-verifier-root verifier-root
          :method-verifier-registry {verifier-root method-verifier}}
         closure (resolution/derive-historical-closure-report closure-input)
+        composite-upheld-challenge (root "full-closure-composite-upheld")
+        composite-dismissed-challenge (root "full-closure-composite-dismissed")
+        composite-events-and-head
+        (reduce (fn [[events previous] [sequence challenge]]
+                  (let [event (resolution/sign-intake-event
+                               {:source-id "closure-register" :sequence sequence
+                                :previous-root previous :target-root target-root
+                                :classification :included :challenge-root challenge
+                                :key-id "source-key" :private-key-path private-key})
+                        head (resolution/intake-link-root
+                              "closure-register" sequence previous (:event/root event))]
+                    [(conj events event) head]))
+                [[] genesis]
+                [[1 composite-upheld-challenge]
+                 [2 composite-dismissed-challenge]])
+        composite-events (first composite-events-and-head)
+        composite-source (assoc source :source/cutoff-sequence 2
+                                :source/cutoff-root (second composite-events-and-head))
+        composite-authority
+        (resolution/build-authority-set
+         [(assoc reviewer :authority/allowed-dispositions [:dismissed :upheld])])
+        composite-policy
+        (resolution/build-policy
+         {:target-root target-root :method-root method-root
+          :intake-sources [composite-source]
+          :disposition-authority-root (:authority/root composite-authority)
+          :exception-authority-root (:exception-authority/root exception-authority)
+          :ratification-policy-root (:policy/root ratification-policy)})
+        composite-completeness-inputs
+        {:policy composite-policy :trusted-policy-root (:policy/root composite-policy)
+         :histories {"closure-register" composite-events}}
+        composite-completeness
+        (:artifact (resolution/verify-challenge-completeness
+                    composite-completeness-inputs))
+        composite-dispositions
+        (mapv (fn [[sequence challenge status reason]]
+                (resolution/sign-disposition
+                 {:policy-root (:policy/root composite-policy)
+                  :authority-root (:authority/root composite-authority)
+                  :target-root target-root
+                  :completeness-root (:completeness/root composite-completeness)
+                  :challenge-root challenge :status status :reason-code reason
+                  :sequence sequence
+                  :explanation-root (root ["full-closure-composite-explanation" status])
+                  :evidence-roots [(root ["full-closure-composite-evidence" status])]
+                  :authority-role :disposition-reviewer
+                  :principal-root (:authority/principal-root reviewer)
+                  :key-id "reviewer-key" :predecessor-root nil
+                  :superseded-by-challenge-root nil :duplicate-of-challenge-root nil
+                  :private-key-path private-key}))
+              [[1 composite-upheld-challenge :upheld :review/upheld]
+               [2 composite-dismissed-challenge :dismissed :review/not-supported]])
+        composite-manifest
+        (resolution/sign-disposition-manifest
+         {:policy-root (:policy/root composite-policy)
+          :authority-root (:authority/root composite-authority)
+          :target-root target-root
+          :completeness-root (:completeness/root composite-completeness)
+          :cutoff-label "full-closure-composite-cutoff" :cutoff-sequence 2
+          :disposition-roots (mapv :disposition/root composite-dispositions)
+          :principal-root (:authority/principal-root reviewer)
+          :key-id "reviewer-key" :private-key-path private-key})
+        composite-method-result-artifact
+        (method-verification/verify-method
+         {:target-root target-root :policy-root (:policy/root composite-policy)
+          :method-root method-root :implementation-root implementation-root
+          :fixtures-root fixtures-root
+          :evidence-root (method-verification/evidence-content-root method-evidence)
+          :evidence method-evidence :expected-result method-result
+          :verifier-root verifier-root :trusted-method-verifier-root verifier-root
+          :verifier-registry {verifier-root method-verifier}
+          :limitations ["deterministic composite full-closure fixture"]})
+        composite-remediation-evidence {:corrected-revision "r2"
+                                        :regression-reproduced? false}
+        composite-remediation-effect {:effect/kind :corrective-change
+                                      :revision "r2" :regression-reproduced? false}
+        composite-remediation-verifier-root (root "full-closure-composite-remediation-verifier")
+        composite-remediation-verifier
+        {:method-root method-root :verifier-root composite-remediation-verifier-root
+         :verify (fn [evidence]
+                   (when (= evidence composite-remediation-evidence)
+                     composite-remediation-effect))}
+        composite-remediation
+        (remediation/verify-remediation
+         {:outcome-kind :corrective-change :target-root target-root
+          :challenge-root composite-upheld-challenge
+          :disposition-root (:disposition/root (first composite-dispositions))
+          :prior-revision-root (root "full-closure-composite-prior-revision")
+          :successor-revision-root (root "full-closure-composite-successor-revision")
+          :method-root method-root
+          :evidence-root (remediation/evidence-content-root composite-remediation-evidence)
+          :expected-effect composite-remediation-effect
+          :evidence composite-remediation-evidence
+          :verifier-root composite-remediation-verifier-root
+          :limitations ["deterministic composite remediation fixture"]
+          :verifier-registry {composite-remediation-verifier-root
+                              composite-remediation-verifier}})
+        composite-closure-input
+        (-> closure-input
+            (assoc :policy composite-policy
+                   :trusted-policy-root (:policy/root composite-policy)
+                   :completeness composite-completeness
+                   :completeness-inputs composite-completeness-inputs
+                   :authority-set composite-authority
+                   :trusted-authority-root (:authority/root composite-authority)
+                   :dispositions composite-dispositions
+                   :manifest composite-manifest
+                   :trusted-manifest-root (:manifest/root composite-manifest)
+                   :method-verification-inputs
+                   [{:artifact (:artifact composite-method-result-artifact)
+                     :evidence method-evidence}]
+                   :remediation-verification-inputs
+                   [{:artifact (:artifact composite-remediation)
+                     :evidence composite-remediation-evidence}]
+                   :remediation-verifier-registry
+                   {composite-remediation-verifier-root composite-remediation-verifier}))
+        composite-closure
+        (resolution/derive-historical-closure-report composite-closure-input)
+        composite-closure-verification
+        (resolution/verify-historical-closure-report
+         (:report composite-closure) composite-closure-input)
+        composite-unremediated-input
+        (assoc composite-closure-input :remediation-verification-inputs [])
+        composite-unremediated-closure
+        (resolution/derive-historical-closure-report composite-unremediated-input)
+        composite-unremediated-verification
+        (resolution/verify-historical-closure-report
+         (:report composite-unremediated-closure) composite-unremediated-input)
+        mismatched-cutoff-manifest
+        (resolution/sign-disposition-manifest
+         {:policy-root (:policy/root policy) :target-root target-root
+          :authority-root (:authority/root authority)
+          :completeness-root (:completeness/root completeness)
+          :cutoff-label "full-closure-wrong-cutoff"
+          :cutoff-sequence 1 :disposition-roots []
+          :principal-root (:authority/principal-root reviewer)
+          :key-id "reviewer-key" :private-key-path private-key})
+        mismatched-cutoff-input
+        (assoc closure-input :manifest mismatched-cutoff-manifest
+               :trusted-manifest-root (:manifest/root mismatched-cutoff-manifest))
+        mismatched-cutoff-closure
+        (resolution/derive-historical-closure-report mismatched-cutoff-input)
+        mismatched-cutoff-verification
+        (resolution/verify-historical-closure-report
+         (:report mismatched-cutoff-closure) mismatched-cutoff-input)
+        extra-disposition-root (root "full-closure-extra-disposition")
+        extra-disposition-manifest
+        (resolution/sign-disposition-manifest
+         {:policy-root (:policy/root policy) :target-root target-root
+          :authority-root (:authority/root authority)
+          :completeness-root (:completeness/root completeness)
+          :cutoff-label "full-closure-extra-disposition-root"
+          :cutoff-sequence 0 :disposition-roots [extra-disposition-root]
+          :principal-root (:authority/principal-root reviewer)
+          :key-id "reviewer-key" :private-key-path private-key})
+        extra-disposition-input
+        (assoc closure-input :manifest extra-disposition-manifest
+               :trusted-manifest-root (:manifest/root extra-disposition-manifest))
+        extra-disposition-closure
+        (resolution/derive-historical-closure-report extra-disposition-input)
+        extra-disposition-verification
+        (resolution/verify-historical-closure-report
+         (:report extra-disposition-closure) extra-disposition-input)
+        duplicate-disposition-manifest
+        (resolution/sign-disposition-manifest
+         {:policy-root (:policy/root policy) :target-root target-root
+          :authority-root (:authority/root authority)
+          :completeness-root (:completeness/root completeness)
+          :cutoff-label "full-closure-duplicate-disposition-root"
+          :cutoff-sequence 0
+          :disposition-roots [extra-disposition-root extra-disposition-root]
+          :principal-root (:authority/principal-root reviewer)
+          :key-id "reviewer-key" :private-key-path private-key})
+        duplicate-disposition-input
+        (assoc closure-input :manifest duplicate-disposition-manifest
+               :trusted-manifest-root (:manifest/root duplicate-disposition-manifest))
+        duplicate-disposition-closure
+        (resolution/derive-historical-closure-report duplicate-disposition-input)
+        duplicate-disposition-verification
+        (resolution/verify-historical-closure-report
+         (:report duplicate-disposition-closure) duplicate-disposition-input)
+        malformed-disposition-root-manifest
+        (resolution/sign-disposition-manifest
+         {:policy-root (:policy/root policy) :target-root target-root
+          :authority-root (:authority/root authority)
+          :completeness-root (:completeness/root completeness)
+          :cutoff-label "full-closure-malformed-disposition-root"
+          :cutoff-sequence 1 :disposition-roots ["not-a-sha256-root"]
+          :principal-root (:authority/principal-root reviewer)
+          :key-id "reviewer-key" :private-key-path private-key})
+        malformed-disposition-root-input
+        (assoc closure-input :manifest malformed-disposition-root-manifest
+               :trusted-manifest-root
+               (:manifest/root malformed-disposition-root-manifest))
+        malformed-disposition-root-closure
+        (resolution/derive-historical-closure-report
+         malformed-disposition-root-input)
+        malformed-disposition-root-verification
+        (resolution/verify-historical-closure-report
+         (:report malformed-disposition-root-closure)
+         malformed-disposition-root-input)
         substituted-ratification-input
         (assoc closure-input :ratification-artifact
                (assoc ratification-artifact :ratification/status :rejected))
@@ -2350,6 +2551,28 @@
     (is (= :ratified-with-dissent (:ratification/status ratification-artifact)))
     (is (= 1 (:ratification/dissent-count ratification-artifact)))
     (is (= :closed (:status closure)) (pr-str (:closure/blockers report)))
+    (is (:valid? composite-remediation))
+    (is (= :closed (:status composite-closure))
+        (pr-str (get-in composite-closure [:report :closure/blockers])))
+    (is (:valid? composite-closure-verification)
+        (pr-str (:errors composite-closure-verification)))
+    (is (= "sha256:01e93438bcd92f9235aabd48f424c49685774410b747ce74c8bcc5a352f516a5"
+           (get-in composite-closure [:report :closure/root])))
+    (is (= "sha256:3b484cc7a2c181863f9a92b4675fd368313eec99da71f1ac7bcdf687f4defdb5"
+           (get-in composite-closure [:report :report/root])))
+    (is (= :blocked (:status composite-unremediated-closure)))
+    (is (nil? (get-in composite-unremediated-closure [:report :closure/root])))
+    (is (= [{:challenge/root composite-upheld-challenge
+             :disposition/status :upheld}]
+           (get-in composite-unremediated-closure
+                   [:report :closure/unresolved-dispositions])))
+    (is (:valid? composite-unremediated-verification)
+        (pr-str (:errors composite-unremediated-verification)))
+    (is (= [:upheld :dismissed]
+           (mapv :disposition/status composite-dispositions)))
+    (is (= :ratified-with-dissent (:ratification/status ratification-artifact)))
+    (is (= 1 (:ratification/dissent-count ratification-artifact)))
+    (is (empty? (get-in composite-closure [:report :closure/unresolved-dispositions])))
     (is (= "sha256:b2311adbe6fb1a37279172e2ff5b03fff15a00fa435698d683a2af5b7b8683b9"
            (:closure/root report)))
     (is (= "sha256:e3efa4fb19eea3237a63edc6c7cee5212ba7e0cc0305421747e26a50e4d51d5b"
@@ -2497,6 +2720,37 @@
     (is (:valid? missing-persisted-completeness-verification))
     (is (= (:report substituted-persisted-completeness-closure)
            (:report missing-persisted-completeness-closure)))
+    (is (= :blocked (:status mismatched-cutoff-closure)))
+    (is (:valid? mismatched-cutoff-verification))
+    (is (nil? (get-in mismatched-cutoff-closure
+                      [:report :closure/disposition-manifest-root])))
+    (is (= [:disposition-cutoff-sequence-mismatch]
+           (get-in mismatched-cutoff-closure [:report :closure/blockers])))
+    (is (= "sha256:4ad6950db4dce82c125c175ed974b72f0def0792fb4ee94d5755fc28b139373a"
+           (get-in mismatched-cutoff-closure [:report :report/root])))
+    (is (= :blocked (:status extra-disposition-closure)))
+    (is (:valid? extra-disposition-verification))
+    (is (nil? (get-in extra-disposition-closure
+                      [:report :closure/disposition-manifest-root])))
+    (is (= [:manifest-disposition-order-mismatch
+            :manifest-disposition-set-mismatch]
+           (get-in extra-disposition-closure [:report :closure/blockers])))
+    (is (= :blocked (:status duplicate-disposition-closure)))
+    (is (:valid? duplicate-disposition-verification))
+    (is (nil? (get-in duplicate-disposition-closure
+                      [:report :closure/disposition-manifest-root])))
+    (is (= [:invalid-disposition-root-list]
+           (get-in duplicate-disposition-closure [:report :closure/blockers])))
+    (is (= "sha256:f1431dc934c802a518473d2f4189cf13e8120ed6bff7787f96b02e5cd2f68ad6"
+           (get-in duplicate-disposition-closure [:report :report/root])))
+    (is (= :blocked (:status malformed-disposition-root-closure)))
+    (is (:valid? malformed-disposition-root-verification))
+    (is (nil? (get-in malformed-disposition-root-closure
+                      [:report :closure/disposition-manifest-root])))
+    (is (= [:invalid-disposition-root-list]
+           (get-in malformed-disposition-root-closure [:report :closure/blockers])))
+    (is (= "sha256:f1431dc934c802a518473d2f4189cf13e8120ed6bff7787f96b02e5cd2f68ad6"
+           (get-in malformed-disposition-root-closure [:report :report/root])))
     (is (= :blocked (:status mismatched-method-closure)))
     (is (= [{:method-verification-invalid
              (:method/root (:artifact unresolved-method-result-artifact))

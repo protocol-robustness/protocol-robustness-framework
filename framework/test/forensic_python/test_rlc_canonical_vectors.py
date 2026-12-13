@@ -15,6 +15,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, ValidationError
 from nacl.signing import SigningKey, VerifyKey
+import pytest
 
 
 @dataclass(frozen=True)
@@ -1415,6 +1416,8 @@ def independently_verify_disposition_snapshot(
     trusted_policy_root, trusted_authority_root, trusted_completeness_root,
     trusted_manifest_root, allow_resolved_blocked_report=False,
     allow_invalid_signature_blocked_report=False,
+    allow_manifest_lineage_mismatch_blocked_report=False,
+    allow_invalid_manifest_root_list_blocked_report=False,
 ):
     """Replay signed disposition history against separately pinned upstream roots."""
     root_pattern = re.compile(r"sha256:[0-9a-f]{64}")
@@ -1734,8 +1737,25 @@ def independently_verify_disposition_snapshot(
             or manifest.get(Keyword("schema/version"))
                 != "prf/research-challenge-disposition-manifest.v1"):
         return {"valid": False, "error": "invalid-manifest-fields"}
+    invalid_manifest_root_list = False
     try:
         validate_schema_payload("prf-research-challenge-disposition-manifest.v1.json", manifest)
+    except ValidationError:
+        manifest_schema = json.loads(
+            (Path("framework/schemas")
+             / "prf-research-challenge-disposition-manifest.v1.json").read_text()
+        )
+        schema_errors = list(Draft202012Validator(manifest_schema).iter_errors(
+            _json_value(manifest)
+        ))
+        invalid_manifest_root_list = (
+            allow_invalid_manifest_root_list_blocked_report
+            and bool(schema_errors)
+            and all(list(error.absolute_path)[:1] == ["manifest/disposition-roots"]
+                    for error in schema_errors)
+        )
+        if not invalid_manifest_root_list:
+            return {"valid": False, "error": "invalid-manifest-schema"}
     except Exception:
         return {"valid": False, "error": "invalid-manifest-schema"}
     manifest_body = {key: value for key, value in manifest.items()
@@ -1744,7 +1764,19 @@ def independently_verify_disposition_snapshot(
         "PRF_RESEARCH_CHALLENGE_DISPOSITION_MANIFEST_V1", manifest_body
     )
     sorted_roots = [value for _, value in sorted(ordered_roots)]
-    if (manifest.get(Keyword("manifest/root")) != manifest_root
+    manifest_cutoff = manifest.get(Keyword("manifest/cutoff-sequence"))
+    manifest_disposition_roots = manifest.get(Keyword("manifest/disposition-roots"))
+    lineage_errors = []
+    if invalid_manifest_root_list:
+        lineage_errors.append(Keyword("invalid-disposition-root-list"))
+    else:
+        if manifest_cutoff != len(dispositions):
+            lineage_errors.append(Keyword("disposition-cutoff-sequence-mismatch"))
+        if manifest_disposition_roots != sorted_roots:
+            lineage_errors.append(Keyword("manifest-disposition-order-mismatch"))
+        if set(manifest_disposition_roots) != set(sorted_roots):
+            lineage_errors.append(Keyword("manifest-disposition-set-mismatch"))
+    manifest_binding_invalid = (manifest.get(Keyword("manifest/root")) != manifest_root
             or manifest_root != trusted_manifest_root
             or manifest.get(Keyword("manifest/policy-root")) != trusted_policy_root
             or manifest.get(Keyword("manifest/authority-root")) != trusted_authority_root
@@ -1755,8 +1787,12 @@ def independently_verify_disposition_snapshot(
             or not manifest[Keyword("manifest/cutoff-label")].strip()
             or not isinstance(manifest.get(Keyword("manifest/cutoff-sequence")), int)
             or isinstance(manifest.get(Keyword("manifest/cutoff-sequence")), bool)
-            or manifest.get(Keyword("manifest/cutoff-sequence")) != len(dispositions)
-            or manifest.get(Keyword("manifest/disposition-roots")) != sorted_roots):
+            or (not invalid_manifest_root_list
+                and (not isinstance(manifest_disposition_roots, list)
+                     or len(manifest_disposition_roots)
+                         != len(set(manifest_disposition_roots)))))
+    if (manifest_binding_invalid
+            or (lineage_errors and not allow_manifest_lineage_mismatch_blocked_report)):
         return {"valid": False, "error": "manifest-binding-cutoff-or-order-mismatch"}
     manifest_signer = next((candidate for candidate in
                             authority.get(Keyword("authority/disposition-signers"), [])
@@ -1787,6 +1823,10 @@ def independently_verify_disposition_snapshot(
             disposition_errors.append(Keyword("invalid-disposition-manifest-signature"))
         else:
             return {"valid": False, "error": "invalid-manifest-signature"}
+    if lineage_errors and not disposition_errors:
+        return {"valid": False, "error": lineage_errors[0].name,
+                "errors": lineage_errors,
+                "effective-dispositions": None}
     return {"valid": not disposition_errors, "errors": disposition_errors,
             "effective-dispositions": {
         challenge: item[Keyword("disposition/root")]
@@ -2228,6 +2268,8 @@ def independently_verify_closed_report(persisted, inputs):
             trusted_policy_root, trusted_authority_root, trusted_completeness_root,
             trusted_manifest_root, allow_resolved_blocked_report=True,
             allow_invalid_signature_blocked_report=True,
+            allow_manifest_lineage_mismatch_blocked_report=True,
+            allow_invalid_manifest_root_list_blocked_report=True,
         )
         if disposition_result.get("error") in {
             "untrusted-policy-root", "untrusted-disposition-authority-root",
@@ -2248,7 +2290,13 @@ def independently_verify_closed_report(persisted, inputs):
             not disposition_result["valid"]
             and disposition_result.get("errors") in ([
                 Keyword("invalid-disposition-signature")
-            ], [Keyword("invalid-disposition-manifest-signature")])
+            ], [Keyword("invalid-disposition-manifest-signature")], [
+                Keyword("disposition-cutoff-sequence-mismatch")
+            ], [Keyword("invalid-disposition-root-list")
+            ], [Keyword("manifest-disposition-order-mismatch"),
+                Keyword("manifest-disposition-set-mismatch")], [
+                Keyword("manifest-disposition-order-mismatch")
+            ])
             or (not disposition_result["valid"] and disposition_result.get("error")
                 in {"invalid-disposition-signature", "invalid-manifest-signature"})
         )
@@ -5088,6 +5136,439 @@ def test_independent_closed_report_reconstructs_all_success_gates():
     ]
     assert report[Keyword("closure/operational-authority?")] is False
     assert independently_verify_closed_report(report, inputs)["valid"] is True
+
+    # A successful generic case must exercise the full composition: a signed
+    # upheld challenge with verified remediation, a separately dismissed
+    # challenge, and preserved researcher dissent.
+    upheld_challenge = root("full-closure-composite-upheld")
+    dismissed_challenge = root("full-closure-composite-dismissed")
+    composite_events = []
+    previous = source_genesis
+    for sequence, challenge_root in ((1, upheld_challenge), (2, dismissed_challenge)):
+        event_body = {
+            Keyword("schema/version"): "prf/research-challenge-intake-event.v1",
+            Keyword("event/source-id"): "closure-register",
+            Keyword("event/sequence"): sequence,
+            Keyword("event/previous-root"): previous,
+            Keyword("event/target-root"): target_root,
+            Keyword("event/classification"): Keyword("included"),
+            Keyword("event/challenge-root"): challenge_root,
+            Keyword("event/supersedes-challenge-root"): None,
+            Keyword("event/alias-root"): None,
+            Keyword("event/reason-code"): None,
+            Keyword("event/key-id"): "source-key",
+        }
+        event_root = domain_hash("PRF_RESEARCH_CHALLENGE_INTAKE_EVENT_V1", event_body)
+        event = {
+            **event_body,
+            Keyword("event/root"): event_root,
+            Keyword("event/signature"): signing_key.sign(
+                event_root[7:].encode("ascii")
+            ).signature.hex(),
+        }
+        composite_events.append(event)
+        previous = domain_hash("PRF_RESEARCH_CHALLENGE_INTAKE_LINK_V1", {
+            Keyword("source/id"): "closure-register",
+            Keyword("source/sequence"): sequence,
+            Keyword("source/previous-root"): previous,
+            Keyword("source/event-root"): event_root,
+        })
+
+    composite_source = {
+        **source,
+        Keyword("source/cutoff-sequence"): 2,
+        Keyword("source/cutoff-root"): previous,
+    }
+    composite_reviewer = {
+        **reviewer,
+        Keyword("authority/allowed-dispositions"): [Keyword("dismissed"), Keyword("upheld")],
+    }
+    composite_authority_body = {
+        Keyword("schema/version"): "prf/research-resolution-authority.v1",
+        Keyword("authority/disposition-signers"): [composite_reviewer],
+    }
+    composite_authority_root = domain_hash(
+        "PRF_RESEARCH_RESOLUTION_AUTHORITY_V1", composite_authority_body
+    )
+    composite_authority = {
+        **composite_authority_body,
+        Keyword("authority/root"): composite_authority_root,
+    }
+    composite_policy_body = {
+        **resolution_policy,
+        Keyword("policy/intake-sources"): [composite_source],
+        Keyword("policy/disposition-authority-root"): composite_authority_root,
+    }
+    composite_policy_body.pop(Keyword("policy/root"))
+    composite_policy_root = domain_hash(
+        "PRF_RESEARCH_RESOLUTION_POLICY_V1", composite_policy_body
+    )
+    composite_policy = {
+        **composite_policy_body,
+        Keyword("policy/root"): composite_policy_root,
+    }
+    composite_completeness_result = independently_verify_source_universe(
+        composite_policy, composite_policy_root,
+        {"closure-register": composite_events},
+    )
+    assert composite_completeness_result["valid"] is True, composite_completeness_result
+    composite_completeness = composite_completeness_result["artifact"]
+
+    composite_dispositions = []
+    for sequence, challenge_root, status, reason in (
+        (1, upheld_challenge, "upheld", "review/upheld"),
+        (2, dismissed_challenge, "dismissed", "review/not-supported"),
+    ):
+        disposition_body = {
+            Keyword("schema/version"): "prf/research-challenge-disposition.v1",
+            Keyword("disposition/policy-root"): composite_policy_root,
+            Keyword("disposition/authority-root"): composite_authority_root,
+            Keyword("disposition/target-root"): target_root,
+            Keyword("disposition/completeness-root"):
+                composite_completeness[Keyword("completeness/root")],
+            Keyword("disposition/challenge-root"): challenge_root,
+            Keyword("disposition/status"): Keyword(status),
+            Keyword("disposition/sequence"): sequence,
+            Keyword("disposition/reason-code"): Keyword(reason),
+            Keyword("disposition/explanation-root"):
+                root(["full-closure-composite-explanation", Keyword(status)]),
+            Keyword("disposition/evidence-roots"):
+                [root(["full-closure-composite-evidence", Keyword(status)])],
+            Keyword("disposition/accepted-scope-root"): None,
+            Keyword("disposition/residual-scope-root"): None,
+            Keyword("disposition/authority-role"): Keyword("disposition-reviewer"),
+            Keyword("disposition/principal-root"):
+                reviewer[Keyword("authority/principal-root")],
+            Keyword("disposition/key-id"): "reviewer-key",
+            Keyword("disposition/predecessor-root"): None,
+            Keyword("disposition/superseded-by-challenge-root"): None,
+            Keyword("disposition/duplicate-of-challenge-root"): None,
+        }
+        disposition_root = domain_hash(
+            "PRF_RESEARCH_CHALLENGE_DISPOSITION_V1", disposition_body
+        )
+        composite_dispositions.append({
+            **disposition_body,
+            Keyword("disposition/root"): disposition_root,
+            Keyword("disposition/signature"): signing_key.sign(
+                disposition_root[7:].encode("ascii")
+            ).signature.hex(),
+        })
+
+    composite_manifest_body = {
+        Keyword("schema/version"): "prf/research-challenge-disposition-manifest.v1",
+        Keyword("manifest/policy-root"): composite_policy_root,
+        Keyword("manifest/authority-root"): composite_authority_root,
+        Keyword("manifest/target-root"): target_root,
+        Keyword("manifest/completeness-root"):
+            composite_completeness[Keyword("completeness/root")],
+        Keyword("manifest/cutoff-label"): "full-closure-composite-cutoff",
+        Keyword("manifest/cutoff-sequence"): 2,
+        Keyword("manifest/disposition-roots"): [
+            item[Keyword("disposition/root")] for item in composite_dispositions
+        ],
+        Keyword("manifest/authority-principal-root"):
+            reviewer[Keyword("authority/principal-root")],
+        Keyword("manifest/key-id"): "reviewer-key",
+    }
+    composite_manifest_root = domain_hash(
+        "PRF_RESEARCH_CHALLENGE_DISPOSITION_MANIFEST_V1", composite_manifest_body
+    )
+    composite_manifest = {
+        **composite_manifest_body,
+        Keyword("manifest/root"): composite_manifest_root,
+        Keyword("manifest/signature"): signing_key.sign(
+            composite_manifest_root[7:].encode("ascii")
+        ).signature.hex(),
+    }
+
+    composite_method_body = {
+        **method_body,
+        Keyword("method/policy-root"): composite_policy_root,
+        Keyword("method/limitations"): ["deterministic composite full-closure fixture"],
+    }
+    composite_method_root = domain_hash(
+        "PRF_RESEARCH_METHOD_VERIFICATION_V1", composite_method_body
+    )
+    composite_method_artifact = {
+        **composite_method_body, Keyword("method/root"): composite_method_root,
+    }
+
+    remediation_evidence = {
+        Keyword("corrected-revision"): "r2",
+        Keyword("regression-reproduced?"): False,
+    }
+    remediation_effect = {
+        Keyword("effect/kind"): Keyword("corrective-change"),
+        Keyword("revision"): "r2",
+        Keyword("regression-reproduced?"): False,
+    }
+    remediation_verifier_root = root("full-closure-composite-remediation-verifier")
+    remediation_artifact_body = {
+        Keyword("schema/version"): "prf/research-remediation-verification.v1",
+        Keyword("remediation/outcome-kind"): Keyword("corrective-change"),
+        Keyword("remediation/target-root"): target_root,
+        Keyword("remediation/challenge-root"): upheld_challenge,
+        Keyword("remediation/disposition-root"):
+            composite_dispositions[0][Keyword("disposition/root")],
+        Keyword("remediation/prior-revision-root"):
+            root("full-closure-composite-prior-revision"),
+        Keyword("remediation/successor-revision-root"):
+            root("full-closure-composite-successor-revision"),
+        Keyword("remediation/method-root"): method_root,
+        Keyword("remediation/evidence-root"): domain_hash(
+            "PRF_RESEARCH_REMEDIATION_EVIDENCE_V1", remediation_evidence
+        ),
+        Keyword("remediation/expected-effect-root"): domain_hash(
+            "PRF_RESEARCH_REMEDIATION_EFFECT_V1", remediation_effect
+        ),
+        Keyword("remediation/observed-effect-root"): domain_hash(
+            "PRF_RESEARCH_REMEDIATION_EFFECT_V1", remediation_effect
+        ),
+        Keyword("remediation/verifier-root"): remediation_verifier_root,
+        Keyword("remediation/status"): Keyword("verified"),
+        Keyword("remediation/limitations"):
+            ["deterministic composite remediation fixture"],
+    }
+    remediation_artifact = {
+        **remediation_artifact_body,
+        Keyword("remediation/root"): domain_hash(
+            "PRF_RESEARCH_REMEDIATION_VERIFICATION_V1", remediation_artifact_body
+        ),
+    }
+    composite_inputs = {
+        **inputs,
+        "policy": composite_policy,
+        "trusted-policy-root": composite_policy_root,
+        "source-histories": {"closure-register": composite_events},
+        "completeness": composite_completeness,
+        "disposition-authority": composite_authority,
+        "trusted-disposition-authority-root": composite_authority_root,
+        "dispositions": composite_dispositions,
+        "disposition-manifest": composite_manifest,
+        "trusted-disposition-manifest-root": composite_manifest_root,
+        "method-verification-inputs": [{
+            "artifact": composite_method_artifact, "evidence": method_evidence,
+        }],
+        "remediation-verification-inputs": [{
+            "artifact": remediation_artifact, "evidence": remediation_evidence,
+        }],
+        "remediation-verifier-registry": {remediation_verifier_root: {
+            "method-root": method_root,
+            "verifier-root": remediation_verifier_root,
+            "verify": lambda supplied: remediation_effect
+                if supplied == remediation_evidence else None,
+        }},
+    }
+    composite_placeholder = {
+        **placeholder,
+        Keyword("closure/policy-root"): root("placeholder"),
+    }
+    composite_attempt = independently_verify_closed_report(
+        composite_placeholder, composite_inputs
+    )
+    assert composite_attempt["valid"] is False
+    assert composite_attempt["error"] == "closure-report-reconstruction-mismatch"
+    composite_report = composite_attempt["artifact"]
+    assert composite_report[Keyword("closure/status")] == Keyword("closed"), composite_report
+    assert composite_report[Keyword("closure/root")] == (
+        "sha256:01e93438bcd92f9235aabd48f424c49685774410b747ce74c8bcc5a352f516a5"
+    )
+    assert composite_report[Keyword("report/root")] == (
+        "sha256:3b484cc7a2c181863f9a92b4675fd368313eec99da71f1ac7bcdf687f4defdb5"
+    )
+    assert composite_report[Keyword("closure/unresolved-dispositions")] == []
+    assert composite_report[Keyword("closure/operational-authority?")] is False
+    assert composite_report[Keyword("closure/ratification-root")] == (
+        ratification_result["artifact"][Keyword("ratification/root")]
+    )
+    assert independently_verify_closed_report(composite_report, composite_inputs)["valid"] is True
+
+    # Removing the remediation evidence must leave the upheld outcome open and
+    # prevent a success root while keeping the dismissed outcome and dissent.
+    unremediated_inputs = {**composite_inputs, "remediation-verification-inputs": []}
+    unremediated_attempt = independently_verify_closed_report(
+        composite_report, unremediated_inputs
+    )
+    assert unremediated_attempt["valid"] is False
+    unremediated_report = unremediated_attempt["artifact"]
+    assert unremediated_report[Keyword("closure/status")] == Keyword("blocked")
+    assert unremediated_report[Keyword("closure/root")] is None
+    assert unremediated_report[Keyword("closure/unresolved-dispositions")] == [{
+        Keyword("challenge/root"): upheld_challenge,
+        Keyword("disposition/status"): Keyword("upheld"),
+    }]
+    assert independently_verify_closed_report(
+        unremediated_report, unremediated_inputs
+    )["valid"] is True
+
+    wrong_cutoff_manifest_body = {
+        **manifest_body,
+        Keyword("manifest/cutoff-label"): "full-closure-wrong-cutoff",
+        Keyword("manifest/cutoff-sequence"): 1,
+    }
+    wrong_cutoff_manifest_root = domain_hash(
+        "PRF_RESEARCH_CHALLENGE_DISPOSITION_MANIFEST_V1",
+        wrong_cutoff_manifest_body,
+    )
+    wrong_cutoff_manifest = {
+        **wrong_cutoff_manifest_body,
+        Keyword("manifest/root"): wrong_cutoff_manifest_root,
+        Keyword("manifest/signature"): signing_key.sign(
+            wrong_cutoff_manifest_root[7:].encode("ascii")
+        ).signature.hex(),
+    }
+    wrong_cutoff_inputs = {
+        **inputs,
+        "disposition-manifest": wrong_cutoff_manifest,
+        "trusted-disposition-manifest-root": wrong_cutoff_manifest_root,
+    }
+    wrong_cutoff_attempt = independently_verify_closed_report(report, wrong_cutoff_inputs)
+    assert wrong_cutoff_attempt["valid"] is False
+    assert wrong_cutoff_attempt["error"] == "closure-report-reconstruction-mismatch"
+    wrong_cutoff_report = wrong_cutoff_attempt["artifact"]
+    assert wrong_cutoff_report[Keyword("closure/status")] == Keyword("blocked")
+    assert wrong_cutoff_report[Keyword("closure/root")] is None
+    assert wrong_cutoff_report[Keyword("closure/disposition-manifest-root")] is None
+    assert wrong_cutoff_report[Keyword("closure/blockers")] == [
+        Keyword("disposition-cutoff-sequence-mismatch")
+    ]
+    assert wrong_cutoff_report[Keyword("report/root")] == (
+        "sha256:4ad6950db4dce82c125c175ed974b72f0def0792fb4ee94d5755fc28b139373a"
+    )
+    assert independently_verify_closed_report(
+        wrong_cutoff_report, wrong_cutoff_inputs
+    )["valid"] is True
+
+    extra_disposition_manifest_body = {
+        **manifest_body,
+        Keyword("manifest/cutoff-label"): "full-closure-extra-disposition-root",
+        Keyword("manifest/disposition-roots"): [root("full-closure-extra-disposition")],
+    }
+    extra_disposition_manifest_root = domain_hash(
+        "PRF_RESEARCH_CHALLENGE_DISPOSITION_MANIFEST_V1",
+        extra_disposition_manifest_body,
+    )
+    extra_disposition_manifest = {
+        **extra_disposition_manifest_body,
+        Keyword("manifest/root"): extra_disposition_manifest_root,
+        Keyword("manifest/signature"): signing_key.sign(
+            extra_disposition_manifest_root[7:].encode("ascii")
+        ).signature.hex(),
+    }
+    extra_disposition_inputs = {
+        **inputs,
+        "disposition-manifest": extra_disposition_manifest,
+        "trusted-disposition-manifest-root": extra_disposition_manifest_root,
+    }
+    extra_disposition_attempt = independently_verify_closed_report(
+        report, extra_disposition_inputs
+    )
+    assert extra_disposition_attempt["valid"] is False
+    assert extra_disposition_attempt["error"] == "closure-report-reconstruction-mismatch"
+    extra_disposition_report = extra_disposition_attempt["artifact"]
+    assert extra_disposition_report[Keyword("closure/status")] == Keyword("blocked")
+    assert extra_disposition_report[Keyword("closure/root")] is None
+    assert extra_disposition_report[Keyword("closure/disposition-manifest-root")] is None
+    assert extra_disposition_report[Keyword("closure/blockers")] == [
+        Keyword("manifest-disposition-order-mismatch"),
+        Keyword("manifest-disposition-set-mismatch"),
+    ]
+    assert extra_disposition_report[Keyword("report/root")] == (
+        "sha256:38c7bb158ce3d320cafdd9016a7e808aac579b7a576a67ce664828fb2279c60e"
+    )
+    assert independently_verify_closed_report(
+        extra_disposition_report, extra_disposition_inputs
+    )["valid"] is True
+
+    duplicate_manifest_body = {
+        **manifest_body,
+        Keyword("manifest/cutoff-label"): "full-closure-duplicate-disposition-root",
+        Keyword("manifest/disposition-roots"): [
+            root("full-closure-extra-disposition"),
+            root("full-closure-extra-disposition"),
+        ],
+    }
+    duplicate_manifest_root = domain_hash(
+        "PRF_RESEARCH_CHALLENGE_DISPOSITION_MANIFEST_V1", duplicate_manifest_body
+    )
+    duplicate_manifest = {
+        **duplicate_manifest_body,
+        Keyword("manifest/root"): duplicate_manifest_root,
+        Keyword("manifest/signature"): signing_key.sign(
+            duplicate_manifest_root[7:].encode("ascii")
+        ).signature.hex(),
+    }
+    duplicate_manifest_inputs = {
+        **inputs,
+        "disposition-manifest": duplicate_manifest,
+        "trusted-disposition-manifest-root": duplicate_manifest_root,
+    }
+    duplicate_manifest_attempt = independently_verify_closed_report(
+        report, duplicate_manifest_inputs
+    )
+    assert duplicate_manifest_attempt["valid"] is False
+    assert duplicate_manifest_attempt["error"] == "closure-report-reconstruction-mismatch"
+    duplicate_manifest_report = duplicate_manifest_attempt["artifact"]
+    assert duplicate_manifest_report[Keyword("closure/status")] == Keyword("blocked")
+    assert duplicate_manifest_report[Keyword("closure/root")] is None
+    assert duplicate_manifest_report[Keyword("closure/disposition-manifest-root")] is None
+    assert duplicate_manifest_report[Keyword("closure/blockers")] == [
+        Keyword("invalid-disposition-root-list")
+    ]
+    assert duplicate_manifest_report[Keyword("report/root")] == (
+        "sha256:f1431dc934c802a518473d2f4189cf13e8120ed6bff7787f96b02e5cd2f68ad6"
+    )
+    direct_duplicate_manifest = independently_verify_disposition_snapshot(
+        inputs["policy"], inputs["completeness"],
+        inputs["disposition-authority"], inputs["dispositions"],
+        duplicate_manifest, inputs["trusted-policy-root"],
+        inputs["trusted-disposition-authority-root"],
+        inputs["completeness"][Keyword("completeness/root")],
+        duplicate_manifest_root,
+    )
+    assert direct_duplicate_manifest["valid"] is False
+    assert direct_duplicate_manifest["error"] == "invalid-manifest-schema"
+    assert independently_verify_closed_report(
+        duplicate_manifest_report, duplicate_manifest_inputs
+    )["valid"] is True
+
+    malformed_root_list_body = {
+        **manifest_body,
+        Keyword("manifest/cutoff-label"): "full-closure-malformed-disposition-root",
+        Keyword("manifest/cutoff-sequence"): 1,
+        Keyword("manifest/disposition-roots"): ["not-a-sha256-root"],
+    }
+    malformed_root_list_root = domain_hash(
+        "PRF_RESEARCH_CHALLENGE_DISPOSITION_MANIFEST_V1", malformed_root_list_body
+    )
+    malformed_root_list_manifest = {
+        **malformed_root_list_body,
+        Keyword("manifest/root"): malformed_root_list_root,
+        Keyword("manifest/signature"): signing_key.sign(
+            malformed_root_list_root[7:].encode("ascii")
+        ).signature.hex(),
+    }
+    malformed_root_list_inputs = {
+        **inputs,
+        "disposition-manifest": malformed_root_list_manifest,
+        "trusted-disposition-manifest-root": malformed_root_list_root,
+    }
+    malformed_root_list_attempt = independently_verify_closed_report(
+        report, malformed_root_list_inputs
+    )
+    assert malformed_root_list_attempt["valid"] is False
+    assert malformed_root_list_attempt["error"] == "closure-report-reconstruction-mismatch"
+    malformed_root_list_report = malformed_root_list_attempt["artifact"]
+    assert malformed_root_list_report[Keyword("closure/blockers")] == [
+        Keyword("invalid-disposition-root-list")
+    ]
+    assert malformed_root_list_report[Keyword("report/root")] == (
+        "sha256:f1431dc934c802a518473d2f4189cf13e8120ed6bff7787f96b02e5cd2f68ad6"
+    )
+    assert independently_verify_closed_report(
+        malformed_root_list_report, malformed_root_list_inputs
+    )["valid"] is True
 
     substituted_ratification_inputs = dict(inputs)
     substituted_ratification = dict(inputs["ratification-artifact"])
@@ -8077,4 +8558,48 @@ def test_independent_multi_source_universe_reconstructs_completeness_root():
     )
     assert fork_universe["error"] == "supersession-fork"
     assert fork_universe["producer-errors"] == ["supersession-fork"]
+
+
+def test_resolution_acceptance_context_schema_has_blocked_and_satisfied_forms():
+    schema_path = Path(
+        "framework/schemas/prf-research-resolution-acceptance-context.v1.json"
+    )
+    schema = json.loads(schema_path.read_text())
+    blocked = {
+        "schema/version": "prf/research-resolution-acceptance-context.v1",
+        "profile/status": "blocked",
+        "profile/closure-report-root": None,
+        "profile/closure-root": None,
+        "profile/manifest-root": None,
+        "profile/manifest-verifier-root": None,
+        "profile/acceptance-policy-root": None,
+        "profile/independence-policy-root": None,
+        "profile/assessment-root": None,
+        "profile/assessment-verifier-root": None,
+        "profile/operational-authority?": False,
+        "profile/errors": ["historical-closure-not-verified"],
+        "profile/root": None,
+    }
+    Draft202012Validator(schema).validate(blocked)
+    with pytest.raises(ValidationError):
+        Draft202012Validator(schema).validate({**blocked, "profile/errors": []})
+    satisfied = {
+        **blocked,
+        "profile/status": "satisfied",
+        "profile/closure-report-root": root("closure-report"),
+        "profile/closure-root": root("closure"),
+        "profile/manifest-root": root("manifest"),
+        "profile/manifest-verifier-root": root("manifest-verifier"),
+        "profile/acceptance-policy-root": root("acceptance-policy"),
+        "profile/independence-policy-root": root("independence-policy"),
+        "profile/assessment-root": root("assessment"),
+        "profile/assessment-verifier-root": root("assessment-verifier"),
+        "profile/errors": [],
+        "profile/root": root("profile"),
+    }
+    Draft202012Validator(schema).validate(satisfied)
+    with pytest.raises(ValidationError):
+        Draft202012Validator(schema).validate(
+            {**satisfied, "profile/operational-authority?": True}
+        )
 

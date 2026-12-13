@@ -28,6 +28,8 @@
                           verify-research-accepted-risk-exception
                           derive-research-resolution-closure-report
                           verify-research-resolution-closure-report
+                          derive-research-independence-aware-acceptance
+                          validate-research-independence-aware-acceptance
                           verify-research-remediation
                           validate-research-remediation-verification
                           replay-research-remediation-verification
@@ -63,6 +65,7 @@
              "research-challenge-accepted-risk.v1"
              "research-accepted-risk-verification.v1"
              "research-resolution-closure-report.v1"
+             "research-resolution-acceptance-context.v1"
              "research-remediation-verification.v1"
              "research-method-verification.v1"
              "research-resolution-view.v2"
@@ -97,6 +100,7 @@
   resolver-sim.benchmark.research-claim-acceptance
   resolver-sim.benchmark.research-claim-lifecycle
   resolver-sim.research.resolution-lifecycle
+  resolver-sim.research.resolution-acceptance-context
   resolver-sim.research.remediation-verification
   resolver-sim.research.method-verification
   resolver-sim.research.resolution-readback-v2
@@ -140,6 +144,7 @@
   resolver-sim.research.ratification
   resolver-sim.research.resolution-view
   resolver-sim.research.resolution-lifecycle
+  resolver-sim.research.resolution-acceptance-context
   resolver-sim.research.remediation-verification
   resolver-sim.research.method-verification
   resolver-sim.research.resolution-readback-v2
@@ -179,6 +184,7 @@
                  resolver-sim.research.ratification
                  resolver-sim.research.resolution-view
                  resolver-sim.research.resolution-lifecycle
+                 resolver-sim.research.resolution-acceptance-context
                  resolver-sim.research.remediation-verification
                  resolver-sim.research.method-verification
                  resolver-sim.research.resolution-readback-v2
