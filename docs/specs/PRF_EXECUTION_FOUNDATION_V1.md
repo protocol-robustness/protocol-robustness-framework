@@ -379,6 +379,8 @@ Implementation increment (2026-12-14): The generic `resolver-sim.execution.api/c
 
 Implementation increment (2026-12-14): Generic recovery receipts can now retain sorted `:recovery/reexecuted-work-roots`. Research resume records the cells actually dispatched through the existing executor; benchmark recovery records chunks newly completed since its predecessor snapshot. The field is optional for backward compatibility and is included in the receipt root when populated. A benchmark lease attempt that produced no completed chunk is not mislabeled as executed work. This source behavior has not been qualified.
 
+Implementation increment (2026-12-14): Researcher-challenge payout replay now treats a recorded-paid assertion as terminal for that obligation within the replayed history. Later payout actions cannot replace it with pending or failed status, preserving the historical settlement assertion through checkpoint binding and recovery. This remains scoped to one replayed history: payout assertions are not chain-authenticated, and independent histories do not share a payment ledger.
+
 Authority boundary: This amendment owns generic execution checkpoint and recovery mechanics: work/result retention, outstanding-work reconstruction, fencing, resume and execution evidence. It does not define application-instance identity, domain-specific starting or realised statements, accounting policy, economic closure, or research acceptance. Those remain owned by PRF Manifest Application and Execution V1 and the relevant domain contracts. An execution checkpoint may bind an application state root; it must not replace or reinterpret that state.
 Approach
 - Reuse existing checkpoint, coordination, evidence and authoritative progression mechanisms.
