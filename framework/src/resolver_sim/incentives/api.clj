@@ -13,4 +13,7 @@
 (def valid-reward-proposal? reward/valid-proposal?)
 (def build-reward-obligation reward/build-obligation)
 (def valid-reward-obligation? reward/valid-obligation?)
+(def reward-checkpoint-manifest-bindings reward/checkpoint-manifest-bindings)
+(def verify-reward-checkpoint-manifest-binding
+  reward/verify-checkpoint-manifest-binding)
 (def verify-adversarial-finding-lineage reward/verify-adversarial-finding-lineage)

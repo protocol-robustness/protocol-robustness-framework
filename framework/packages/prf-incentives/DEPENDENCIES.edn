@@ -11,6 +11,8 @@
    :eligibility [evaluate-reward-eligibility valid-reward-eligibility?]
    :proposal [build-reward-proposal valid-reward-proposal?]
    :obligation [build-reward-obligation valid-reward-obligation?]
+   :checkpoint [reward-checkpoint-manifest-bindings
+                verify-reward-checkpoint-manifest-binding]
    :lineage [verify-adversarial-finding-lineage]}}
  :contracts ["researcher-reward-policy.v1"
              "researcher-reward-eligibility.v1"

@@ -26,6 +26,8 @@
 (def replay-controlled network/replay-controlled)
 (def append-controlled-action network/append-controlled-action)
 (def history-checkpoint network/history-checkpoint)
+(def execution-checkpoint-bindings network/execution-checkpoint-bindings)
+(def verify-execution-checkpoint-binding network/verify-execution-checkpoint-binding)
 (def verify-history-checkpoint network/verify-history-checkpoint)
 (def controlled-history-checkpoint network/controlled-history-checkpoint)
 (def verify-controlled-history-checkpoint network/verify-controlled-history-checkpoint)

@@ -523,6 +523,67 @@
   [config history]
   (checkpoint-from-state config (replay config history)))
 
+(defn execution-checkpoint-bindings
+  "Bind an existing accepted obligation and its complete replayed challenge
+   payout history to a generic execution manifest.
+
+   The payout-record root preserves the recorded status and external reference,
+   including an empty record set. An empty set is not evidence that no external
+   payment occurred; the adapter does not authenticate payment or chain state."
+  [config history obligation-root]
+  (ensure! (reference/valid-sha256-ref? obligation-root) :invalid-obligation-root)
+  (let [state (replay config history)
+        matches (filter #(= obligation-root
+                           (get-in % [:obligation :researcher-reward-obligation/root]))
+                        (vals (:reviews state)))
+        _ (ensure! (= 1 (count matches)) :unknown-or-ambiguous-reward-obligation)
+        review (first matches)
+        _ (ensure! (and (= :accepted (:decision review))
+                        (:incentive/eligible? review))
+                   :reward-obligation-not-accepted)
+        checkpoint (history-checkpoint config history)
+        payout-records (->> (get-in state [:payouts obligation-root] [])
+                            (sort-by :record/action-root)
+                            (mapv #(select-keys % [:record/action-root
+                                                   :payout/status
+                                                   :external/reference])))
+        payout-records-root
+        (root :researcher-challenge-payout-history
+              {:configuration/root (:configuration/root checkpoint)
+               :network/root (:network/root checkpoint)
+               :history/root (:history/root checkpoint)
+               :obligation/root obligation-root
+               :payout/records payout-records})]
+    {:checkpoint/starting-basis-root (:history/root checkpoint)
+     :checkpoint/evidence-roots
+     (into (sorted-map)
+           {:researcher-challenge/configuration (:configuration/root checkpoint)
+            :researcher-challenge/network (:network/root checkpoint)
+            :researcher-challenge/history (:history/root checkpoint)
+            :researcher-challenge/obligation obligation-root
+            :researcher-challenge/payout-history payout-records-root})}))
+
+(defn verify-execution-checkpoint-binding
+  "Verify that a generic execution manifest commits the exact replayed
+   researcher-challenge history and accepted obligation supplied by its owner."
+  [execution-manifest config history obligation-root]
+  (try
+    (let [expected (execution-checkpoint-bindings config history obligation-root)
+          declared (or (:checkpoint/evidence-roots execution-manifest) {})
+          errors (cond-> []
+                   (not= (:checkpoint/starting-basis-root expected)
+                         (:checkpoint/starting-basis-root execution-manifest))
+                   (conj :researcher-challenge/checkpoint-starting-basis-mismatch)
+                   (not (every? (fn [[id evidence-root]]
+                                  (= evidence-root (get declared id)))
+                                (:checkpoint/evidence-roots expected)))
+                   (conj :researcher-challenge/checkpoint-evidence-not-committed))]
+      {:valid? (empty? errors) :errors errors})
+    (catch Exception error
+      {:valid? false
+       :errors [:researcher-challenge/invalid-execution-checkpoint-binding]
+       :message (.getMessage error)})))
+
 (defn verify-history-checkpoint
   "Return fully replayed state only when configuration and complete history
    match an externally trusted checkpoint. Does not establish latestness."

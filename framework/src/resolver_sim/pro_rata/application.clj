@@ -1,6 +1,7 @@
 (ns resolver-sim.pro-rata.application
   "Exact authorization and full-application receipts for refined pro-rata effects."
   (:require [resolver-sim.hash.canonical :as hc]
+            [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.economics.effects :as effects]
             [resolver-sim.pro-rata.allocation :as allocation]
             [resolver-sim.pro-rata.evidence :as evidence]
@@ -185,3 +186,57 @@
    :protected-state {:before-root (:state-before/root receipt)
                      :after-root (:state-after/root receipt)
                      :receipt-root (:applied-effect-receipt/root receipt)}})
+
+(defn- checkpoint-ref [value]
+  (try (hash-ref/sha256-ref value) (catch Exception _ nil)))
+
+(defn checkpoint-manifest-bindings
+  "Derive generic execution-manifest bindings from a validated applied receipt.
+
+   The execution manifest commits the effect receipt, authorisation and both
+   state roots. Its starting basis is the receipt's resulting state. V2 receipts
+   require their compilation, canonical transition and retained-body resolver."
+  ([receipt]
+   (checkpoint-manifest-bindings receipt nil nil nil))
+  ([receipt compilation canonical-transition resolve-body]
+   (let [valid? (if (= receipt-v2-schema (:schema-version receipt))
+                  (receipt-valid? receipt compilation canonical-transition resolve-body)
+                  (receipt-valid? receipt))
+         receipt-root (checkpoint-ref (:applied-effect-receipt/root receipt))
+         authorization-root (checkpoint-ref (:authorization/root receipt))
+         state-before-root (checkpoint-ref (:state-before/root receipt))
+         state-after-root (checkpoint-ref (:state-after/root receipt))]
+     (when-not (and valid? receipt-root authorization-root state-before-root state-after-root)
+       (throw (ex-info "Cannot bind an invalid protected pro-rata receipt to execution"
+                       {:reason :invalid-pro-rata-checkpoint-receipt})))
+     {:checkpoint/starting-basis-root state-after-root
+      :checkpoint/evidence-roots
+      (into (sorted-map)
+            {:pro-rata/applied-effect-receipt receipt-root
+             :pro-rata/authorization authorization-root
+             :pro-rata/state-before state-before-root
+             :pro-rata/state-after state-after-root})})))
+
+(defn verify-checkpoint-manifest-binding
+  "Verify that a research execution manifest commits the validated receipt and
+   begins from its resulting state. The caller still validates the manifest's
+   schema and root through its owning execution-manifest contract."
+  ([execution-manifest receipt]
+   (verify-checkpoint-manifest-binding execution-manifest receipt nil nil nil))
+  ([execution-manifest receipt compilation canonical-transition resolve-body]
+   (try
+     (let [expected (checkpoint-manifest-bindings receipt compilation
+                                                   canonical-transition resolve-body)
+           declared-evidence (or (:checkpoint/evidence-roots execution-manifest) {})
+           errors (cond-> []
+                    (not= (:checkpoint/starting-basis-root expected)
+                          (:checkpoint/starting-basis-root execution-manifest))
+                    (conj :pro-rata/checkpoint-starting-state-mismatch)
+                    (not (every? (fn [[id root]] (= root (get declared-evidence id)))
+                                 (:checkpoint/evidence-roots expected)))
+                    (conj :pro-rata/checkpoint-evidence-not-committed))]
+       {:valid? (empty? errors) :errors errors})
+     (catch Exception error
+       {:valid? false
+        :errors [:pro-rata/invalid-checkpoint-manifest-binding]
+        :message (.getMessage error)}))))

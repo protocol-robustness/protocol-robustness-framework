@@ -9,6 +9,7 @@
             [resolver-sim.economics.with-bounty.payout-evidence :as payout]
             [resolver-sim.economics.with-bounty.rpc-observation :as rpc-observation]
             [resolver-sim.hash.canonical :as hc]
+            [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.signed-external-decision :as sed]))
 
 (def schema "obligation-settlement.v1")
@@ -357,3 +358,56 @@
     (catch Exception e
       {:valid? false :reason :settlement-evidence-invalid
        :detail (ex-data e)})))
+
+(defn checkpoint-manifest-bindings
+  "Bind a replay-verified bounty settlement to a generic execution manifest.
+
+   The settled payable becomes the starting basis. The manifest also commits
+   both payable states, backing, payout evidence, chain observation and the
+   canonical settlement. Callers must retain the verifier inputs for
+   independent reproduction; these references do not add trust to their
+   underlying authorities."
+  [settlement-input]
+  (let [{:keys [settlement payable-before payable-after backing]} settlement-input
+        verification (verify-settlement settlement-input)
+        ref hash-ref/sha256-ref]
+    (when-not (and (:valid? verification)
+                   (every? some? [(:payable/hash payable-before)
+                                  (:payable/hash payable-after)
+                                  (:backing/hash backing)
+                                  (:settlement/root settlement)]))
+      (throw (ex-info "Cannot bind an invalid bounty settlement to execution"
+                      {:reason :invalid-bounty-settlement
+                       :verification verification})))
+    {:checkpoint/starting-basis-root (ref (:payable/hash payable-after))
+     :checkpoint/evidence-roots
+     (into (sorted-map)
+           {:bounty/payable-id
+            (ref (hc/domain-hash :bounty-payable-id
+                                 {:payable/id (:payable/id payable-after)}))
+            :bounty/payable-before (ref (:payable/hash payable-before))
+            :bounty/payable-after (ref (:payable/hash payable-after))
+            :bounty/backing (ref (:backing/hash backing))
+            :bounty/payout-evidence (ref (:settlement/payout-evidence-root settlement))
+            :bounty/chain-observation (ref (:settlement/observation-root settlement))
+            :bounty/settlement (ref (:settlement/root settlement))})}))
+
+(defn verify-checkpoint-manifest-binding
+  "Verify that a manifest starts from the settled payable and commits every
+   reference derived from replaying the retained settlement evidence."
+  [execution-manifest settlement-input]
+  (try
+    (let [expected (checkpoint-manifest-bindings settlement-input)
+          declared (or (:checkpoint/evidence-roots execution-manifest) {})
+          errors (cond-> []
+                   (not= (:checkpoint/starting-basis-root expected)
+                         (:checkpoint/starting-basis-root execution-manifest))
+                   (conj :bounty/checkpoint-starting-state-mismatch)
+                   (not (every? (fn [[id root]] (= root (get declared id)))
+                                (:checkpoint/evidence-roots expected)))
+                   (conj :bounty/checkpoint-evidence-not-committed))]
+      {:valid? (empty? errors) :errors errors})
+    (catch Exception error
+      {:valid? false
+       :errors [:bounty/invalid-checkpoint-manifest-binding]
+       :message (.getMessage error)})))

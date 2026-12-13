@@ -6,6 +6,8 @@
    reward ledger and does not prove chain consensus."
   (:require [clojure.string :as str]
             [resolver-sim.economics.with-bounty.rpc-observation :as rpc-observation]
+            [resolver-sim.hash.canonical :as hc]
+            [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.network.researcher-challenges :as challenges]
             [resolver-sim.research.researcher-challenge-payee :as payee]))
 
@@ -115,3 +117,43 @@
      :verification/policy-demo-only? (:policy/demo-only? consent)
      :verification/rpc-head (:rpc-head chain-check)
      :verification/ancestry-block-count (:ancestry-block-count chain-check)}))
+
+(defn execution-checkpoint-bindings
+  "Bind a replay-derived obligation and a recomputed transfer observation to
+   the existing generic execution manifest contract.
+
+   The transfer report is recomputed from the retained history, researcher
+   consent, policy and RPC inputs. Its root preserves the exact observation
+   alongside the challenge adapter's obligation and recorded payout history;
+   it does not turn the configured RPC source into a consensus proof."
+  [{:keys [config history] :as input}]
+  (let [verification (verify-transfer input)
+        history-bindings (challenges/execution-checkpoint-bindings
+                          config history (:obligation/root verification))
+        verification-root
+        (hash-ref/sha256-ref
+         (hc/domain-hash :researcher-challenge-transfer-verification-v1
+                         verification))]
+    (-> history-bindings
+        (update :checkpoint/evidence-roots assoc
+                :researcher-challenge/transfer-verification verification-root))))
+
+(defn verify-execution-checkpoint-binding
+  "Recompute a payout transfer and require the manifest to commit its exact
+   obligation history, starting basis and transfer-verification projection."
+  [execution-manifest input]
+  (try
+    (let [expected (execution-checkpoint-bindings input)
+          declared (or (:checkpoint/evidence-roots execution-manifest) {})
+          errors (cond-> []
+                   (not= (:checkpoint/starting-basis-root expected)
+                         (:checkpoint/starting-basis-root execution-manifest))
+                   (conj :researcher-challenge-transfer/checkpoint-starting-state-mismatch)
+                   (not (every? (fn [[id root]] (= root (get declared id)))
+                                (:checkpoint/evidence-roots expected)))
+                   (conj :researcher-challenge-transfer/checkpoint-evidence-not-committed))]
+      {:valid? (empty? errors) :errors errors})
+    (catch Exception error
+      {:valid? false
+       :errors [:researcher-challenge-transfer/invalid-checkpoint-binding]
+       :message (.getMessage error)})))

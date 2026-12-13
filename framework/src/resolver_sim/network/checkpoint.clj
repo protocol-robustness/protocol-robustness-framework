@@ -702,6 +702,81 @@
                  :checkpoint/root (:checkpoint/root checkpoint)
                  :local-verification local))))))
 
+(defn execution-checkpoint-bindings
+  "Verify and bind a network checkpoint as the starting basis of generic
+   execution.
+
+   The owning network verifier replays the transition from trusted predecessor
+   context. Manifest evidence preserves the checkpoint state, accepted-event
+   manifest and authority roots, plus whether verification was local or
+   certificate-backed. This does not establish global latestness."
+  [checkpoint certificate context]
+  (let [verification (verify-checkpoint checkpoint certificate context)]
+    (when-not (:valid? verification)
+      (throw (ex-info "Cannot bind an invalid network checkpoint to execution"
+                      {:reason :invalid-network-checkpoint
+                       :verification (dissoc verification :state)})))
+    (let [verification-projection
+          (cond-> {:checkpoint/root (:checkpoint/root checkpoint)
+                   :checkpoint/sequence (:checkpoint/sequence checkpoint)
+                   :checkpoint/epoch (:checkpoint/epoch checkpoint)
+                   :verification/status (:status verification)
+                   :verification/valid? true
+                   :verification/errors []}
+            certificate
+            (assoc :certificate/root (:certificate/root certificate))
+            (:eligible-signer-count verification)
+            (assoc :verification/eligible-signer-count
+                   (:eligible-signer-count verification))
+            (:required-threshold verification)
+            (assoc :verification/required-threshold (:required-threshold verification))
+            (:quorum-safety verification)
+            (assoc :verification/quorum-safety (:quorum-safety verification)))
+          evidence (cond->
+                    {:network/checkpoint (:checkpoint/root checkpoint)
+                     :network/genesis (:network/genesis-root checkpoint)
+                     :network/checkpoint-state (:checkpoint/dag-state-root checkpoint)
+                     :network/checkpoint-events
+                     (:checkpoint/accepted-event-manifest-root checkpoint)
+                     :network/checkpoint-governing-policy
+                     (:checkpoint/governing-policy-root checkpoint)
+                     :network/checkpoint-governing-membership
+                     (:checkpoint/governing-membership-root checkpoint)
+                     :network/checkpoint-resulting-policy
+                     (:checkpoint/resulting-policy-root checkpoint)
+                     :network/checkpoint-resulting-membership
+                     (:checkpoint/resulting-membership-root checkpoint)}
+                      certificate
+                      (assoc :network/checkpoint-certificate
+                             (:certificate/root certificate)))
+          verification-root
+          (root :network-checkpoint-execution-binding-v1 verification-projection)]
+      {:checkpoint/starting-basis-root (:checkpoint/root checkpoint)
+       :checkpoint/evidence-roots
+       (into (sorted-map)
+             (assoc evidence :network/checkpoint-verification verification-root))})))
+
+(defn verify-execution-checkpoint-binding
+  "Re-run network checkpoint verification and require a manifest to commit
+   the resulting starting basis and evidence references."
+  [execution-manifest checkpoint certificate context]
+  (try
+    (let [expected (execution-checkpoint-bindings checkpoint certificate context)
+          declared (or (:checkpoint/evidence-roots execution-manifest) {})
+          errors (cond-> []
+                   (not= (:checkpoint/starting-basis-root expected)
+                         (:checkpoint/starting-basis-root execution-manifest))
+                   (conj :network-checkpoint/checkpoint-starting-state-mismatch)
+                   (not (every? (fn [[id reference]]
+                                  (= reference (get declared id)))
+                                (:checkpoint/evidence-roots expected)))
+                   (conj :network-checkpoint/evidence-not-committed))]
+      {:valid? (empty? errors) :errors errors})
+    (catch Exception error
+      {:valid? false
+       :errors [:network-checkpoint/invalid-execution-binding]
+       :message (.getMessage error)})))
+
 (defn verify-history
   "Replay a linear checkpoint history from an independently pinned genesis.
 
