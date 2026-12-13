@@ -1,16 +1,17 @@
-PRF Manifest Application and Execution V1 — Extension
-Multi-Actor Settlement, Rounding and Executable Examination
-I would add this as a dedicated section to PRF_MANIFEST_APPLICATION_AND_EXECUTION_V1.md, rather than introduce another large specification.
+PRF Manifest Application and Execution V1 — Multi-Actor Settlement Reference-Case Annex
+
+Status: Non-normative reference-case proposal; not an additional implementation contract.
+Parent: [PRF Manifest Application and Execution V1](PRF_MANIFEST_APPLICATION_AND_EXECUTION_V1.md).
+Related execution contract: [PRF Execution Foundation V1](PRF_EXECUTION_FOUNDATION_V1.md).
+
+This annex records settlement scenarios that can exercise the existing application, allocation, accounting, research-examination and execution-checkpoint machinery. It owns no application-instance schema, settlement lifecycle, allocator, rounding algorithm, examination runner, or checkpoint/recovery contract. The parent application specification owns domain progression and accounting; existing pro-rata contracts own allocation and rounding semantics; the execution foundation owns generic execution checkpoints and recovery. The cases below are illustrative requirements for future fixtures, not adopted schemas or evidence that the cases have been implemented.
 
 Multi-actor settlement is a particularly useful reference application because a mathematically correct allocation does not necessarily produce fair settlement across multiple actors, transactions or recovery rounds.
 
 Rounding provides an excellent example of why PRF needs executable examination, counterexamples and progression-level verification.
-Approach
-- Make settlement participants, obligations, rounding and residual policies explicit.
-- Reuse the existing pro-rata allocator, settlement lifecycle and simulation machinery.
-- Provide executable examples that reveal differences between apparently equivalent economic operations.
-1. Multi-actor settlement
-A settlement application should support multiple contributing parties, beneficiaries, obligations and settlement rounds.
+Use the cases to identify the application inputs and existing policy references a future fixture must bind. Do not add policy semantics here when they already belong to the allocation or application contracts.
+1. Multi-actor settlement case
+This case considers multiple contributing parties, beneficiaries, obligations and settlement rounds. It does not prescribe a new settlement contract.
 Contributing actorsFunder A
 40
 
@@ -66,18 +67,8 @@ Recovery	Independent rounding or cumulative entitlement policy
 Restrictions	Which resources can satisfy which obligations
 
 The last four dimensions are particularly important in multi-actor applications.
-3. Executable examination examples
-These should become first-class PRF examination fixtures, rather than just examples in documentation.
-
-I have also created and executed a small, dependency-free reference implementation using exact rational arithmetic.
-PRF Settlement Rounding — Executable Examples⁠
-Python · Six executable examinations · All assertions passed
-
-Run locally:
-python3 prf_settlement_rounding_examples.py
-
-
-This is an independent educational model, not an invocation or qualification of the actual PRF implementation.
+3. Illustrative examination cases (not executable fixtures)
+The cases below give candidate inputs and expected calculations for future fixtures. No runnable rounding script is included in this repository, and these examples are not executions or qualification of PRF.
 Examination 1 — Rounding and deterministic tie-breaking
 Three actors have equal claims on 10 indivisible units.
 Equal-weight settlement
@@ -112,7 +103,7 @@ Questions to examine:
 - Is the extra unit allocated according to the committed tie-break policy?
 - Can a participant manipulate their allocation identity to gain priority?
 - Can another implementation independently reproduce the rounding witness?
-The executable example examines all six input permutations.
+The candidate fixture should examine all six input permutations.
 Examination 2 — Independent settlement versus pooled settlement
 Three funders each contribute one indivisible unit. Three beneficiaries have equal weights.
 Pool before allocation
@@ -307,8 +298,8 @@ This example uses independent proportional allocation over the remaining eligibl
 
 Further examination variants should include restricted reserves, unequal priority, binding caps, repeated one-unit recoveries and different recovery funding sources.
 
-4. Manifest representation
-The settlement manifest should identify the applicable policy rather than independently implement rounding semantics.
+4. Illustrative manifest references
+A settlement manifest should reference the applicable, already-defined policy rather than independently implement rounding semantics. The following YAML is only an authoring sketch; it is not a PRF schema and does not authorize new fields or policies.
 
 Illustrative authoring form:
 manifest: prf/multi-actor-settlement
@@ -362,8 +353,8 @@ The sealed manifest must bind exact policy and definition roots. This YAML is an
 Importantly, an examination does not have to conclude that every property holds.
 
 A manifest could explicitly declare that resource monotonicity is not guaranteed by its selected allocation policy, while still requiring researchers to investigate and quantify that behaviour.
-5. Executable examination as a PRF capability
-I would make Examination a prominent part of the manifest architecture.
+5. Mapping cases to existing examination machinery
+These cases can be represented using existing research definitions, scenario execution, benchmark measures and comparison machinery. This section does not define a new examination artifact or execution capability.
 
 An examination is a defined procedure for investigating a property, behaviour or claim against exact application definitions and circumstances.
 Component	Responsibility
@@ -403,9 +394,7 @@ examination:
 
 A research examination of this kind must report the counterexample when it finds it, even though every underlying allocator execution is mathematically correct.
 
-The implementation should reuse existing research definitions, scenario execution, benchmark measures, curiosity requirements and comparison machinery.
-
-There is no need to create another examination execution engine.
+The fixture author must bind the exact application inputs, existing policy roots and selected measures using their owning contracts. No parallel examination engine is proposed.
 6. Rounding examination coverage
 ID	Examination	Required evaluation
 MSR-01	Exact quota and remainder	Correct integer allocation
@@ -425,9 +414,9 @@ MSR-14	Multiple assets	Separate accounting and conservation
 MSR-15	Cross-implementation execution	Clojure, Rust and Solidity conformance
 MSR-16	Independent witness verification	Reproducible rounding and settlement evidence
 
-The six executable examples provided above establish a starting point for this suite, not completion of the full matrix.
-7. Researcher-facing application
-This would make an excellent public PRF demonstration.
+The six illustrative examinations above are not checked-in executable fixtures and do not establish implementation coverage. They identify candidate cases for a future fixture suite.
+7. Optional presentation idea (out of scope)
+The following laboratory sketch is a possible presentation of the reference cases. It is not a required PRF interface and does not add a user-facing execution contract.
 Proposed PRF examination interfaceMulti-Actor Settlement Laboratory
 Examine how different allocation, rounding and settlement policies affect economic outcomes.
 
@@ -458,24 +447,15 @@ Examine outstanding obligations
 
 Every examination should expose its inputs, selected policy, exact results, witnesses and reproduction procedure.
 The public laboratory would demonstrate that PRF is not merely a financial primitive library. It enables researchers to investigate the robustness and economic consequences of combining primitives.
-8. Minimal additional implementation work
-Task	Scope
-MSR-01	Define settlement aggregation and rounding scope
-MSR-02	Bind actor, beneficiary, obligation and allocation-row identities
-MSR-03	Add executable examination fixtures using the existing allocator
-MSR-04	Add multi-round settlement and recovery examinations to the simulator
-MSR-05	Expose witnesses, counterexamples and comparison results
-MSR-06	Integrate examination results into manifest assurance and qualification
+8. Reference-fixture backlog
+Work item	Scope
+MSR-W01	Map each case to existing aggregation and rounding policy contracts
+MSR-W02	Map actor, beneficiary, obligation and allocation-row identities to existing schemas
+MSR-W03	Add executable examination fixtures using the existing allocator
+MSR-W04	Add multi-round settlement and recovery examinations to the simulator
+MSR-W05	Expose witnesses, counterexamples and comparison results
+MSR-W06	Integrate examination results into manifest assurance and qualification
 
-These should extend existing MAE, EAS and pro-rata qualification tasks rather than establish a separate subsystem.
-9. Additional architectural significance
-The combination of manifests and executable examinations gives PRF a useful distinction between four activities:
-Activity	Question
-Definition	What does this mechanism intend to do?
-Execution	What does it actually do?
-Examination	How does its behaviour change under different circumstances?
-Assurance	Which claims about its behaviour are justified?
-
-For multi-actor settlement, researchers can examine not only whether funds are conserved, but whether a mechanism is sensitive to ordering, fragmentation, identity, rounding, recovery and adversarial economic incentives.
-
-That is a substantially stronger proposition than demonstrating a successful pro-rata calculation.
+These are candidate fixture and verification tasks to attach to existing Manifest Application and Execution (MAE), Economic and Assurance Simulation (EAS), and pro-rata work. They do not create new implementation owners or subsystems. MSR-W01 and MSR-W02 map cases to existing allocation/application policy and identity contracts; MSR-W03–MSR-W06 exercise those contracts through existing entry points. The separate MSR-01–MSR-16 identifiers in Section 6 name examination cases, not implementation tasks.
+9. Architectural boundary
+This annex adds no architecture. It supplies candidate cases for examining conservation, ordering, fragmentation, identity, rounding and recovery under the contracts owned by the parent application specification, existing allocation specifications, and the execution foundation.

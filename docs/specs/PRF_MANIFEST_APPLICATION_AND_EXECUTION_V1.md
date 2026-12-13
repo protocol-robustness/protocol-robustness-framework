@@ -11,6 +11,8 @@ Dependencies:
 - PRF Manifest Resolution and Composition V1.
 - Existing canonical operations, application bindings, economic lifecycle, accounting and authority infrastructure.
 
+Authority boundary: This specification owns application-instance identity and domain-level progression, including starting statements, realised statements, accounting, application-specific recovery basis and closure. Generic execution checkpointing, retained-work reconstruction, fencing and resume are owned by PRF Execution Foundation V1. This contract binds application state to those checkpoints where needed, but does not define a second execution checkpoint format or recovery engine. Network checkpoint certification remains owned by the Network Checkpoint Protocol.
+
 1. Purpose
 This specification defines how a resolved PRF manifest is applied to a particular situation, executed within an authorised environment, and connected to independently verifiable outcomes.
 
@@ -474,6 +476,8 @@ A manifest-level replay identifier cannot replace contract-level duplicate-claim
 
 10. Progression
 Progression describes the application as a sequence of actual or modelled transitions from its starting statement.
+
+This is semantic application progression. Operational checkpoint frequency, retained computation results and resumption of unfinished execution work are governed by PRF Execution Foundation V1 and do not, by themselves, advance application state.
 
 It must be possible to reconstruct every material prefix of that progression.
 10.1 Progression is not a workflow status
@@ -1281,12 +1285,13 @@ New research consensus engine	Reuse ratification
 Automated legal compliance determination	Requires external interpretation and authority
 
 26. Architectural result
-Together, the three manifest specifications now establish a coherent separation of responsibilities.
+The normative manifest architecture separates responsibilities as follows. The Multi-Actor Settlement Reference-Case Annex is illustrative and does not add an architectural layer.
 Specification	Question answered
 PRF Manifest V1	What is this application intended to do?
 Manifest Resolution and Composition V1	What exactly does it consist of, and what must it satisfy?
 Manifest Application and Execution V1	How is it applied, what happens, and what is the resulting state?
 Manifest Assurance and Qualification V1	How do we establish confidence that it behaves correctly?
+PRF Execution Foundation V1	How is computational work checkpointed, recovered and examined?
 
 The resulting architecture should enable PRF applications to be defined once, applied repeatedly, simulated adversarially, executed within qualified authority boundaries and independently investigated.
 
