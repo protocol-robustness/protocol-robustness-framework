@@ -3,19 +3,33 @@
 
    World checkpoints are captured according to the replay retention policy.
    SPE fork replay only needs pre-decision worlds at configured decision seqs."
-  (:require [clojure.string :as str]
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
+            [clojure.string :as str]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.execution.api :as execution-checkpoint]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.hash.reference :as hash-ref]
+            [resolver-sim.io.atomic-file :as atomic-file]
             [resolver-sim.io.content-addressed-store :as content-store]
             [resolver-sim.logging :as log]
-            [resolver-sim.protocols.protocol :as proto]))
+            [resolver-sim.protocols.protocol :as proto])
+  (:import [java.io RandomAccessFile]
+           [java.util.concurrent ConcurrentHashMap]
+           [java.util.function Function]))
 
 (def ^:const execution-world-checkpoint-schema
   "simulation-execution-world-checkpoint.v1")
 (def ^:const simulation-event-result-schema
   "simulation-execution-event-result.v1")
+(def ^:const simulation-recovery-head-schema
+  "simulation-recovery-head.v1")
+
+(def ^:private simulation-recovery-head-locks (ConcurrentHashMap.))
+
+(defn- simulation-recovery-head-path [store checkpoint-root]
+  (let [digest (subs checkpoint-root (count "sha256:"))]
+    (io/file (:root store) (str ".simulation-" digest ".recovery-head.edn"))))
 
 (defn- snapshot-root [protocol-id snapshot]
   (hash-ref/sha256-ref
