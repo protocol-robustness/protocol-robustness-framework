@@ -202,6 +202,7 @@
                                binding
                                (assoc recovery-authority
                                       :manifest-root execution-manifest-root
+                                      :starting-basis-root starting-basis-root
                                       :state-root (:simulation/world-root checkpoint)
                                       :dependencies dependencies))
                               false))

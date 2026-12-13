@@ -60,9 +60,10 @@
 
 (defn recovery-compatible?
   "Check the persisted basis and permit only a monotonic authority advance."
-  [binding {:keys [manifest-root state-root generation fence-root dependencies]}]
+  [binding {:keys [manifest-root starting-basis-root state-root generation fence-root dependencies]}]
   (and (:valid? (valid-binding? binding))
        (= manifest-root (:execution/manifest-root binding))
+       (= starting-basis-root (:checkpoint/starting-basis-root binding))
        (= state-root (:checkpoint/state-root binding))
        (integer? generation)
        (>= generation (:checkpoint/generation binding))

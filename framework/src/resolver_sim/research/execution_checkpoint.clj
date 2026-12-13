@@ -810,6 +810,8 @@
       (when-not (execution-checkpoint/recovery-compatible?
                  binding
                  {:manifest-root (:research-execution-manifest/root execution-manifest)
+                  :starting-basis-root (or (:checkpoint/starting-basis-root execution-manifest)
+                                           (:checkpoint/starting-basis-root binding))
                   :state-root state-root
                   :generation (:checkpoint/generation binding)
                   :fence-root (:checkpoint/fence-root binding)
@@ -835,6 +837,8 @@
                               (when-not (execution-checkpoint/recovery-compatible?
                                          binding
                                          {:manifest-root (:research-execution-manifest/root execution-manifest)
+                                          :starting-basis-root (or (:checkpoint/starting-basis-root execution-manifest)
+                                                                   (:checkpoint/starting-basis-root binding))
                                           :state-root state-root
                                           :generation (inc (:checkpoint/generation binding))
                                           :fence-root (:checkpoint/fence-root binding)
@@ -849,6 +853,8 @@
                           generation (or generation (:checkpoint/generation issued-authority))
                           fence-root (or fence-root (:checkpoint/fence-root issued-authority))
                           authority {:manifest-root (:research-execution-manifest/root execution-manifest)
+                                     :starting-basis-root (or (:checkpoint/starting-basis-root execution-manifest)
+                                                              (:checkpoint/starting-basis-root binding))
                                      :state-root state-root
                                      :generation generation
                                      :fence-root fence-root

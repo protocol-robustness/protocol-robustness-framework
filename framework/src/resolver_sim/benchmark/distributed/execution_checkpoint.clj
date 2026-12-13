@@ -220,6 +220,7 @@
                       before-fences)
               (execution-checkpoint/recovery-compatible?
                before {:manifest-root (:execution/manifest-root after)
+                       :starting-basis-root (:checkpoint/starting-basis-root after)
                        :state-root (:checkpoint/state-root after)
                        :generation (:checkpoint/generation after)
                        :fence-root (:checkpoint/fence-root after)
