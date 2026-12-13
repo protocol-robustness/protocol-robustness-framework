@@ -12,6 +12,9 @@ that validate, list, or resolve the benchmark registry (`registry.edn`,
 | Item                          | Classification     | Notes                        |
 |-------------------------------|--------------------|------------------------------|
 | `dispute-liveness.edn` | legacy prototype | Retained as historical source; its former Sew pack destination is no longer registered. |
+| `eas-09-strategy-reference-2026-12-13/` | local synthetic reference evidence | Ordinary CLI runs of bounded honest and spam challenge scenarios; see the archive README for run identities, hashes, and limits. |
+| `eas-10-coalition-reference-2026-12-13/` | local synthetic reference evidence | Ordinary CLI coalition replay; see the archive README for run identity, hashes, and limits. |
+| `eas-11-higher-bond-reference-2026-12-13/` | local synthetic reference evidence | Ordinary CLI 200-unit challenge replay; see the archive README for run identity, hashes, and limits. |
 | `eas-08-reference-run-2026-12-11/` | local synthetic reference evidence | Retained canonical benchmark package for `prf-core/researcher-withdrawal-challenge-v1`; see its README for roots, verification, and scope limits. |
 | `eas-08-rcc-withdrawal-reference-scope-bound-2026-12-12.tar.gz` | local synthetic reference evidence | Fresh scope-bound FCFS/pro-rata packages and regenerated RCC scenario-run inputs and outputs; see `README-eas-08-rcc-withdrawal-scope-bound-2026-12-12.md`. |
 | `eas-08-rcc-05-withdrawal-reference-scope-bound-2026-12-12.tar.gz` | local synthetic reference evidence | Fresh RCC-05 benchmark and scope-bound recovery workflow; see `README-eas-08-rcc-05-scope-bound-2026-12-12.md`. |
