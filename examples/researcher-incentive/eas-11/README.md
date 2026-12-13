@@ -8,4 +8,7 @@ The registered `higher-bond-challenge.edn` case exercises the existing `research
 
 The run is retained in [the EAS-11 archive](../../../evaluation/benchmarks/archived/eas-11-higher-bond-reference-2026-12-13/README.md), including the archive SHA-256 and extraction path needed to review path-bound evidence.
 
-This is one policy point, not the planned paired EAS-11 sweep. The no-bond control still lacks explicit no-bond lifecycle semantics. The reward-eligibility, stronger-independence, and pending-challenge comparisons have not been executed as paired multi-seed experiments. No policy effect or incentive hypothesis is asserted.
+The higher-bond and no-bond cases are separate reference points, not the planned paired EAS-11 sweep. The no-bond case now has explicit not-required status, no settlement, unchanged challenger balance, and persisted lifecycle invariants. The no-bond successful and rejected paths are both retained, but they are not paired multi-seed experiments. The reward-eligibility, stronger-independence, pending-challenge, and complete policy-sweep comparisons remain unexecuted. No policy effect or incentive hypothesis is asserted.
+
+
+The no-bond lifecycle runs are retained in the [EAS-11 no-bond archive](../../../evaluation/benchmarks/archived/eas-11-no-bond-reference-2026-12-13/README.md).

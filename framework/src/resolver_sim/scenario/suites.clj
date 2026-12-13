@@ -294,7 +294,19 @@ OVERLAP WARNING:
                                   :title "EAS-11 higher-bond challenge policy reference"
                                   :description "Generic research replay of the successful challenge lifecycle with an explicit 200-unit bond policy."
                                   :kind :file-path-suite
-                                  :ci-tier :reference}})
+                                  :ci-tier :reference}
+   :eas-11-no-bond-reference {:paths ["examples/researcher-incentive/eas-11/no-bond-challenge.edn"]
+                              :protocol-id "research-v1"
+                              :title "EAS-11 no-bond challenge policy reference"
+                              :description "Generic research replay of the successful challenge lifecycle with an explicit no-bond policy and unchanged challenger funds."
+                              :kind :file-path-suite
+                              :ci-tier :reference}
+   :eas-11-no-bond-rejected-challenge {:paths ["examples/researcher-incentive/eas-11/no-bond-rejected-challenge.edn"]
+                                      :protocol-id "research-v1"
+                                      :title "EAS-11 rejected challenge without a bond"
+                                      :description "Generic research replay of the rejected challenge path under an explicit no-bond policy."
+                                      :kind :file-path-suite
+                                      :ci-tier :reference}})
 
 (def pack-suites
   "Benchmark pack suite keywords — used by evaluation/benchmarks/packs/*/ manifests.

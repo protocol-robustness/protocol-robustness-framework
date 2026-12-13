@@ -67,9 +67,10 @@
   (let [subject-root (or subject-root (root :research-subject-v1 :withdrawal))
         evidence-root (or evidence-root (root :research-evidence-v1 :allocation))
         bond-amount (or bond-amount bond/reference-bond)
-        _ (when-not (and (integer? bond-amount) (pos? bond-amount))
-            (throw (ex-info "Challenge reference requires a positive policy bond amount"
+        _ (when-not (and (integer? bond-amount) (not (neg? bond-amount)))
+            (throw (ex-info "Challenge reference requires a nonnegative policy bond amount"
                             {:bond-amount bond-amount})))
+        bond-required? (pos? bond-amount)
         strategy (or strategy :honest-challenger)
         strategy-view
         (strategies/participant-view
@@ -125,12 +126,13 @@
                        {:use-case :research/accountable-withdrawal
                         :target-root (:target/root target)})
         challenger (principal (principals "researcher-c"))
-        bond-policy-result (bond-kernel/build-policy
-                            {:application-root app-root :id :research/finding-challenge
-                             :asset :synthetic-unit :amount bond-amount :fee 0
-                             :refund-beneficiary challenger
-                             :forfeiture-destination bond/research-reserve
-                             :authority-root authority-root})
+        bond-policy-result (when bond-required?
+                             (bond-kernel/build-policy
+                              {:application-root app-root :id :research/finding-challenge
+                               :asset :synthetic-unit :amount bond-amount :fee 0
+                               :refund-beneficiary challenger
+                               :forfeiture-destination bond/research-reserve
+                               :authority-root authority-root}))
         bond-policy (:policy bond-policy-result)
         admission-root (root :research-challenge-admission-v1
                              {:challenge/root (:challenge/root challenge)
@@ -140,19 +142,20 @@
                    :subject/root subject-root :admission/root admission-root}
         bond-initial (bond/initial-state
                       {"principal/c" {:synthetic-unit 500}})
-        bond-post (bond/post-challenge
-                   (:state bond-initial)
-                   {:bond-id "eas-research-challenge-1" :application-root app-root
-                    :challenge-root (:challenge/root challenge) :subject-root subject-root
-                    :challenger challenger :payer challenger :funder challenger
-                    :asset :synthetic-unit :policy bond-policy :operation-id "eas-post-1"
-                    :admission admission
-                    :custody {:custody/basis :modeled :application/root app-root
-                              :challenge/root (:challenge/root challenge)
-                              :subject/root subject-root :policy/root (:policy/root bond-policy)
-                              :custody/asset :synthetic-unit :custody/amount bond-amount
-                              :custody/proof-root (root :research-custody-v1
-                                                        (:challenge/root challenge))}})
+        bond-post (when bond-required?
+                    (bond/post-challenge
+                     (:state bond-initial)
+                     {:bond-id "eas-research-challenge-1" :application-root app-root
+                      :challenge-root (:challenge/root challenge) :subject-root subject-root
+                      :challenger challenger :payer challenger :funder challenger
+                      :asset :synthetic-unit :policy bond-policy :operation-id "eas-post-1"
+                      :admission admission
+                      :custody {:custody/basis :modeled :application/root app-root
+                                :challenge/root (:challenge/root challenge)
+                                :subject/root subject-root :policy/root (:policy/root bond-policy)
+                                :custody/asset :synthetic-unit :custody/amount bond-amount
+                                :custody/proof-root (root :research-custody-v1
+                                                          (:challenge/root challenge))}}))
         prior-contributions [(contribution target "researcher-a" "principal/a" :approve :approve nil)
                              (contribution target "researcher-b" "principal/b" :approve :approve nil)
                              (contribution target "researcher-c" "principal/c" :dissent :challenge
@@ -258,7 +261,7 @@
                                  (:ratification/status successor-ratification))
                               (:valid? (ratification/validate-ratification
                                         successor-ratification successor-input)))
-        valid? (and (:accepted? bond-post)
+        valid? (and (or (not bond-required?) (:accepted? bond-post))
                     (if challenge-valid?
                       (and (= :contested-unresolved
                               (:ratification/status prior-ratification))
@@ -280,32 +283,39 @@
                  :outcome/admission-root (root :research-challenge-outcome-admission-v1
                                                {:outcome/root outcome-root
                                                 :authority/root authority-root})}
-        bond-settlement (when valid?
+        bond-settlement (when (and valid? bond-required?)
                           (bond/settle-challenge
                            (:state bond-post) {:bond-id "eas-research-challenge-1"
                                                :outcome outcome :operation-id "eas-settle-1"}))
-        expected-disposition (if challenge-valid? :refund :forfeit)
+        final-bond-state (if bond-required? (:state bond-settlement) (:state bond-initial))
+        expected-disposition (if-not bond-required? :not-required
+                                     (if challenge-valid? :refund :forfeit))
         expected-balance (if challenge-valid? 500 (- 500 bond-amount))
-        lifecycle-valid? (and valid? (:accepted? bond-settlement)
-                              (= expected-disposition (:disposition bond-settlement))
-                              (= expected-balance (get-in bond-settlement
-                                                          [:state :accounts "principal/c" :synthetic-unit]))
-                              (= (if challenge-valid? 0 bond-amount)
-                                 (get-in bond-settlement [:state :reserve :synthetic-unit] 0)))
+        actual-balance (get-in final-bond-state [:accounts "principal/c" :synthetic-unit])
+        actual-reserve (get-in final-bond-state [:reserve :synthetic-unit] 0)
+        lifecycle-valid? (and valid?
+                              (if bond-required?
+                                (and (:accepted? bond-settlement)
+                                     (= expected-disposition (:disposition bond-settlement))
+                                     (= expected-balance actual-balance)
+                                     (= (if challenge-valid? 0 bond-amount) actual-reserve))
+                                (and (nil? bond-post) (nil? bond-settlement)
+                                     (= 500 actual-balance) (zero? actual-reserve))))
         costs (merge (if challenge-valid?
                        {:investigation-cost 15 :operating-cost 2}
                        {:investigation-cost 2 :operating-cost 2})
                      payoff-costs)
         strategy-payoff (strategies/payoff
                          {:reward-realised 0
-                          :penalties (if challenge-valid? 0 bond-amount)
+                          :penalties (if (and bond-required? (not challenge-valid?)) bond-amount 0)
                           :investigation-cost (:investigation-cost costs)
                           :operating-cost (:operating-cost costs)
                           :external-benefit (or (:external-benefit costs) 0)
                           :held-capital 0})]
     (when-not lifecycle-valid?
       (throw (ex-info "Research challenge reference did not close"
-                      {:bond-post (:accepted? bond-post)
+                      {:bond-required? bond-required?
+                       :bond-post (:accepted? bond-post)
                        :prior-status (:ratification/status prior-ratification)
                        :successor-status (:ratification/status successor-ratification)
                        :bond-settlement bond-settlement})))
@@ -323,34 +333,36 @@
      :challenge/disposition disposition
      :successor-ratification successor-ratification
      :bond/settlement bond-settlement
-     :bond/final (:state bond-settlement)
+     :bond/final final-bond-state
+     :bond/required? bond-required?
+     :bond/policy-status (if bond-required? :settled :not-required)
      :bond/amount bond-amount
      :accounting {:challenger {:opening 500
-                               :after-post (get-in bond-post [:state :accounts "principal/c" :synthetic-unit])
-                               :closing (get-in bond-settlement [:state :accounts "principal/c" :synthetic-unit])}
-                  :reserve {:closing (get-in bond-settlement [:state :reserve :synthetic-unit] 0)}}
-     :invariants {:bond-posted? (:accepted? bond-post)
-                  :bond-settled? (:accepted? bond-settlement)
-                  :prior-ratification-valid? prior-valid?
-                  :challenge-blocked-prior? (if challenge-valid?
-                                              (= :contested-unresolved
-                                                 (:ratification/status prior-ratification))
-                                              true)
-                  :successor-ratified? (if challenge-valid?
-                                         (= :ratified-with-dissent
-                                            (:ratification/status successor-ratification))
-                                         true)
-                  :adversarial-challenge-rejected? (if challenge-valid?
-                                                     true
-                                                     (= :rejected
-                                                        (:challenge/status disposition)))
-                  :bond-disposition-correct? (= expected-disposition
-                                                (:disposition bond-settlement))
-                  :accounting-reconciles? (= 500
-                                             (+ (get-in bond-settlement
-                                                        [:state :accounts "principal/c" :synthetic-unit])
-                                                (get-in bond-settlement
-                                                        [:state :reserve :synthetic-unit] 0)))}
+                               :after-post (if bond-required?
+                                             (get-in bond-post [:state :accounts "principal/c" :synthetic-unit])
+                                             500)
+                               :closing actual-balance}
+                  :reserve {:closing actual-reserve}}
+     :invariants (cond-> {:prior-ratification-valid? prior-valid?
+                          :challenge-blocked-prior? (if challenge-valid?
+                                                      (= :contested-unresolved
+                                                         (:ratification/status prior-ratification))
+                                                      true)
+                          :successor-ratified? (if challenge-valid?
+                                                 (= :ratified-with-dissent
+                                                    (:ratification/status successor-ratification))
+                                                 true)
+                          :adversarial-challenge-rejected? (if challenge-valid?
+                                                             true
+                                                             (= :rejected
+                                                                (:challenge/status disposition)))
+                          :accounting-reconciles? (= 500
+                                                     (+ actual-balance actual-reserve))}
+                   bond-required? (assoc :bond-posted? (:accepted? bond-post)
+                                         :bond-settled? (:accepted? bond-settlement)
+                                         :bond-disposition-correct?
+                                         (= expected-disposition (:disposition bond-settlement)))
+                   (not bond-required?) (assoc :bond-not-required? true))
      :root (root :research-challenge-workflow-v1
                  {:target (:target/root target)
                   :challenge (:challenge/root challenge)
@@ -358,4 +370,7 @@
                   :prior (:ratification/root prior-ratification)
                   :successor (some-> successor-ratification :ratification/root)
                   :strategy (root :research-strategy-proposal-v1 proposal)
-                  :bond (get-in bond-settlement [:state :state/root])})}))
+                  :bond/required? bond-required?
+                  :bond/amount bond-amount
+                  :bond (when bond-required?
+                          (get-in bond-settlement [:state :state/root]))})}))

@@ -871,6 +871,8 @@
                                                              [:root :workflow/status
                                                               :challenge/adjudication
                                                               :challenge/disposition :accounting
+                                                              :bond/required?
+                                                              :bond/policy-status :bond/amount
                                                               :invariants :strategy/id
                                                               :strategy/payoff]))})
 
@@ -1010,7 +1012,8 @@
                (select-keys (:research/challenge world)
                             [:root :workflow/schema :workflow/stage :workflow/status
                              :workflow/input-root :challenge/disposition :bond/initial
-                             :bond/post :bond/final :bond/settlement :accounting
+                             :bond/post :bond/final :bond/settlement :bond/required?
+                             :bond/policy-status :bond/amount :accounting
                              :invariants :prior-ratification :successor-target
                              :successor-ratification]))
         (:research/coalition world)
