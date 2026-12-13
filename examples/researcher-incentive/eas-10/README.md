@@ -1,19 +1,23 @@
 # EAS-10 coalition reference case
 
-`coalition-case.edn` declares a bounded reciprocal-review witness with hidden
-common control, balanced peer transfers, and separate reward obligation,
-realized reward, bond refund, forfeiture, held capital, costs and modeled net
-payoff. Participant-visible relationship data is separate from evaluator
-ground truth.
+`coalition-case.edn` is also a normal `research-v1` scenario. Its replay records
+two reciprocal approval proposals, two reward-farming submissions, a 20-unit
+peer transfer, and a final assessment as six ordered transitions. The
+participant strategy views omit hidden-control and oracle data.
 
-The executable projections are in `resolver-sim.research.coalitions`. They
-reuse the existing contextual independence and researcher payoff functions,
-and use the existing incentive deviation-domain contract only when workload
-and incentive-model roots are supplied. A known verified conflict returns
-`:not-independent`; withholding the relationship returns
-`:independence-unknown`, never `:independent`. The coalition total excludes
-internal transfers and does not count refunds or obligations as profit.
+The replay uses `research.interactions` to append rooted interaction records,
+the existing researcher-reward eligibility API to reject both reward attempts
+for the verified conflict, and `research.coalitions` to evaluate independence
+and reconcile peer transfers. The known verified relationship returns
+`:not-independent`; omitting it from the validator view returns
+`:independence-unknown`, never `:independent`. No reward obligation or payment
+is created. The replay-derived coalition net is −30 synthetic units after
+15 investigation cost, 5 operating cost, and 10 bond forfeiture; the internal
+20-unit transfer cancels from coalition net.
 
-This is a declared single-trace accounting witness. It does not yet execute
-reciprocal approval, adjudication and reward proposals through a complete
-scenario replay, and it does not discover concealed relationships.
+The pre-existing `:coalition-input` remains a separate declared payoff
+accounting example for the focused coalition function. It is not used to derive
+the replay payoff. This bounded witness does not reconstruct signed
+ratification because the verified conflict blocks review, execute a reward
+payment, or discover concealed relationships. It makes no universal
+coalition-resistance claim.

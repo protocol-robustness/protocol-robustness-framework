@@ -282,6 +282,12 @@ OVERLAP WARNING:
                                   :title "EAS-09 honest and adversarial challenge strategies"
                                   :description "Generic replay of evidence-backed honest challenge and rejected manufactured-evidence spam with fixed-bond accounting."
                                   :kind :file-path-suite
+                                  :ci-tier :reference}
+   :eas-10-researcher-coalitions {:paths ["examples/researcher-incentive/eas-10/coalition-case.edn"]
+                                  :protocol-id "research-v1"
+                                  :title "EAS-10 reciprocal coalition reference"
+                                  :description "Generic replay of reciprocal review and reward proposals, contextual independence, and coalition transfer accounting."
+                                  :kind :file-path-suite
                                   :ci-tier :reference}})
 
 (def pack-suites

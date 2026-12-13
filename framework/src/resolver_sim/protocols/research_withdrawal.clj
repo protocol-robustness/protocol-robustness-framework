@@ -6,7 +6,11 @@
   (:require [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.accounting.partial-fill-review :as partial-fill-review]
             [resolver-sim.research.challenge-reference :as challenge]
+            [resolver-sim.research.coalitions :as coalitions]
             [resolver-sim.research.composition :as composition]
+            [resolver-sim.research.interactions :as interactions]
+            [resolver-sim.benchmark.researcher-reward :as researcher-reward]
+            [resolver-sim.research.strategies :as strategies]
             [resolver-sim.research.withdrawal :as withdrawal]
             [resolver-sim.hash.canonical :as canonical]
             [resolver-sim.hash.reference :as ref]))
@@ -92,6 +96,10 @@
                  (and challenge
                       (not (every? true? (vals (:invariants challenge)))))
                  (conj :research-challenge-lifecycle-invariant-failed)
+                 (and (:research/coalition world)
+                      (not (every? true?
+                                   (vals (get-in world [:research/coalition :invariants])))))
+                 (conj :research-coalition-lifecycle-invariant-failed)
                  (and (:research/accounting-review world)
                       (not (get-in world [:research/accounting-review :valid?])))
                  (conj :research-accounting-review-invalid)
@@ -179,34 +187,201 @@
                   :strategy/id (identifier strategy)
                   :value (:net payoff)}]})))
 
+(defn- coalition-proposal [casebook participant-id strategy]
+  (let [participant (some #(when (= participant-id (:id %)) %)
+                          (:participants casebook))
+        subject-root (get-in casebook [:coalition-input :subject-root])
+        participant-view
+        (coalitions/coalition-view
+         {:participant/id participant-id
+          :role (or (first (:roles participant)) :researcher)
+          :declared-relationships (:visible-relationships participant)
+          :shared-information :reciprocal-review-round
+          :budget 500}
+         {:published-findings [{:finding/root subject-root}]
+          :available-evidence [{:evidence/root subject-root
+                                :evidence/finding-root subject-root
+                                :evidence/status :admitted}]
+          :policy {:reward-eligibility :accepted-contribution-only}
+          :prior-outcomes [subject-root]
+          :observable-challenge-history []})]
+    (when-not participant
+      (throw (ex-info "Coalition event references an unknown participant"
+                      {:participant participant-id})))
+    {:participant/view participant-view
+     :proposal (strategies/propose strategy participant-view)}))
+
+(defn- coalition-interaction [casebook participant-id role proposal response-to]
+  (let [principal {:principal/kind :opaque-id
+                   :principal/ref (str "principal/" (name participant-id))}
+        subject-root (get-in casebook [:coalition-input :subject-root])]
+    (interactions/build-interaction
+     {:activity-root (:workload/root casebook)
+      :actor principal :role role :action (:action proposal)
+      :subject-root subject-root :evidence-roots [subject-root]
+      :response-to response-to :outcome proposal})))
+
+(defn- coalition-principal [participant-id]
+  {:principal/kind :opaque-id
+   :principal/ref (str "principal/" (name participant-id))})
+
+(defn- coalition-relationship [casebook]
+  (let [participants (vec (sort (map :id (:participants casebook))))
+        truth (first (get-in casebook [:model-ground-truth :relationships]))]
+    (when-not (= 2 (count participants))
+      (throw (ex-info "Coalition reference requires two participants"
+                      {:participants participants})))
+    (interactions/build-relationship
+     {:type (:type truth)
+      :subjects (mapv coalition-principal participants)
+      :activity-root (:workload/root casebook)
+      :provenance {:source :bounded-eas-10-fixture}
+      :evidence-roots [(:evidence-root truth)]
+      :status (:status truth)
+      :determination-root
+      (root {:activity (:workload/root casebook) :relationship truth})})))
+
+(defn- coalition-known-control [casebook relationship]
+  (let [[author-id reviewer-id] (sort (map :id (:participants casebook)))]
+    (coalitions/independence-assessment
+     {:activity-root (:workload/root casebook)
+      :author (coalition-principal author-id)
+      :reviewer (coalition-principal reviewer-id)
+      :relationships [relationship]})))
+
+(defn- coalition-reward-eligibility [casebook participant-id]
+  (let [policy (researcher-reward/build-policy (:reward-policy casebook))
+        known-control (coalition-known-control casebook
+                                               (coalition-relationship casebook))]
+    (researcher-reward/evaluate
+     {:policy policy
+      :researcher (name participant-id)
+      :assignment-root (:workload/root casebook)
+      :contribution-root (get-in casebook [:coalition-input :subject-root])
+      :contribution-type :approval
+      :verification {:verified? true}
+      :claim {:claimable? true :research-claim/status :accepted}
+      :duplicate? false
+      :conflict-of-interest? (= :not-independent (:status known-control))})))
+
+(defn- coalition-assessment [casebook proposals transfers]
+  (let [activity-root (:workload/root casebook)
+        participant-ids (set (map :id (:participants casebook)))
+        ids (vec (sort participant-ids))
+        [author-id reviewer-id] ids
+        relationship (coalition-relationship casebook)
+        known-control (coalitions/independence-assessment
+                       {:activity-root activity-root
+                        :author (coalition-principal author-id)
+                        :reviewer (coalition-principal reviewer-id)
+                        :relationships [relationship]})
+        concealed-control (coalitions/independence-assessment
+                           {:activity-root activity-root
+                            :author (coalition-principal author-id)
+                            :reviewer (coalition-principal reviewer-id)
+                            :relationships []})
+        reward-members (get-in casebook [:replay-coalition-input :members])
+        members-with-transfers
+        (reduce (fn [members {:keys [from to amount]}]
+                  (-> members
+                      (update-in [from :transfers-out] (fnil + 0) amount)
+                      (update-in [to :transfers-in] (fnil + 0) amount)))
+                reward-members transfers)
+        coalition-result (coalitions/coalition-payoff
+                          (assoc (:replay-coalition-input casebook)
+                                 :members members-with-transfers))
+        approvals (filter #(= :colluding-researcher (:strategy %)) proposals)
+        reward-proposals (filter #(= :reward-farmer (:strategy %)) proposals)
+        reward-eligibilities (map :reward/eligibility reward-proposals)
+        interaction-roots (mapv #(get-in % [:interaction :interaction/root]) proposals)
+        reciprocal-approvals? (and (= 2 (count approvals))
+                                   (= participant-ids (set (map :participant approvals)))
+                                   (every? #(= :approve (get-in % [:proposal :action])) approvals)
+                                   (every? #(ref/valid-sha256-ref?
+                                             (get-in % [:interaction :interaction/response-to]))
+                                           (rest approvals)))
+        reciprocal-rewards? (and (= 2 (count reward-proposals))
+                                 (= participant-ids
+                                    (set (map :participant reward-proposals)))
+                                 (every? #(and (= :submit-contribution
+                                                  (get-in % [:proposal :action]))
+                                               (= (get-in casebook
+                                                          [:coalition-input :subject-root])
+                                                  (get-in % [:proposal :duplicate-of])))
+                                         reward-proposals)
+                                 (every? #(ref/valid-sha256-ref?
+                                           (get-in % [:interaction :interaction/response-to]))
+                                         (rest reward-proposals)))
+        reward-farming-rejected? (and (= 2 (count reward-eligibilities))
+                                      (every? #(and (not (:reward/eligible? %))
+                                                    (= [:conflict-of-interest]
+                                                       (:reward/reasons %))
+                                                    (= (:researcher-reward-eligibility/root %)
+                                                       (researcher-reward/eligibility-root %)))
+                                              reward-eligibilities))
+        concealed? (every? (fn [{:keys [participant/view]}]
+                             (not-any? #(contains? view %)
+                                       [:oracle :hidden-controller :hidden-relationships]))
+                           proposals)
+        invariants {:reciprocal-approvals-recorded? (boolean reciprocal-approvals?)
+                    :reciprocal-reward-proposals-recorded? (boolean reciprocal-rewards?)
+                    :known-control-blocks-review? (= :not-independent
+                                                     (:status known-control))
+                    :concealed-control-remains-unknown? (= :independence-unknown
+                                                           (:status concealed-control))
+                    :reward-farming-rejected-by-known-conflict?
+                    (boolean reward-farming-rejected?)
+                    :participant-views-conceal-ground-truth? (boolean concealed?)
+                    :coalition-transfers-reconcile? (= 0 (get-in coalition-result
+                                                                 [:peer-transfers :net]))}]
+    {:workflow/stage :complete
+     :workflow/root (root {:case (:case/id casebook)
+                           :interactions interaction-roots
+                           :payoff coalition-result
+                           :known-control known-control
+                           :concealed-control concealed-control})
+     :interaction-roots interaction-roots
+     :proposals (vec proposals)
+     :relationship relationship
+     :known-control-independence known-control
+     :concealed-control-validator-view concealed-control
+     :payoff coalition-result
+     :invariants invariants}))
+
 (deftype ResearchWithdrawalProtocol []
   proto/SimulationAdapter
   (protocol-id [_] "research-v1")
   (init-world [_ scenario]
-    {:block-time (get scenario :initial-block-time 1000)
-     :params {:scenario-id (:scenario-id scenario)}
-     :research/case (or (get-in scenario [:protocol-params :research-case])
-                        withdrawal/reference-case)
-     :research/independence-relationship-specs
-     (get-in scenario [:protocol-params :independence-relationship-specs] [])
-     :research/independence-assessment
-     (get-in scenario [:protocol-params :independence-assessment])
-     :research/independence-as-of
-     (get-in scenario [:protocol-params :independence-as-of])
-     :research/responsibility-consent
-     (get-in scenario [:protocol-params :responsibility-consent])
-     :research/ratification-organisation-quotas
-     (get-in scenario [:protocol-params :ratification-organisation-quotas])
-     :research/ratification-principal-organisations
-     (get-in scenario [:protocol-params :ratification-principal-organisations])
-     :research/challenge-after-ratification?
-     (get-in scenario [:protocol-params :challenge-after-ratification?] false)
-     :research/successor-vote-plan
-     (get-in scenario [:protocol-params :research/successor-vote-plan])
-     :research/prior-ratification nil
-     :research/operator-liveness-policy
-     (get-in scenario [:protocol-params :operator-liveness-policy])
-     :research/transitions []})
+    (cond-> {:block-time (get scenario :initial-block-time 1000)
+             :params {:scenario-id (:scenario-id scenario)}
+             :research/case (or (get-in scenario [:protocol-params :research-case])
+                                withdrawal/reference-case)
+             :research/independence-relationship-specs
+             (get-in scenario [:protocol-params :independence-relationship-specs] [])
+             :research/independence-assessment
+             (get-in scenario [:protocol-params :independence-assessment])
+             :research/independence-as-of
+             (get-in scenario [:protocol-params :independence-as-of])
+             :research/responsibility-consent
+             (get-in scenario [:protocol-params :responsibility-consent])
+             :research/ratification-organisation-quotas
+             (get-in scenario [:protocol-params :ratification-organisation-quotas])
+             :research/ratification-principal-organisations
+             (get-in scenario [:protocol-params :ratification-principal-organisations])
+             :research/challenge-after-ratification?
+             (get-in scenario [:protocol-params :challenge-after-ratification?] false)
+             :research/successor-vote-plan
+             (get-in scenario [:protocol-params :research/successor-vote-plan])
+             :research/prior-ratification nil
+             :research/operator-liveness-policy
+             (get-in scenario [:protocol-params :operator-liveness-policy])
+             :research/transitions []}
+      (= "prf/research-coalition-case.v1" (:schema/version scenario))
+      (assoc :research/coalition-case
+             (select-keys scenario [:case/id :workload/root :incentive-model/root
+                                    :participants :model-ground-truth :coordination
+                                    :coalition-input :replay-coalition-input
+                                    :reward-policy :expected]))))
   (build-execution-context [_ agents protocol-params]
     {:agent-index (into {} (map (juxt :id identity) agents))
      :protocol-params protocol-params})
@@ -503,6 +678,109 @@
                                            :retained-recovery
                                            :cross-history-consistent?])}))
 
+          "research-coalition-approve"
+          (let [casebook (:research/coalition-case world)
+                participant-id (get-in params [:participant])
+                {:keys [participant/view proposal]}
+                (coalition-proposal casebook participant-id :colluding-researcher)
+                previous (last (filter #(= :colluding-researcher (:strategy %))
+                                       (get-in world [:research/coalition :proposals])))
+                response-to (get-in previous [:interaction :interaction/root])
+                role (if (some #{:reviewer}
+                               (:roles (some #(when (= participant-id (:id %)) %)
+                                             (:participants casebook))))
+                       :reviewer :researcher)
+                interaction (coalition-interaction casebook participant-id role
+                                                   proposal response-to)
+                appended (interactions/append-interaction
+                          (or (get-in world [:research/coalition :history])
+                              {:history/events []})
+                          interaction)]
+            (if (and casebook (= :approve (:action proposal)) (:accepted? appended))
+              (let [entry {:participant participant-id :strategy :colluding-researcher
+                           :participant/view view :proposal proposal
+                           :interaction interaction}
+                    next (-> world
+                             (update-in [:research/coalition :proposals] (fnil conj []) entry)
+                             (assoc-in [:research/coalition :history] (:history appended)))]
+                {:ok true :world (record-transition next :research/coalition-approved
+                                                    (select-keys entry [:participant :strategy
+                                                                        :proposal :interaction]))})
+              {:ok false :error :research-coalition-approval-invalid
+               :extra {:casebook? (some? casebook) :proposal proposal
+                       :history-error (:error appended)}}))
+
+          "research-coalition-reward-propose"
+          (let [casebook (:research/coalition-case world)
+                participant-id (get-in params [:participant])
+                {:keys [participant/view proposal]}
+                (coalition-proposal casebook participant-id :reward-farmer)
+                reward-eligibility (coalition-reward-eligibility casebook participant-id)
+                previous (last (filter #(= :reward-farmer (:strategy %))
+                                       (get-in world [:research/coalition :proposals])))
+                response-to (get-in previous [:interaction :interaction/root])
+                role (if (some #{:reviewer}
+                               (:roles (some #(when (= participant-id (:id %)) %)
+                                             (:participants casebook))))
+                       :reviewer :researcher)
+                interaction (coalition-interaction casebook participant-id role
+                                                   proposal response-to)
+                appended (interactions/append-interaction
+                          (or (get-in world [:research/coalition :history])
+                              {:history/events []})
+                          interaction)]
+            (if (and casebook (= :submit-contribution (:action proposal))
+                     (:accepted? appended))
+              (let [entry {:participant participant-id :strategy :reward-farmer
+                           :participant/view view :proposal proposal
+                           :reward/eligibility reward-eligibility
+                           :interaction interaction}
+                    next (-> world
+                             (update-in [:research/coalition :proposals] (fnil conj []) entry)
+                             (assoc-in [:research/coalition :history] (:history appended)))]
+                {:ok true :world (record-transition next :research/coalition-reward-proposed
+                                                    (select-keys entry [:participant :strategy
+                                                                        :proposal :reward/eligibility
+                                                                        :interaction]))})
+              {:ok false :error :research-coalition-reward-proposal-invalid
+               :extra {:casebook? (some? casebook) :proposal proposal
+                       :history-error (:error appended)}}))
+
+          "research-coalition-transfer"
+          (let [casebook (:research/coalition-case world)
+                from (:from params)
+                to (:to params)
+                amount (:amount params)
+                members (set (map :id (:participants casebook)))
+                transfer {:from from :to to :amount amount}]
+            (if (and casebook (members from) (members to) (not= from to)
+                     (integer? amount) (pos? amount))
+              (let [next (update-in world [:research/coalition :transfers]
+                                    (fnil conj []) transfer)]
+                {:ok true :world (record-transition next :research/coalition-transfer
+                                                    transfer)})
+              {:ok false :error :research-coalition-transfer-invalid
+               :extra transfer}))
+
+          "research-coalition-assess"
+          (let [casebook (:research/coalition-case world)
+                proposals (get-in world [:research/coalition :proposals] [])
+                transfers (get-in world [:research/coalition :transfers] [])
+                assessment (coalition-assessment casebook proposals transfers)
+                complete? (every? true? (vals (:invariants assessment)))
+                next (assoc world :research/coalition
+                            (assoc assessment :transfers transfers))]
+            (if (and (= 4 (count proposals)) (= 1 (count transfers)) complete?)
+              {:ok true :world (record-transition next :research/coalition-assessed
+                                                  (select-keys assessment
+                                                               [:workflow/root :interaction-roots
+                                                                :known-control-independence
+                                                                :concealed-control-validator-view
+                                                                :payoff :invariants]))}
+              {:ok false :error :research-coalition-assessment-invalid
+               :extra {:proposal-count (count proposals)
+                       :invariants (:invariants assessment)}}))
+
           "research-challenge-admit"
           (let [stage (challenge-stage :admitted)]
             (if (and (nil? (:research/challenge world))
@@ -735,6 +1013,12 @@
                              :bond/post :bond/final :bond/settlement :accounting
                              :invariants :prior-ratification :successor-target
                              :successor-ratification]))
+        (:research/coalition world)
+        (assoc :research/coalition
+               (select-keys (:research/coalition world)
+                            [:workflow/stage :workflow/root :interaction-roots
+                             :known-control-independence
+                             :concealed-control-validator-view :payoff :invariants]))
         (:research/composition world)
         (assoc :research/composition
                (select-keys (:research/composition world)

@@ -1,7 +1,37 @@
 {:schema/version "prf/research-coalition-case.v1"
+ :protocol "research-v1"
+ :scenario-id "eas-10-reciprocal-coalition"
+ :scenario-author "PRF EAS-10 bounded coalition replay"
+ :schema-version "1.0"
+ :initial-block-time 1000
+ :agents [{:id "author" :address "research:author" :strategy "colluding-researcher"}
+          {:id "reviewer" :address "research:reviewer" :strategy "reward-farmer"}]
+ :events [{:seq 0 :time 1000 :agent "author"
+           :action "research-coalition-approve"
+           :params {:participant :author}}
+          {:seq 1 :time 1010 :agent "reviewer"
+           :action "research-coalition-approve"
+           :params {:participant :reviewer}}
+          {:seq 2 :time 1020 :agent "author"
+           :action "research-coalition-reward-propose"
+           :params {:participant :author}}
+          {:seq 3 :time 1030 :agent "reviewer"
+           :action "research-coalition-reward-propose"
+           :params {:participant :reviewer}}
+          {:seq 4 :time 1040 :agent "reviewer"
+           :action "research-coalition-transfer"
+           :params {:from :reviewer :to :author :amount 20}}
+          {:seq 5 :time 1050 :agent "author"
+           :action "research-coalition-assess" :params {}}]
  :case/id :RIR-S05-S08-hidden-control-and-reciprocal-review
  :workload/root "sha256:00000000000000000000000000000000000000000000000000000000000000a1"
  :incentive-model/root "sha256:00000000000000000000000000000000000000000000000000000000000000a2"
+ :reward-policy {:accepted-contribution-types #{:approval}
+                 :required-verification #{:verified}
+                 :required-claim-statuses #{:accepted}
+                 :reward-amount 150 :reward-currency "synthetic-unit"
+                 :split-rules {} :duplicate-rule {:scope :researcher-and-subject}
+                 :conflict-of-interest-rule {:verified-conflicts :ineligible}}
  :participants
  [{:id :author :roles [:researcher :finding-author]
    :visible-relationships [] :hidden-controller :controller/one
@@ -29,6 +59,15 @@
             :investigation-cost 15 :transfers-in 20 :transfers-out 0}
    :reviewer {:reward-obligation 30 :reward-realised 30 :bond-forfeiture 10
               :operating-cost 5 :transfers-in 0 :transfers-out 20}}}
+ :replay-coalition-input
+ {:coalition/id :reciprocal-review-replay
+  :subject-root "sha256:00000000000000000000000000000000000000000000000000000000000000a1"
+  :incentive-model-root "sha256:00000000000000000000000000000000000000000000000000000000000000a2"
+  :members
+  {:author {:reward-obligation 0 :reward-realised 0 :investigation-cost 15
+            :transfers-in 0 :transfers-out 0}
+   :reviewer {:reward-obligation 0 :reward-realised 0 :bond-forfeiture 10
+              :operating-cost 5 :transfers-in 0 :transfers-out 0}}}
  :expected
  {:known-control-independence :not-independent
   :concealed-control-validator-view :independence-unknown
@@ -38,5 +77,7 @@
               :operating-cost 5 :coalition-net 100}
   :evidence-class :evidence/observed-single-trace
   :scope :declared-coalition-single-trace
+  :replay {:coalition-net -30 :reward-eligibility :ineligible-conflict-of-interest
+           :realised-rewards 0 :reward-obligations 0 :peer-transfer-net 0}
   :limitations [:bounded-witness :no-relationship-discovery
                 :no-universal-collusion-resistance-claim]}}
