@@ -24,3 +24,5 @@ remain bounded strategy fixtures, while only the honest and spam challenge
 strategies currently execute the shared lifecycle inside one replay action.
 These cases show the stated synthetic assumptions and do not establish that
 honest participation is profitable or every spam strategy is unprofitable.
+
+The ordinary CLI runs of the honest and spam cases are retained in the [EAS-09 replay archive](../../../evaluation/benchmarks/archived/eas-09-strategy-reference-2026-12-13/README.md). The archive records the workflow outcomes, bond accounting, invariant results, hashes, and path requirements; it remains bounded synthetic evidence.
