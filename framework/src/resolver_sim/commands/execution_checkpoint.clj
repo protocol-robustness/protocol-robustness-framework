@@ -87,6 +87,22 @@
                             {:reason :simulation-checkpoint-unavailable
                              :checkpoint/root checkpoint-root
                              :status (:checkpoint/status loaded)})))
+        authority-store (result-store/filesystem-store checkpoint-dir)
+        binding (:execution/checkpoint-binding (:checkpoint/artifact loaded))
+        authority (cond
+                    (and (nil? generation) (nil? fence-root))
+                    (:authority (result-store/claim-next-authority!
+                                 authority-store
+                                 (inc (:checkpoint/generation binding))))
+
+                    (and generation fence-root)
+                    (do (result-store/claim-authority!
+                         authority-store {:generation generation :fence-root fence-root})
+                        {:checkpoint/generation generation :checkpoint/fence-root fence-root})
+
+                    :else
+                    (throw (ex-info "Simulation recovery generation and fence root must be supplied together"
+                                    {:reason :incomplete-execution-authority})))
         lineage (replay/load-execution-world-checkpoint-lineage
                  store (:protocol context) checkpoint-root)
         recovered (replay/resume-from-execution-world-checkpoint
@@ -98,9 +114,12 @@
                     :expected-resume-inputs-root (:resume-inputs-root context)
                     :starting-basis-root (:starting-basis-root context)
                     :dependencies (:dependencies context)
-                    :recovery-authority {:generation generation
-                                         :fence-root fence-root}
+                    :recovery-authority {:generation (:checkpoint/generation authority)
+                                         :fence-root (:checkpoint/fence-root authority)}
                     :recovery-store store})
+        _ (result-store/claim-authority!
+           authority-store {:generation (:checkpoint/generation authority)
+                            :fence-root (:checkpoint/fence-root authority)})
         final-world (or (:world recovered) (:last-valid-world recovered))
         report {:valid? (and (not= :invalid (:outcome recovered))
                              (:recovery/receipt-durable? recovered))
