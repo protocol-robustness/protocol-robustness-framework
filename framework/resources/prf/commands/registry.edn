@@ -789,7 +789,15 @@
                       {:name "--quiescence-timeout-seconds" :type :integer :doc "Executor shutdown wait timeout"}
                       {:name "--claimant-parallelism" :type :integer :doc "Runtime claimant worker count"}
                       {:name "--claimant-parallel-threshold" :type :integer :doc "Runtime claimant parallelism threshold"}
-                      {:name "--run-root" :type :string :doc "Fresh canonical benchmark package root"}
+                      {:name "--run-root" :type :string :doc "Canonical benchmark package root"}
+                      {:name "--resume-run-root" :type :flag :doc "Resume an incomplete benchmark package after verifying its persisted run state"}
+                      {:name "--benchmark-run-id" :type :string :doc "Stable execution run ID for coordinator retries; defaults to a deterministic ID from the frozen plan"}
+                      {:name "--coordinator" :type :string :doc "Durable execution coordinator: postgres"}
+                      {:name "--coordinator-result-store" :type :string :doc "Shared filesystem root for immutable detached results"}
+                      {:name "--coordinator-checkpoint-dir" :type :string :doc "Shared directory for immutable execution checkpoints"}
+                      {:name "--coordinator-worker-id" :type :string :doc "Worker identity used for leased execution claims"}
+                      {:name "--coordinator-lease-ms" :type :integer :doc "PostgreSQL chunk lease duration in milliseconds (default 600000)"}
+                      {:name "--coordinator-sensitivity-level" :type :string :doc "Explicit sensitivity declaration (for example :sensitivity/public) for retained results"}
                       {:name "--manifest-root" :type :string :doc "Optional resolved PRF manifest root to bind into the canonical benchmark package"}
                       {:name "--resolved-composition-root" :type :string :doc "Matching resolved-composition root; binding records supplied roots only"}
                       {:name "--prf-manifest" :type :string :doc "Resolve this sealed PRF manifest and its supplied artifacts before the run; requires --run-root"}
@@ -831,7 +839,15 @@
                       {:name "--quiescence-timeout-seconds" :type :integer :doc "Executor shutdown wait timeout"}
                       {:name "--claimant-parallelism" :type :integer :doc "Runtime claimant worker count"}
                       {:name "--claimant-parallel-threshold" :type :integer :doc "Runtime claimant parallelism threshold"}
-                      {:name "--run-root" :type :string :doc "Fresh canonical benchmark package root"}
+                      {:name "--run-root" :type :string :doc "Canonical benchmark package root"}
+                      {:name "--resume-run-root" :type :flag :doc "Resume an incomplete benchmark package after verifying its persisted run state"}
+                      {:name "--benchmark-run-id" :type :string :doc "Stable execution run ID for coordinator retries; defaults to a deterministic ID from the frozen plan"}
+                      {:name "--coordinator" :type :string :doc "Durable execution coordinator: postgres"}
+                      {:name "--coordinator-result-store" :type :string :doc "Shared filesystem root for immutable detached results"}
+                      {:name "--coordinator-checkpoint-dir" :type :string :doc "Shared directory for immutable execution checkpoints"}
+                      {:name "--coordinator-worker-id" :type :string :doc "Worker identity used for leased execution claims"}
+                      {:name "--coordinator-lease-ms" :type :integer :doc "PostgreSQL chunk lease duration in milliseconds (default 600000)"}
+                      {:name "--coordinator-sensitivity-level" :type :string :doc "Explicit sensitivity declaration (for example :sensitivity/public) for retained results"}
                      {:name "--manifest-root" :type :string :doc "Optional resolved PRF manifest root to bind into the canonical benchmark package"}
                      {:name "--resolved-composition-root" :type :string :doc "Matching resolved-composition root; binding records supplied roots only"}
                      {:name "--prf-manifest" :type :string :doc "Resolve this sealed PRF manifest and its supplied artifacts before the run; requires --run-root"}
@@ -1888,5 +1904,128 @@
                       {:name "--password-file" :type :string :doc "Keystore password file"}]
     :command/outputs []
     :command/positional-args {:min 1 :max 1}
-    :command/description "Prepare a PrfRegistry definition without network effects. --broadcast explicitly publishes and verifies read-back; canonical selection and operational authority remain separate."}]}
+    :command/description "Prepare a PrfRegistry definition without network effects. --broadcast explicitly publishes and verifies read-back; canonical selection and operational authority remain separate."}
+
+   {:command/id :execution-checkpoint-create
+    :command/path ["execution" "checkpoint" "create"]
+    :command/title "Create an execution checkpoint"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--manifest" :type :string :doc "Frozen research execution manifest EDN" :required true}
+                      {:name "--results" :type :string :doc "Local content-addressed result store directory" :required true}
+                      {:name "--starting-basis-root" :type :string :doc "Starting state root; defaults to the manifest binding"}
+                      {:name "--state-root" :type :string :doc "Optional reached application-state root supplied by its owning domain"}
+                      {:name "--generation" :type :integer :doc "Persisted execution generation; omit both authority values to claim the next local store fence"}
+                      {:name "--fence-root" :type :string :doc "Current authority fence root; omit both authority values to claim the next local store fence"}
+                      {:name "--dependencies" :type :string :doc "EDN map of semantic dependency IDs to roots"}
+                      {:name "--predecessor-root" :type :string :doc "Previous checkpoint root, if any"}
+                      {:name "--recovery-receipt-root" :type :string :doc "Persisted recovery receipt for a successor checkpoint"}
+                      {:name "--profile" :type :string :doc "Checkpoint profile: progress or closing"}
+                      {:name "--out" :type :string :doc "Checkpoint artifact directory" :required true}]
+    :command/outputs []
+    :command/positional-args {:min 0 :max 0}
+    :command/description "Create an immutable research checkpoint from a frozen manifest and revalidated retained results, claiming the next local fence for an initial checkpoint. Successors require a persisted recovery receipt and use its authority tuple."}
+
+   {:command/id :execution-checkpoint-verify
+    :command/path ["execution" "checkpoint" "verify"]
+    :command/title "Verify an execution checkpoint"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
+                      {:name "--checkpoint-root" :type :string :doc "Checkpoint root to verify" :required true}
+                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default) or simulation"}
+                      {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}]
+    :command/outputs []
+    :command/positional-args {:min 0 :max 0}
+    :command/description "Verify checkpoint identity and retained predecessor lineage for the selected research or simulation profile."}
+
+   {:command/id :execution-checkpoint-compare
+    :command/path ["execution" "checkpoint" "compare"]
+    :command/title "Compare execution checkpoints"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
+                      {:name "--checkpoint-profile" :type :string :doc "Comparison artifact profile: research (default) or benchmark"}
+                      {:name "--baseline-root" :type :string :doc "Baseline checkpoint root" :required true}
+                      {:name "--candidate-root" :type :string :doc "Candidate checkpoint root" :required true}]
+    :command/outputs []
+    :command/positional-args {:min 0 :max 0}
+    :command/description "Compare persisted research or benchmark execution checkpoints after validating their lineage. Defaults to the research profile."}
+
+   {:command/id :execution-recover
+    :command/path ["execution" "recover"]
+    :command/title "Recover execution state"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--manifest" :type :string :doc "Frozen research execution manifest EDN" :required true}
+                      {:name "--results" :type :string :doc "Local content-addressed result store directory (required for research profile)"}
+                      {:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
+                      {:name "--checkpoint-root" :type :string :doc "Checkpoint root to recover" :required true}
+                      {:name "--state-root" :type :string :doc "Expected current application-state root when checkpoint binds one"}
+                      {:name "--generation" :type :integer :doc "Expected execution generation; omit both authority values to claim the next local filesystem-store fence"}
+                      {:name "--fence-root" :type :string :doc "Expected current authority fence root; omit both authority values to claim a local filesystem-store fence"}
+                      {:name "--dependencies" :type :string :doc "EDN map of semantic dependency IDs to roots"}]
+    :command/outputs []
+    :command/positional-args {:min 0 :max 0}
+    :command/description "Revalidate the frozen manifest and retained results. When generation and fence are omitted, claim the next durable local filesystem-store recovery fence."}
+
+   {:command/id :execution-recovery-verify
+    :command/path ["execution" "recovery" "verify"]
+    :command/title "Reproduce recovery evidence"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--manifest" :type :string :doc "Frozen research execution manifest EDN" :required true}
+                      {:name "--results" :type :string :doc "Local content-addressed result store directory (required for research profile)"}
+                      {:name "--checkpoint-dir" :type :string :doc "Checkpoint and recovery evidence directory" :required true}
+                      {:name "--recovery-receipt-root" :type :string :doc "Persisted recovery receipt root" :required true}
+                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default) or simulation"}
+                      {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}
+                      {:name "--state-root" :type :string :doc "Expected current application-state root when checkpoint binds one"}
+                      {:name "--generation" :type :integer :doc "Recovery generation to reproduce" :required true}
+                      {:name "--fence-root" :type :string :doc "Recovery fence root to reproduce" :required true}
+                      {:name "--dependencies" :type :string :doc "EDN map of semantic dependency IDs to roots"}]
+    :command/outputs []
+    :command/positional-args {:min 0 :max 0}
+    :command/description "Independently reproduce a persisted research or simulation recovery receipt from its checkpoint and frozen manifest."}
+
+   {:command/id :execution-resume
+    :command/path ["execution" "resume"]
+    :command/title "Resume execution"
+    :command/category :assurance
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--manifest" :type :string :doc "Frozen research execution manifest EDN" :required true}
+                      {:name "--scope" :type :string :doc "Resolved research execution scope EDN (required for research profile)"}
+                      {:name "--results" :type :string :doc "Local content-addressed result store directory (required for research profile)"}
+                      {:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
+                      {:name "--checkpoint-root" :type :string :doc "Checkpoint root to resume" :required true}
+                      {:name "--checkpoint-profile" :type :string :doc "Execution profile: research (default) or simulation"}
+                      {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}
+                      {:name "--state-root" :type :string :doc "Expected current application-state root when checkpoint binds one"}
+                      {:name "--generation" :type :integer :doc "Expected execution generation; omit both authority values to claim the next local store fence"}
+                      {:name "--fence-root" :type :string :doc "Expected current authority fence root; omit both authority values to claim the next local store fence"}
+                      {:name "--dependencies" :type :string :doc "EDN map of semantic dependency IDs to roots"}
+                      {:name "--executor" :type :string :doc "Executor kind: sequential, thread-pool or distributed"}
+                      {:name "--max-concurrency" :type :integer :doc "Thread-pool concurrency when executor is thread-pool"}
+                      {:name "--profile" :type :string :doc "Successor checkpoint profile: progress or closing"}]
+    :command/outputs []
+    :command/positional-args {:min 0 :max 0}
+    :command/description "Resume outstanding research cells or a manifest-bound simulation using the existing execution profile and persist recovery evidence."}]}
 

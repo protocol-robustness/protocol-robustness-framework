@@ -52,6 +52,12 @@
    :manifest-compare 'resolver-sim.manifest.cli/compare
    :manifest-verify 'resolver-sim.manifest.cli/verify
    :manifest-publish 'resolver-sim.manifest.cli/publish
+   :execution-checkpoint-create 'resolver-sim.commands.execution-checkpoint/create
+   :execution-checkpoint-verify 'resolver-sim.commands.execution-checkpoint/verify
+   :execution-checkpoint-compare 'resolver-sim.commands.execution-checkpoint/compare-checkpoints
+   :execution-recover 'resolver-sim.commands.execution-checkpoint/recover
+   :execution-recovery-verify 'resolver-sim.commands.execution-checkpoint/verify-recovery
+   :execution-resume 'resolver-sim.commands.execution-checkpoint/resume
    :result-root 'resolver-sim.commands.result-root/run
    :semantic-equivalent 'resolver-sim.commands.semantic-equivalent/run
    :declared-dependencies 'resolver-sim.commands.declared-dependencies/run
@@ -162,6 +168,9 @@
   #{:backstop :backstop-fast :check-ownership :commands-validate :fmt-check
     :dx-inspect :forensic-reproduce :forensic-run :forensic-validate :forensic-verify
     :research-verify :research-combine :research-complete
+    :execution-checkpoint-create :execution-checkpoint-verify :execution-checkpoint-compare
+    :execution-recover
+    :execution-recovery-verify :execution-resume
     :lint :manifest-show :manifest-validate :manifest-seal :manifest-compare
     :manifest-verify :manifest-publish
     :validate})
@@ -345,6 +354,7 @@
     "--manifest-acceptance-policies" "--manifest-environments"
     "--manifest-economic-policies" "--manifest-research-definitions"
     "--manifest-authority-policies" "--manifest-requirement-mappings"
+    "--coordinator-result-store" "--coordinator-checkpoint-dir"
     "--keystore" "--password-file"
     "--baseline" "--candidate" "--dir" "--mailbox-dir" "--config" "--history"
     "--evidence-context" "--checkpoint" "--research-input" "--public-key"})
