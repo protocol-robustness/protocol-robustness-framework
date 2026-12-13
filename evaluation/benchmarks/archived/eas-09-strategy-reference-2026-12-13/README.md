@@ -16,11 +16,11 @@ Spam package index SHA-256: `b18fcba9648b44fdb4f169f5ae002c43569986490ebcf2c9cfa
 
 Spam final world SHA-256: `4d8cab93ce538af63eb2b5171f72350f95169b1284ccfc1782b5d5bb9ef6238c`
 
-Research comparison of honest versus spam: `incomparable-scope`, because the verdict-policy hashes differ; semantic outcomes agree, observation is withheld, and hypothesis verdict is `not-evaluated`. This is the existing `compare-runs --mode research` result, not the EAS-12 incentive-report artifact.
+Research comparison of honest versus spam: `incomparable-scope`, because the verdict-policy hashes differ; semantic outcomes agree, observation is withheld, and the hypothesis verdict is `not-evaluated`. The retained submissions include both scenario IDs. This is the existing `compare-runs --mode research` result, not the EAS-12 incentive-report artifact.
 
-Comparison JSON SHA-256: `84571d88df1a95a486bdf936cd7a8af921c369d9b8e5214c82b8df2b09320bb2`
+Comparison JSON SHA-256: `f6fceb229155a00c1a9b1bce1b96fe1972b3cc2dc27cd48373eaeecc3cff07f4`
 
-Archive SHA-256: `43bf3af544972ffae5cc6403219a024cd1d666858749178b473ad6058cf4952e`
+Archive SHA-256: `4632b350ab68e758d2cdd286b0b9154fad5d4555084bd4e4616f747160e74033`
 
 Extract under `/tmp` to restore the recorded paths `/tmp/eas09-honest-reference-2026-12-13`, `/tmp/eas09-spam-reference-2026-12-13`, and `/tmp/eas12-eas09-pair-comparison`. Their forensic evidence contains absolute run-root paths. The evidence is unsigned and does not establish operator identity, runtime isolation, or source/dependency closure.
 

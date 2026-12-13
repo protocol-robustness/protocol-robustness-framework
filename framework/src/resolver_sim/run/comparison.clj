@@ -29,7 +29,9 @@
         :else {:valid? true
                :submission {:schema-version "run-comparison-submission.v1"
                             :package {:completion-hash (sha completion) :package-index-hash (sha index)
-                                      :run-id (get c "run_id") :scenario-id (get-in i ["scenario" "id"])}
+                                      :run-id (get c "run_id")
+                                      :scenario-id (or (get i "scenario/id")
+                                                       (get-in i ["scenario" "id"]))}
                             :verdict {:policy-hash (get p "policy_sha256") :semantic-outcome (get-in p ["verdict" "semantic_outcome"])}
                             :evaluator {:identifier (get-in p ["evaluator_implementation" "evaluator_id"])
                                         :implementation-hash (get-in p ["evaluator_implementation" "source_tree_hash"])
