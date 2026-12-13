@@ -38,7 +38,7 @@
       {:accepted? false :errors [:operation-id-conflict] :state state :effects []})))
 
 (defn post-challenge
-  "Atomically derive a fixed 100-unit formal finding-challenge bond.
+  "Atomically derive a formal finding-challenge bond under the admitted policy.
    `:admission` is the application's already admitted challenge record; this
    adapter does not itself establish identity or challenge eligibility."
   [state {:keys [bond-id application-root challenge-root subject-root challenger
@@ -58,7 +58,7 @@
                        (= challenge-root (:challenge/root admission))
                        (= subject-root (:subject/root admission))
                        (ref/valid-sha256-ref? (:admission/root admission)))
-        posted (when (and (nil? prior) admitted? (= reference-bond amount)
+        posted (when (and (nil? prior) admitted? (integer? amount) (pos? amount)
                           (integer? available) (<= amount available))
                  (kernel/post {:bond/id bond-id :application/root application-root
                                :challenge/root challenge-root :subject/root subject-root
@@ -69,13 +69,14 @@
       prior prior
       (not admitted?) {:accepted? false :errors [:challenge-not-admitted]
                        :state state :effects []}
-      (not= reference-bond amount) {:accepted? false :errors [:reference-bond-must-be-100]
-                                    :state state :effects []}
+      (not (and (integer? amount) (pos? amount)))
+      {:accepted? false :errors [:invalid-policy-bond-amount]
+       :state state :effects []}
       (not= research-reserve (:policy/forfeiture-destination policy))
       {:accepted? false :errors [:research-reserve-required]
        :state state :effects []}
-      (< available reference-bond) {:accepted? false :errors [:insufficient-balance]
-                                    :state state :effects []}
+      (< available amount) {:accepted? false :errors [:insufficient-balance]
+                            :state state :effects []}
       (not (:accepted? posted)) {:accepted? false :errors (:errors posted)
                                  :state state :effects []}
       :else

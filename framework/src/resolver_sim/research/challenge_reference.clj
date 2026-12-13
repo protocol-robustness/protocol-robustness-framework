@@ -63,9 +63,13 @@
    the finding onto a successor, ratify that successor, and refund the bond.
    Returns every rooted intermediate artifact and the final bond state."
   [{:keys [subject-root evidence-root successor-evidence-root strategy
-           challenge-valid? payoff-costs]}]
+           challenge-valid? payoff-costs bond-amount]}]
   (let [subject-root (or subject-root (root :research-subject-v1 :withdrawal))
         evidence-root (or evidence-root (root :research-evidence-v1 :allocation))
+        bond-amount (or bond-amount bond/reference-bond)
+        _ (when-not (and (integer? bond-amount) (pos? bond-amount))
+            (throw (ex-info "Challenge reference requires a positive policy bond amount"
+                            {:bond-amount bond-amount})))
         strategy (or strategy :honest-challenger)
         strategy-view
         (strategies/participant-view
@@ -76,7 +80,7 @@
                                   :evidence/finding-root subject-root
                                   :evidence/status :admitted}]
                                 [])
-          :policy {:bond bond/reference-bond}
+          :policy {:bond bond-amount}
           :prior-outcomes [] :observable-challenge-history []
           :oracle {:challenge-valid? challenge-valid?}
           :hidden-relationships []})
@@ -123,7 +127,7 @@
         challenger (principal (principals "researcher-c"))
         bond-policy-result (bond-kernel/build-policy
                             {:application-root app-root :id :research/finding-challenge
-                             :asset :synthetic-unit :amount bond/reference-bond :fee 0
+                             :asset :synthetic-unit :amount bond-amount :fee 0
                              :refund-beneficiary challenger
                              :forfeiture-destination bond/research-reserve
                              :authority-root authority-root})
@@ -146,7 +150,7 @@
                     :custody {:custody/basis :modeled :application/root app-root
                               :challenge/root (:challenge/root challenge)
                               :subject/root subject-root :policy/root (:policy/root bond-policy)
-                              :custody/asset :synthetic-unit :custody/amount bond/reference-bond
+                              :custody/asset :synthetic-unit :custody/amount bond-amount
                               :custody/proof-root (root :research-custody-v1
                                                         (:challenge/root challenge))}})
         prior-contributions [(contribution target "researcher-a" "principal/a" :approve :approve nil)
@@ -281,12 +285,12 @@
                            (:state bond-post) {:bond-id "eas-research-challenge-1"
                                                :outcome outcome :operation-id "eas-settle-1"}))
         expected-disposition (if challenge-valid? :refund :forfeit)
-        expected-balance (if challenge-valid? 500 400)
+        expected-balance (if challenge-valid? 500 (- 500 bond-amount))
         lifecycle-valid? (and valid? (:accepted? bond-settlement)
                               (= expected-disposition (:disposition bond-settlement))
                               (= expected-balance (get-in bond-settlement
                                                           [:state :accounts "principal/c" :synthetic-unit]))
-                              (= (if challenge-valid? 0 100)
+                              (= (if challenge-valid? 0 bond-amount)
                                  (get-in bond-settlement [:state :reserve :synthetic-unit] 0)))
         costs (merge (if challenge-valid?
                        {:investigation-cost 15 :operating-cost 2}
@@ -294,7 +298,7 @@
                      payoff-costs)
         strategy-payoff (strategies/payoff
                          {:reward-realised 0
-                          :penalties (if challenge-valid? 0 bond/reference-bond)
+                          :penalties (if challenge-valid? 0 bond-amount)
                           :investigation-cost (:investigation-cost costs)
                           :operating-cost (:operating-cost costs)
                           :external-benefit (or (:external-benefit costs) 0)
@@ -320,10 +324,11 @@
      :successor-ratification successor-ratification
      :bond/settlement bond-settlement
      :bond/final (:state bond-settlement)
-     :accounting {:challenger/opening 500
-                  :challenger/after-post (get-in bond-post [:state :accounts "principal/c" :synthetic-unit])
-                  :challenger/closing (get-in bond-settlement [:state :accounts "principal/c" :synthetic-unit])
-                  :reserve/closing (get-in bond-settlement [:state :reserve :synthetic-unit] 0)}
+     :bond/amount bond-amount
+     :accounting {:challenger {:opening 500
+                               :after-post (get-in bond-post [:state :accounts "principal/c" :synthetic-unit])
+                               :closing (get-in bond-settlement [:state :accounts "principal/c" :synthetic-unit])}
+                  :reserve {:closing (get-in bond-settlement [:state :reserve :synthetic-unit] 0)}}
      :invariants {:bond-posted? (:accepted? bond-post)
                   :bond-settled? (:accepted? bond-settlement)
                   :prior-ratification-valid? prior-valid?

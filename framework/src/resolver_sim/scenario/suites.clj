@@ -288,6 +288,12 @@ OVERLAP WARNING:
                                   :title "EAS-10 reciprocal coalition reference"
                                   :description "Generic replay of reciprocal review and reward proposals, contextual independence, and coalition transfer accounting."
                                   :kind :file-path-suite
+                                  :ci-tier :reference}
+   :eas-11-higher-bond-reference {:paths ["examples/researcher-incentive/eas-11/higher-bond-challenge.edn"]
+                                  :protocol-id "research-v1"
+                                  :title "EAS-11 higher-bond challenge policy reference"
+                                  :description "Generic research replay of the successful challenge lifecycle with an explicit 200-unit bond policy."
+                                  :kind :file-path-suite
                                   :ci-tier :reference}})
 
 (def pack-suites

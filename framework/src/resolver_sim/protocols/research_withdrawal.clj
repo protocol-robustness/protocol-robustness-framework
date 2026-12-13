@@ -414,7 +414,8 @@
              :prior-ratified? (:research/challenge-after-ratification? world)
              :prior-ratification (:research/prior-ratification world)
              :successor-vote-plan (:research/successor-vote-plan world)
-             :payoff-costs (:payoff-costs params)})
+             :payoff-costs (:payoff-costs params)
+             :bond-amount (:bond-amount params)})
           challenge-stage (fn [stage]
                             (challenge/execute-reference
                              (assoc (challenge-input) :stop-after stage)))

@@ -35,6 +35,39 @@
 (def ^:private phases [:check-runtime :execute :write-manifest :extract-artifacts :scan-sensitivity :finalize-registry :validate-registry :finalize-run-evidence :build-attestation-bundle :write-canonical-assurance :write-verdict-policy :write-diagnostic :write-pro-rata-mechanism-index :refresh-inventory :refresh-registry :revalidate-registry :write-package-index])
 (defn- p [x] (str x))
 
+(defn- remove-empty-partial-fill-witness! [file]
+  "Drop the generic runner's empty yield-only witness from diagnostic replay
+   output. Nonempty decision evidence is preserved for package verification."
+  (let [target (io/file (p file))]
+    (when (.isFile target)
+      (let [replay (json/read-str (slurp target) :key-fn keyword)
+            results (:run/scenario-results replay)
+            cleaned (mapv (fn [result]
+                            (let [world (:world result)
+                                  decisions (:yield/partial-fill-decisions world)]
+                              (if (and (map? world) (map? decisions) (empty? decisions))
+                                (update result :world dissoc :yield/partial-fill-decisions)
+                                result)))
+                          results)]
+        (when (and (vector? results) (not= results cleaned))
+          (letfn [(stringify-keys [value]
+                    (cond
+                      (map? value)
+                      (into {}
+                            (map (fn [[key nested]]
+                                   [(if (keyword? key)
+                                      (if-let [key-namespace (namespace key)]
+                                        (str key-namespace "/" (name key))
+                                        (name key))
+                                      key)
+                                    (stringify-keys nested)]))
+                            value)
+                      (vector? value) (mapv stringify-keys value)
+                      :else value))]
+            (lifecycle/atomic-json! target
+                                    (stringify-keys
+                                     (assoc replay :run/scenario-results cleaned)))))))))
+
 (defn- layout! [c] (doseq [x [(:run/root c) (:manifest/dir c) (:scenario/root c) (:execution/dir c) (:forensic/dir c) (:summaries/dir c)]] (.mkdirs (io/file (p x)))) (spit (io/file (p (:run/root c)) paths/run-state) (pr-str {:run/id (:run/id c) :state :running})) c)
 (defn default-check-runtime! [_] {})
 (defn default-execute! [c]
@@ -54,6 +87,7 @@
                  :scenario/source-hash (hash-ref/sha256-ref (:input/sha256 provenance))
                  :scenario/input-snapshot-relative (:input/snapshot-relative provenance)
                  :scenario-slug (:scenario/slug c) :scenario-root (p (:scenario/root c)) :execution-dir (p (:execution/dir c)) :artifact-dir (p (:forensic/dir c)) :summary-dir (p (:summaries/dir c)) :manifest-dir (p (:manifest/dir c)) :output-file (p (:replay/file c))} {:report-format (:report-format c)})]
+    (remove-empty-partial-fill-witness! (:replay/file c))
     (assoc result :input/provenance provenance :scenario/id scenario-id :execution/id execution-id)))
 
 (defn default-write-manifest! [c e] (manifest/write! c e))
@@ -485,7 +519,10 @@
                    :registries {"evidence_policy_hash" (str (or (:evidence-policy-hash registry-snapshot) "unavailable"))
                                 "claim_definition_registry_hash" (str (or (:claim-definition-registry-hash registry-snapshot) "unavailable"))
                                 "evaluator_registry" "scenario-invariant-evaluator.v1"}
-                   :semantic-environment {"protocol_id" (str (or (:protocol execution) "unknown"))
+                   :semantic-environment {"protocol_id" (str (or (:protocol execution)
+                                                                 (get-in bundle-root [:run/request :protocol/default-id])
+                                                                 (get-in bundle-root [:protocol :id])
+                                                                 "unknown"))
                                           "runner_id" (str (or (get-in bundle-root [:run/request :runner-selection :runner-id]) "runner/local"))
                                           "execution_id" (:execution/id execution)
                                           "deterministic_time_source" "simulation"}
