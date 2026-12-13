@@ -1,0 +1,33 @@
+{:manifest/schema "prf-package-dependency-manifest.v1"
+ :package/id :prf-execution
+ :package/status :in-tree-source-candidate
+ :package/owner :prf-execution
+ :public-api
+ {:namespace resolver-sim.execution.api
+  :source "framework/src/resolver_sim/execution/api.clj"
+  :authority :delegating-facade-generic-checkpoint-contract
+  :entrypoints
+  {:checkpoint-binding [build-checkpoint-binding checkpoint-binding-root
+                        validate-checkpoint-binding recovery-compatible?]
+   :recovery-receipt [build-recovery-receipt recovery-receipt-root
+                      validate-recovery-receipt]
+   :comparison [compare-executions]}}
+ :contracts ["execution-checkpoint-binding.v1"
+             "execution-recovery-receipt.v1"]
+ :runtime-dependencies
+ {:clojure {:lib org.clojure/clojure :version "1.12.0"}
+  :packages [{:id :prf-canonical
+              :required-api [:domain-hash-v1 :sha256-root-reference-v1
+                             :valid-sha256-root-reference?]
+              :immutable-coordinate nil
+              :availability :qualified-unpublished-candidate
+              :resolution :in-tree-package-source-content-verified}]}
+ :direct-authoritative-source-namespaces
+ [resolver-sim.execution.checkpoint
+  resolver-sim.hash.canonical
+  resolver-sim.hash.reference]
+ :source-layout
+ {:authoritative-implementation "framework/src/resolver_sim/execution/checkpoint.clj"
+  :public-facade "framework/src/resolver_sim/execution/api.clj"
+  :independent-source-closure? false
+  :reason :checkpoint-contract-and-canonical-dependency-remain-in-core}}

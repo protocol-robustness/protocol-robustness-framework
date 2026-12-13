@@ -123,14 +123,25 @@
    :status :in-tree-only
    :api [:researcher-challenges.v0 :researcher-challenge.v1
          :researcher-challenge-action.v1 :researcher-challenge-task-claim.v1]
-   :depends-on #{:prf-canonical :prf-research-contracts :prf-incentives}}}
+   :depends-on #{:prf-canonical :prf-research-contracts :prf-incentives}}
+  :prf-execution
+  {:owner :prf-execution
+   :status :in-tree-source-candidate
+   :dependency-manifest "packages/prf-execution/DEPENDENCIES.edn"
+   :public-namespace resolver-sim.execution.api
+   :api [:execution-checkpoint-binding.v1 :execution-recovery-receipt.v1
+         :compare-executions]
+   :qualification {:independent-source-closure? false
+                   :released-artifact? false}
+   :depends-on #{:prf-canonical}}}
  :dependency-rules
  {:prf-canonical #{:prf-canonical :support}
   :support #{:prf-canonical :support}
-  :prf-research #{:prf-canonical :prf-research :support}
+  :prf-research #{:prf-canonical :prf-execution :prf-research :support}
   :prf-incentives #{:prf-canonical :prf-research :prf-incentives :support}
   :accounting #{:prf-canonical :accounting :support}
   :prf-core #{:prf-canonical :prf-core :support}
+  :prf-execution #{:prf-canonical :prf-execution :support}
   :researcher-network #{:prf-canonical :prf-research :prf-incentives
                         :researcher-network :support}}
  :researcher-network-source-closure
@@ -171,6 +182,10 @@
   {:namespace resolver-sim.benchmark.research-conclusion :owner :prf-research :kind :public-contract
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.benchmark.research-theorem-outcome :owner :prf-research :kind :public-contract
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.benchmark.distributed.execution-checkpoint :owner :prf-research :kind :execution-adapter
+   :required? true :blocker :research-package-not-extracted}
+  {:namespace resolver-sim.benchmark.distributed.postgres-coordinator :owner :prf-research :kind :execution-adapter
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.benchmark.researcher-reward :owner :prf-incentives :kind :authoritative-contract
    :required? true :blocker :incentive-package-not-extracted}
@@ -226,6 +241,10 @@
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.incentives.api :owner :prf-incentives :kind :public-contract
    :required? true :blocker :incentive-package-not-extracted}
+  {:namespace resolver-sim.execution.api :owner :prf-execution :kind :public-contract
+   :required? true :blocker :execution-package-not-extracted}
+  {:namespace resolver-sim.execution.checkpoint :owner :prf-execution :kind :authoritative-contract
+   :required? true :blocker :execution-package-source-closure-not-extracted}
   {:namespace resolver-sim.network.checkpoint :owner :prf-research :kind :public-contract
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.research.dependency-assurance :owner :prf-research :kind :public-contract
@@ -288,6 +307,7 @@
     resolver-sim.research.method-verification
     resolver-sim.research.resolution-readback-v2
     resolver-sim.research.resolution-applicability
+    resolver-sim.execution.api
     resolver-sim.network.checkpoint}
   :private-research-implementation
   #{resolver-sim.benchmark.research-analysis-closure
@@ -311,6 +331,8 @@
     resolver-sim.hash.sequence}
   :configuration-defaults
   #{resolver-sim.config.defaults}
+  :execution-checkpoint-contract
+  #{resolver-sim.execution.api resolver-sim.execution.checkpoint}
   :execution-infrastructure-operational
   #{resolver-sim.config.hardening
     resolver-sim.config.paths
