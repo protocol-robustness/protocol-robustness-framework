@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-method-verification.v1.json",
+  "title": "PRF Research Method Verification v1",
+  "description": "Replayed method provenance and reproduction evidence. Trust in verifier identity and its independent implementation remains external.",
+  "type": "object",
+  "required": ["schema/version", "method/target-root", "method/policy-root", "method/method-root", "method/implementation-root", "method/fixtures-root", "method/evidence-root", "method/expected-result-root", "method/observed-result-root", "method/verifier-root", "method/verification-class", "method/status", "method/limitations", "method/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-method-verification.v1"},
+    "method/target-root": {"$ref": "#/$defs/root"},
+    "method/policy-root": {"$ref": "#/$defs/root"},
+    "method/method-root": {"$ref": "#/$defs/root"},
+    "method/implementation-root": {"$ref": "#/$defs/root"},
+    "method/fixtures-root": {"$ref": "#/$defs/root"},
+    "method/evidence-root": {"$ref": "#/$defs/root"},
+    "method/expected-result-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "method/observed-result-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "method/verifier-root": {"$ref": "#/$defs/root"},
+    "method/verification-class": {"enum": ["independent-reimplementation", "same-implementation-replay"]},
+    "method/status": {"enum": ["verified", "failed", "not-comparable"]},
+    "method/limitations": {"type": "array", "items": {"type": "string"}},
+    "method/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"required": ["method/status"], "properties": {"method/status": {"const": "verified"}}},
+      "then": {"properties": {
+        "method/verification-class": {"const": "independent-reimplementation"},
+        "method/expected-result-root": {"$ref": "#/$defs/root"},
+        "method/observed-result-root": {"$ref": "#/$defs/root"}
+      }}
+    }
+  ],
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

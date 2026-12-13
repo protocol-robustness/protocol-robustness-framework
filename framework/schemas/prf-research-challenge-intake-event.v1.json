@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-challenge-intake-event.v1.json",
+  "title": "PRF Research Challenge Intake Event v1",
+  "type": "object",
+  "required": ["schema/version", "event/source-id", "event/sequence", "event/previous-root", "event/target-root", "event/classification", "event/challenge-root", "event/supersedes-challenge-root", "event/alias-root", "event/reason-code", "event/key-id", "event/root", "event/signature"],
+  "properties": {
+    "schema/version": {"const": "prf/research-challenge-intake-event.v1"},
+    "event/source-id": {"type": "string", "minLength": 1},
+    "event/sequence": {"type": "integer", "minimum": 1},
+    "event/previous-root": {"$ref": "#/$defs/root"},
+    "event/target-root": {"$ref": "#/$defs/root"},
+    "event/classification": {"enum": ["included", "excluded", "quarantined", "duplicate"]},
+    "event/challenge-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "event/supersedes-challenge-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "event/alias-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "event/reason-code": {"oneOf": [{"type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$"}, {"type": "null"}]},
+    "event/key-id": {"type": "string", "minLength": 1},
+    "event/root": {"$ref": "#/$defs/root"},
+    "event/signature": {"type": "string", "pattern": "^[0-9a-f]{128}$"}
+  },
+  "additionalProperties": false,
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

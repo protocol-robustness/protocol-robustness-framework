@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-resolution-closure-report.v1.json",
+  "title": "PRF Research Resolution Closure Report v1",
+  "description": "Reconstructed historical closure report. A closure root is emitted only when every supplied policy, evidence, ratification, independent method, disposition, and remediation or exception gate verifies. Operational authority is always false.",
+  "type": "object",
+  "required": ["schema/version", "closure/status", "closure/policy-root", "closure/target-root", "closure/completeness-root", "closure/disposition-manifest-root", "closure/ratification-root", "closure/accepted-risk-exception-roots", "closure/accepted-risk-exception-errors", "closure/remediation-verification-roots", "closure/remediation-verification-errors", "closure/method-verification-roots", "closure/method-verification-errors", "closure/unresolved-dispositions", "closure/blockers", "closure/root", "closure/operational-authority?", "report/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-resolution-closure-report.v1"},
+    "closure/status": {"enum": ["blocked", "closed", "closed-with-accepted-exceptions"]},
+    "closure/policy-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "closure/target-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "closure/completeness-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "closure/disposition-manifest-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "closure/ratification-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "closure/accepted-risk-exception-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "closure/accepted-risk-exception-errors": {"type": "array", "items": {"oneOf": [{"type": "string"}, {"$ref": "#/$defs/exception-error"}]}},
+    "closure/remediation-verification-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "closure/remediation-verification-errors": {"type": "array", "items": {"oneOf": [{"type": "string"}, {"$ref": "#/$defs/remediation-error"}]}},
+    "closure/method-verification-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "closure/method-verification-errors": {"type": "array", "items": {"oneOf": [{"type": "string"}, {"$ref": "#/$defs/method-error"}]}},
+    "closure/unresolved-dispositions": {"type": "array", "items": {"$ref": "#/$defs/unresolved"}},
+    "closure/blockers": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "closure/root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "closure/operational-authority?": {"const": false},
+    "report/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"closure/status": {"const": "blocked"}}},
+      "then": {"properties": {"closure/root": {"type": "null"}, "closure/blockers": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"closure/status": {"const": "closed"}}},
+      "then": {"properties": {"closure/root": {"$ref": "#/$defs/root"}, "closure/policy-root": {"$ref": "#/$defs/root"}, "closure/target-root": {"$ref": "#/$defs/root"}, "closure/completeness-root": {"$ref": "#/$defs/root"}, "closure/disposition-manifest-root": {"$ref": "#/$defs/root"}, "closure/ratification-root": {"$ref": "#/$defs/root"}, "closure/blockers": {"maxItems": 0}, "closure/unresolved-dispositions": {"maxItems": 0}, "closure/method-verification-roots": {"minItems": 1}, "closure/accepted-risk-exception-roots": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"closure/status": {"const": "closed-with-accepted-exceptions"}}},
+      "then": {"properties": {"closure/root": {"$ref": "#/$defs/root"}, "closure/policy-root": {"$ref": "#/$defs/root"}, "closure/target-root": {"$ref": "#/$defs/root"}, "closure/completeness-root": {"$ref": "#/$defs/root"}, "closure/disposition-manifest-root": {"$ref": "#/$defs/root"}, "closure/ratification-root": {"$ref": "#/$defs/root"}, "closure/blockers": {"maxItems": 0}, "closure/unresolved-dispositions": {"maxItems": 0}, "closure/method-verification-roots": {"minItems": 1}, "closure/accepted-risk-exception-roots": {"minItems": 1}}}
+    }
+  ],
+  "$defs": {
+    "root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "unresolved": {
+      "type": "object",
+      "required": ["challenge/root", "disposition/status"],
+      "properties": {
+        "challenge/root": {"$ref": "#/$defs/root"},
+        "disposition/status": {"enum": ["upheld", "partially-upheld", "inconclusive"]}
+      },
+      "additionalProperties": false
+    },
+    "exception-error": {
+      "type": "object",
+      "required": ["accepted-risk-exception-invalid", "errors"],
+      "properties": {
+        "accepted-risk-exception-invalid": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+        "errors": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "remediation-error": {
+      "type": "object",
+      "required": ["remediation-verification-invalid", "errors"],
+      "properties": {
+        "remediation-verification-invalid": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+        "errors": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "method-error": {
+      "type": "object",
+      "required": ["method-verification-invalid", "errors"],
+      "properties": {
+        "method-verification-invalid": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+        "errors": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    }
+  }
+}

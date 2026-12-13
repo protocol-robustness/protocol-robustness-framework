@@ -16,12 +16,61 @@
                      reconstruct-claim-lifecycle
                      validate-persisted-claim-lifecycle]
    :research-input [validate-incentive-model incentive-model-valid?]
+   :challenge-resolution [build-research-resolution-policy
+                          verify-research-challenge-completeness
+                          validate-research-challenge-completeness
+                          build-research-resolution-authority-set
+                          build-research-exception-authority-set
+                          sign-research-challenge-disposition
+                          sign-research-challenge-disposition-manifest
+                          verify-research-challenge-disposition-set
+                          sign-research-accepted-risk-exception
+                          verify-research-accepted-risk-exception
+                          derive-research-resolution-closure-report
+                          verify-research-resolution-closure-report
+                          verify-research-remediation
+                          validate-research-remediation-verification
+                          replay-research-remediation-verification
+                          verify-research-method
+                          validate-research-method-verification
+                          replay-research-method-verification
+                          build-research-resolution-view-v2
+                          validate-research-resolution-view-v2
+                          build-research-resolution-verification-receipt
+                          validate-research-resolution-verification-receipt
+                          build-research-applicability-authority
+                          validate-research-applicability-authority
+                          build-research-resolution-applicability-policy
+                          validate-research-resolution-applicability-policy
+                          sign-research-applicability-observation
+                          derive-research-resolution-applicability
+                          validate-research-resolution-applicability
+                          verify-research-resolution-applicability]
    :canonical-compatibility [valid-canonical-root-reference?]}}
  :contracts ["research-analysis-output.v1"
              "research-analysis-verification.v1"
              "research-analytical-claim.v2"
              "research-claim-acceptance.v1"
-             "research-claim-lifecycle-transition.v1"]
+             "research-claim-lifecycle-transition.v1"
+             "research-resolution-policy.v1"
+             "research-resolution-authority.v1"
+             "research-challenge-intake-event.v1"
+             "research-challenge-completeness.v1"
+             "research-challenge-disposition.v1"
+             "research-challenge-disposition-manifest.v1"
+             "research-challenge-disposition-verification.v1"
+             "research-exception-authority.v1"
+             "research-challenge-accepted-risk.v1"
+             "research-accepted-risk-verification.v1"
+             "research-resolution-closure-report.v1"
+             "research-remediation-verification.v1"
+             "research-method-verification.v1"
+             "research-resolution-view.v2"
+             "research-resolution-verification-receipt.v1"
+             "research-resolution-applicability-policy.v1"
+             "research-applicability-authority.v1"
+             "research-applicability-observation.v1"
+             "research-applicability-assessment.v1"]
  :runtime-dependencies
  {:clojure {:lib org.clojure/clojure :version "1.12.0"}
   :maven [{:lib org.clojure/data.json :version "2.4.0"}
@@ -47,17 +96,24 @@
   resolver-sim.benchmark.research-analysis
   resolver-sim.benchmark.research-claim-acceptance
   resolver-sim.benchmark.research-claim-lifecycle
+  resolver-sim.research.resolution-lifecycle
+  resolver-sim.research.remediation-verification
+  resolver-sim.research.method-verification
+  resolver-sim.research.resolution-readback-v2
+  resolver-sim.research.resolution-applicability
   resolver-sim.hash.reference]
  :current-transitive-source-closure
  [prf.canonical.codec prf.canonical.decode prf.canonical.hash prf.canonical.reference
   prf.canonical.sequence
   resolver-sim.assurance.authorised-effect-correlation
+  resolver-sim.assurance.subject-decisions
   resolver-sim.benchmark.incentive-deviation-domain
   resolver-sim.benchmark.incentive-model
   resolver-sim.benchmark.outcome-manifest
   resolver-sim.benchmark.research-analysis
   resolver-sim.benchmark.research-analysis-closure
   resolver-sim.benchmark.research-assignment
+  resolver-sim.benchmark.research-benchmark-model
   resolver-sim.benchmark.research-claim-acceptance
   resolver-sim.benchmark.research-claim-lifecycle
   resolver-sim.benchmark.research-command
@@ -77,11 +133,17 @@
   resolver-sim.logging
   resolver-sim.network.checkpoint
   resolver-sim.research.api
+  resolver-sim.research.interactions
   resolver-sim.research.dependency-assurance
   resolver-sim.research.integer-sum-verifier
   resolver-sim.research.policy-approval
   resolver-sim.research.ratification
-  resolver-sim.research.resolution-view]
+  resolver-sim.research.resolution-view
+  resolver-sim.research.resolution-lifecycle
+  resolver-sim.research.remediation-verification
+  resolver-sim.research.method-verification
+  resolver-sim.research.resolution-readback-v2
+  resolver-sim.research.resolution-applicability]
  :closure-ownership
  {:prf-canonical [prf.canonical.codec prf.canonical.decode
                   prf.canonical.hash prf.canonical.reference
@@ -90,12 +152,14 @@
                   resolver-sim.hash.framing-view resolver-sim.hash.reference
                   resolver-sim.hash.sequence]
   :prf-research [resolver-sim.assurance.authorised-effect-correlation
+                 resolver-sim.assurance.subject-decisions
                  resolver-sim.benchmark.incentive-deviation-domain
                  resolver-sim.benchmark.incentive-model
                  resolver-sim.benchmark.outcome-manifest
                  resolver-sim.benchmark.research-analysis
                  resolver-sim.benchmark.research-analysis-closure
                  resolver-sim.benchmark.research-assignment
+                 resolver-sim.benchmark.research-benchmark-model
                  resolver-sim.benchmark.research-claim-acceptance
                  resolver-sim.benchmark.research-claim-lifecycle
                  resolver-sim.benchmark.research-command
@@ -108,11 +172,17 @@
                  resolver-sim.evidence.finalization-signature
                  resolver-sim.network.checkpoint
                  resolver-sim.research.api
+                 resolver-sim.research.interactions
                  resolver-sim.research.dependency-assurance
                  resolver-sim.research.integer-sum-verifier
                  resolver-sim.research.policy-approval
                  resolver-sim.research.ratification
-                 resolver-sim.research.resolution-view]
+                 resolver-sim.research.resolution-view
+                 resolver-sim.research.resolution-lifecycle
+                 resolver-sim.research.remediation-verification
+                 resolver-sim.research.method-verification
+                 resolver-sim.research.resolution-readback-v2
+                 resolver-sim.research.resolution-applicability]
   :support [resolver-sim.config.defaults resolver-sim.logging]}
  :configuration-coupling
  {:namespace resolver-sim.config.defaults
@@ -125,7 +195,7 @@
   :public-facade "src/resolver_sim/research/api.clj"
   :independent-source-closure? false
   :reason :authoritative-implementation-and-shared-canonical-api-not-yet-packaged
-  :closure-count 36}
+  :closure-count 44}
  :compatibility
  {:artifact-schema-versions-immutable? true
   :domain-separators-immutable? true
@@ -139,11 +209,11 @@
   :contract-source-closure-qualification "scripts/qualify_research_contracts_closure.sh"
   :isolated-source-snapshot
   {:status :passed
-   :source-content-set "sha256:2d982c6785c98e344eafc66b4e50f2c5b6db6516d406b126ec420ee6180450df"
+   :source-content-set "sha256:6460a996c700dadb3d32cb5496ed4e938c24ca6f59f7333b04d8192bed6a82f8"
    :tests 2 :assertions 23}
   :contract-source-snapshot
   {:status :passed
-   :source-content-set "sha256:80c1d184d2de77e214dce61b6938dde3f6b62e48ae8fc717f20f5828bcabb43d"
-   :tests 30 :assertions 74}
+   :source-content-set "sha256:95d962063fee0fea77e5f5bdb6f6ffdf4345a0738d9d60caa34586a91678ba96"
+   :tests 30 :assertions 78}
   :independently-released? false
   :immutable-dependency-pin? false}}

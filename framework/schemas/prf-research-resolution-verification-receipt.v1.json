@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-resolution-verification-receipt.v1.json",
+  "title": "PRF Research Resolution Verification Receipt v1",
+  "type": "object",
+  "required": ["schema/version", "receipt/view-root", "receipt/trust-root", "receipt/verifier-root", "receipt/sub-verdicts", "receipt/status", "receipt/authority?", "receipt/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-resolution-verification-receipt.v1"},
+    "receipt/view-root": {"$ref": "#/$defs/root"}, "receipt/trust-root": {"$ref": "#/$defs/root"},
+    "receipt/verifier-root": {"$ref": "#/$defs/root"},
+    "receipt/sub-verdicts": {"type": "object", "required": ["structure", "authority", "history-completeness", "disposition-coverage", "remediation", "ratification", "method-provenance", "historical-closure", "current-applicability"], "properties": {"structure": {"enum": ["pass", "fail", "not-established"]}, "authority": {"enum": ["pass", "fail", "not-established"]}, "history-completeness": {"enum": ["pass", "fail", "not-established"]}, "disposition-coverage": {"enum": ["pass", "fail", "not-established"]}, "remediation": {"enum": ["pass", "fail", "not-established", "not-applicable"]}, "ratification": {"enum": ["pass", "fail", "not-established"]}, "method-provenance": {"enum": ["pass", "fail", "not-established"]}, "historical-closure": {"enum": ["pass", "fail", "not-established"]}, "current-applicability": {"enum": ["pass", "fail", "not-established"]}}, "additionalProperties": false},
+    "receipt/status": {"enum": ["pass", "not-established"]}, "receipt/authority?": {"const": false},
+    "receipt/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"required": ["receipt/status"], "properties": {"receipt/status": {"const": "pass"}}},
+      "then": {
+        "properties": {
+          "receipt/sub-verdicts": {
+            "properties": {
+              "structure": {"const": "pass"},
+              "authority": {"const": "pass"},
+              "history-completeness": {"const": "pass"},
+              "disposition-coverage": {"const": "pass"},
+              "remediation": {"enum": ["pass", "not-applicable"]},
+              "ratification": {"const": "pass"},
+              "method-provenance": {"const": "pass"},
+              "historical-closure": {"const": "pass"},
+              "current-applicability": {"const": "pass"}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

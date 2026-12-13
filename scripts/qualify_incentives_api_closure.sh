@@ -30,9 +30,9 @@ done < <(clojure -M:test -e '
 mkdir -p "$probe_dir/resources/config" "$probe_dir/test/resolver_sim/research" \
          "$probe_dir/test/resolver_sim/benchmark"
 cp config/defaults.edn "$probe_dir/resources/config/defaults.edn"
-cp test/resolver_sim/research/research_api_boundary_test.clj \
+cp framework/test/resolver_sim/research/research_api_boundary_test.clj \
    "$probe_dir/test/resolver_sim/research/research_api_boundary_test.clj"
-cp test/resolver_sim/benchmark/researcher_reward_test.clj \
+cp framework/test/resolver_sim/benchmark/researcher_reward_test.clj \
    "$probe_dir/test/resolver_sim/benchmark/researcher_reward_test.clj"
 
 content_hash=$(cd "$probe_dir" && find src resources test -type f -print0 \

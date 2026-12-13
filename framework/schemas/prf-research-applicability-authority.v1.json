@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-applicability-authority.v1.json",
+  "title": "PRF Research Applicability Observer Authority v1",
+  "type": "object",
+  "required": ["schema/version", "authority/observers", "authority/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-applicability-authority.v1"},
+    "authority/observers": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/observer"}},
+    "authority/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "observer": {"type": "object", "required": ["observer/id", "observer/principal-root", "observer/key-id", "observer/public-key-content", "observer/valid-from-sequence", "observer/revoked-from-sequence"], "properties": {"observer/id": {"type": "string", "minLength": 1}, "observer/principal-root": {"$ref": "#/$defs/root"}, "observer/key-id": {"type": "string", "minLength": 1}, "observer/public-key-content": {"type": "string", "minLength": 1}, "observer/valid-from-sequence": {"type": "integer", "minimum": 0}, "observer/revoked-from-sequence": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}}, "additionalProperties": false}
+  }
+}

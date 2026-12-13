@@ -10,9 +10,14 @@
             [resolver-sim.benchmark.research-claim-acceptance :as acceptance]
             [resolver-sim.benchmark.research-claim-lifecycle :as lifecycle]
             [resolver-sim.research.resolution-view :as resolution-view]
+            [resolver-sim.research.resolution-lifecycle :as resolution-lifecycle]
             [resolver-sim.research.dependency-assurance :as dependency]
             [resolver-sim.research.policy-approval :as policy-approval]
             [resolver-sim.research.integer-sum-verifier :as integer-sum-verifier]
+            [resolver-sim.research.remediation-verification :as remediation]
+            [resolver-sim.research.method-verification :as method-verification]
+            [resolver-sim.research.resolution-readback-v2 :as readback-v2]
+            [resolver-sim.research.resolution-applicability :as applicability]
             [resolver-sim.hash.reference :as canonical-reference]))
 
 ;; Research-result verification and analytical-claim derivation.
@@ -33,6 +38,50 @@
 (def build-research-integer-sum-conclusion integer-sum-verifier/build-fixture-conclusion)
 (def build-research-resolution-view resolution-view/build-view)
 (def validate-research-resolution-view resolution-view/validate-view)
+(def verify-research-remediation remediation/verify-remediation)
+(def validate-research-remediation-verification remediation/validate-artifact)
+(def replay-research-remediation-verification remediation/verify-artifact)
+(def verify-research-method method-verification/verify-method)
+(def validate-research-method-verification method-verification/validate-artifact)
+(def replay-research-method-verification method-verification/verify-artifact)
+(def build-research-resolution-view-v2 readback-v2/build-view)
+(def validate-research-resolution-view-v2 readback-v2/validate-view)
+(def build-research-resolution-verification-receipt readback-v2/build-receipt)
+(def validate-research-resolution-verification-receipt readback-v2/validate-receipt)
+(def verify-research-resolution-verification-receipt
+  readback-v2/verify-receipt)
+(def build-research-applicability-authority applicability/build-observer-authority)
+(def validate-research-applicability-authority applicability/validate-observer-authority)
+(def build-research-resolution-applicability-policy applicability/build-policy)
+(def validate-research-resolution-applicability-policy applicability/validate-policy)
+(def sign-research-applicability-observation applicability/sign-observation)
+(def derive-research-resolution-applicability applicability/derive-applicability)
+(def validate-research-resolution-applicability applicability/validate-assessment)
+(def verify-research-resolution-applicability applicability/verify-assessment)
+
+;; Research challenge intake and dispositions are evidence-only. These
+;; verifiers neither grant operational authority nor imply external coverage.
+(def build-research-resolution-policy resolution-lifecycle/build-policy)
+(def verify-research-challenge-completeness
+  resolution-lifecycle/verify-challenge-completeness)
+(def validate-research-challenge-completeness
+  resolution-lifecycle/validate-challenge-completeness)
+(def build-research-resolution-authority-set resolution-lifecycle/build-authority-set)
+(def build-research-exception-authority-set
+  resolution-lifecycle/build-exception-authority-set)
+(def sign-research-challenge-disposition resolution-lifecycle/sign-disposition)
+(def sign-research-challenge-disposition-manifest
+  resolution-lifecycle/sign-disposition-manifest)
+(def verify-research-challenge-disposition-set
+  resolution-lifecycle/verify-disposition-set)
+(def sign-research-accepted-risk-exception
+  resolution-lifecycle/sign-accepted-risk-exception)
+(def verify-research-accepted-risk-exception
+  resolution-lifecycle/verify-accepted-risk-exception)
+(def derive-research-resolution-closure-report
+  resolution-lifecycle/derive-historical-closure-report)
+(def verify-research-resolution-closure-report
+  resolution-lifecycle/verify-historical-closure-report)
 
 ;; Research dependency drift is an explanatory report, not a freshness oracle.
 (def compare-research-dependency-state dependency/compare-dependency-state)

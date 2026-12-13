@@ -104,9 +104,11 @@
                  (conj :threshold-exceeds-eligible-principals)
                  (not (boolean? (:policy/allow-dissent? policy))) (conj :invalid-dissent-policy)
                  (not (boolean? (:policy/challenges-block? policy))) (conj :invalid-challenge-policy)
-                 (not (boolean? (:policy/require-independent? policy)))
+                 (and (contains? policy :policy/require-independent?)
+                      (not (boolean? (:policy/require-independent? policy))))
                  (conj :invalid-independence-policy)
-                 (not (boolean? (:policy/require-validation? policy)))
+                 (and (contains? policy :policy/require-validation?)
+                      (not (boolean? (:policy/require-validation? policy))))
                  (conj :invalid-validation-policy)
                  (and (:policy/require-validation? policy)
                       (not (sha256? (:policy/validation-policy-root policy))))
@@ -146,17 +148,23 @@
 (defn build-policy
   [{:keys [id authority-root eligible-principals threshold allow-dissent?
            challenges-block? require-independent? require-validation?
-           validation-policy-root organisation-quotas principal-organisations]}]
+           validation-policy-root organisation-quotas principal-organisations]
+    :as options}]
   (let [policy (cond-> {:schema/version policy-schema
                         :policy/id id
                         :policy/authority-root authority-root
                         :policy/eligible-principals (vec (sort (set eligible-principals)))
                         :policy/threshold threshold
                         :policy/allow-dissent? (boolean allow-dissent?)
-                        :policy/challenges-block? (boolean challenges-block?)
-                        :policy/require-independent? (boolean require-independent?)
-                        :policy/require-validation? (boolean require-validation?)
-                        :policy/validation-policy-root validation-policy-root}
+                        :policy/challenges-block? (boolean challenges-block?)}
+                 ;; These V1 policy extensions are absent from legacy roots.
+                 ;; Preserve that encoding unless a caller explicitly opts in.
+                 (contains? options :require-independent?)
+                 (assoc :policy/require-independent? (boolean require-independent?))
+                 (contains? options :require-validation?)
+                 (assoc :policy/require-validation? (boolean require-validation?))
+                 (contains? options :validation-policy-root)
+                 (assoc :policy/validation-policy-root validation-policy-root)
                  (some? organisation-quotas)
                  (assoc :policy/organisation-quotas (into (sorted-map-by #(compare (str %1) (str %2)))
                                                           organisation-quotas))
@@ -665,43 +673,74 @@
                        (set (map :contribution/principal-id contributions)))
           independence-result (pairwise-independence target policy approvals
                                                      (vec independence-checks))
+          legacy-v1? (and (not-any? #(contains? policy %)
+                                    [:policy/require-independent?
+                                     :policy/require-validation?
+                                     :policy/validation-policy-root
+                                     :policy/organisation-quotas
+                                     :policy/principal-organisations])
+                          (empty? independence-checks)
+                          (empty? challenges)
+                          (empty? challenge-records)
+                          (empty? challenge-dispositions)
+                          (nil? mandatory-validation-input)
+                          (empty? interaction-records)
+                          (nil? prior-ratification))
           status (cond
-                   (= :rejected (:status validation-result)) :rejected
-                   (= :unresolved (:status validation-result)) :contested-unresolved
-                   (and (seq organisation-quotas) (not organisation-quorum-met?))
-                   (if complete? :rejected :contested-unresolved)
-                   (and (:policy/require-independent? policy)
-                        (= :unresolved (:status independence-result)))
+                   (and (not legacy-v1?) (= :rejected (:status validation-result))) :rejected
+                   (and (not legacy-v1?) (= :unresolved (:status validation-result)))
                    :contested-unresolved
-                   (< (:count independence-result) (:policy/threshold policy))
+                   (and (not legacy-v1?) (seq organisation-quotas)
+                        (not organisation-quorum-met?))
+                   (if complete? :rejected :contested-unresolved)
+                   (and (not legacy-v1?) (:policy/require-independent? policy)
+                        (= :unresolved (:status independence-result))) :contested-unresolved
+                   (if legacy-v1?
+                     (< (count approvals) (:policy/threshold policy))
+                     (< (:count independence-result) (:policy/threshold policy)))
                    (if complete? :rejected :contested-unresolved)
                    (and (:policy/challenges-block? policy)
-                        (seq (:blocking-roots challenge-result))) :contested-unresolved
+                        (if legacy-v1? (seq challenges)
+                            (seq (:blocking-roots challenge-result)))) :contested-unresolved
                    (and (seq dissents) (not (:policy/allow-dissent? policy))) :contested-unresolved
                    (seq dissents) :ratified-with-dissent
                    :else :ratified)
-          base {:schema/version ratification-schema
-                :ratification/target-root (:target/root target)
-                :ratification/policy-root (:policy/root policy)
-                :ratification/prior-round-root (:target/predecessor-root target)
-                :ratification/contribution-roots (vec (sort (map :contribution/root contributions)))
-                :ratification/approval-count (count approvals)
-                :ratification/independent-approval-count (:count independence-result)
-                :ratification/independence-status (:status independence-result)
-                :ratification/eligibility-basis-roots (:basis-roots independence-result)
-                :ratification/dissent-count (count dissents)
-                :ratification/challenge-roots (vec (sort (keep :contribution/evidence-root challenges)))
-                :ratification/challenge-status (:status challenge-result)
-                :ratification/challenge-records (:records challenge-result)
-                :ratification/validation-status (:status validation-result)
-                :ratification/validation-decision-root (:decision/root validation-result)
-                :ratification/validation-ratification-root (:ratification/root validation-result)
-                :ratification/interaction-roots
-                (vec (sort (map :interaction/root interaction-records)))
-                :ratification/interaction-records
-                (vec (sort-by :interaction/sequence interaction-records))
-                :ratification/status status
-                :ratification/operational-authority? false}
+          legacy-base {:schema/version ratification-schema
+                       :ratification/target-root (:target/root target)
+                       :ratification/policy-root (:policy/root policy)
+                       :ratification/contribution-roots
+                       (vec (sort (map :contribution/root contributions)))
+                       :ratification/approval-count (count approvals)
+                       :ratification/dissent-count (count dissents)
+                       :ratification/challenge-roots
+                       (vec (sort (keep :contribution/evidence-root challenges)))
+                       :ratification/status status
+                       :ratification/operational-authority? false}
+          extended-base {:schema/version ratification-schema
+                         :ratification/target-root (:target/root target)
+                         :ratification/policy-root (:policy/root policy)
+                         :ratification/prior-round-root (:target/predecessor-root target)
+                         :ratification/contribution-roots
+                         (vec (sort (map :contribution/root contributions)))
+                         :ratification/approval-count (count approvals)
+                         :ratification/independent-approval-count (:count independence-result)
+                         :ratification/independence-status (:status independence-result)
+                         :ratification/eligibility-basis-roots (:basis-roots independence-result)
+                         :ratification/dissent-count (count dissents)
+                         :ratification/challenge-roots
+                         (vec (sort (keep :contribution/evidence-root challenges)))
+                         :ratification/challenge-status (:status challenge-result)
+                         :ratification/challenge-records (:records challenge-result)
+                         :ratification/validation-status (:status validation-result)
+                         :ratification/validation-decision-root (:decision/root validation-result)
+                         :ratification/validation-ratification-root (:ratification/root validation-result)
+                         :ratification/interaction-roots
+                         (vec (sort (map :interaction/root interaction-records)))
+                         :ratification/interaction-records
+                         (vec (sort-by :interaction/sequence interaction-records))
+                         :ratification/status status
+                         :ratification/operational-authority? false}
+          base (if legacy-v1? legacy-base extended-base)
           artifact (cond-> base
                      (seq organisation-quotas)
                      (assoc :ratification/organisation-approval-counts

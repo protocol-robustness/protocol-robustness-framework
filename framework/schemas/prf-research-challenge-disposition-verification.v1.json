@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-challenge-disposition-verification.v1.json",
+  "title": "PRF Research Challenge Disposition Verification v1",
+  "type": "object",
+  "required": ["schema/version", "verification/policy-root", "verification/authority-root", "verification/completeness-root", "verification/manifest-root", "verification/disposition-roots", "verification/effective-dispositions", "verification/operational-authority?"],
+  "properties": {
+    "schema/version": {"const": "prf/research-challenge-disposition-verification.v1"},
+    "verification/policy-root": {"$ref": "#/$defs/root"},
+    "verification/authority-root": {"$ref": "#/$defs/root"},
+    "verification/completeness-root": {"$ref": "#/$defs/root"},
+    "verification/manifest-root": {"$ref": "#/$defs/root"},
+    "verification/disposition-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "verification/effective-dispositions": {"type": "object", "additionalProperties": {"$ref": "#/$defs/root"}},
+    "verification/operational-authority?": {"const": false}
+  },
+  "additionalProperties": false,
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-applicability-assessment.v1.json",
+  "title": "PRF Research Applicability Assessment v1",
+  "type": "object",
+  "required": ["schema/version", "applicability/policy-root", "applicability/subject-root", "applicability/historical-closure-root", "applicability/as-of-epoch-seconds", "applicability/time-context-root", "applicability/observation-roots", "applicability/status", "applicability/reasons", "applicability/observer-principals", "applicability/observer-independence", "applicability/latestness", "applicability/operational-authority?", "applicability/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-applicability-assessment.v1"},
+    "applicability/policy-root": {"$ref": "#/$defs/root"}, "applicability/subject-root": {"$ref": "#/$defs/root"},
+    "applicability/historical-closure-root": {"$ref": "#/$defs/root"},
+    "applicability/as-of-epoch-seconds": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+    "applicability/time-context-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "applicability/observation-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "applicability/status": {"enum": ["current-observed", "stale-or-unknown", "superseded", "expired", "invalidated", "conflicting"]},
+    "applicability/reasons": {"type": "array", "items": {"type": "string"}},
+    "applicability/observer-principals": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "applicability/observer-independence": {"const": "not-established"}, "applicability/latestness": {"const": "not-established"},
+    "applicability/operational-authority?": {"const": false}, "applicability/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"applicability/status": {"const": "current-observed"}}},
+      "then": {"properties": {"applicability/time-context-root": {"$ref": "#/$defs/root"}}}
+    }
+  ],
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

@@ -32,7 +32,7 @@ cp framework/src/resolver_sim/network/researcher_challenges.clj \
    "$probe_dir/src/resolver_sim/network/researcher_challenges.clj"
 mkdir -p "$probe_dir/resources/config" "$probe_dir/test/resolver_sim/research"
 cp config/defaults.edn "$probe_dir/resources/config/defaults.edn"
-cp test/resolver_sim/research/research_api_boundary_test.clj \
+cp framework/test/resolver_sim/research/research_api_boundary_test.clj \
    "$probe_dir/test/resolver_sim/research/research_api_boundary_test.clj"
 
 content_hash=$(cd "$probe_dir" && find src resources test -type f -print0 \

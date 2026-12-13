@@ -31,11 +31,11 @@ mkdir -p "$probe_dir/resources/config" \
          "$probe_dir/test/resolver_sim/research" \
          "$probe_dir/test/resolver_sim/benchmark"
 cp config/defaults.edn "$probe_dir/resources/config/defaults.edn"
-cp test/resolver_sim/research/research_contract_api_test.clj \
+cp framework/test/resolver_sim/research/research_contract_api_test.clj \
    "$probe_dir/test/resolver_sim/research/research_contract_api_test.clj"
-cp test/resolver_sim/benchmark/research_claim_acceptance_test.clj \
+cp framework/test/resolver_sim/benchmark/research_claim_acceptance_test.clj \
    "$probe_dir/test/resolver_sim/benchmark/research_claim_acceptance_test.clj"
-cp test/resolver_sim/benchmark/research_claim_lifecycle_test.clj \
+cp framework/test/resolver_sim/benchmark/research_claim_lifecycle_test.clj \
    "$probe_dir/test/resolver_sim/benchmark/research_claim_lifecycle_test.clj"
 
 content_hash=$(cd "$probe_dir" && find src resources test -type f -print0 \

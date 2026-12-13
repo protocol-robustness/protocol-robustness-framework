@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-challenge-disposition.v1.json",
+  "title": "PRF Research Challenge Disposition v1",
+  "type": "object",
+  "required": ["schema/version", "disposition/policy-root", "disposition/authority-root", "disposition/target-root", "disposition/completeness-root", "disposition/challenge-root", "disposition/status", "disposition/sequence", "disposition/reason-code", "disposition/explanation-root", "disposition/evidence-roots", "disposition/accepted-scope-root", "disposition/residual-scope-root", "disposition/authority-role", "disposition/principal-root", "disposition/key-id", "disposition/predecessor-root", "disposition/superseded-by-challenge-root", "disposition/duplicate-of-challenge-root", "disposition/root", "disposition/signature"],
+  "properties": {
+    "schema/version": {"const": "prf/research-challenge-disposition.v1"},
+    "disposition/policy-root": {"$ref": "#/$defs/root"},
+    "disposition/authority-root": {"$ref": "#/$defs/root"},
+    "disposition/target-root": {"$ref": "#/$defs/root"},
+    "disposition/completeness-root": {"$ref": "#/$defs/root"},
+    "disposition/challenge-root": {"$ref": "#/$defs/root"},
+    "disposition/status": {"enum": ["upheld", "partially-upheld", "dismissed", "inconclusive", "withdrawn", "superseded", "duplicate"]},
+    "disposition/sequence": {"type": "integer", "minimum": 1},
+    "disposition/reason-code": {"type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$"},
+    "disposition/explanation-root": {"$ref": "#/$defs/root"},
+    "disposition/evidence-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "disposition/accepted-scope-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "disposition/residual-scope-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "disposition/authority-role": {"enum": ["disposition-reviewer", "claimant"]},
+    "disposition/principal-root": {"$ref": "#/$defs/root"},
+    "disposition/key-id": {"type": "string", "minLength": 1},
+    "disposition/predecessor-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "disposition/superseded-by-challenge-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "disposition/duplicate-of-challenge-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+    "disposition/root": {"$ref": "#/$defs/root"},
+    "disposition/signature": {"type": "string", "pattern": "^[0-9a-f]{128}$"}
+  },
+  "additionalProperties": false,
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

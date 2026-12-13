@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-challenge-completeness.v1.json",
+  "title": "PRF Research Challenge Completeness v1",
+  "oneOf": [
+    {"$ref": "#/$defs/complete"},
+    {"$ref": "#/$defs/not-established"}
+  ],
+  "$defs": {
+    "root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "receipt": {
+      "type": "object",
+      "required": ["source/id", "source/cutoff-sequence", "source/cutoff-root", "source/replayed-root"],
+      "properties": {
+        "source/id": {"type": "string", "minLength": 1},
+        "source/cutoff-sequence": {"type": "integer", "minimum": 0},
+        "source/cutoff-root": {"$ref": "#/$defs/root"},
+        "source/replayed-root": {"$ref": "#/$defs/root"}
+      },
+      "additionalProperties": false
+    },
+    "complete": {
+      "type": "object",
+      "required": ["schema/version", "completeness/policy-root", "completeness/target-root", "completeness/status", "completeness/source-receipts", "completeness/challenge-roots", "completeness/rejected-challenge-roots", "completeness/quarantined-challenge-roots", "completeness/duplicate-challenge-roots", "completeness/included-event-roots", "completeness/excluded", "completeness/quarantined", "completeness/duplicates", "completeness/supersession-links", "completeness/universe-limit", "completeness/operational-authority?", "completeness/root"],
+      "properties": {
+        "schema/version": {"const": "prf/research-challenge-completeness.v1"},
+        "completeness/policy-root": {"$ref": "#/$defs/root"},
+        "completeness/target-root": {"$ref": "#/$defs/root"},
+        "completeness/status": {"const": "complete-within-declared-universe"},
+        "completeness/source-receipts": {"type": "array", "items": {"$ref": "#/$defs/receipt"}},
+        "completeness/challenge-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+        "completeness/rejected-challenge-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+        "completeness/quarantined-challenge-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+        "completeness/duplicate-challenge-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+        "completeness/included-event-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+        "completeness/excluded": {"type": "array", "items": {"$ref": "#/$defs/classified"}},
+        "completeness/quarantined": {"type": "array", "items": {"$ref": "#/$defs/classified"}},
+        "completeness/duplicates": {"type": "array", "items": {"$ref": "#/$defs/duplicate"}},
+        "completeness/supersession-links": {"type": "array", "items": {"$ref": "#/$defs/supersession"}},
+        "completeness/universe-limit": {"type": "string", "minLength": 1},
+        "completeness/operational-authority?": {"const": false},
+        "completeness/root": {"$ref": "#/$defs/root"}
+      },
+      "additionalProperties": false
+    },
+    "not-established": {
+      "type": "object",
+      "required": ["schema/version", "completeness/status", "completeness/errors", "completeness/operational-authority?", "report/root"],
+      "properties": {
+        "schema/version": {"const": "prf/research-challenge-completeness.v1"},
+        "completeness/status": {"const": "not-established"},
+        "completeness/errors": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "completeness/operational-authority?": {"const": false},
+        "report/root": {"$ref": "#/$defs/root"}
+      },
+      "additionalProperties": false
+    },
+    "classified": {
+      "type": "object",
+      "required": ["event/root", "event/challenge-root", "event/reason-code"],
+      "properties": {
+        "event/root": {"$ref": "#/$defs/root"},
+        "event/challenge-root": {"oneOf": [{"$ref": "#/$defs/root"}, {"type": "null"}]},
+        "event/reason-code": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "duplicate": {
+      "type": "object",
+      "required": ["event/root", "event/alias-root"],
+      "properties": {
+        "event/root": {"$ref": "#/$defs/root"},
+        "event/alias-root": {"$ref": "#/$defs/root"}
+      },
+      "additionalProperties": false
+    },
+    "supersession": {
+      "type": "object",
+      "required": ["challenge/root", "supersedes/challenge-root", "event/root"],
+      "properties": {
+        "challenge/root": {"$ref": "#/$defs/root"},
+        "supersedes/challenge-root": {"$ref": "#/$defs/root"},
+        "event/root": {"$ref": "#/$defs/root"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

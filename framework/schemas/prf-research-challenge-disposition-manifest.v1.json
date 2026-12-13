@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-challenge-disposition-manifest.v1.json",
+  "title": "PRF Research Challenge Disposition Manifest v1",
+  "type": "object",
+  "required": ["schema/version", "manifest/policy-root", "manifest/authority-root", "manifest/target-root", "manifest/completeness-root", "manifest/cutoff-label", "manifest/cutoff-sequence", "manifest/disposition-roots", "manifest/authority-principal-root", "manifest/key-id", "manifest/root", "manifest/signature"],
+  "properties": {
+    "schema/version": {"const": "prf/research-challenge-disposition-manifest.v1"},
+    "manifest/policy-root": {"$ref": "#/$defs/root"},
+    "manifest/authority-root": {"$ref": "#/$defs/root"},
+    "manifest/target-root": {"$ref": "#/$defs/root"},
+    "manifest/completeness-root": {"$ref": "#/$defs/root"},
+    "manifest/cutoff-label": {"type": "string", "minLength": 1},
+    "manifest/cutoff-sequence": {"type": "integer", "minimum": 0},
+    "manifest/disposition-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+    "manifest/authority-principal-root": {"$ref": "#/$defs/root"},
+    "manifest/key-id": {"type": "string", "minLength": 1},
+    "manifest/root": {"$ref": "#/$defs/root"},
+    "manifest/signature": {"type": "string", "pattern": "^[0-9a-f]{128}$"}
+  },
+  "additionalProperties": false,
+  "$defs": {"root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}
+}

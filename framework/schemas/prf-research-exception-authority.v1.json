@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness-framework/schemas/prf-research-exception-authority.v1.json",
+  "title": "PRF Research Exception Authority v1",
+  "type": "object",
+  "required": ["schema/version", "exception-authority/threshold", "exception-authority/signers", "exception-authority/root"],
+  "properties": {
+    "schema/version": {"const": "prf/research-exception-authority.v1"},
+    "exception-authority/threshold": {"enum": [0, 2]},
+    "exception-authority/signers": {"type": "array", "items": {"$ref": "#/$defs/signer"}},
+    "exception-authority/root": {"$ref": "#/$defs/root"}
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {"properties": {"exception-authority/threshold": {"const": 0}, "exception-authority/signers": {"maxItems": 0}}},
+    {"properties": {"exception-authority/threshold": {"const": 2}, "exception-authority/signers": {"minItems": 3, "maxItems": 3}}}
+  ],
+  "$defs": {
+    "root": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "signer": {
+      "type": "object",
+      "required": ["exception-authority/principal-root", "exception-authority/key-id", "exception-authority/challenge-roots", "exception-authority/public-key-content", "exception-authority/valid-from-sequence", "exception-authority/revoked-from-sequence"],
+      "properties": {
+        "exception-authority/principal-root": {"$ref": "#/$defs/root"},
+        "exception-authority/key-id": {"type": "string", "minLength": 1},
+        "exception-authority/challenge-roots": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/root"}},
+        "exception-authority/public-key-content": {"type": "string", "minLength": 1},
+        "exception-authority/valid-from-sequence": {"type": "integer", "minimum": 0},
+        "exception-authority/revoked-from-sequence": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}
+      },
+      "additionalProperties": false
+    }
+  }
+}

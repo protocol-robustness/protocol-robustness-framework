@@ -226,6 +226,13 @@ semantics. The bundle integrity implementation remains classified with the
 shared evidence foundation despite its historical `benchmark.integrity`
 namespace.
 
+The PRF research-contract package also includes the research-resolution intake,
+disposition, accepted-risk, closure, remediation, method-verification,
+readback-v2, and applicability APIs. Five new implementation namespaces are
+listed in the ownership graph and the research/incentives transitive closures.
+These remain in-tree candidate contracts: the added closure evidence does not
+establish owner-approved policy roots or independent release.
+
 The enforceable package DAG is:
 
 ```text

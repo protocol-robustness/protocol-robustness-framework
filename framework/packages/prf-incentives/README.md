@@ -15,8 +15,9 @@ Status: in-tree source candidate, not independently buildable or released. It
 uses the merged, compatibility-qualified canonical source candidate through
 the in-tree package path; no external immutable coordinate is published yet.
 The research-contract dependency also remains an in-tree source candidate. No
-implementation is vendored here. Its current isolated closure contains 39
-namespaces.
+implementation is vendored here. Its current isolated closure contains 44
+namespaces including the research-resolution verification and applicability
+surface.
 
 ## Identity and dispute-context boundary
 
