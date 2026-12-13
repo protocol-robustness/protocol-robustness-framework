@@ -14,10 +14,13 @@ zero bonus, the honest evidence-backed challenge is upheld and refunded; the
 manufactured-evidence challenge is rejected and forfeited to the research
 reserve. The modelled payoffs are −17 and −104 units respectively, with bond
 principal and reserve accounting reconciled in each trace.
+The existing adapter `:strategic-payoff-view` projects each completed result's
+net payoff with its replay actor and strategy identity; it does not infer
+payoffs from generic replay metrics or include incomplete/invalid workflows.
 
 The reward-farming proposal continues to use the existing reward eligibility,
 proposal, and obligation APIs; a reward obligation is not a payment. RIR-S01–06
 remain bounded strategy fixtures, while only the honest and spam challenge
-strategies currently execute the complete shared transition path. These cases
-show the stated synthetic assumptions and do not establish that every spam
-strategy is unprofitable.
+strategies currently execute the shared lifecycle inside one replay action.
+These cases show the stated synthetic assumptions and do not establish that
+honest participation is profitable or every spam strategy is unprofitable.
