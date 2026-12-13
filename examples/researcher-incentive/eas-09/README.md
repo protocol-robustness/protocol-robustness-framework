@@ -16,7 +16,10 @@ reserve. The modelled payoffs are −17 and −104 units respectively, with bond
 principal and reserve accounting reconciled in each trace.
 The existing adapter `:strategic-payoff-view` projects each completed result's
 net payoff with its replay actor and strategy identity; it does not infer
-payoffs from generic replay metrics or include incomplete/invalid workflows.
+payoffs from generic replay metrics or include incomplete/invalid workflows. The
+retained normal-CLI packages persist bond accounting and invariants, but not that
+net-payoff projection, so the −17/−104 figures are not execution evidence in
+those archives.
 
 The reward-farming proposal continues to use the existing reward eligibility,
 proposal, and obligation APIs; a reward obligation is not a payment. RIR-S01–06
