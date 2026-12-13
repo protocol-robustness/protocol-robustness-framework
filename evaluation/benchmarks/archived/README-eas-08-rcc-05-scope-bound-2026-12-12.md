@@ -1,4 +1,4 @@
-# RCC-05 scope-bound withdrawal reference
+# RCC-05 scope-bound withdrawal reference (historical trust pins)
 
 This archive retains a fresh RCC-05 qualification after scenario packages were
 bound to the frozen research scope. It includes the EAS-08 benchmark package,
@@ -29,21 +29,26 @@ the restricted-capital negative control deliberately violates accounting
 invariants. Completion moves from 7/8 with only the recovery package
 outstanding to 8/8, with subject assessment `:violations-found`.
 
+This archive predates implementation-root v2. Its benchmark and scenario
+packages remain package artifacts, but its research trust contexts contain the
+older symbolic implementation roots. Current `research verify` rederives the
+implementation root from the source and dependency closure and therefore will
+reject those historical trust contexts. The archived combinations and
+completions are not current source-closure evidence.
+
 Extract to `/tmp` to restore the absolute paths recorded in package manifests,
-then independently verify the packages and research artifacts:
+then verify the benchmark and scenario packages:
 
 ```sh
 tar -xzf evaluation/benchmarks/archived/eas-08-rcc-05-withdrawal-reference-scope-bound-2026-12-12.tar.gz -C /tmp
 bin/prf verify-benchmark --run-root /tmp/eas08-rcc05-reference-run-scope-20261212/benchmark
 bin/prf verify-scenario --run-root /tmp/eas08-rcc05-reference-run-scope-20261212/recovery
-bin/prf research verify --input /tmp/eas08-rcc05-reference-run-scope-20261212/verify-combination-7-of-8.edn
-bin/prf research verify --input /tmp/eas08-rcc05-reference-run-scope-20261212/verify-completion-7-of-8.edn
-bin/prf research verify --input /tmp/eas08-rcc05-reference-run-scope-20261212/verify-combination-8-of-8.edn
-bin/prf research verify --input /tmp/eas08-rcc05-reference-run-scope-20261212/verify-completion-8-of-8.edn
 ```
 
 The ordinary workflow can be regenerated with
 `RCC05_OUTPUT_ROOT=/tmp/<fresh-root> bash examples/researcher-incentive/eas-08/rcc/qualify-rcc-05.sh`.
 This is local synthetic evidence, not production qualification. The scope root
-is a committed declaration, and symbolic trust roots do not prove executable
-source or dependency closure.
+is a committed declaration and does not establish that it semantically covers
+the research question. A fresh RCC-05 run and retained archive using
+implementation-root v2 remain pending; no qualification was run for that
+change.

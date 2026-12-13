@@ -26,6 +26,10 @@
     :execution/claimant-parallel-threshold
     :execution/quiescence-timeout-seconds})
 
+(def ^:private implementation-source-roots
+  ["yield_runtime_src" "framework/src" "protocols_src"
+   "pro-rata/contract-source" "framework/resources"])
+
 ;; Reserved for claimant/economic options whose contract changes benchmark
 ;; semantics. It is intentionally empty until such a closed semantic contract
 ;; exists.
@@ -96,12 +100,13 @@
 
 (defn- source-runtime-artifact-root
   "Commit the existing source-tree provenance and resolved dependency jars
-   when execution runs from a loose source checkout."
-  []
-  (when-let [provenance (source-hash/source-hash)]
-    (let [repo-root (:vcs/root provenance)
-          source-root (:source/hash provenance)
-          source-roots (:source/hash-roots provenance)
+   when execution runs from a loose source checkout. `roots` is the explicit
+   set of implementation roots to include; evidence and archive directories
+   are intentionally excluded from implementation identity."
+  [roots require-jars?]
+  (when-let [repo-root (source-hash/repository-root)]
+    (let [source-roots (source-hash/included-source-roots repo-root roots)
+          source-root (source-hash/source-tree-hash* repo-root source-roots)
           dependency-descriptor-root (file-artifact-root (io/file repo-root "deps.edn"))
           classpath-jars (->> (str/split (System/getProperty "java.class.path" "")
                                          (re-pattern (java.util.regex.Pattern/quote
@@ -115,11 +120,14 @@
       (when (and (string? source-root)
                  (re-matches #"[0-9a-f]{64}" source-root)
                  (seq source-roots)
-                 dependency-descriptor-root)
+                 (or (not require-jars?)
+                     (= (mapv str roots) source-roots))
+                 dependency-descriptor-root
+                 (or (not require-jars?) (seq classpath-jars)))
         (hash-ref/sha256-ref
          (hc/domain-hash "PRF_SOURCE_EXECUTABLE_DISTRIBUTION_V1"
                          {:source/tree-hash source-root
-                          :source/tree-hash-algorithm (:source/hash-algorithm provenance)
+                          :source/tree-hash-algorithm source-hash/source-tree-hash-algorithm
                           :source/hash-roots source-roots
                           :dependency-descriptor/root dependency-descriptor-root
                           :dependency-jars/roots classpath-jars
@@ -127,20 +135,32 @@
                           :runtime/os-name (System/getProperty "os.name")
                           :runtime/os-arch (System/getProperty "os.arch")}))))))
 
+(defn- packaged-runtime-artifact-root []
+  (when-let [metadata-url (io/resource hash-ref/prf-runner-edn-path)]
+    (try
+      (let [connection (.openConnection metadata-url)]
+        (when (instance? JarURLConnection connection)
+          (file-artifact-root
+           (io/file (.toURI (.getJarFileURL connection))))))
+      (catch Exception _ nil))))
+
 (defn current-runtime-artifact-root
   "Identify the executing PRF distribution.
-   Packaged runs bind the runner JAR bytes. Loose-source runs bind the existing
-   source-tree hash, dependency descriptor and resolved dependency JARs.
+   Packaged runs bind the runner JAR bytes. Loose-source runs bind the
+   configured source tree, dependency descriptor and resolved dependency JARs.
    Returns nil if neither form can be identified completely."
   []
-  (or (when-let [metadata-url (io/resource hash-ref/prf-runner-edn-path)]
-        (try
-          (let [connection (.openConnection metadata-url)]
-            (when (instance? JarURLConnection connection)
-              (file-artifact-root
-               (io/file (.toURI (.getJarFileURL connection))))))
-          (catch Exception _ nil)))
-      (source-runtime-artifact-root)))
+  (or (packaged-runtime-artifact-root)
+      (source-runtime-artifact-root (source-hash/source-roots) false)))
+
+(defn current-implementation-artifact-root
+  "Identify executable implementation code without hashing evidence archives.
+   Packaged runs bind the runner JAR bytes. Loose-source runs bind framework,
+   protocol and resource roots plus the dependency descriptor and resolved
+   dependency JARs. Returns nil when that closure cannot be computed."
+  []
+  (or (packaged-runtime-artifact-root)
+      (source-runtime-artifact-root implementation-source-roots true)))
 
 (defn observe-current-runtime-distribution
   "Observe the current packaged or source distribution for benchmark

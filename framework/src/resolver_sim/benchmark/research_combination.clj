@@ -13,6 +13,7 @@
             [resolver-sim.benchmark.research-analysis-comparison :as analysis-comparison]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.hash.reference :as hash-ref]
+            [resolver-sim.execution.executable-distribution :as executable-distribution]
             [resolver-sim.run.package-index :as package-index]
             [resolver-sim.protocols.registry :as protocols]
             [resolver-sim.scenario.verify :as scenario-verify]))
@@ -52,40 +53,38 @@
 (defn trust-context-root [context]
   (root "prf:research-trust-context.v1:" context))
 
+(def ^:private implementation-artifact-root
+  (executable-distribution/current-implementation-artifact-root))
+
+(defn- implementation-root
+  [adapter-id adapter-revision verifier-id verifier-revision]
+  (when (hash-ref/valid-sha256-ref? implementation-artifact-root)
+    (root "prf:research-adapter-implementation.v2:"
+          {:adapter/id adapter-id
+           :adapter/revision adapter-revision
+           :verifier/id verifier-id
+           :verifier/revision verifier-revision
+           :executable-implementation/root implementation-artifact-root})))
+
 (def benchmark-adapter-implementation-root
-  (root "prf:research-adapter-implementation.v1:"
-        {:adapter/id source-adapter-id
-         :adapter/revision source-adapter-revision
-         :verifier/id source-verifier-id
-         :verifier/revision source-verifier-revision}))
+  (implementation-root source-adapter-id source-adapter-revision
+                       source-verifier-id source-verifier-revision))
 
 (def combination-source-adapter-implementation-root
-  (root "prf:research-adapter-implementation.v1:"
-        {:adapter/id combination-source-adapter-id
-         :adapter/revision combination-source-adapter-revision
-         :verifier/id combination-source-verifier-id
-         :verifier/revision combination-source-verifier-revision}))
+  (implementation-root combination-source-adapter-id combination-source-adapter-revision
+                       combination-source-verifier-id combination-source-verifier-revision))
 
 (def comparison-source-adapter-implementation-root
-  (root "prf:research-adapter-implementation.v1:"
-        {:adapter/id comparison-source-adapter-id
-         :adapter/revision comparison-source-adapter-revision
-         :verifier/id comparison-source-verifier-id
-         :verifier/revision comparison-source-verifier-revision}))
+  (implementation-root comparison-source-adapter-id comparison-source-adapter-revision
+                       comparison-source-verifier-id comparison-source-verifier-revision))
 
 (def differential-source-adapter-implementation-root
-  (root "prf:research-adapter-implementation.v1:"
-        {:adapter/id differential-source-adapter-id
-         :adapter/revision differential-source-adapter-revision
-         :verifier/id differential-source-verifier-id
-         :verifier/revision differential-source-verifier-revision}))
+  (implementation-root differential-source-adapter-id differential-source-adapter-revision
+                       differential-source-verifier-id differential-source-verifier-revision))
 
 (def scenario-source-adapter-implementation-root
-  (root "prf:research-adapter-implementation.v1:"
-        {:adapter/id scenario-source-adapter-id
-         :adapter/revision scenario-source-adapter-revision
-         :verifier/id scenario-source-verifier-id
-         :verifier/revision scenario-source-verifier-revision}))
+  (implementation-root scenario-source-adapter-id scenario-source-adapter-revision
+                       scenario-source-verifier-id scenario-source-verifier-revision))
 
 (defn result-binding-root
   [{:keys [kind definition-root subject-root revision-root scope-root trust-root

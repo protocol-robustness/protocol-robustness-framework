@@ -5,6 +5,13 @@ Historical archive. The current scope-bound rerun is retained in
 with its verification notes in
 [`README-eas-08-rcc-05-scope-bound-2026-12-12.md`](README-eas-08-rcc-05-scope-bound-2026-12-12.md).
 
+Both archives predate implementation-root v2. Their scenario and benchmark
+packages can still be checked with the package verifiers, but their research
+contexts use symbolic implementation roots and are not current source-closure
+evidence. Current `research verify` intentionally rejects those old trust
+contexts. Rebuilding and requalifying the research artifacts under the current
+source/dependency identity remains pending.
+
 This is retained local synthetic evidence for the RCC-05 workflow. The archive
 contains the canonical EAS-08 benchmark package, the separately verified
 partial-recovery scenario package, and the inputs, outputs, logs, and
@@ -30,9 +37,10 @@ independent verification contexts for 7/8 and 8/8 research completion.
 - Complete combination root: `sha256:cd7d6ad943c8d7824cd3376477e2b58dcede48280e680aec58d07cadb29839fe`.
 - Complete completion root: `sha256:455a21253d1f96eb4a45732c50c08ba3e1f9e0e8947711947d5a6470c96c876a`;
   status `complete`, subject assessment `:violations-found`.
-- Both combinations and completions were independently reproduced by
-  `bin/prf research verify`; benchmark and recovery packages passed their
-  normal package verifiers.
+- At archive creation, both combinations and completions were independently
+  reproduced by `bin/prf research verify`; benchmark and recovery packages
+  passed their normal package verifiers. Current source-closure verification
+  rejects the archived symbolic trust pins, as described above.
 
 The recovery world records a 10 unit recovery allocated as Alice 5, Bob 3,
 Carol 2. Replaying the same recovery ID leaves the total credit at 10. Closing
@@ -48,10 +56,6 @@ sha256sum evaluation/benchmarks/archived/eas-08-rcc-05-withdrawal-reference-2026
 tar -xzf evaluation/benchmarks/archived/eas-08-rcc-05-withdrawal-reference-2026-12-12.tar.gz -C /tmp
 bin/prf verify-benchmark --run-root /tmp/eas08-rcc05-final-benchmark
 bin/prf verify-scenario --run-root /tmp/eas08-rcc05-fifth-pass/recovery
-bin/prf research verify --input /tmp/eas08-rcc05-seventh-pass/verify-combination-7-of-8.edn
-bin/prf research verify --input /tmp/eas08-rcc05-seventh-pass/verify-completion-7-of-8.edn
-bin/prf research verify --input /tmp/eas08-rcc05-seventh-pass/verify-combination-8-of-8.edn
-bin/prf research verify --input /tmp/eas08-rcc05-seventh-pass/verify-completion-8-of-8.edn
 ```
 
 To execute a fresh workflow through the ordinary CLI entry points, run

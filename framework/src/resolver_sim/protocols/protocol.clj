@@ -154,7 +154,22 @@
                        :drift-by-token {token int}
                        :violations vector}}
 
-     - This target must be read-only and must not mutate world/session state.")
+     - This target must be read-only and must not mutate world/session state.
+
+     - For target-type :strategic-payoff-view, return either nil when the
+       adapter cannot derive strategic payoffs, or a map with exactly
+       {:projection/id qualified-keyword
+        :projection/revision non-empty-string
+        :basis keyword
+        :entries [{:measure/id qualified-keyword
+                   :unit qualified-keyword-or-non-empty-string
+                   :agent/id qualified-keyword-or-non-empty-string
+                   :strategy/id qualified-keyword-or-non-empty-string
+                   :value finite-number} ...]}.
+       Each entry is an adapter-derived payoff for one agent, strategy,
+       measure and unit. The generic caller preserves missing projections and
+       only sums entries when projection identity and entry coordinates match
+       across every run.")
 
   (mechanism-property-validators [module]
     "Return validators for protocol-specific mechanism properties.")

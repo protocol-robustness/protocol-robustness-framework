@@ -172,7 +172,12 @@ completion through `research verify`. The source adapter binds the protocol
 revision declared by the registered extension and includes the package root
 in its method binding. Each scenario input also commits its `:research/scope/root`,
 which the adapter checks against the frozen definition before accepting the
-package. These bindings do not establish executable source or dependency closure.
+package. Current RCC verifier roots bind the source implementation and resolved
+dependencies used for rederivation, but they do not attest that the original
+benchmark run invoked that code. Archived RCC inputs created with the earlier
+symbolic implementation roots are historical and must be regenerated under
+the current implementation-root contract before their research artifacts can
+be independently reproduced against it.
 
 The persisted combination input, combination, completion and independent
 verification inputs are in [`reference/`](reference/). They now bind the
@@ -182,5 +187,5 @@ The prior 2026-12-11 scenario bundles predate the committed scope field and
 remain historical evidence for the earlier adapter behavior.
 
 This is a local synthetic reference run. It does not close the EAS acceptance
-gaps or SIM-R04 source/dependency closure limitations recorded in the EAS
-acceptance reconciliation.
+gaps or establish execution-time protocol attestation, production behavior, or
+the broader SIM-R04 acceptance criteria recorded in the EAS reconciliation.

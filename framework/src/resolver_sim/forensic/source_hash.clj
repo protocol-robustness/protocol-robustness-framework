@@ -93,6 +93,12 @@
 (defn- git-root []
   (sh! "git" "rev-parse" "--show-toplevel"))
 
+(defn repository-root
+  "Return the detected Jujutsu or Git repository root without hashing its
+   contents."
+  []
+  (or (jj-root) (git-root)))
+
 (defn- jj-log [template]
   (sh! "jj" "log" "--ignore-working-copy" "-r" "@" "--no-graph" "-T" template))
 
