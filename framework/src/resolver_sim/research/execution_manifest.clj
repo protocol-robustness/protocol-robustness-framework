@@ -1,6 +1,7 @@
 (ns resolver-sim.research.execution-manifest
   "Frozen Cartesian work sets for rooted execution cells."
-  (:require [resolver-sim.hash.canonical :as hc]
+  (:require [clojure.set :as set]
+            [resolver-sim.hash.canonical :as hc]
             [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.research.execution-cell :as cell]))
 
@@ -37,6 +38,16 @@
                  (and (map? m) (not= schema (:artifact/schema m))) (conj :research-execution-manifest/unsupported-schema)
                  (and (map? m) (not (every? #(root? (get m %)) [:research-definition/root :case-axis/root :measure-axis/root])))
                  (conj :research-execution-manifest/invalid-scope-root)
+                 (and (contains? m :checkpoint/starting-basis-root)
+                      (not (root? (:checkpoint/starting-basis-root m))))
+                 (conj :research-execution-manifest/invalid-starting-basis)
+                 (and (contains? m :checkpoint/evidence-roots)
+                      (not (and (map? (:checkpoint/evidence-roots m))
+                                (every? keyword? (keys (:checkpoint/evidence-roots m)))
+                                (= (:checkpoint/evidence-roots m)
+                                   (into (sorted-map) (:checkpoint/evidence-roots m)))
+                                (every? root? (vals (:checkpoint/evidence-roots m))))))
+                 (conj :research-execution-manifest/invalid-checkpoint-evidence-roots)
                  (not (and (vector? (:dispatch/policy-subject-roots m)) (seq (:dispatch/policy-subject-roots m))
                            (= (:dispatch/policy-subject-roots m) (vec (sort (:dispatch/policy-subject-roots m))))
                            (every? root? (:dispatch/policy-subject-roots m))))
@@ -50,14 +61,25 @@
     {:valid? (empty? errors) :errors (vec errors)}))
 
 (defn build-manifest [frozen input]
-  (when-not (and (map? input) (= #{:policy-subject-roots :case-workloads :repeats} (set (keys input))))
-    (throw (ex-info "Execution manifest input contains unsupported fields" {:input input})))
+  (let [required-keys #{:policy-subject-roots :case-workloads :repeats}
+        optional-keys #{:checkpoint/starting-basis-root :checkpoint/evidence-roots}]
+    (when-not (and (map? input)
+                   (set/subset? required-keys (set (keys input)))
+                   (set/subset? (set (keys input)) (into required-keys optional-keys))
+                 (or (not (contains? input :checkpoint/starting-basis-root))
+                     (root? (:checkpoint/starting-basis-root input)))
+                   (or (not (contains? input :checkpoint/evidence-roots))
+                       (and (map? (:checkpoint/evidence-roots input))
+                            (every? keyword? (keys (:checkpoint/evidence-roots input)))
+                            (every? root? (vals (:checkpoint/evidence-roots input))))))
+      (throw (ex-info "Execution manifest input contains unsupported or invalid checkpoint bindings"
+                      {:input input}))))
   (let [cases (get-in frozen [:research-definition :research/cases])
         ids (set (map :case/id cases))
         workloads (:case-workloads input)]
     (when-not (and (= ids (set (keys workloads))) (seq (:policy-subject-roots input)) (seq (:repeats input)))
       (throw (ex-info "Manifest inputs must cover every frozen case and be nonempty" {})))
-    (let [base {:artifact/schema schema
+    (let [base0 {:artifact/schema schema
                 :research-definition/root (:research-definition/root frozen)
                 :case-axis/root (get-in frozen [:derived :case-axis/root])
                 :measure-axis/root (get-in frozen [:derived :measure-axis/root])
@@ -65,6 +87,12 @@
                 :dispatch/cases (vec cases)
                 :dispatch/case-workloads (mapv (fn [c] (merge {:case/id (:case/id c)} (workloads (:case/id c)))) cases)
                 :dispatch/repeats (vec (sort-by (juxt :execution/repeat-id :execution/fixture-id) (:repeats input)))}
+          base (cond-> base0
+                 (:checkpoint/starting-basis-root input)
+                 (assoc :checkpoint/starting-basis-root (:checkpoint/starting-basis-root input))
+                 (contains? input :checkpoint/evidence-roots)
+                 (assoc :checkpoint/evidence-roots
+                        (into (sorted-map) (:checkpoint/evidence-roots input))))
           cells (->> (expected-inputs base) (map cell/build-cell) (sort-by :research-execution-cell/root) vec)
           rooted (assoc base :dispatch/cells cells)
           rooted (assoc rooted :research-execution-manifest/root (manifest-root rooted))]

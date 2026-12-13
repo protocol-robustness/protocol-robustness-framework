@@ -14,60 +14,80 @@
     (throw (ex-info "Unsupported research executor" {:executor executor})))
   (when-not (map? options)
     (throw (ex-info "Executor options must be a map" {:options options})))
-  (let [allowed #{:max-concurrency}
+  (let [allowed #{:max-concurrency :on-entry}
         extra (seq (remove allowed (keys options)))
-        concurrency (get options :max-concurrency)]
+        concurrency (get options :max-concurrency)
+        on-entry (:on-entry options)]
     (when extra
       (throw (ex-info "Executor options contain unsupported fields"
                       {:extra-fields (vec (sort-by str extra))})))
     (when (and concurrency (not (pos-int? concurrency)))
       (throw (ex-info "Executor max concurrency must be positive"
                       {:max-concurrency concurrency})))
+    (when (and (some? on-entry) (not (fn? on-entry)))
+      (throw (ex-info "Executor :on-entry must be callable" {})))
     (when (and (= executor :sequential) concurrency (not= 1 concurrency))
       (throw (ex-info "Sequential executor has exactly one worker"
                       {:max-concurrency concurrency})))
     (when (and (= executor :distributed) concurrency)
       (throw (ex-info "Distributed simulation has canonical single-driver execution"
                       {:max-concurrency concurrency})))
-    {:max-concurrency (or concurrency (if (#{:sequential :distributed} executor) 1 2))}))
+    {:max-concurrency (or concurrency (if (#{:sequential :distributed} executor) 1 2))
+     :on-entry on-entry}))
 
-(defn- run-one [scope execution-cell]
-  (try
-    (let [result (runner/run-cell scope execution-cell)]
-      {:research-execution-cell/root (:research-execution-cell/root execution-cell)
-       :execution/status :complete
-       :research-execution-cell-result/root
-       (:research-execution-cell-result/root result)
-       :result result})
-    (catch Throwable error
-      ;; Error data is diagnostic runtime evidence only; it is deliberately
-      ;; absent from the rooted cell result because no result was produced.
-      {:research-execution-cell/root (:research-execution-cell/root execution-cell)
-       :execution/status :failed
-       :execution/error {:class (.getName (class error))
-                         :message (or (.getMessage error) "")}})))
+(defn- emit-entry [entry on-entry]
+  (if-not on-entry
+    entry
+    (try
+      (on-entry entry)
+      entry
+      (catch Throwable error
+        (assoc entry
+               :execution/status :failed
+               :execution/failure-kind :required-evidence-emission
+               :execution/evidence-emission-error
+               {:class (.getName (class error))
+                :message (or (.getMessage error) "")})))))
 
-(defn- run-one-distributed [scope execution-manifest-root execution-cell]
-  (try
-    (let [{:keys [result failure-receipts]} (runner/run-distributed-cell
-                                             scope execution-manifest-root execution-cell)]
-      (if result
-        {:research-execution-cell/root (:research-execution-cell/root execution-cell)
-         :execution/status :complete
-         :research-execution-cell-result/root
-         (:research-execution-cell-result/root result)
-         :distributed-execution-failure-receipts failure-receipts
-         :result result}
-        {:research-execution-cell/root (:research-execution-cell/root execution-cell)
-         :execution/status :failed
-         :execution/failure-kind :distributed-non-result
-         :distributed-execution-failure-receipts failure-receipts}))
-    (catch Throwable error
-      {:research-execution-cell/root (:research-execution-cell/root execution-cell)
-       :execution/status :failed
-       :execution/failure-kind :runtime-diagnostic
-       :execution/error {:class (.getName (class error))
-                         :message (or (.getMessage error) "")}})))
+(defn- run-one [scope execution-cell on-entry]
+  (let [entry (try
+                (let [result (runner/run-cell scope execution-cell)]
+                  {:research-execution-cell/root (:research-execution-cell/root execution-cell)
+                   :execution/status :complete
+                   :research-execution-cell-result/root
+                   (:research-execution-cell-result/root result)
+                   :result result})
+                (catch Throwable error
+                  ;; Error data is diagnostic runtime evidence only; it is deliberately
+                  ;; absent from the rooted cell result because no result was produced.
+                  {:research-execution-cell/root (:research-execution-cell/root execution-cell)
+                   :execution/status :failed
+                   :execution/error {:class (.getName (class error))
+                                     :message (or (.getMessage error) "")}}))]
+    (emit-entry entry on-entry)))
+
+(defn- run-one-distributed [scope execution-manifest-root execution-cell on-entry]
+  (let [entry (try
+                (let [{:keys [result failure-receipts]} (runner/run-distributed-cell
+                                                         scope execution-manifest-root execution-cell)]
+                  (if result
+                    {:research-execution-cell/root (:research-execution-cell/root execution-cell)
+                     :execution/status :complete
+                     :research-execution-cell-result/root
+                     (:research-execution-cell-result/root result)
+                     :distributed-execution-failure-receipts failure-receipts
+                     :result result}
+                    {:research-execution-cell/root (:research-execution-cell/root execution-cell)
+                     :execution/status :failed
+                     :execution/failure-kind :distributed-non-result
+                     :distributed-execution-failure-receipts failure-receipts}))
+                (catch Throwable error
+                  {:research-execution-cell/root (:research-execution-cell/root execution-cell)
+                   :execution/status :failed
+                   :execution/failure-kind :runtime-diagnostic
+                   :execution/error {:class (.getName (class error))
+                                     :message (or (.getMessage error) "")}}))]
+    (emit-entry entry on-entry)))
 
 (defn- ordered-entries [entries]
   (vec (sort-by :research-execution-cell/root entries)))
@@ -88,6 +108,8 @@
    :runtime/max-concurrency max-concurrency
    :execution/entries (ordered-entries entries)})
 
+(declare execute-cells)
+
 (defn execute-manifest
   "Execute every rooted cell in a validated manifest.
 
@@ -97,14 +119,27 @@
   ([scope execution-manifest]
    (execute-manifest scope execution-manifest :sequential {}))
   ([scope execution-manifest executor options]
+   (execute-cells execution-manifest (:dispatch/cells execution-manifest)
+                  scope executor options)))
+
+(defn execute-cells
+  "Execute a selected subset of cells from a valid frozen manifest. Selection
+   is used for recovery; it cannot introduce cells outside the manifest."
+  ([execution-manifest cells scope executor options]
    (let [validation (manifest/validate-manifest execution-manifest)
-         {:keys [max-concurrency]} (validate-options! executor options)
-         cells (:dispatch/cells execution-manifest)]
+         {:keys [max-concurrency on-entry]} (validate-options! executor options)
+         manifest-cells (into {} (map (juxt :research-execution-cell/root identity)
+                                      (:dispatch/cells execution-manifest)))
+         selected-roots (mapv :research-execution-cell/root cells)]
      (when-not (:valid? validation)
        (throw (ex-info "Cannot execute an invalid manifest" validation)))
+     (when-not (and (vector? cells)
+                    (= (count selected-roots) (count (distinct selected-roots)))
+                    (every? #(= % (get manifest-cells (:research-execution-cell/root %))) cells))
+       (throw (ex-info "Selected work is not a unique subset of the frozen manifest" {})))
      (case executor
        :sequential
-       (report executor max-concurrency (mapv #(run-one scope %) cells))
+       (report executor max-concurrency (mapv #(run-one scope % on-entry) cells))
 
        :thread-pool
        (let [pool (Executors/newFixedThreadPool max-concurrency)]
@@ -113,7 +148,7 @@
                                  (.submit pool
                                           ^Callable
                                           (reify Callable
-                                            (call [_] (run-one scope execution-cell)))))
+                                            (call [_] (run-one scope execution-cell on-entry)))))
                                cells)]
              (report executor max-concurrency (mapv #(.get %) futures)))
            (finally
@@ -124,5 +159,5 @@
        :distributed
        (report executor max-concurrency
                (mapv #(run-one-distributed
-                       scope (:research-execution-manifest/root execution-manifest) %)
+                       scope (:research-execution-manifest/root execution-manifest) % on-entry)
                      cells))))))
