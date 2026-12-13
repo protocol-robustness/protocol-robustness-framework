@@ -630,9 +630,9 @@
 ;; Simulation Loop
 ;; ---------------------------------------------------------------------------
 
-(defn- persist-event-result! [options event trace-entry]
+(defn- persist-event-result! [options event trace-entry progress]
   (when-let [persist! (:execution/event-result-persist! options)]
-    (persist! event trace-entry)))
+    (persist! event trace-entry progress)))
 
 (defn run-simulation-loop
   "INTERNAL KERNEL — execute the core simulation loop from a given world state
@@ -731,12 +731,14 @@
                                       (let [entry (-> (conflict-rejection-entry protocol working-world event pre-status conflict-domain winner-seq replay-flags)
                                                       (assoc :expected-failure?
                                                              (contains? expected-errors-set
-                                                                        [(:seq event) (:action event) :batch-conflict])))]
-                                        (persist-event-result! options event entry)
-                                        (-> (update-batch-checkpoints acc protocol event
-                                                                      working-world working-world replay-flags)
-                                            (update :trace conj entry)
-                                            (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile))))
+                                                                        [(:seq event) (:action event) :batch-conflict])))
+                                            next-acc (-> (update-batch-checkpoints acc protocol event
+                                                                                   working-world working-world replay-flags)
+                                                         (update :trace conj entry)
+                                                         (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile)))]
+                                        (persist-event-result! options event entry
+                                                               (select-keys next-acc [:world :trace :metrics]))
+                                        next-acc)
 
                                       (if (= :ineligible pre-status)
                                         (let [step (process-step protocol context working-world event)
@@ -744,10 +746,12 @@
                                               entry (assoc entry0 :commit-status :rejected)
                                               checkpointed (update-batch-checkpoints
                                                             acc protocol event working-world working-world replay-flags)]
-                                          (persist-event-result! options event entry)
-                                          (-> checkpointed
-                                              (update :trace conj entry)
-                                              (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile))))
+                                          (let [next-acc (-> checkpointed
+                                                             (update :trace conj entry)
+                                                             (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile)))]
+                                            (persist-event-result! options event entry
+                                                                   (select-keys next-acc [:world :trace :metrics]))
+                                            next-acc))
 
                                         (let [step (process-step protocol context working-world event)
                                               entry0 (:trace-entry step)
@@ -765,7 +769,6 @@
                                                       (assoc :reject-class (:error entry0)
                                                              :reject-phase reject-phase
                                                              :expected-failure? expected-failure?))
-                                              _ (persist-event-result! options event entry)
                                               new-world (if (= :ok (:result entry)) (:world step) working-world)
                                               alias-key (:save-id-as event)
                                               agent-alias-key (:save-agent-as event)
@@ -777,17 +780,20 @@
                                                          (reduce (fn [m d] (assoc m d (:seq event))) (:claimed-domains acc) domains)
                                                          (:claimed-domains acc))
                                               checkpointed (update-batch-checkpoints
-                                                            acc protocol event working-world new-world replay-flags)]
-                                          (-> checkpointed
-                                              (assoc :world new-world
-                                                     :claimed-domains claimed'
-                                                     :halted? (:halted? step)
-                                                     :id-alias-map (let [m (:id-alias-map acc)]
-                                                                     (cond-> m
-                                                                       (and alias-key new-id) (assoc alias-key new-id)
-                                                                       (and agent-alias-key new-agent-id) (assoc agent-alias-key new-agent-id))))
-                                              (update :trace conj entry)
-                                              (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile)))))))))
+                                                            acc protocol event working-world new-world replay-flags)
+                                              next-acc (-> checkpointed
+                                                           (assoc :world new-world
+                                                                  :claimed-domains claimed'
+                                                                  :halted? (:halted? step)
+                                                                  :id-alias-map (let [m (:id-alias-map acc)]
+                                                                                  (cond-> m
+                                                                                    (and alias-key new-id) (assoc alias-key new-id)
+                                                                                    (and agent-alias-key new-agent-id) (assoc agent-alias-key new-agent-id))))
+                                                           (update :trace conj entry)
+                                                           (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile)))]
+                                          (persist-event-result! options event entry
+                                                                 (select-keys next-acc [:world :trace :metrics]))
+                                          next-acc)))))))
                               {:world base-world
                                :trace trace
                                :metrics metrics'
@@ -902,7 +908,8 @@
                 diagnostics' (:diagnostics states-result)
                 checkpoint-log'' (checkpoint-evidence-log replay-flags
                                                            checkpoint-log' event)]
-            (persist-event-result! options event entry)
+            (persist-event-result! options event entry
+                                   {:world new-world :trace new-trace :metrics new-metrics})
             ;; Checkpoint evidence remains best-effort by default. Required mode
             ;; aborts the replay if a declared boundary cannot be evidenced.
             (let [forbidden (set (:fail-on-short-circuits replay-flags))
