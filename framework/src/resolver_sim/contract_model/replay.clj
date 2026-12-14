@@ -24,6 +24,8 @@
             [resolver-sim.contract-model.replay.frames :as frames]
             [resolver-sim.contract-model.replay.profile-adapter :as profile-adapter]
             [resolver-sim.execution.api :as execution-checkpoint]
+            [resolver-sim.hash.canonical :as hc]
+            [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.protocols.registry :as preg]
             [resolver-sim.util.attribution :as attr]
@@ -790,6 +792,77 @@
       {:valid? false
        :errors [:simulation-checkpoint/reproduction-error]
        :error/type (str (class error))})))
+
+(defn compare-simulation-checkpoints
+  "Compare persisted simulation checkpoints through the generic execution
+   comparator after validating both lineages and reproducing both states."
+  [protocol store baseline-root candidate-root]
+  (let [baseline-lineage (replay-checkpoints/load-execution-world-checkpoint-lineage
+                          store protocol baseline-root)
+        candidate-lineage (replay-checkpoints/load-execution-world-checkpoint-lineage
+                           store protocol candidate-root)
+        baseline (peek (:checkpoint/artifacts baseline-lineage))
+        candidate (peek (:checkpoint/artifacts candidate-lineage))
+        baseline-reproduction (when (:valid? baseline-lineage)
+                                (reproduce-execution-world-checkpoint
+                                 protocol baseline-lineage baseline))
+        candidate-reproduction (when (:valid? candidate-lineage)
+                                 (reproduce-execution-world-checkpoint
+                                  protocol candidate-lineage candidate))]
+    (if-not (and (:valid? baseline-lineage)
+                 (:valid? candidate-lineage)
+                 (:valid? baseline-reproduction)
+                 (:valid? candidate-reproduction))
+      {:comparison/status :invalid
+       :comparison/outcome :invalid
+       :comparison/errors
+       (cond-> []
+         (not (:valid? baseline-lineage))
+         (conj {:side :baseline :lineage baseline-lineage})
+         (not (:valid? candidate-lineage))
+         (conj {:side :candidate :lineage candidate-lineage})
+         (and baseline-lineage (not (:valid? baseline-reproduction)))
+         (conj {:side :baseline :reproduction baseline-reproduction})
+         (and candidate-lineage (not (:valid? candidate-reproduction)))
+         (conj {:side :candidate :reproduction candidate-reproduction}))}
+      (let [protocol-id (proto/protocol-id protocol)
+            generic-input
+            (fn [root lineage checkpoint]
+              {:execution/checkpoint-root root
+               :execution/checkpoint-binding (:execution/checkpoint-binding checkpoint)
+               :execution/work-projection
+               (replay-checkpoints/simulation-checkpoint-work-projection
+                protocol-id lineage checkpoint)
+               :execution/lineage-verified? true
+               :execution/lineage-roots (:checkpoint/lineage-roots lineage)})
+            generic-report
+            (execution-checkpoint/compare-executions
+             (generic-input baseline-root baseline-lineage baseline)
+             (generic-input candidate-root candidate-lineage candidate))
+            body (merge
+                  (select-keys generic-report
+                               [:comparison/status :comparison/outcome
+                                :comparison/evidence-complete?
+                                :comparison/incompatibilities
+                                :comparison/work-changes
+                                :comparison/conflicting-work
+                                :comparison/incomplete-work?
+                                :comparison/lineage-relation
+                                :comparison/baseline-lineage-roots
+                                :comparison/candidate-lineage-roots
+                                :comparison/shared-checkpoint-roots
+                                :comparison/authority-changed?
+                                :comparison/consumer-state-changed?])
+                  {:artifact/schema "simulation-execution-checkpoint-comparison.v1"
+                   :comparison/baseline-root baseline-root
+                   :comparison/candidate-root candidate-root
+                   :comparison/baseline-reproduction baseline-reproduction
+                   :comparison/candidate-reproduction candidate-reproduction})
+            comparison-root
+            (hash-ref/sha256-ref
+             (hc/domain-hash :simulation-execution-checkpoint-comparison-v1 body))]
+        (assoc body :simulation/execution-checkpoint-comparison-root
+               comparison-root)))))
 
 (defn reproduce-simulation-recovery-receipt
   "Independently replay the exact event results retained by a recovery receipt."

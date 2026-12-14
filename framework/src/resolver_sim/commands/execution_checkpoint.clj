@@ -473,7 +473,7 @@
       (failure-result :verify error (:json? options)))))
 
 (defn- compare-checkpoints*
-  [{:keys [checkpoint-dir baseline-root candidate-root checkpoint-profile json?]}]
+  [{:keys [checkpoint-dir baseline-root candidate-root checkpoint-profile protocol json?]}]
   (let [profile (cond
                   (keyword? checkpoint-profile) (name checkpoint-profile)
                   (string? checkpoint-profile) checkpoint-profile
@@ -484,6 +484,14 @@
                              checkpoint-dir baseline-root candidate-root)
                  "benchmark" (benchmark-checkpoint/compare-checkpoints
                               checkpoint-dir baseline-root candidate-root)
+                 "simulation" (let [adapter (protocol-registry/get-protocol protocol)
+                                    _ (when-not adapter
+                                        (throw (ex-info "Simulation protocol adapter is unavailable"
+                                                        {:reason :simulation-protocol-unavailable
+                                                         :protocol/id protocol})))
+                                    store (content-store/create-store checkpoint-dir)]
+                                (replay/compare-simulation-checkpoints
+                                 adapter store baseline-root candidate-root))
                  (throw (ex-info "Unsupported checkpoint comparison profile"
                                  {:reason :unsupported-checkpoint-profile
                                   :checkpoint/profile checkpoint-profile})))]

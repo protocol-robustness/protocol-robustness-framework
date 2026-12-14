@@ -439,6 +439,61 @@
             (hash-ref/sha256-ref
              (hc/domain-hash :simulation-execution-event-result-v1 body))))))
 
+(defn simulation-checkpoint-work-projection
+  "Project a validated simulation continuation into generic work/result roots."
+  [protocol-id checkpoint-lineage checkpoint]
+  (let [artifacts (:checkpoint/artifacts checkpoint-lineage)
+        initial (first artifacts)
+        initial-inputs (:simulation/resume-inputs initial)
+        initial-events (:events initial-inputs)
+        initial-trace (:trace initial-inputs)
+        current-inputs (:simulation/resume-inputs checkpoint)
+        remaining-events (:events current-inputs)
+        trace (:trace current-inputs)
+        consumed-count (when (and (vector? initial-events)
+                                  (vector? remaining-events))
+                         (- (count initial-events) (count remaining-events)))
+        continuation-valid? (and (some? consumed-count)
+                                 (not (neg? consumed-count))
+                                 (<= consumed-count (count initial-events))
+                                 (= remaining-events
+                                    (subvec initial-events consumed-count))
+                                 (vector? initial-trace)
+                                 (vector? trace)
+                                 (<= (+ (count initial-trace) consumed-count)
+                                     (count trace)))
+        completed-events (when continuation-valid?
+                           (subvec initial-events 0 consumed-count))
+        completed-trace (when continuation-valid?
+                          (subvec trace (count initial-trace)
+                                  (+ (count initial-trace) consumed-count)))
+        sequence-aligned? (and continuation-valid?
+                                (= (mapv :seq completed-events)
+                                   (mapv :seq completed-trace)))]
+    (when-not (and (:valid? checkpoint-lineage)
+                   (= checkpoint (peek artifacts))
+                   (string? protocol-id)
+                   sequence-aligned?)
+      (throw (ex-info "Simulation checkpoint cannot be projected into comparable work"
+                      {:reason :simulation-checkpoint/comparison-projection-invalid
+                       :lineage/valid? (:valid? checkpoint-lineage)
+                       :continuation/valid? continuation-valid?
+                       :sequence-aligned? sequence-aligned?})))
+    (->> (concat
+          (map (fn [event trace-entry]
+                 {:execution/work-root (simulation-event-work-root protocol-id event)
+                  :execution/work-status :complete
+                  :execution/result-root
+                  (:simulation/event-result-root
+                   (build-simulation-event-result protocol-id event trace-entry))})
+               completed-events completed-trace)
+          (map (fn [event]
+                 {:execution/work-root (simulation-event-work-root protocol-id event)
+                  :execution/work-status :outstanding})
+               remaining-events))
+         (sort-by :execution/work-root)
+         vec)))
+
 (defn load-simulation-event-result
   "Load one durable, rooted simulation event result projection."
   [store result-root]

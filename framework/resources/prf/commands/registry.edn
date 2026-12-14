@@ -1957,12 +1957,13 @@
     :command/jar-availability :native
     :command/runtime :jvm
     :command/options [{:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
-                      {:name "--checkpoint-profile" :type :string :doc "Comparison artifact profile: research (default) or benchmark"}
+                      {:name "--checkpoint-profile" :type :string :doc "Comparison artifact profile: research (default), benchmark or simulation"}
+                      {:name "--protocol" :type :string :doc "Registered protocol adapter ID required for the simulation profile"}
                       {:name "--baseline-root" :type :string :doc "Baseline checkpoint root" :required true}
                       {:name "--candidate-root" :type :string :doc "Candidate checkpoint root" :required true}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Compare persisted research or benchmark execution checkpoints after validating their lineage. Defaults to the research profile."}
+    :command/description "Compare persisted research, benchmark or simulation execution checkpoints after validating their lineage. Simulation comparison also reproduces both checkpoint states. Defaults to the research profile."}
 
    {:command/id :execution-recover
     :command/path ["execution" "recover"]
