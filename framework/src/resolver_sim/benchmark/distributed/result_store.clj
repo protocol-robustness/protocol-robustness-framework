@@ -7,7 +7,31 @@
             [resolver-sim.hash.reference :as hash-ref]
             [resolver-sim.sensitivity.sentinel :as sentinel])
   (:import [java.nio.file Files]
+           [java.time Instant]
            [java.util UUID]))
+
+(def ^:private instant-tag 'resolver-sim/instant)
+
+(defn- edn-storage-value
+  "Replace runtime instants with a closed EDN tag while preserving their type
+   when a retained execution result is independently reloaded."
+  [value]
+  (cond
+    (instance? Instant value)
+    (clojure.lang.TaggedLiteral/create instant-tag (.toString ^Instant value))
+
+    (map? value)
+    (into (empty value) (map (fn [[key item]]
+                               [(edn-storage-value key) (edn-storage-value item)])) value)
+
+    (vector? value) (mapv edn-storage-value value)
+    (set? value) (into (empty value) (map edn-storage-value) value)
+    (list? value) (apply list (map edn-storage-value value))
+    (seq? value) (doall (map edn-storage-value value))
+    :else value))
+
+(defn- read-edn-storage-value [payload]
+  (edn/read-string {:readers {instant-tag #(Instant/parse %)}} payload))
 
 (defprotocol ResultStore
   (put-detached-result! [store detached-result]
@@ -58,7 +82,7 @@
           dir (io/file root component)
           target (io/file dir "detached-result.edn")
           temp (io/file dir (str ".detached-result.tmp-" (UUID/randomUUID)))
-          payload (pr-str result)]
+          payload (pr-str (edn-storage-value result))]
       (.mkdirs dir)
       (spit temp payload)
       (try
@@ -80,7 +104,7 @@
                (not (.isAbsolute (io/file result-ref)))
                (not (.contains result-ref "..")))
       (let [file (io/file root result-ref)]
-        (when (.isFile file) (edn/read-string (slurp file))))))
+        (when (.isFile file) (read-edn-storage-value (slurp file))))))
   (verify-detached-result! [this result-ref expected]
     (let [actual (some-> (get-detached-result this result-ref) require-detached-result!)]
       (when-not actual

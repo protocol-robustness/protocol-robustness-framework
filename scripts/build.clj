@@ -88,7 +88,8 @@
                            io.grpc/grpc-netty-shaded {:mvn/version "1.64.0"}
                            io.grpc/grpc-stub {:mvn/version "1.64.0"}
                            scicloj/tablecloth {:mvn/version "7.029.2"}}
-                    :paths ["framework/src" "yield_runtime_src" "pro-rata/contract-source" "framework/resources"]})
+                    :paths ["framework/src" "framework/packages/prf-execution/clj/src"
+                            "yield_runtime_src" "pro-rata/contract-source" "framework/resources"]})
         deps-path (when-not (= variant :sew)
                     (str (System/getProperty "java.io.tmpdir")
                          "/prf-build-deps-" (System/nanoTime) ".edn"))
@@ -98,10 +99,12 @@
                 (b/create-basis {:project deps-path}))
         src-dirs (case variant
                    :prf [".profile-view/framework"]
-                   :prf-runnable ["framework/src" "yield_runtime_src"
+                   :prf-runnable ["framework/src" "framework/packages/prf-execution/clj/src"
+                                  "yield_runtime_src"
                                   "pro-rata/contract-source" "framework/resources"
                                   "evaluation/scenarios"]
-                   :sew ["framework/src" "yield_runtime_src"
+                   :sew ["framework/src" "framework/packages/prf-execution/clj/src"
+                         "yield_runtime_src"
                          "pro-rata/contract-source" "framework/resources"
                          "evaluation/scenarios" "evaluation/benchmarks"
                          "evaluation/suites" "protocols_src"])

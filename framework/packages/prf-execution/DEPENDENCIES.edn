@@ -4,7 +4,7 @@
  :package/owner :prf-execution
  :public-api
  {:namespace resolver-sim.execution.api
-  :source "framework/src/resolver_sim/execution/api.clj"
+  :source "framework/packages/prf-execution/clj/src/resolver_sim/execution/api.clj"
   :authority :delegating-facade-generic-checkpoint-contract
   :entrypoints
   {:checkpoint-binding [build-checkpoint-binding checkpoint-binding-root
@@ -19,37 +19,39 @@
   :packages [{:id :prf-canonical
               :required-api [:domain-hash-v1 :sha256-root-reference-v1
                              :valid-sha256-root-reference?]
-              :immutable-coordinate nil
-              :availability :qualified-unpublished-candidate
-              :resolution :in-tree-package-source-content-verified}]}
+              :immutable-coordinate
+              {:git/url "https://github.com/protocol-robustness/prf-canonical.git"
+               :git/sha "5e2b520feca812b049ba397b7b3681963c66a48c"
+               :deps/root "clj"}
+              :availability :available-at-pinned-git-revision
+              :resolution :immutable-git-coordinate}]}
  :direct-authoritative-source-namespaces
  [resolver-sim.execution.checkpoint
-  resolver-sim.hash.canonical
-  resolver-sim.hash.reference]
+  prf.canonical.hash
+  prf.canonical.reference]
  :source-closure-audit
  {:method :static-namespace-require-graph
   :candidate-contract-namespaces
   [resolver-sim.execution.api
    resolver-sim.execution.checkpoint]
   :direct-requires
-  [resolver-sim.execution.checkpoint]
+  [resolver-sim.execution.checkpoint
+   prf.canonical.hash
+   prf.canonical.reference]
   :transitive-prf-canonical-requires
-  [resolver-sim.hash.algorithm
-   resolver-sim.hash.canonical
-   resolver-sim.hash.reference]
+  [prf.canonical.codec]
   :external-prf-canonical-requires
   [prf.canonical.codec
    prf.canonical.hash
    prf.canonical.reference]
   :non-package-runtime-dependencies
-  [clojure.set clojure.edn clojure.string java.security.MessageDigest]
+  [clojure.set]
   :unrelated-framework-source-required? false
-  :independent-source-closure? false
-  :blockers [:execution-contract-source-remains-in-framework
-             :prf-canonical-coordinate-unpublished
-             :canonical-compatibility-facade-remains-host-owned]}
+  :independent-source-closure? true
+  :blockers [:prf-execution-package-artifact-not-published]}
  :source-layout
- {:authoritative-implementation "framework/src/resolver_sim/execution/checkpoint.clj"
-  :public-facade "framework/src/resolver_sim/execution/api.clj"
-  :independent-source-closure? false
-  :reason :execution-source-not-relocated-and-canonical-package-coordinate-unpublished}}
+ {:authoritative-implementation
+  "framework/packages/prf-execution/clj/src/resolver_sim/execution/checkpoint.clj"
+  :public-facade "framework/packages/prf-execution/clj/src/resolver_sim/execution/api.clj"
+  :independent-source-closure? true
+  :reason :package-local-source-with-pinned-canonical-dependency}}

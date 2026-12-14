@@ -22,7 +22,11 @@
    handles framework/src/, framework/test/, and .clj/.cljc extensions."
   [path]
   (let [no-ext (str/replace path #"\.[^.]*$" "")
-        no-src (str/replace no-ext #"^(src|test)/" "")
+        no-src (-> no-ext
+                   (str/replace #"^framework/packages/prf-execution/clj/src/" "")
+                   (str/replace #"^framework/src/" "")
+                   (str/replace #"^framework/test/" "")
+                   (str/replace #"^(src|test)/" ""))
         ns-sym (symbol (str/replace no-src "/" "-"))]
     ;; Check if a corresponding test namespace exists
     (let [test-ns (symbol (str ns-sym "-test"))
@@ -35,10 +39,12 @@
   ([]
    (changed-files "origin/main"))
   ([git-ref]
-   (let [result (sh "git" "diff" "--name-only" git-ref "--" "framework/src/" "framework/test/")]
+   (let [result (sh "git" "diff" "--name-only" git-ref "--" "framework/src/"
+                    "framework/packages/prf-execution/clj/src/" "framework/test/")]
      (if (zero? (:exit result))
        (str/split-lines (str/trim (:out result)))
-       (let [result2 (sh "git" "diff" "--name-only" "HEAD~1" "--" "framework/src/" "framework/test/")]
+       (let [result2 (sh "git" "diff" "--name-only" "HEAD~1" "--" "framework/src/"
+                         "framework/packages/prf-execution/clj/src/" "framework/test/")]
          (if (zero? (:exit result2))
            (str/split-lines (str/trim (:out result2)))
            []))))))

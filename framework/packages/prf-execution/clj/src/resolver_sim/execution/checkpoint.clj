@@ -4,8 +4,8 @@
    This namespace defines only the generic execution basis and authority
    reference. Consumers retain ownership of state projections and semantics."
   (:require [clojure.set :as set]
-            [resolver-sim.hash.canonical :as hc]
-            [resolver-sim.hash.reference :as hash-ref]))
+            [prf.canonical.hash :as canonical-hash]
+            [prf.canonical.reference :as hash-ref]))
 
 (def ^:const schema "execution-checkpoint-binding.v1")
 (def ^:const recovery-receipt-schema "execution-recovery-receipt.v1")
@@ -14,8 +14,8 @@
 
 (defn binding-root [binding]
   (hash-ref/sha256-ref
-   (hc/domain-hash :execution-checkpoint-binding-v1
-                   (dissoc binding :execution/checkpoint-binding-root))))
+   (canonical-hash/domain-hash "PRF_EXECUTION_CHECKPOINT_BINDING_V1"
+                               (dissoc binding :execution/checkpoint-binding-root))))
 
 (defn valid-binding? [binding]
   (let [errors (cond-> []
@@ -45,12 +45,12 @@
   "Commit the generic execution basis, lineage and current fencing identity."
   [{:keys [manifest-root starting-basis-root state-root generation fence-root dependencies predecessor-root]}]
   (let [binding (cond-> {:artifact/schema schema
-                 :execution/manifest-root manifest-root
-                 :checkpoint/starting-basis-root starting-basis-root
-                 :checkpoint/generation generation
-                 :checkpoint/fence-root fence-root
-                 :checkpoint/dependencies (into (sorted-map) dependencies)
-                 :checkpoint/predecessor-root predecessor-root}
+                         :execution/manifest-root manifest-root
+                         :checkpoint/starting-basis-root starting-basis-root
+                         :checkpoint/generation generation
+                         :checkpoint/fence-root fence-root
+                         :checkpoint/dependencies (into (sorted-map) dependencies)
+                         :checkpoint/predecessor-root predecessor-root}
                   state-root (assoc :checkpoint/state-root state-root))
         rooted (assoc binding :execution/checkpoint-binding-root (binding-root binding))
         validation (valid-binding? rooted)]
@@ -74,8 +74,8 @@
 
 (defn recovery-receipt-root [receipt]
   (hash-ref/sha256-ref
-   (hc/domain-hash :execution-recovery-receipt-v1
-                   (dissoc receipt :execution/recovery-receipt-root))))
+   (canonical-hash/domain-hash "PRF_EXECUTION_RECOVERY_RECEIPT_V1"
+                               (dissoc receipt :execution/recovery-receipt-root))))
 
 (defn valid-recovery-receipt? [receipt]
   (let [completed (:recovery/completed-results receipt)
@@ -122,7 +122,7 @@
                                                      rejected)))
                            (= (count rejected)
                               (count (distinct (map (juxt :execution/work-root
-                                                        :execution/result-root)
+                                                          :execution/result-root)
                                                     rejected))))
                            (every? (fn [binding]
                                      (and (hash-ref/valid-sha256-ref? (:execution/work-root binding))
@@ -134,16 +134,16 @@
                                    rejected)))
                  (conj :execution-recovery-receipt/invalid-rejected-results)
                  (not (every? (fn [{:keys [execution/work-root recovery/rejection-reason]}]
-                               (case rejection-reason
-                                 :result-conflict (contains? (set conflicting) work-root)
-                                 :result-does-not-match-cell
-                                 (contains? (set all-work-roots) work-root)
-                                 :result-unavailable
-                                 (contains? (set all-work-roots) work-root)
-                                 :result-differs-from-checkpoint
-                                 (contains? (set conflicting) work-root)
-                                 false))
-                             rejected))
+                                (case rejection-reason
+                                  :result-conflict (contains? (set conflicting) work-root)
+                                  :result-does-not-match-cell
+                                  (contains? (set all-work-roots) work-root)
+                                  :result-unavailable
+                                  (contains? (set all-work-roots) work-root)
+                                  :result-differs-from-checkpoint
+                                  (contains? (set conflicting) work-root)
+                                  false))
+                              rejected))
                  (conj :execution-recovery-receipt/rejected-result-status-mismatch)
                  (not (valid-root-list? outstanding))
                  (conj :execution-recovery-receipt/invalid-outstanding-work)
@@ -202,23 +202,23 @@
         conflicting-work-roots (vec (sort (distinct conflicting-work-roots)))
         reexecuted-work-roots (vec (sort (distinct reexecuted-work-roots)))
         body (cond-> {:artifact/schema recovery-receipt-schema
-              :execution/checkpoint-root checkpoint-root-ref
-              :execution/manifest-root (:execution/manifest-root binding)
-              :execution/checkpoint-binding-root (:execution/checkpoint-binding-root binding)
-              :recovery/generation recovery-generation
-              :recovery/fence-root recovery-fence-root
-              :recovery/semantic-dependencies (:checkpoint/dependencies binding)
-              :recovery/completed-results completed-results
-              :recovery/rejected-results rejected-results
-              :recovery/outstanding-work-roots outstanding-work-roots
-              :recovery/conflicting-work-roots conflicting-work-roots
-              :recovery/outcome (cond (seq conflicting-work-roots) :contested
-                                      (seq outstanding-work-roots) :resumable
-                                      :else :complete)}
-              result-inventory-root
-              (assoc :recovery/result-inventory-root result-inventory-root)
-              (seq reexecuted-work-roots)
-              (assoc :recovery/reexecuted-work-roots reexecuted-work-roots))
+                      :execution/checkpoint-root checkpoint-root-ref
+                      :execution/manifest-root (:execution/manifest-root binding)
+                      :execution/checkpoint-binding-root (:execution/checkpoint-binding-root binding)
+                      :recovery/generation recovery-generation
+                      :recovery/fence-root recovery-fence-root
+                      :recovery/semantic-dependencies (:checkpoint/dependencies binding)
+                      :recovery/completed-results completed-results
+                      :recovery/rejected-results rejected-results
+                      :recovery/outstanding-work-roots outstanding-work-roots
+                      :recovery/conflicting-work-roots conflicting-work-roots
+                      :recovery/outcome (cond (seq conflicting-work-roots) :contested
+                                              (seq outstanding-work-roots) :resumable
+                                              :else :complete)}
+               result-inventory-root
+               (assoc :recovery/result-inventory-root result-inventory-root)
+               (seq reexecuted-work-roots)
+               (assoc :recovery/reexecuted-work-roots reexecuted-work-roots))
         rooted (assoc body :execution/recovery-receipt-root (recovery-receipt-root body))
         validation (valid-recovery-receipt? rooted)]
     (when-not (:valid? validation)

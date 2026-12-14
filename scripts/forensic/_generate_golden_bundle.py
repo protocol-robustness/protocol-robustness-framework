@@ -83,7 +83,7 @@ def generate(tmpdir: Path) -> tuple[Path, bytes, bytes]:
         "source/dirty?": False,
         "source/hash": "b" * 64,
         "source/hash-algorithm": "sha256",
-        "source/hash-roots": ["framework/src"],
+        "source/hash-roots": ["framework/src", "framework/packages/prf-execution/clj/src"],
     }, indent=2))
 
     # Environment

@@ -17,6 +17,7 @@
 (def repo-root (fs/path (System/getProperty "user.dir")))
 (def profiles-dir (fs/path repo-root "profiles"))
 (def source-roots ["yield_runtime_src" "framework/src"
+                   "framework/packages/prf-execution/clj/src"
                    "protocols_src"
                    "pro-rata/contract-source"])
 

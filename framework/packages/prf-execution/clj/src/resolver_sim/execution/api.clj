@@ -1,9 +1,9 @@
 (ns resolver-sim.execution.api
-  "In-tree public facade for generic execution checkpoint contracts.
+  "Public facade for generic execution checkpoint contracts.
 
    Artifact semantics remain owned by resolver-sim.execution.checkpoint. This
-   namespace provides the planned prf-execution boundary without claiming an
-   independently extracted or released package."
+   namespace provides the in-tree prf-execution package API; it does not imply
+   package release or runtime qualification."
   (:require [resolver-sim.execution.checkpoint :as checkpoint]))
 
 (def build-checkpoint-binding checkpoint/build-binding)

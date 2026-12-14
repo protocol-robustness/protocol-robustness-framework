@@ -3,6 +3,14 @@
             [clojure.edn :as edn]
             [clojure.java.shell :as shell]
             [resolver-sim.hash.canonical :as hc]
+            [resolver-sim.benchmark.research-definition :as research-definition]
+            [resolver-sim.research.execution-manifest :as execution-manifest]
+            [resolver-sim.research.execution-checkpoint :as execution-checkpoint]
+            [resolver-sim.research.parallel-executor :as parallel-executor]
+            [resolver-sim.research.result-store :as result-store]
+            [resolver-sim.research.scheduler-harness :as scheduler-harness]
+            [resolver-sim.io.content-addressed-store :as content-store]
+            [clojure.java.io :as io]
             [resolver-sim.network.checkpoint :as checkpoint])
   (:import [java.security KeyPair KeyPairGenerator]
            [java.nio.file Files]
@@ -116,6 +124,149 @@
                              (endorsement fixture i (.resolve dir (str "witness-" i ".edn"))))
                            indexes)]
     (checkpoint/build-certificate (:checkpoint fixture) endorsements)))
+
+(deftest certified-network-checkpoint-binding-is-reproduced-by-the-manifest-adapter
+  (let [f (fixture)
+        dir (Files/createTempDirectory "network-execution-binding"
+                                       (make-array java.nio.file.attribute.FileAttribute 0))
+        certificate (signed-certificate f [0 1 2] dir)
+        bindings (checkpoint/execution-checkpoint-bindings
+                  (:checkpoint f) certificate (:context f))
+        manifest (merge {:artifact/schema "research-execution-manifest.v1"}
+                        bindings)]
+    (is (= (:checkpoint/root (:checkpoint f))
+           (:checkpoint/starting-basis-root manifest)))
+    (is (:valid? (checkpoint/verify-execution-checkpoint-binding
+                  manifest (:checkpoint f) certificate (:context f))))
+    (is (false? (:valid? (checkpoint/verify-execution-checkpoint-binding
+                          (assoc manifest :checkpoint/starting-basis-root
+                                 (hash-ref "wrong-network-state.v1" {}))
+                          (:checkpoint f) certificate (:context f)))))
+    (is (false? (:valid? (checkpoint/verify-execution-checkpoint-binding
+                          (update manifest :checkpoint/evidence-roots dissoc
+                                  :network/checkpoint-state)
+                          (:checkpoint f) certificate (:context f)))))))
+
+(deftest certified-network-checkpoint-recovers-generic-work-from-its-bound-state
+  (let [f (fixture [(event "accepted-research-event" [])])
+        directory (Files/createTempDirectory "network-checkpoint-recovery"
+                                             (make-array java.nio.file.attribute.FileAttribute 0))
+        certificate (signed-certificate f [0 1 2] directory)
+        application-bindings (checkpoint/execution-checkpoint-bindings
+                              (:checkpoint f) certificate (:context f))
+        source {:artifact/schema research-definition/source-schema
+                :research/id :network/checkpoint-recovery
+                :research/title "Network checkpoint recovery"
+                :research/question "Does recovery preserve a certified network basis?"
+                :research/vary {:fixture/load [1 2]}
+                :research/measures
+                [{:measure/id :fixture/makespan-ms
+                  :measure/kind research-definition/requirement-margin-kind
+                  :measure/domain {:kind :integer :unit :unit/ms}
+                  :measure/observation {:observation/id :fixture/makespan-ms}
+                  :measure/requirement {:value 0 :unit :unit/ms}
+                  :measure/satisfying-direction :at-least}]}
+        frozen (research-definition/freeze-research source)
+        cases (get-in frozen [:research-definition :research/cases])
+        workloads (mapv #(scheduler-harness/workload {:id (:case/id %)}) cases)
+        policy-root (scheduler-harness/policy-subject-root :static false)
+        manifest (execution-manifest/build-manifest
+                  frozen
+                  {:policy-subject-roots [policy-root]
+                   :case-workloads
+                   (into {}
+                         (map (fn [research-case workload]
+                                [(:case/id research-case)
+                                 {:workload/root (:workload/root workload)
+                                  :expected/root (scheduler-harness/canonical-root workload)}])
+                              cases workloads))
+                   :repeats [{:execution/repeat-id 0 :execution/fixture-id :network/recovery}]
+                   :checkpoint/starting-basis-root
+                   (:checkpoint/starting-basis-root application-bindings)
+                   :checkpoint/evidence-roots
+                   (:checkpoint/evidence-roots application-bindings)})
+        dependencies (:checkpoint/evidence-roots application-bindings)
+        scope {:policy-by-subject-root {policy-root :static}
+               :workload-by-root (into {} (map (juxt :workload/root identity) workloads))}
+        cells (:dispatch/cells manifest)
+        report (parallel-executor/execute-cells manifest [(first cells)] scope :sequential {})
+        cas-directory (.toFile (.resolve directory "cas"))
+        cas-store (content-store/create-store (.getAbsolutePath cas-directory))
+        network-evidence {:checkpoint (:checkpoint f) :certificate certificate}
+        network-evidence-valid?
+        (fn [artifact]
+          (and (= network-evidence artifact)
+               (:valid? (checkpoint/verify-checkpoint
+                         (:checkpoint artifact) (:certificate artifact) (:context f)))))
+        result-directory (.toFile (.resolve directory "results"))
+        checkpoint-directory (.toFile (.resolve directory "checkpoints"))
+        result-store (result-store/filesystem-store (.getAbsolutePath result-directory))
+        fence-root (hash-ref "network-checkpoint-recovery-fence.v1" {})]
+    (try
+      (is (:valid? (execution-manifest/validate-manifest manifest)))
+      (is (:valid? (checkpoint/verify-execution-checkpoint-binding
+                    manifest (:checkpoint f) certificate (:context f))))
+      (content-store/put-if-absent!
+       cas-store {:hash-reference (:checkpoint/root (:checkpoint f))
+                  :artifact network-evidence :verify network-evidence-valid?})
+      (content-store/ensure-durable! cas-store (:checkpoint/root (:checkpoint f))
+                                     network-evidence-valid?)
+      (result-store/claim-authority! result-store {:generation 0 :fence-root fence-root})
+      (result-store/put-result! result-store (-> report :execution/entries first :result))
+      (let [initial (execution-checkpoint/capture
+                     manifest result-store {:generation 0 :fence-root fence-root
+                                            :dependencies dependencies})
+            initial-root (:research-execution-checkpoint/root initial)]
+        (execution-checkpoint/persist! (.getAbsolutePath checkpoint-directory) initial)
+        (let [package-file (Files/createTempFile directory "network-recovery-package" ".edn"
+                                                 (make-array java.nio.file.attribute.FileAttribute 0))
+              _ (spit (.toFile package-file)
+                      (pr-str {:predecessor (:genesis f)
+                               :policy (:policy f)
+                               :membership (:membership f)
+                               :events (:events f)
+                               :checkpoint (:checkpoint f)
+                               :certificate certificate
+                               :expected-event-roots (mapv :event/root (:events f))
+                               :cas-directory (.getAbsolutePath cas-directory)
+                               :evidence-root (:checkpoint/root (:checkpoint f))
+                               :result-directory (.getAbsolutePath result-directory)
+                               :checkpoint-directory (.getAbsolutePath checkpoint-directory)
+                               :execution-manifest manifest
+                               :scope scope
+                               :dependencies dependencies
+                               :recovery-checkpoint-root initial-root}))
+              child-result (shell/sh "clojure" "-M:test" "-m"
+                                     "resolver-sim.network.checkpoint-fresh-process"
+                                     (.toString package-file)
+                                     :dir (System/getProperty "user.dir"))
+              child-summary (edn/read-string (:out child-result))
+              lineage (when (and (= 0 (:exit child-result))
+                                 (:execution/successor-root child-summary))
+                        (execution-checkpoint/load-lineage
+                         (.getAbsolutePath checkpoint-directory)
+                         (:execution/successor-root child-summary)))
+              retained (content-store/resolve-durable-artifact
+                        cas-store (:checkpoint/root (:checkpoint f))
+                        network-evidence-valid?)]
+          (is (= 0 (:exit child-result)) (:err child-result))
+          (is (= :certified (:status child-summary)))
+          (is (true? (:network-evidence/retained? child-summary)))
+          (is (true? (:execution-binding/valid? child-summary)))
+          (is (= :complete (:execution/outcome child-summary)))
+          (is (= :closing (:checkpoint/profile (peek lineage))))
+          (is (= (:checkpoint/root (:checkpoint f))
+                 (get-in (peek lineage)
+                         [:execution/checkpoint-binding :checkpoint/starting-basis-root])))
+          (is (= :certified (:status (checkpoint/verify-checkpoint
+                                      (:checkpoint retained) (:certificate retained)
+                                      (:context f)))))
+          (is (:valid? (checkpoint/verify-execution-checkpoint-binding
+                        manifest (:checkpoint retained) (:certificate retained)
+                        (:context f))))))
+      (finally
+        (doseq [file (reverse (file-seq (.toFile directory)))]
+          (.delete file))))))
 
 (deftest canonical-checkpoint-reconstructs-from-explicit-trusted-inputs
   (let [f (fixture)

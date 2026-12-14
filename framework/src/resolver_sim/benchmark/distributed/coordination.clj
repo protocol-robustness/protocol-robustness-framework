@@ -52,33 +52,43 @@
     (throw (ex-info "Distributed execution run requires at least one fixed chunk"
                     {:reason :empty-distributed-execution-plan})))
   (let [descriptors
-        (mapv (fn [{:keys [chunk-id expected-input-root expected-work-root
-                          expected-sensitivity-root expected-executable-distribution-root
-                          execution-ids]}]
-                (nonblank! :chunk-id chunk-id)
-                (root! :expected-input-root expected-input-root)
-                (root! :expected-work-root expected-work-root)
-                (let [descriptor? (some some? [expected-sensitivity-root
-                                               expected-executable-distribution-root
-                                               execution-ids])]
-                  (when descriptor?
-                    (root! :expected-sensitivity-root expected-sensitivity-root)
-                    (root! :expected-executable-distribution-root
-                           expected-executable-distribution-root)
-                    (when-not (and (vector? execution-ids) (seq execution-ids)
-                                   (every? #(and (string? %) (not (str/blank? %))) execution-ids)
-                                   (= (count execution-ids) (count (distinct execution-ids))))
-                      (throw (ex-info "Fixed chunk execution IDs must be unique nonblank strings"
-                                      {:reason :invalid-fixed-chunk-execution-ids
-                                       :chunk-id chunk-id :execution-ids execution-ids}))))
-                  (cond-> {:chunk/id chunk-id
-                           :chunk/expected-input-root expected-input-root
-                           :chunk/expected-execution-root expected-work-root}
-                    descriptor?
-                    (assoc :chunk/expected-sensitivity-root expected-sensitivity-root
-                           :chunk/expected-executable-distribution-root
-                           expected-executable-distribution-root
-                           :chunk/execution-ids execution-ids))))
+        (mapv (fn [chunk]
+                (let [chunk-id (or (:chunk-id chunk) (:chunk/id chunk))
+                      expected-input-root (or (:expected-input-root chunk)
+                                              (:chunk/expected-input-root chunk))
+                      expected-work-root (or (:expected-work-root chunk)
+                                             (:chunk/expected-execution-root chunk)
+                                             (:chunk/expected-work-root chunk))
+                      expected-sensitivity-root (or (:expected-sensitivity-root chunk)
+                                                    (:chunk/expected-sensitivity-root chunk))
+                      expected-executable-distribution-root
+                      (or (:expected-executable-distribution-root chunk)
+                          (:chunk/expected-executable-distribution-root chunk))
+                      execution-ids (or (:execution-ids chunk) (:chunk/execution-ids chunk))]
+                  (nonblank! :chunk-id chunk-id)
+                  (root! :expected-input-root expected-input-root)
+                  (root! :expected-work-root expected-work-root)
+                  (let [descriptor? (some some? [expected-sensitivity-root
+                                                 expected-executable-distribution-root
+                                                 execution-ids])]
+                    (when descriptor?
+                      (root! :expected-sensitivity-root expected-sensitivity-root)
+                      (root! :expected-executable-distribution-root
+                             expected-executable-distribution-root)
+                      (when-not (and (vector? execution-ids) (seq execution-ids)
+                                     (every? #(and (string? %) (not (str/blank? %))) execution-ids)
+                                     (= (count execution-ids) (count (distinct execution-ids))))
+                        (throw (ex-info "Fixed chunk execution IDs must be unique nonblank strings"
+                                        {:reason :invalid-fixed-chunk-execution-ids
+                                         :chunk-id chunk-id :execution-ids execution-ids}))))
+                    (cond-> {:chunk/id chunk-id
+                             :chunk/expected-input-root expected-input-root
+                             :chunk/expected-execution-root expected-work-root}
+                      descriptor?
+                      (assoc :chunk/expected-sensitivity-root expected-sensitivity-root
+                             :chunk/expected-executable-distribution-root
+                             expected-executable-distribution-root
+                             :chunk/execution-ids execution-ids)))))
               chunks)
         ids (mapv :chunk/id descriptors)]
     (when-not (= (count ids) (count (set ids)))
