@@ -1915,7 +1915,7 @@
     :command/jar-availability :native
     :command/runtime :jvm
     :command/options [{:name "--manifest" :type :string :doc "Frozen execution manifest EDN" :required true}
-                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default) or simulation"}
+                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default), benchmark or simulation"}
                       {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}
                       {:name "--simulation-inputs" :type :string :doc "EDN map containing the simulation world and full replay continuation; required for the simulation profile"}
                       {:name "--results" :type :string :doc "Local content-addressed result store directory; required for the research profile"}
@@ -1946,7 +1946,7 @@
                       {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Verify checkpoint identity and retained predecessor lineage for the selected research or simulation profile."}
+    :command/description "Verify checkpoint identity and retained predecessor lineage for the selected research, benchmark or simulation profile. Benchmark verification validates checkpoint lineage; detached result bytes are checked by the benchmark result verifier."}
 
    {:command/id :execution-checkpoint-compare
     :command/path ["execution" "checkpoint" "compare"]

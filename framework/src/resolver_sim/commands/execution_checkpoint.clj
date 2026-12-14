@@ -559,10 +559,24 @@
              :simulation/protocol-id (:simulation/protocol-id latest)}
             json?)))
 
+(defn- verify-benchmark*
+  [{:keys [checkpoint-dir checkpoint-root json?]}]
+  (let [lineage (benchmark-checkpoint/load-lineage checkpoint-dir checkpoint-root)
+        latest (peek lineage)]
+    (result {:valid? true
+             :benchmark/execution-checkpoint-root
+             (:benchmark/execution-checkpoint-root latest)
+             :benchmark/run-id (:benchmark/run-id latest)
+             :checkpoint/lineage-roots
+             (mapv :benchmark/execution-checkpoint-root lineage)
+             :checkpoint/profile :benchmark}
+            json?)))
+
 (defn verify [options]
   (try
     (case (profile-name (:checkpoint-profile options))
       "research" (verify* options)
+      "benchmark" (verify-benchmark* options)
       "simulation" (verify-simulation* options)
       (throw (ex-info "Unsupported checkpoint verification profile"
                       {:reason :unsupported-checkpoint-profile
