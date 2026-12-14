@@ -317,7 +317,7 @@ Proposed amendment: PRF_EXECUTION_FOUNDATION_V1_CHECKPOINT_AMENDMENT.md
 Target package: packages/prf-execution
 Status: Target implementation contract; implementation remains open.
 Scope: Checkpoint semantics, recovery, progression, evidence, manifest integration and economic continuity.
-Implementation status: The acceptance checklist at Section 23 currently records 4 of 22 requirements checked. Existing subsystem checkpoints are partial evidence only; they do not close this contract.
+Implementation status: The acceptance checklist at Section 23 currently records 8 of 22 requirements checked. Existing subsystem checkpoints are partial evidence only; they do not close this contract.
 
 Implementation increment (2026-12-13): `resolver-sim.execution.api` now exposes the existing generic binding and recovery-receipt functions through the planned `prf-execution` in-tree package candidate. `framework/packages/prf-execution/DEPENDENCIES.edn` and the module-boundary registry identify its contracts, owner, and canonical dependency. The package remains in-tree only; its implementation source closure is not extracted or independently qualified.
 
@@ -1383,16 +1383,20 @@ Retroactive rewriting of existing roots	Historical integrity must be preserved
 
 23. Acceptance criteria
 Checkpoint amendment acceptance
-4 of 22 requirements checked
+8 of 22 requirements checked
 Reset
 
-The four checked items are established by the inventory in §4, ownership
-table in §4.1, rooted manifest references in
+The first four checked items record the inventory in §4, ownership table in
+§4.1, rooted manifest references in
 `framework/src/resolver_sim/research/execution_manifest.clj` and their
-checkpoint binding, and the explicit known-gap statement in the implementation
-notes above. These checks record source and documentation coverage only; they
-do not imply runtime qualification. All recovery, equivalence, economic
-continuity and qualification criteria remain open.
+checkpoint binding, and explicit disclosure of unsupported downstream
+capabilities. The four Evidence and Progression checks record source-level
+lineage loading and validation, structured CLI failure reports, generic
+execution comparison through the research, benchmark and simulation adapters,
+and the separation between checkpoint closure and application progression.
+These eight checks establish source and documentation coverage only; they do
+not imply runtime qualification. Process-interruption recovery, equivalence,
+economic continuity and qualification scenarios remain open.
 
 
 Checkpoint foundation
@@ -1412,10 +1416,10 @@ Recovery
 
 
 Evidence and progression
-[ ] Checkpoint lineage independently examinable
-[ ] Required evidence failures explicitly reported
-[ ] Checkpoint comparison supported for execution scope
-[ ] Execution closure and authoritative progression remain distinct
+[x] Checkpoint lineage independently examinable
+[x] Required evidence failures explicitly reported
+[x] Checkpoint comparison supported for execution scope
+[x] Execution closure and authoritative progression remain distinct
 
 
 Economic and assurance boundaries
