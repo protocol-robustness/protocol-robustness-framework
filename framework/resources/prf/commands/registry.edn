@@ -1977,13 +1977,15 @@
                       {:name "--results" :type :string :doc "Local content-addressed result store directory (required for research profile)"}
                       {:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
                       {:name "--checkpoint-root" :type :string :doc "Checkpoint root to recover" :required true}
+                      {:name "--checkpoint-profile" :type :string :doc "Recovery artifact profile: research (default) or simulation"}
+                      {:name "--protocol" :type :string :doc "Registered protocol adapter ID required for the simulation profile"}
                       {:name "--state-root" :type :string :doc "Expected current application-state root when checkpoint binds one"}
                       {:name "--generation" :type :integer :doc "Expected execution generation; omit both authority values to claim the next local filesystem-store fence"}
                       {:name "--fence-root" :type :string :doc "Expected current authority fence root; omit both authority values to claim a local filesystem-store fence"}
                       {:name "--dependencies" :type :string :doc "EDN map of semantic dependency IDs to roots"}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Revalidate the frozen manifest and retained results. When generation and fence are omitted, claim the next durable local filesystem-store recovery fence."}
+    :command/description "Revalidate frozen execution state and retained results. When generation and fence are omitted, research recovery claims the next local fence; simulation revalidates its checkpoint and any retained progress head without advancing authority."}
 
    {:command/id :execution-recovery-verify
     :command/path ["execution" "recovery" "verify"]
