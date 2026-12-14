@@ -46,7 +46,8 @@
 
 (def default-config
   {:bookmark-glob "agent-*"
-   :impl-roots ["framework/src" "yield_runtime_src" "framework/test" "protocols_src"]
+   :impl-roots ["framework/src" "framework/packages/prf-execution/clj/src"
+                "yield_runtime_src" "framework/test" "protocols_src"]
    :tmp-root "/tmp/opencode"
    :baseline "integration@origin"})
 

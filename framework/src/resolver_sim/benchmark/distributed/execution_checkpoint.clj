@@ -236,8 +236,8 @@
         before (:execution/checkpoint-binding predecessor)
         current-binding (:execution/checkpoint-binding current)
         recovery-validation (when recovery-receipt
-                             (execution-checkpoint/valid-recovery-receipt?
-                              recovery-receipt))]
+                              (execution-checkpoint/valid-recovery-receipt?
+                               recovery-receipt))]
     (when-not (:valid? predecessor-validation)
       (throw (ex-info "Predecessor benchmark checkpoint is invalid"
                       predecessor-validation)))
@@ -372,7 +372,7 @@
    (let [baseline-lineage (load-lineage directory baseline-root)
          candidate-lineage (load-lineage directory candidate-root)]
      (compare-validated-checkpoints (peek baseline-lineage) (peek candidate-lineage)
-                                   baseline-lineage candidate-lineage))))
+                                    baseline-lineage candidate-lineage))))
 
 (defn- result-inventory-root [checkpoint]
   (rooted :benchmark-execution-result-inventory-v1
@@ -442,8 +442,8 @@
           (when-not (= payload (slurp target))
             (throw (ex-info "Benchmark checkpoint root is bound to different content"
                             {:checkpoint/root root})))))
-        {:checkpoint/ref (str hex "/checkpoint.edn")
-         :benchmark/execution-checkpoint-root root})))
+      {:checkpoint/ref (str hex "/checkpoint.edn")
+       :benchmark/execution-checkpoint-root root})))
 
 (defn- read-checkpoint
   "Load and validate one retained checkpoint without traversing its lineage."
@@ -595,57 +595,57 @@
   ([ds store claim expected-chunk manifest sensitivity-provenance sensitivity-level
     execution-results]
    (let [expected-match? (and (= (:run-plan-root claim) (:run-plan/root expected-chunk))
-                             (= (:execution-plan-root claim)
-                                (:execution-plan/root expected-chunk))
-                             (= (:chunk-id claim) (:chunk/id expected-chunk))
-                             (= (:expected-input-root claim)
-                                (:chunk/expected-input-root expected-chunk))
-                             (= (:expected-work-root claim)
-                                (:chunk/expected-work-root expected-chunk)))
-        manifest-match? (and expected-match?
-                             (chunk-result/verify-manifest manifest)
-                             (if (= chunk-result/schema-v2 (:artifact/schema manifest))
-                               (and (vector? execution-results)
-                                    (= (:chunk/execution-ids manifest)
-                                       (mapv :execution/id execution-results))
-                                    (= (:chunk/execution-result-roots manifest)
-                                       (mapv chunk-result/execution-result-root execution-results)))
-                               (nil? execution-results))
-                             (= (:chunk/id expected-chunk) (:chunk/id manifest))
-                             (= (:chunk/expected-input-root expected-chunk)
-                                (:chunk/input-root manifest))
-                             (= (:chunk/expected-work-root expected-chunk)
-                                (:chunk/work-root manifest))
-                             (= (:chunk/expected-sensitivity-root expected-chunk)
-                                (:sensitivity/root manifest))
-                             (= (:chunk/expected-executable-distribution-root expected-chunk)
-                                (:executable-distribution/root manifest))
-                             (= (:chunk/execution-ids expected-chunk)
-                                (:chunk/execution-ids manifest))
-                             (= (:run-plan/root expected-chunk) (:run-plan/root manifest))
-                             (= (:execution-plan/root expected-chunk)
-                                (:execution-plan/root manifest)))]
-    (when-not expected-match?
-      (throw (ex-info "Claim does not match the frozen fixed-chunk descriptor"
-                      {:reason :claim-fixed-chunk-mismatch})))
-    (when-not manifest-match?
-      (throw (ex-info "Detached result does not match the frozen fixed chunk"
-                      {:reason :detached-result-fixed-chunk-mismatch
-                       :validation (chunk-result/validate-manifest manifest)})))
-    (when-not (= sensitivity-level (:sensitivity/level sensitivity-provenance))
-      (throw (ex-info "Sensitivity classification differs from retained provenance"
-                      {:reason :sensitivity-level-mismatch
-                       :supplied sensitivity-level
-                       :provenance-level (:sensitivity/level sensitivity-provenance)})))
-    (let [stored (persist-detached-chunk-result! store manifest sensitivity-provenance
-                                                 execution-results)]
-      (coordination/complete-chunk!
-       ds (merge claim
-                 {:result-root (:result/root stored)
-                  :result-manifest-root (:result/manifest-root stored)
-                  :result-ref (:result/ref stored)
-                  :sensitivity-root (:sensitivity/root stored)
-                  :sensitivity-level sensitivity-level}))))))
+                              (= (:execution-plan-root claim)
+                                 (:execution-plan/root expected-chunk))
+                              (= (:chunk-id claim) (:chunk/id expected-chunk))
+                              (= (:expected-input-root claim)
+                                 (:chunk/expected-input-root expected-chunk))
+                              (= (:expected-work-root claim)
+                                 (:chunk/expected-work-root expected-chunk)))
+         manifest-match? (and expected-match?
+                              (chunk-result/verify-manifest manifest)
+                              (if (= chunk-result/schema-v2 (:artifact/schema manifest))
+                                (and (vector? execution-results)
+                                     (= (:chunk/execution-ids manifest)
+                                        (mapv :execution/id execution-results))
+                                     (= (:chunk/execution-result-roots manifest)
+                                        (mapv chunk-result/execution-result-root execution-results)))
+                                (nil? execution-results))
+                              (= (:chunk/id expected-chunk) (:chunk/id manifest))
+                              (= (:chunk/expected-input-root expected-chunk)
+                                 (:chunk/input-root manifest))
+                              (= (:chunk/expected-work-root expected-chunk)
+                                 (:chunk/work-root manifest))
+                              (= (:chunk/expected-sensitivity-root expected-chunk)
+                                 (:sensitivity/root manifest))
+                              (= (:chunk/expected-executable-distribution-root expected-chunk)
+                                 (:executable-distribution/root manifest))
+                              (= (:chunk/execution-ids expected-chunk)
+                                 (:chunk/execution-ids manifest))
+                              (= (:run-plan/root expected-chunk) (:run-plan/root manifest))
+                              (= (:execution-plan/root expected-chunk)
+                                 (:execution-plan/root manifest)))]
+     (when-not expected-match?
+       (throw (ex-info "Claim does not match the frozen fixed-chunk descriptor"
+                       {:reason :claim-fixed-chunk-mismatch})))
+     (when-not manifest-match?
+       (throw (ex-info "Detached result does not match the frozen fixed chunk"
+                       {:reason :detached-result-fixed-chunk-mismatch
+                        :validation (chunk-result/validate-manifest manifest)})))
+     (when-not (= sensitivity-level (:sensitivity/level sensitivity-provenance))
+       (throw (ex-info "Sensitivity classification differs from retained provenance"
+                       {:reason :sensitivity-level-mismatch
+                        :supplied sensitivity-level
+                        :provenance-level (:sensitivity/level sensitivity-provenance)})))
+     (let [stored (persist-detached-chunk-result! store manifest sensitivity-provenance
+                                                  execution-results)]
+       (coordination/complete-chunk!
+        ds (merge claim
+                  {:result-root (:result/root stored)
+                   :result-manifest-root (:result/manifest-root stored)
+                   :result-ref (:result/ref stored)
+                   :sensitivity-root (:sensitivity/root stored)
+                   :sensitivity-level sensitivity-level}))))))
 
 (defn verify-retained-results!
   "Independently reload every completed chunk result and validate its immutable
@@ -667,7 +667,7 @@
                                    (:benchmark/run-plan-root checkpoint))
                                 (= (:execution-plan/root fixed-chunk-set)
                                    (:benchmark/execution-plan-root checkpoint))
-                                (= (:chunk-set/root checkpoint)
+                                (= (:benchmark/chunk-set-root checkpoint)
                                    (coordination/chunk-set-root
                                     (mapv (fn [chunk]
                                             (cond-> {:chunk-id (:chunk/id chunk)
@@ -697,7 +697,20 @@
                                         expected-by-id))
           _ (when-not fixed-set-valid?
               (throw (ex-info "Frozen fixed-chunk set does not match the checkpoint"
-                              {:reason :fixed-chunk-set-mismatch})))
+                              {:reason :fixed-chunk-set-mismatch
+                               :fixed-set/chunk-set-root (:chunk-set/root fixed-chunk-set)
+                               :fixed-set/recomputed-chunk-set-root
+                               (when (map? fixed-chunk-set)
+                                 (fixed-chunks/chunk-set-root fixed-chunk-set))
+                               :checkpoint/chunk-set-root (:benchmark/chunk-set-root checkpoint)
+                               :fixed-set/run-plan-root (:run-plan/root fixed-chunk-set)
+                               :checkpoint/run-plan-root (:benchmark/run-plan-root checkpoint)
+                               :fixed-set/execution-plan-root (:execution-plan/root fixed-chunk-set)
+                               :checkpoint/execution-plan-root
+                               (:benchmark/execution-plan-root checkpoint)
+                               :expected/chunk-ids (mapv :chunk/id expected-chunks)
+                               :actual/chunk-ids
+                               (mapv :chunk/id (:benchmark/chunks checkpoint))})))
           verified
           (mapv (fn [chunk]
                   (let [actual (result-store/verify-detached-result!
@@ -708,7 +721,7 @@
                         manifest (get-in actual [:result/data
                                                  :benchmark/detached-chunk-result])
                         execution-results (get-in actual [:result/data
-                                                           :benchmark/execution-results])
+                                                          :benchmark/execution-results])
                         expected-chunk (get expected-by-id (:chunk/id chunk))
                         result-ids (mapv :execution/id execution-results)
                         staged-roots (mapv #(get-in % [:scenario/artifact-manifest
@@ -768,8 +781,8 @@
           (when-not (= payload (slurp target))
             (throw (ex-info "Recovery receipt root is bound to different content"
                             {:recovery-receipt/root root})))))
-        {:recovery-receipt/ref (str "recovery-receipts/" hex "/receipt.edn")
-         :execution/recovery-receipt-root root})))
+      {:recovery-receipt/ref (str "recovery-receipts/" hex "/receipt.edn")
+       :execution/recovery-receipt-root root})))
 
 (defn persist-successor!
   "Persist a captured successor's recovery evidence before its checkpoint so

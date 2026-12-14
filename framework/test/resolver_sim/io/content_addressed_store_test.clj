@@ -21,16 +21,25 @@
 (defn- temp-store []
   (store/create-store (str (Files/createTempDirectory "resolver-sim-cas-" (make-array java.nio.file.attribute.FileAttribute 0)))))
 
+(defn- hash-projection [value]
+  (cond
+    (instance? java.time.Instant value) {:cas-test/instant (.toString ^java.time.Instant value)}
+    (map? value) (into {} (map (fn [[k v]] [k (hash-projection v)])) value)
+    (vector? value) (mapv hash-projection value)
+    (set? value) (set (map hash-projection value))
+    :else value))
+
 (defn- artifact [value]
   (let [base {:artifact/type :test-artifact :value value}
-        hash (hash-ref/sha256-ref (hc/hash-with-intent {:hash/intent :evidence-record} base))]
+        hash (hash-ref/sha256-ref (hc/hash-with-intent {:hash/intent :evidence-record}
+                                                       (hash-projection base)))]
     (assoc base :artifact/hash hash)))
 
 (defn- valid? [artifact]
   (= (:artifact/hash artifact)
      (hash-ref/sha256-ref
       (hc/hash-with-intent {:hash/intent :evidence-record}
-                           (dissoc artifact :artifact/hash)))))
+                           (hash-projection (dissoc artifact :artifact/hash))))))
 
 (defn- put [backend hash artifact]
   (store/put-if-absent! backend {:hash-reference hash :artifact artifact :verify valid?}))
@@ -91,11 +100,34 @@
                                 :nested (array-map :a 1 :z 2)
                                 :artifact/type :test-artifact)]
     (is (= (store/canonical-edn first-value) (store/canonical-edn second-value)))
-    (is (= first-value (clojure.edn/read-string (store/canonical-edn first-value))))
-    (is (thrown? clojure.lang.ExceptionInfo
-                 (store/canonical-edn {:when (java.time.Instant/now)})))
+    (is (= first-value (store/read-canonical-edn (store/canonical-edn first-value))))
+    (let [instant (java.time.Instant/parse "2024-01-02T03:04:05.123456789Z")
+          other-instant (java.time.Instant/parse "2024-01-02T03:04:06.000000001Z")
+          instant-shaped-map {:canonical-edn/tag 'prf/instant
+                              :canonical-edn/form (.toString instant)}
+          temporal-world {:context/time {:block-ts 1704164645 :instant instant}
+                          :nested [{:event/instant instant}]
+                          :instants #{instant other-instant instant-shaped-map}}
+          reordered-world (array-map
+                           :instants #{instant-shaped-map other-instant instant}
+                           :nested [{:event/instant instant}]
+                           :context/time (array-map :instant instant :block-ts 1704164645))
+          encoded (store/canonical-edn temporal-world)]
+      (is (.contains encoded "#prf/instant"))
+      (is (= encoded (store/canonical-edn reordered-world)))
+      (is (= 3 (count (:instants (store/read-canonical-edn encoded)))))
+      (is (= temporal-world (store/read-canonical-edn encoded))))
     (is (thrown? clojure.lang.ExceptionInfo
                  (store/canonical-edn {:runtime (fn [] :nope)})))))
+
+(deftest unlinked-store-roundtrips-exact-instant-values
+  (let [backend (temp-store)
+        instant (java.time.Instant/parse "2024-01-02T03:04:05.123456789Z")
+        value (artifact {:context/time {:block-ts 1704164645 :instant instant}})
+        hash (:artifact/hash value)]
+    (is (= :created (:status (put backend hash value))))
+    (is (= value (store/resolve-artifact backend hash)))
+    (is (= (store/canonical-edn value) (stored-bytes backend hash)))))
 
 (deftest unlinked-store-rejects-invalid-and-colliding-writes
   (let [backend (temp-store)

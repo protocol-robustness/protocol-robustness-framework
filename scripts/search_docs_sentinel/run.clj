@@ -12,7 +12,8 @@
 
 (def scan-paths
   "Directories to scan for term occurrences."
-  ["docs" "protocols_src" "extensions" "framework/src" "yield_runtime_src"
+  ["docs" "protocols_src" "extensions" "framework/src"
+   "framework/packages/prf-execution/clj/src" "yield_runtime_src"
    "evaluation/scenarios" "scripts" "framework/schemas" "data" "evaluation/suites"])
 
 (def queries-path

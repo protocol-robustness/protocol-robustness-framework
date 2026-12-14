@@ -25,6 +25,21 @@
                     :contribution/type contribution-type
                     :researcher-reward-policy/root policy-root})))
 
+(defn- valid-reward-identity? [artifact]
+  (and (string? (:researcher/id artifact))
+       (seq (:researcher/id artifact))
+       (root? (:research-assignment/root artifact))
+       (root? (:contribution/root artifact))
+       (contains? contribution-types (:contribution/type artifact))
+       (root? (:researcher-reward-policy/root artifact))
+       (root? (:reward/key artifact))
+       (= (:reward/key artifact)
+          (reward-key {:researcher (:researcher/id artifact)
+                       :assignment-root (:research-assignment/root artifact)
+                       :contribution-root (:contribution/root artifact)
+                       :contribution-type (:contribution/type artifact)
+                       :policy-root (:researcher-reward-policy/root artifact)}))))
+
 (defn policy-root [policy]
   (hash-ref/sha256-ref
    (hc/domain-hash :researcher-reward-policy
@@ -33,6 +48,25 @@
                        (update :accepted-contribution-types #(vec (sort %)))
                        (update :required-verification #(vec (sort %)))
                        (update :required-claim-statuses #(vec (sort %)))))))
+
+(defn valid-policy? [policy]
+  (and (map? policy)
+       (= policy-schema-version (:schema-version policy))
+       (set? (:accepted-contribution-types policy))
+       (seq (:accepted-contribution-types policy))
+       (every? contribution-types (:accepted-contribution-types policy))
+       (set? (:required-verification policy))
+       (set? (:required-claim-statuses policy))
+       (every? keyword? (:required-claim-statuses policy))
+       (integer? (:reward-amount policy))
+       (not (neg? (:reward-amount policy)))
+       (string? (:reward-currency policy))
+       (seq (:reward-currency policy))
+       (map? (:split-rules policy))
+       (map? (:duplicate-rule policy))
+       (map? (:conflict-of-interest-rule policy))
+       (= (:researcher-reward-policy/root policy)
+          (try (policy-root policy) (catch Exception _ nil)))))
 
 (defn build-policy [{:keys [accepted-contribution-types required-verification
                             required-claim-statuses reward-amount reward-currency
@@ -64,9 +98,10 @@
         required-verification (:required-verification policy)
         required-claim-statuses (:required-claim-statuses policy)
         reasons (cond-> []
-                  (not= policy-schema-version (:schema-version policy)) (conj :invalid-policy)
-                  (not= policy-root* (policy-root policy)) (conj :policy-root-mismatch)
-                  (not (string? researcher)) (conj :invalid-researcher)
+                  (not (valid-policy? policy)) (conj :invalid-policy)
+                  (not= policy-root* (try (policy-root policy) (catch Exception _ nil)))
+                  (conj :policy-root-mismatch)
+                  (not (and (string? researcher) (seq researcher))) (conj :invalid-researcher)
                   (not (root? assignment-root)) (conj :invalid-assignment-root)
                   (not (root? contribution-root)) (conj :invalid-contribution-root)
                   (not (contains? (set (:accepted-contribution-types policy)) contribution-type)) (conj :unsupported-contribution-type)
@@ -103,12 +138,11 @@
 (defn valid-eligibility? [eligibility]
   (and (= eligibility-schema-version (:schema-version eligibility))
        (:reward/eligible? eligibility)
-       (= (:reward/key eligibility)
-          (reward-key {:researcher (:researcher/id eligibility)
-                       :assignment-root (:research-assignment/root eligibility)
-                       :contribution-root (:contribution/root eligibility)
-                       :contribution-type (:contribution/type eligibility)
-                       :policy-root (:researcher-reward-policy/root eligibility)}))
+       (valid-reward-identity? eligibility)
+       (integer? (:reward/amount eligibility))
+       (not (neg? (:reward/amount eligibility)))
+       (string? (:reward/currency eligibility))
+       (seq (:reward/currency eligibility))
        (= (:researcher-reward-eligibility/root eligibility)
           (eligibility-root eligibility))))
 
@@ -122,6 +156,7 @@
    frozen policy. This is not an approval and creates no payment authority."
   [{:keys [eligibility policy]}]
   (when-not (and (valid-eligibility? eligibility)
+                 (valid-policy? policy)
                  (= (:researcher-reward-policy/root eligibility)
                     (:researcher-reward-policy/root policy))
                  (= (:reward/amount eligibility) (:reward-amount policy))
@@ -142,14 +177,11 @@
 (defn valid-proposal? [proposal]
   (and (= proposal-schema-version (:schema-version proposal))
        (root? (:researcher-reward-eligibility/root proposal))
-       (root? (:reward/key proposal))
-       (root? (:research-assignment/root proposal))
-       (root? (:contribution/root proposal))
-       (root? (:researcher-reward-policy/root proposal))
-       (contains? contribution-types (:contribution/type proposal))
+       (valid-reward-identity? proposal)
        (integer? (:reward/amount proposal))
        (not (neg? (:reward/amount proposal)))
        (string? (:reward/currency proposal))
+       (seq (:reward/currency proposal))
        (= (:researcher-reward-proposal/root proposal) (proposal-root proposal))))
 
 (defn obligation-root [obligation]
@@ -176,6 +208,7 @@
                  (= (:researcher-reward-proposal/root proposal) (proposal-root proposal))
                  (:authority/authorized? approval-authority)
                  (string? (:authority/id approval-authority))
+                 (seq (:authority/id approval-authority))
                  (root? (:authority/root approval-authority)))
     (throw (ex-info "Reward obligation requires an authorized approval of an exact eligible proposal" {})))
   (let [obligation (assoc (select-keys proposal [:researcher-reward-proposal/root
@@ -193,9 +226,14 @@
   (and (= obligation-schema-version (:schema-version obligation))
        (root? (:researcher-reward-proposal/root obligation))
        (root? (:researcher-reward-eligibility/root obligation))
-       (root? (:reward/key obligation))
+       (valid-reward-identity? obligation)
+       (integer? (:reward/amount obligation))
+       (not (neg? (:reward/amount obligation)))
+       (string? (:reward/currency obligation))
+       (seq (:reward/currency obligation))
        (root? (:approval-authority/root obligation))
        (string? (:approval-authority/id obligation))
+       (seq (:approval-authority/id obligation))
        (= (:researcher-reward-obligation/root obligation) (obligation-root obligation))))
 
 (defn checkpoint-manifest-bindings

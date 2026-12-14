@@ -18,7 +18,8 @@
             [clojure.string :as str]))
 
 (def search-roots
-  ["framework/test" "protocols_src/test" "framework/src" "yield_runtime_src" "protocols_src"])
+  ["framework/test" "protocols_src/test" "framework/src"
+   "framework/packages/prf-execution/clj/src" "yield_runtime_src" "protocols_src"])
 
 (defn ns->path
   [sym]

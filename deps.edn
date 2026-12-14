@@ -1,4 +1,5 @@
-{:paths ["." "framework/src" "yield_runtime_src" "pro-rata/contract-source" "framework/resources"]
+{:paths ["." "framework/src" "framework/packages/prf-execution/clj/src"
+         "yield_runtime_src" "pro-rata/contract-source" "framework/resources"]
 
  :mvn/repos {"central" {:url "https://repo1.maven.org/maven2/"}
              "clojars" {:url "https://repo.clojars.org/"}
@@ -46,14 +47,16 @@
     :paths/protocols-runtime ["protocols_src"]
     :paths/benchmark-data ["evaluation"]
     :paths/dev           ["tooling/dev" "framework/test"]    ;; = dev + test
-     :paths/src           ["framework/src" "yield_runtime_src"]
+    :paths/src           ["framework/src" "framework/packages/prf-execution/clj/src"
+                          "yield_runtime_src"]
      :paths/pro-rata-contract ["pro-rata/contract-source"]
     ;; First-party PRF packages are developed in the sibling prf-extensions checkout.
     :paths/held-custody          ["../../prf-extensions/packages/held-custody/src" "../../prf-extensions/packages/held-custody/test"]
     :paths/held-custody-rt       ["../../prf-extensions/packages/held-custody/src"]
     :paths/force-authorisation   ["../../prf-extensions/packages/force-authorisation/src" "../../prf-extensions/packages/force-authorisation/test"]
     :paths/force-authorisation-rt ["../../prf-extensions/packages/force-authorisation/src"]
-    :paths/all           ["framework/src" "yield_runtime_src" "framework/test"
+    :paths/all           ["framework/src" "framework/packages/prf-execution/clj/src"
+                          "yield_runtime_src" "framework/test"
                           "protocols_src" "protocols_src/test" "tooling/dev" "scripts"
                           :paths/held-custody :paths/force-authorisation]
     ;; Researchers: opt-in local paths (defined in ~/.clojure/deps.edn as
@@ -272,7 +275,7 @@
    {:extra-deps {clj-kondo/clj-kondo {:mvn/version "2026.04.15"}
                  org.clojure/test.check {:mvn/version "1.1.1"}}
     :main-opts ["-m" "clj-kondo.main"
-                "--lint" "framework/src:framework/test"
+                "--lint" "framework/src:framework/packages/prf-execution/clj/src:framework/test"
                 "--fail-level" "error"]}
 
    :regenerate-goldens
@@ -318,12 +321,14 @@
    :fmt
    {:mvn/repos {"clojars" {:url "https://repo.clojars.org/"}}
     :extra-deps {dev.weavejester/cljfmt {:mvn/version "0.16.4"}}
-   :main-opts ["-m" "cljfmt.main" "fix" "framework/src" "yield_runtime_src" "framework/test"]}
+   :main-opts ["-m" "cljfmt.main" "fix" "framework/src"
+               "framework/packages/prf-execution/clj/src" "yield_runtime_src" "framework/test"]}
 
    :fmt/check
    {:mvn/repos {"clojars" {:url "https://repo.clojars.org/"}}
     :extra-deps {dev.weavejester/cljfmt {:mvn/version "0.16.4"}}
-   :main-opts ["-m" "cljfmt.main" "check" "framework/src" "yield_runtime_src" "framework/test"]}
+   :main-opts ["-m" "cljfmt.main" "check" "framework/src"
+               "framework/packages/prf-execution/clj/src" "yield_runtime_src" "framework/test"]}
 
    :run
    {:extra-paths [:paths/protocols-runtime]
@@ -438,7 +443,8 @@
            org.slf4j/slf4j-simple            {:mvn/version "1.7.36"}
            org.clojure/tools.cli             {:mvn/version "1.0.219"}
            org.clojure/data.json             {:mvn/version "2.4.0"}}
-    :paths ["framework/src" "yield_runtime_src" "framework/resources" "evaluation/scenarios"]}
+    :paths ["framework/src" "framework/packages/prf-execution/clj/src"
+            "yield_runtime_src" "framework/resources" "evaluation/scenarios"]}
 
    ;; Intentionally not path-grouped: base-replacing runner classpath.
    ;; See #NNN for normalization constraints.

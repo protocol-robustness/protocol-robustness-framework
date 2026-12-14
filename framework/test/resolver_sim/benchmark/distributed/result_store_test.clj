@@ -43,3 +43,25 @@
                                (result {:sensitivity/level :sensitivity/internal
                                         :sensitivity/source :other-worker})))))
       (finally (delete-tree! dir)))))
+
+(deftest filesystem-result-store-round-trips-instant-values-as-edn
+  (let [dir (temp-dir)
+        result-store (store/filesystem-store dir)
+        provenance {:sensitivity/level :sensitivity/public
+                    :sensitivity/source :worker}
+        instant (java.time.Instant/parse "2026-12-15T01:41:36.770891914Z")
+        detached (assoc-in (result provenance) [:result/data :replay :instant] instant)]
+    (try
+      (let [receipt (store/put-detached-result! result-store detached)
+            path (io/file dir (:result/ref receipt))
+            payload (slurp path)
+            verified (store/verify-detached-result!
+                      result-store (:result/ref receipt)
+                      (merge (select-keys receipt [:result/root :result/manifest-root])
+                             {:sensitivity/root (:sensitivity/root receipt)}))]
+        (is (.contains payload "#resolver-sim/instant"))
+        (is (not (.contains payload "#object")))
+        (is (= instant (get-in verified [:result/data :replay :instant])))
+        (is (instance? java.time.Instant
+                       (get-in verified [:result/data :replay :instant]))))
+      (finally (delete-tree! dir)))))

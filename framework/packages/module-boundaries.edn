@@ -131,12 +131,10 @@
    :public-namespace resolver-sim.execution.api
    :api [:execution-checkpoint-binding.v1 :execution-recovery-receipt.v1
          :compare-executions]
-   :qualification {:independent-source-closure? false
+   :qualification {:independent-source-closure? true
                    :released-artifact? false
                    :static-source-closure-inventoried? true}
-   :source-closure-blockers [:execution-contract-source-remains-in-framework
-                             :prf-canonical-coordinate-unpublished
-                             :canonical-compatibility-facade-remains-host-owned]
+   :source-closure-blockers []
    :depends-on #{:prf-canonical}}}
  :dependency-rules
  {:prf-canonical #{:prf-canonical :support}
@@ -246,9 +244,9 @@
   {:namespace resolver-sim.incentives.api :owner :prf-incentives :kind :public-contract
    :required? true :blocker :incentive-package-not-extracted}
   {:namespace resolver-sim.execution.api :owner :prf-execution :kind :public-contract
-   :required? true :blocker :execution-package-not-extracted}
+   :required? true :blocker :none}
   {:namespace resolver-sim.execution.checkpoint :owner :prf-execution :kind :authoritative-contract
-   :required? true :blocker :execution-package-source-closure-not-extracted}
+   :required? true :blocker :none}
   {:namespace resolver-sim.network.checkpoint :owner :prf-research :kind :public-contract
    :required? true :blocker :research-package-not-extracted}
   {:namespace resolver-sim.research.dependency-assurance :owner :prf-research :kind :public-contract
