@@ -238,6 +238,18 @@
        (= (count work) (count (distinct (map :execution/work-root work))))
        (= work (vec (sort-by :execution/work-root work)))))
 
+(defn- valid-verified-lineage? [checkpoint-root binding lineage]
+  (let [predecessor-root (:checkpoint/predecessor-root binding)]
+    (and (vector? lineage)
+         (seq lineage)
+         (every? hash-ref/valid-sha256-ref? lineage)
+         (= (count lineage) (count (distinct lineage)))
+         (= checkpoint-root (peek lineage))
+         (if predecessor-root
+           (and (> (count lineage) 1)
+                (= predecessor-root (nth lineage (- (count lineage) 2))))
+           (= 1 (count lineage))))))
+
 (defn compare-executions
   "Compare generic execution projections without interpreting consumer state.
 
@@ -262,10 +274,8 @@
                               (not (true? (:execution/lineage-verified? input))))
                          (conj :invalid-lineage-verification-flag)
                          (and (true? (:execution/lineage-verified? input))
-                              (not (and (vector? lineage)
-                                        (seq lineage)
-                                        (every? hash-ref/valid-sha256-ref? lineage)
-                                        (= (:execution/checkpoint-root input) (peek lineage)))))
+                              (not (valid-verified-lineage?
+                                    (:execution/checkpoint-root input) binding lineage)))
                          (conj :invalid-verified-lineage))]
             {:side side :errors errors}))
         baseline-validation (validate-input baseline :baseline)
