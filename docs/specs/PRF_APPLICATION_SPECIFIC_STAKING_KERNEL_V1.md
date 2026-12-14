@@ -97,9 +97,9 @@ conditions.
 - Sew resolver staking has a candidate adapter in the separate Sew model
   workspace. Deposits, withdrawals, slashes and configured workflow assignment
   locks/releases route through this kernel while Sew retains eligibility,
-  valuation, capacity, timeout and slash-amount policy. The package's published
-  PRF dependency pin does not include this kernel, so the candidate currently
-  qualifies only with a local source override.
+  valuation, capacity, timeout and slash-amount policy. The Sew candidate pins
+  this kernel by its immutable public PRF commit and is available on the
+  `sew-staking-kernel-candidate-20261214` review branch.
 
 ## Sew resolver-staking crosswalk
 
@@ -122,14 +122,17 @@ committed, available, restricted, withdrawn and slashed amounts. A Sew adapter
 must preserve multi-asset conservation and must not equate the kernel's
 single-asset position amount with Sew's effective USD bond value.
 
-The candidate Sew adapter now records a workflow-scoped kernel restriction
+The Sew candidate adapter now records a workflow-scoped kernel restriction
 when `:resolver-minimum-stake` is configured, then releases or transfers that
 restriction on finalization, resolver rotation and dispute escalation. It
 reconciles those restrictions with the existing aggregate `:resolver-stakes`
 projection. This is model-level integration evidence: its generated authority
 and custody roots do not authenticate external decisions or prove on-chain
-custody. Clean consumer resolution against a published immutable PRF pin and
-full-package qualification remain outstanding.
+custody. The candidate passes the clean consumer contract suite (58 tests,
+140 assertions), the full Sew package suite (739 tests, 2,485 assertions), and
+the focused staking/lifecycle suite (111 tests, 353 assertions). The PRF kernel
+and store tests pass 14 tests and 140 assertions. The Sew changes remain a
+review candidate and have not been merged to Sew `main`.
 
 The simulator's aggregate slash path may exceed an assignment's locked amount.
 An adapter may select `:restricted-then-available` when Sew semantics authorize
