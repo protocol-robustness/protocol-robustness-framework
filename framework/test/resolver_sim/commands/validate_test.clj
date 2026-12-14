@@ -43,6 +43,21 @@
     (is (not (sut/notebook-report-valid?
               (report {:namespaces [{:status "passed"} {:status "failed"}]}))))))
 
+(deftest notebook-validation-allows-only-explicit-sew-skips
+  (let [prf-only-report (report {:attempted 1
+                                 :skipped 1
+                                 :namespaces [{:status "passed"}
+                                              {:status "skipped"
+                                               :skip-reason "Sew-dependent namespace; skipped by PRF-only validation"}]})]
+    (is (sut/notebook-report-valid? prf-only-report))
+    (is (not (sut/notebook-report-valid?
+              (assoc-in prf-only-report [:namespaces 1 :skip-reason]
+                        "Optional dependency is unavailable"))))
+    (is (not (sut/notebook-report-valid?
+              (assoc prf-only-report :attempted 2))))
+    (is (not (sut/notebook-report-valid?
+              (assoc prf-only-report :skipped 2))))))
+
 (deftest process-runner-preserves-success-and-failure-status
   (let [dir (temp-run-dir)
         stdout (.resolve ^Path dir "out.log")

@@ -2,7 +2,7 @@
 # Canonical test runner for Protocol Robustness Framework.
 #
 # Usage:
-#   ./scripts/test.sh            # run all suites (unit + invariants + fixtures + triage)
+#   ./scripts/test.sh            # run PRF-owned default targets
 #   ./scripts/test.sh unit       # Clojure unit tests only
 #   ./scripts/test.sh generators # Generator + equilibrium regression tests (pinned seeds)
 #   ./scripts/test.sh invariants # S01–S100 deterministic invariant scenarios only
@@ -74,7 +74,7 @@ all_target_pairs() {
   # Sew-owned suites, lab tests, and generators run in the Sew repository.
   # Keep this root matrix scoped to PRF-owned tests and published integration
   # surfaces, whose source and test paths are present in this checkout.
-  ALL_TARGETS=(unit extension-packages invariants contracts coverage triage)
+  ALL_TARGETS=(unit extension-packages contracts coverage triage)
   if [ "$FAST_MODE" = false ]; then
     ALL_TARGETS=(monte-carlo "${ALL_TARGETS[@]}")
   fi
@@ -719,34 +719,7 @@ run_fast_smoke() {
 }
 
 run_contracts() {
-  echo "Running cross-layer contract checks (proto/service/wire compatibility)..."
-
-  # Proto service + RPC contract
-  grep -q 'package sew.simulation;' proto/simulation.proto
-  grep -q 'service SimulationEngine' proto/simulation.proto
-  grep -q 'rpc StartSession' proto/simulation.proto
-  grep -q 'rpc Step' proto/simulation.proto
-  grep -q 'rpc DestroySession' proto/simulation.proto
-
-
-
-  # The Clojure server adapter is Sew-runner-owned. Inspect its dependency
-  # resource instead of assuming it lives in the PRF source tree.
-  clojure -M:with-sew -e '
-    (require (quote [clojure.java.io :as io]))
-    (let [url (io/resource "resolver_sim/server/grpc.clj")
-          source (when url (slurp url))
-          required ["SimulationEngine"
-                    "make-method \"SimulationEngine\" \"StartSession\""
-                    "make-method \"SimulationEngine\" \"Step\""
-                    "make-method \"SimulationEngine\" \"DestroySession\""
-                    "snake_case"]]
-      (when-not source
-        (throw (ex-info "Sew runner gRPC adapter is missing from the classpath" {})))
-      (doseq [fragment required]
-        (when-not (.contains source fragment)
-          (throw (ex-info "Sew runner gRPC adapter is missing a required RPC contract"
-                          {:fragment fragment})))))'
+  echo "Running PRF-owned cross-layer contract checks..."
 
   # Scenario naming convention sanity checks (supports legacy + canonical ids)
   python scripts/validate/validate_scenario_naming.py

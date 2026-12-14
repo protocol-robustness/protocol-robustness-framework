@@ -454,15 +454,15 @@ hundreds per run). Properties relevant to scaling:
 
 ## 12. References
 
-- `src/resolver_sim/evidence/node.clj` — Canonical evidence DAG implementation
+- `framework/src/resolver_sim/evidence/node.clj` — Canonical evidence DAG implementation
 - `src/resolver_sim/evidence/node_test.clj` — DAG tests (hashing, validation, navigation)
 - `src/resolver_sim/evidence/commitment_root_test.clj` — Commitment root pattern tests
-- `src/resolver_sim/forensic/execution_dag.clj` — Run-plan execution DAG
+- `framework/src/resolver_sim/forensic/execution_dag.clj` — Run-plan execution DAG
 - `src/resolver_sim/io/scenario_runner.clj` — Orchestration (DAG creation in run-and-report)
-- `src/resolver_sim/run/bundle_root.clj` — Bundle root construction
-- `src/resolver_sim/run/criteria.clj` — Bundle root validation criteria
-- `src/resolver_sim/evidence/chain.clj` — Evidence chain (artifact registry, cursors)
-- `src/resolver_sim/evidence/attestation_dag.clj` — Attestation DAG (built on evidence DAG)
+- `framework/src/resolver_sim/run/bundle_root.clj` — Bundle root construction
+- `framework/src/resolver_sim/run/criteria.clj` — Bundle root validation criteria
+- `framework/src/resolver_sim/evidence/chain.clj` — Evidence chain (artifact registry, cursors)
+- `framework/src/resolver_sim/evidence/attestation_dag.clj` — Attestation DAG (built on evidence DAG)
 - `docs/evidence/EVIDENCE_DAG_OVERVIEW.md` — Researcher-facing overview
 - `docs/specs/DAG_NODE_VALIDATION_SPEC_V1.md` — Validation specification
 - `docs/specs/evidence/EVIDENCE_NODE_SPEC_V1.md` — Node schema specification

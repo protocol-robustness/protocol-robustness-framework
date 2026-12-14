@@ -45,9 +45,8 @@
   600)
 
 (def ^:const classpath-alias
-  "Alias used to launch each notebook subprocess. Must include every path a
-   notebook requires (see deps.edn); matches the way the server is run."
-  "-M:notebooks:with-sew")
+  "Alias used to launch notebooks with PRF adapters and concepts, without Sew runtime dependencies."
+  "-M:notebooks:with-concepts:prf-notebook-runtime")
 
 (defn read-ns-form [^java.io.File f]
   (with-open [rdr (io/reader f)]
@@ -55,6 +54,36 @@
             (when-let [m (re-find #"\(ns\s+(\S+)" line)]
               (symbol (last m))))
           (line-seq rdr))))
+
+(defn- namespace-form [^java.io.File file]
+  (with-open [reader (java.io.PushbackReader. (io/reader file))]
+    (binding [*read-eval* false]
+      (loop []
+        (let [form (read {:eof ::eof} reader)]
+          (cond
+            (= ::eof form) nil
+            (and (seq? form) (= 'ns (first form))) form
+            :else (recur)))))))
+
+(defn- sew-dependent-notebook? [^java.io.File file]
+  (let [ns-form (namespace-form file)
+        sew-namespace? (fn [library]
+                         (let [library-name (str library)]
+                           (and (symbol? library)
+                                (or (= "resolver-sim.protocols.sew" library-name)
+                                    (str/starts-with? library-name
+                                                      "resolver-sim.protocols.sew.")))))
+        sew-dependent-support-namespaces #{'resolver-sim.io.scenario-fixture-sync}]
+    (boolean
+     (some (fn [clause]
+             (and (seq? clause)
+                  (= :require (first clause))
+                  (some (fn [libspec]
+                          (let [library (if (vector? libspec) (first libspec) libspec)]
+                            (or (sew-namespace? library)
+                                (contains? sew-dependent-support-namespaces library))))
+                        (rest clause))))
+           (drop 2 ns-form)))))
 
 (defn notebook-files []
   (let [registry (edn/read-string (slurp expected-files-path))
@@ -94,6 +123,7 @@
 (defn result-status [result]
   (cond
     (:running? result) "running"
+    (:skipped? result) "skipped"
     (nil? result) "pending"
     (:ok? result) "passed"
     (= :timeout (:exit result)) "timed-out"
@@ -110,6 +140,7 @@
                      {:file (:path entry)
                       :namespace (some-> (:namespace entry) str)
                       :status (result-status result)
+                      :skip-reason (:skip-reason entry)
                       :exit (some-> result :exit str)
                       :output (some-> result :output)})
                    entries results)
@@ -128,6 +159,7 @@
                 :missing (:missing inventory)
                 :unexpected (:unexpected inventory)
                 :passed (count (filter #(= "passed" (:status %)) rows))
+                :skipped (count (filter #(= "skipped" (:status %)) rows))
                 :failed failures
                 :namespaces rows}]
     (spit (report-file) (str (json/write-str report) "\n"))
@@ -209,12 +241,20 @@
                (reify Callable
                  (call [_]
                    (.put events {:event :started :index index})
-                   (let [result (if-let [ns-sym (:namespace entry)]
-                                  (try (load-notebook-isolated ns-sym)
+                   (let [result (cond
+                                  (:skip-reason entry)
+                                  {:ok? true :skipped? true :exit 0
+                                   :output (:skip-reason entry)}
+
+                                  (:namespace entry)
+                                  (try (load-notebook-isolated (:namespace entry))
                                        (catch Throwable error
                                          {:ok? false :exit :runner-error
                                           :output (str "runner error: " (.getMessage error))}))
-                                  {:ok? false :exit :missing-ns :output "No ns form found"})]
+
+                                  :else
+                                  {:ok? false :exit :missing-ns
+                                   :output "No ns form found"})]
                      (.put events {:event :completed :index index :result result})
                      result)))))
     (try
@@ -230,10 +270,12 @@
                     status (result-status result)]
                 (println (format "  [%d/%d] %s %s" (inc completed) (count entries)
                                  (str/upper-case status) ns-sym))
-                (when-not (:ok? result)
+                (when (and (not (:ok? result)) (not (:skipped? result)))
                   (println "    exit:" (pr-str (:exit result)))
                   (doseq [line (take-last 6 (str/split-lines (:output result)))]
                     (println "    " line)))
+                (when (:skipped? result)
+                  (println "    " (:output result)))
                 (swap! results assoc index result)
                 (persist-progress! entries @results started-at inventory)
                 (recur (inc completed)))))))
@@ -244,8 +286,14 @@
 (defn -main [& _args]
   (let [files (notebook-files)
         inventory (notebook-inventory-differences files)
-        entries (mapv (fn [f] {:path (str (.relativize package-root (.toPath f)))
-                               :file f :namespace (read-ns-form f)}) files)
+        entries (mapv (fn [file]
+                        (let [skip-reason (when (sew-dependent-notebook? file)
+                                            "Requires Sew namespaces; omitted from PRF-only notebook loading")]
+                          {:path (str (.relativize package-root (.toPath file)))
+                           :file file
+                           :namespace (read-ns-form file)
+                           :skip-reason skip-reason}))
+                      files)
         start (str (java.time.Instant/now))
         results (atom (vec (repeat (count entries) nil)))
         finished? (atom false)
@@ -267,21 +315,27 @@
         progress-init (persist-progress! entries @results start inventory)
         inventory-warning (when (or (seq (:missing inventory)) (seq (:unexpected inventory)))
                             (println "Notebook inventory mismatch:" (pr-str inventory)))
-        load-results (run-notebook-loads! entries results start inventory)
+        _ (when-not inventory-warning
+            (println "PRF-only notebook load; Sew-dependent notebook namespaces will be skipped."))
+        _ (run-notebook-loads! entries results start inventory)
         rows @results
+        skipped (count (filter :skipped? rows))
         failed (+ (count (filter #(not (:ok? %)) rows))
                   (count (:missing inventory))
                   (count (:unexpected inventory)))
         total (+ (count entries) (count (:missing inventory)) (count (:unexpected inventory)))
-        passed (- total failed)
-        report (persist-progress! entries rows start inventory)
-        final-report (spit (report-file)
-                           (str (json/write-str (assoc report :status (if (zero? failed) "passed" "failed")
-                                                       :finishedAt (str (java.time.Instant/now))
-                                                       :failed failed :passed passed :attempted total)) "\n"))]
+        passed (- total failed skipped)
+        report (persist-progress! entries rows start inventory)]
+    (spit (report-file)
+          (str (json/write-str (assoc report :status (if (zero? failed) "passed" "failed")
+                                      :finishedAt (str (java.time.Instant/now))
+                                      :failed failed :passed passed :skipped skipped
+                                      :attempted (- total skipped)))
+               "\n"))
     (println)
     (println "─── Notebook Load Summary ───")
     (println (str "  Passed: " passed "/" total))
+    (println (str "  Skipped (Sew-dependent): " skipped))
     (when (pos? failed)
       (println (str "  Failed/timeouts or inventory errors: " failed)))
     (println (str "  Report: " (.getPath (report-file))))

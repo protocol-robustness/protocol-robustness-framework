@@ -6,17 +6,26 @@ probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/prf-extension-api-v1.XXXXXX")
 trap 'rm -rf "$probe_dir"' EXIT
 cd "$repo_root"
 
+# Use the committed extension source snapshot supplied by the caller, or create
+# one. This keeps uncommitted sibling work out of the qualification closure.
+if [[ -z "${PRF_EXTENSIONS_SNAPSHOT:-}" ]]; then
+  PRF_EXTENSIONS_SNAPSHOT="$(bash scripts/extension_source_snapshot.sh)"
+  export PRF_EXTENSIONS_SNAPSHOT
+  trap 'rm -rf "$probe_dir" "$PRF_EXTENSIONS_SNAPSHOT"' EXIT
+fi
+
 manifest="framework/packages/prf-extension-api-v1/DEPENDENCIES.edn"
 actual_closure=$(clojure -M:check -e '
   (require (quote clojure.java.io)
            (quote clojure.string)
            (quote clojure.tools.namespace.find)
            (quote clojure.tools.namespace.parse))
-  (let [dirs ["framework/src"
-              "../../prf-extensions/packages/force-authorisation/src"
-              "../../prf-extensions/packages/held-custody/src"
-              "../../prf-extensions/packages/force-authorisation/test"
-              "../../prf-extensions/packages/held-custody/test"
+  (let [extension-root (System/getenv "PRF_EXTENSIONS_SNAPSHOT")
+        dirs ["framework/src"
+              (str extension-root "/packages/force-authorisation/src")
+              (str extension-root "/packages/held-custody/src")
+              (str extension-root "/packages/force-authorisation/test")
+              (str extension-root "/packages/held-custody/test")
               "framework/test"]
         forms (mapcat #(clojure.tools.namespace.find/find-ns-decls-in-dir
                         (clojure.java.io/file %)) dirs)
@@ -32,9 +41,9 @@ actual_closure=$(clojure -M:check -e '
                        (symbol "prf.extensions.api.protocol-v1-test")
                        (symbol "prf.extensions.api.pro-rata-v1-test")]
                       (clojure.tools.namespace.find/find-namespaces-in-dir
-                       (clojure.java.io/file "../../prf-extensions/packages/force-authorisation/test"))
+                       (clojure.java.io/file (str extension-root "/packages/force-authorisation/test")))
                       (clojure.tools.namespace.find/find-namespaces-in-dir
-                       (clojure.java.io/file "../../prf-extensions/packages/held-custody/test")))
+                       (clojure.java.io/file (str extension-root "/packages/held-custody/test"))))
         closure (loop [todo roots seen #{}]
                   (if-let [n (first todo)]
                     (if (contains? seen n)
@@ -69,14 +78,14 @@ mkdir -p "$probe_dir/resources/config" "$probe_dir/config" \
          "$probe_dir/extensions/held-custody"
 cp config/defaults.edn "$probe_dir/resources/config/defaults.edn"
 cp config/evidence.json "$probe_dir/config/evidence.json"
-cp -R ../../prf-extensions/packages/force-authorisation/src "$probe_dir/extensions/force-authorisation/"
-cp -R ../../prf-extensions/packages/force-authorisation/test "$probe_dir/extensions/force-authorisation/"
-cp -R ../../prf-extensions/packages/held-custody/src "$probe_dir/extensions/held-custody/"
-cp -R ../../prf-extensions/packages/held-custody/test "$probe_dir/extensions/held-custody/"
+cp -R "$PRF_EXTENSIONS_SNAPSHOT/packages/force-authorisation/src" "$probe_dir/extensions/force-authorisation/"
+cp -R "$PRF_EXTENSIONS_SNAPSHOT/packages/force-authorisation/test" "$probe_dir/extensions/force-authorisation/"
+cp -R "$PRF_EXTENSIONS_SNAPSHOT/packages/held-custody/src" "$probe_dir/extensions/held-custody/"
+cp -R "$PRF_EXTENSIONS_SNAPSHOT/packages/held-custody/test" "$probe_dir/extensions/held-custody/"
 mkdir -p "$probe_dir/test/prf/extensions/api"
-cp test/prf/extensions/api/protocol_v1_test.clj "$probe_dir/test/prf/extensions/api/"
-cp test/prf/extensions/api/protocol_interface_v1_test.clj "$probe_dir/test/prf/extensions/api/"
-cp test/prf/extensions/api/pro_rata_v1_test.clj "$probe_dir/test/prf/extensions/api/"
+cp framework/test/prf/extensions/api/protocol_v1_test.clj "$probe_dir/test/prf/extensions/api/"
+cp framework/test/prf/extensions/api/protocol_interface_v1_test.clj "$probe_dir/test/prf/extensions/api/"
+cp framework/test/prf/extensions/api/pro_rata_v1_test.clj "$probe_dir/test/prf/extensions/api/"
 
 source_root=$(cd "$probe_dir" && find src resources extensions config test -type f -print0 \
   | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')

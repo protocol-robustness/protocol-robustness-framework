@@ -3,10 +3,10 @@
 Status: Implemented v1 (P0–P4).
 
 Reference implementation:
-`src/resolver_sim/notebook_support/speds/risk.clj` (risk-observation model),
-`src/resolver_sim/notebook_support/speds/risk_render.clj` (risk card),
-`src/resolver_sim/notebook_support/speds/var.clj` (distribution + VaR model),
-`src/resolver_sim/notebook_support/speds/var_render.clj` (VaR card),
+`framework/src/resolver_sim/notebook_support/speds/risk.clj` (risk-observation model),
+`framework/src/resolver_sim/notebook_support/speds/risk_render.clj` (risk card),
+`framework/src/resolver_sim/notebook_support/speds/var.clj` (distribution + VaR model),
+`framework/src/resolver_sim/notebook_support/speds/var_render.clj` (VaR card),
 `scripts/scenarios/generate_risk_projection.clj` (generator, `bb risk:projection`).
 
 This artifact is a [Projection Artifact](PROJECTION_ARTIFACT_SPEC_V1.md) of type

@@ -2,8 +2,8 @@
 
 Status: **core Clojure implementation begun; full integration deferred.** The
 contract below is authoritative. The pure core is implemented and tested under
-`src/resolver_sim/resubmission/` with golden canonical projections locked in
-`test/resolver_sim/resubmission/resubmission_test.clj`:
+`framework/src/resolver_sim/resubmission/` with golden canonical projections locked in
+`framework/test/resolver_sim/resubmission/resubmission_test.clj`:
 
 | Step (§22) | Status |
 | --- | --- |

@@ -25,12 +25,12 @@ process — and the authority re-reads and re-hashes every artifact itself.
 
 | Component | File | Role |
 | --- | --- | --- |
-| Generic signed-decision primitive | `src/resolver_sim/signed_external_decision.clj` | Domain-separated envelope hashing, Ed25519 sign/verify, trust-role + key-status checks. Domain-neutral. |
-| All-or-nothing set check | `src/resolver_sim/publish/manifest.clj` | sha256 per artifact, manifest commitment, fail-closed set verification. |
-| Contract | `src/resolver_sim/publish/contract.clj` | wire request, publish-certificate, response shapes; manifest commitment; policy hash. |
-| Authority | `src/resolver_sim/commands/publish.clj` | `prf publish check`: reads one EDN request, re-verifies the set from disk, signs the certificate. |
-| Client | `src/resolver_sim/publish_client.clj` | spawns the authority via `ProcessBuilder`, verifies the returned certificate, atomically promotes the staged set. |
-| Verification | `src/resolver_sim/publish/verify.clj` | `verify-publication`: independently checks a published directory's signature and manifest commitment. |
+| Generic signed-decision primitive | `framework/src/resolver_sim/signed_external_decision.clj` | Domain-separated envelope hashing, Ed25519 sign/verify, trust-role + key-status checks. Domain-neutral. |
+| All-or-nothing set check | `framework/src/resolver_sim/publish/manifest.clj` | sha256 per artifact, manifest commitment, fail-closed set verification. |
+| Contract | `framework/src/resolver_sim/publish/contract.clj` | wire request, publish-certificate, response shapes; manifest commitment; policy hash. |
+| Authority | `framework/src/resolver_sim/commands/publish.clj` | `prf publish check`: reads one EDN request, re-verifies the set from disk, signs the certificate. |
+| Client | `framework/src/resolver_sim/publish_client.clj` | spawns the authority via `ProcessBuilder`, verifies the returned certificate, atomically promotes the staged set. |
+| Verification | `framework/src/resolver_sim/publish/verify.clj` | `verify-publication`: independently checks a published directory's signature and manifest commitment. |
 
 ## All-or-nothing set guarantee
 
@@ -112,8 +112,8 @@ modified after promotion — fails verification. Any failure is fail-closed.
 ## Deployment status
 
 The core publisher slice — authority, client, atomic promotion, and independent
-verification — is implemented and tested (`test/resolver_sim/publish/`,
-`test/resolver_sim/commands/publish_test.clj`).
+verification — is implemented and tested (`framework/test/resolver_sim/publish/`,
+`framework/test/resolver_sim/commands/publish_test.clj`).
 
 The publisher signature is now **wired into the Python evidence acceptance bar**
 as stage 3 (`scripts/validate/validate_artifact_registry.py` with

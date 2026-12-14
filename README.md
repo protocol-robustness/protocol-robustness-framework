@@ -32,6 +32,8 @@ Extracted repository ownership and immutable source pins are recorded in
 the managed user cache; notebook and ordinary Clojure evaluation never clone it.
 For a quick map of the repository's top-level areas and the remaining extraction
 boundaries, see [`docs/research/REPOSITORY_LAYOUT.md`](docs/research/REPOSITORY_LAYOUT.md).
+For the current system/extension overview, start with
+[`docs/SYSTEM_OVERVIEW.md`](docs/SYSTEM_OVERVIEW.md).
 
 Its strongest recent work focuses on **high-assurance execution boundaries**: exact-state authority, fenced finalization, deterministic reconstruction, cross-implementation conformance, portable evidence, and proof-backed protocol decisions.
 

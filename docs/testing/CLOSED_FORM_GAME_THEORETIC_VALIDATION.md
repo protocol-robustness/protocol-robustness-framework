@@ -181,7 +181,7 @@ Two-tier check added in Phase 3:
 
 ---
 
-## Layer 4: Equilibrium Validators (`src/resolver_sim/scenario/equilibrium.clj`)
+## Layer 4: Equilibrium Validators (`framework/src/resolver_sim/scenario/equilibrium.clj`)
 
 ### Generic Mechanism Properties
 
@@ -220,7 +220,7 @@ To add a new validator: write a function matching the signature `[projection] �
 
 ---
 
-## Layer 5: Strategic Claim Validation (`src/resolver_sim/benchmark/strategic_claim_validation.clj`)
+## Layer 5: Strategic Claim Validation (`framework/src/resolver_sim/benchmark/strategic_claim_validation.clj`)
 
 ### Catalog: 6 Claims
 
@@ -393,7 +393,7 @@ rejected to prevent silent contract drift. The allowed keys are:
 
 ---
 
-## Redistribution Engine (`src/resolver_sim/economics/payoffs.clj`)
+## Redistribution Engine (`framework/src/resolver_sim/economics/payoffs.clj`)
 
 ### Iterative Capping
 
@@ -457,7 +457,9 @@ Registered in `yield-provider-scenario-ids`. Replays with `:outcome :pass`.
 
 ### Wiring a New Validator into Equilibrium
 
-1. Add check function in `scenario/equilibrium.clj` (generic) or `protocols_src/sew/equilibrium.clj` (Sew-specific)
+1. Add check function in `scenario/equilibrium.clj` (generic) or in the
+   owning protocol package (for Sew, the external
+   `Sew-Protocol/prf-sew-model-extensions` repository)
 2. Register in `mechanism-validators` or `equilibrium-validators` map
 3. Add test in `equilibrium_test.clj` using the `projection` helper
 
@@ -498,15 +500,15 @@ and gate tests without the full unit suite.
 | `yield_runtime_src/resolver_sim/yield/pro_rata_claims.clj` | 9 claims evaluators including partial-fill bridge |
 | `yield_runtime_src/resolver_sim/yield/invariants.clj` | 9 yield invariants including shortfall-detected |
 | `yield_runtime_src/resolver_sim/yield/invariant_catalog.clj` | Invariant metadata registry |
-| `src/resolver_sim/economics/payoffs.clj` | Pro-rata allocator with iterative redistribution |
+| `framework/src/resolver_sim/economics/payoffs.clj` | Pro-rata host economics and payoff helpers; the portable allocator is pinned from `prf-pro-rata-allocation` |
 | `yield_runtime_src/resolver_sim/yield/exact_math.clj` | Largest-remainder allocator primitive |
 | `yield_runtime_src/resolver_sim/yield/strategic_partial_fill.clj` | Bounded strategic property enumeration and validation |
-| `src/resolver_sim/scenario/equilibrium.clj` | Equilibrium validators including pro-rata-fairness |
-| `src/resolver_sim/benchmark/strategic_property_results.clj` | Adapter: raw verdicts → structured evidence vocabulary → gate results |
-| `src/resolver_sim/benchmark/strategic_claim_validation.clj` | Strategic claim catalog, V2 artifact builder, closed-shape validation |
-| `src/resolver_sim/benchmark/game_theory_validation.clj` | Orchestration: equilibrium suites, held-custody, strategic claims |
-| `src/resolver_sim/validation/gate.clj` | Integrity, economic-model, and strategic gate evaluation |
+| `framework/src/resolver_sim/scenario/equilibrium.clj` | Equilibrium validators including pro-rata-fairness |
+| `framework/src/resolver_sim/benchmark/strategic_property_results.clj` | Adapter: raw verdicts → structured evidence vocabulary → gate results |
+| `framework/src/resolver_sim/benchmark/strategic_claim_validation.clj` | Strategic claim catalog, V2 artifact builder, closed-shape validation |
+| `framework/src/resolver_sim/benchmark/game_theory_validation.clj` | Orchestration: equilibrium suites, held-custody, strategic claims |
+| `framework/src/resolver_sim/validation/gate.clj` | Integrity, economic-model, and strategic gate evaluation |
 | `evaluation/benchmarks/packs/prf-core/shortfall-allocation-v0.edn` | Benchmark pack for all strategic claims (4 scenarios) |
-| `benchmarks/mechanisms/shortfall-v1.edn` | Mechanism-to-claim mapping (pro-rata-fairness corrected) |
+| `evaluation/benchmarks/mechanisms/shortfall-v1.edn` | Mechanism-to-claim mapping (pro-rata-fairness corrected) |
 | `scenarios/Y06_multi-party-pro-rata-shortfall.json` | Multi-party shortfall scenario |
 | `scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn` | Multi-party shortfall scenario (EDN) |

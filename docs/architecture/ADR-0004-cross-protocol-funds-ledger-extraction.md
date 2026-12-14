@@ -109,7 +109,7 @@ The shared module validates/normalizes and emits final `:funds-ledger-view`.
 
 - New: `src/resolver_sim/scenario/funds_ledger.clj`
 - Update: `src/resolver_sim/protocols/sew/projection.clj`
-- Update: `src/resolver_sim/protocols/dummy.clj` (optional pilot)
+- Update: `framework/src/resolver_sim/protocols/dummy.clj` (optional pilot)
 - New tests: `test/resolver_sim/scenario/funds_ledger_test.clj`
 - Update docs: `docs/overview/REUSABLE_COMPONENTS.md`, `docs/overview/USE_OF_FUNDS.md`
 

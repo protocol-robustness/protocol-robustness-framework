@@ -102,22 +102,33 @@
           (doseq [line (line-seq reader)] (println line)))))))
 
 (defn notebook-report-valid?
-  "True only when every expected notebook was discovered, loaded, and reported.
-   This is independent of the task runner's subprocess exit propagation."
+  "True when every expected notebook is discovered and either loaded or explicitly skipped as Sew-dependent."
   [report]
   (let [rows (:namespaces report)
         expected (:expectedCount report)
-        discovered (:discoveredCount report)]
+        discovered (:discoveredCount report)
+        attempted (:attempted report)
+        skipped (or (:skipped report) 0)
+        skipped-rows (filter #(= "skipped" (:status %)) rows)]
     (and (= "passed" (:status report))
          (integer? expected)
+         (integer? discovered)
+         (integer? attempted)
+         (integer? skipped)
          (= expected discovered)
-         (= discovered (:attempted report))
+         (= discovered (+ attempted skipped))
          (= discovered (count rows))
+         (= skipped (count skipped-rows))
          (zero? (or (:failed report) 0))
          (zero? (or (:timedOut report) 0))
          (empty? (:missing report))
          (empty? (:unexpected report))
-         (every? #(= "passed" (:status %)) rows))))
+         (every? (fn [row]
+                   (or (= "passed" (:status row))
+                       (and (= "skipped" (:status row))
+                            (string? (:skip-reason row))
+                            (re-find #"(?i)sew" (:skip-reason row)))))
+                 rows))))
 
 (defn- latest-notebook-report-file []
   (let [directory (io/file "target/notebook-validation")

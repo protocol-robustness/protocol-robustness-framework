@@ -68,6 +68,39 @@ what is implemented from what was exercised and what has been independently
 qualified. A passing local test or reproducible run supports only the behavior
 and scope that it actually covers.
 
+## Common next steps
+
+```bash
+# Inspect the legacy/internal invariant suite (not a canonical run-root bundle)
+clojure -M:cli -- run-invariants --protocol sew-v1
+
+# Execute a canonical bundled benchmark
+java -jar target/prf-runner-sew-0.1.0-uber.jar \
+  run-benchmark force-authorisation-custody-v1 \
+  --run-root /tmp/prf-benchmark
+
+# Run a simulation from an EDN parameter file
+bb sim:run -p data/params/baseline.edn
+
+# Inspect the current scenario layout and registry commands
+bb scenario:list
+bb suite:list
+
+# Check generated documentation is current
+make docs-as-code-check
+
+# Run PRF CLI commands from a built jar
+java -jar target/prf-runner-sew-0.1.0-uber.jar help
+```
+
+## Where to go next
+
+- `docs/reference/usage.md` — supported CLI and Babashka command reference.
+- `docs/testing/RUNNING_TESTS.md` — test targets and validation artifacts.
+- `docs/architecture/ADAPTER_AUTHORING_GUIDE.md` — protocol adapter interfaces.
+- `schemas/README.md` — machine-readable schema catalog.
+- `docs/specs/COMMANDS.md` — review-gate command tiers.
+
 ## Troubleshooting
 
 - If `bb` is unavailable, install Babashka or use the documented direct

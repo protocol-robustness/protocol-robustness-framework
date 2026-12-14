@@ -277,7 +277,7 @@ implemented**:
 - `command_lineage.clj:7-11`: frozen pending `prop-consecutive-injective`,
   which "must add a distinct no-collapse / no-alias / no-reuse condition" and
   must be designed *downstream* of these semantics.
-- `test/resolver_sim/hash/concat_properties_test.clj:299,310,406`: `prop-
+- `framework/test/resolver_sim/hash/concat_properties_test.clj:299,310,406`: `prop-
   consecutive-injective` and the `:consecutive-composition` purpose are *defined
   in the property harness* but are not a production algebra.
 - `ADR-0005:549-551`: sequential steps are a typed pipeline; a future DAG can be
@@ -366,16 +366,16 @@ composition schema.
 
 ## 7. Files referenced
 
-- `src/resolver_sim/hash/sequence.clj` (bound-sequence framing, P1–P4)
-- `src/resolver_sim/composition/command_lineage.clj` (CC3, frozen; three identities)
-- `src/resolver_sim/composition/v1.clj` (compactly; sequence / consecutive families)
-- `src/resolver_sim/composition/combination.clj` (requested combination)
-- `src/resolver_sim/composition/plan.clj` (compiled plan)
-- `src/resolver_sim/composition/contract.clj` (per-capability contract)
-- `src/resolver_sim/composition/semantic.clj` (authoritative constructor)
-- `src/resolver_sim/evidence/confidence.clj` (`concatenate-bound`, upward consumer)
-- `src/resolver_sim/hash/canonical.clj` (domain-tag registry)
+- `framework/src/resolver_sim/hash/sequence.clj` (bound-sequence framing, P1–P4)
+- `framework/src/resolver_sim/composition/command_lineage.clj` (CC3, frozen; three identities)
+- `framework/src/resolver_sim/composition/v1.clj` (compactly; sequence / consecutive families)
+- `framework/src/resolver_sim/composition/combination.clj` (requested combination)
+- `framework/src/resolver_sim/composition/plan.clj` (compiled plan)
+- `framework/src/resolver_sim/composition/contract.clj` (per-capability contract)
+- `framework/src/resolver_sim/composition/semantic.clj` (authoritative constructor)
+- `framework/src/resolver_sim/evidence/confidence.clj` (`concatenate-bound`, upward consumer)
+- `framework/src/resolver_sim/hash/canonical.clj` (domain-tag registry)
 - `docs/specs/evidence/SEMANTIC_COMPOSITION_V1.md`
 - `docs/specs/evidence/CANONICAL_HASH_SPEC_V1.md`
-- `test/resolver_sim/hash/concat_properties_test.clj` (`prop-consecutive-injective`)
+- `framework/test/resolver_sim/hash/concat_properties_test.clj` (`prop-consecutive-injective`)
 - `docs/architecture/ADR-0005-framework-extension-packages.md`, `ADR-0006-with-bounty-composition.md`

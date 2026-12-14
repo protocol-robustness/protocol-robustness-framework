@@ -10,8 +10,10 @@ Terminology used throughout:
 
 - **framework substrate** — protocol-agnostic replay and adapter infrastructure
 - **adapter** — a protocol-specific implementation of the framework interfaces
-- **primary protocol model** — the Sew protocol model; the primary validation target in this repo
-- **Sew adapter** — `protocols/sew.clj` + `protocols/sew/*`; the adapter code that wires the Sew protocol model into the framework interfaces; also the main worked example of the adapter pattern
+- **protocol package** — an in-repository adapter or an externally owned
+  extension supplying a protocol model and adapter
+- **primary protocol model** — an adopter-owned validation target; Sew is the
+  flagship external example, not source owned by this repository
 - **research track** — domain contracts, application adapters, and exploratory studies; the directory name does not assign one maturity level
 
 ## 1) What is reusable today (framework substrate)
@@ -26,24 +28,28 @@ Reusable today:
 
 These should remain protocol-agnostic and adapter-oriented.
 
-## 2) What is Sew-specific (primary protocol model + Sew adapter)
+## 2) What is protocol-specific (protocol packages)
 
-The Sew protocol model is the primary validation target in this repository.
-The Sew adapter (`protocols/sew.clj` + `protocols/sew/*`) is the adapter code
-that wires it into the framework, and the main worked example of the adapter
-pattern.
+Protocol semantics are owned by the adapter/protocol package, not by the
+framework substrate. Sew is the flagship example and is maintained in
+`Sew-Protocol/prf-sew-model-extensions`; select it with `:with-sew`. Its
+state machine, accounting, resolution, scenarios, and tests are no longer
+source directories in this repository.
 
-- `protocols/sew.clj`
-- `protocols/sew/*`
-- Sew-integrated yield/accounting interpretation modules
-- Sew-oriented providers under `generators/sew/*`, `io/sew/*`
+Protocol-specific material includes:
 
-Sew semantics are not assumed to be universal protocol semantics.
+- the protocol state machine and transition rules;
+- domain accounting, authority, resolver, bond, and settlement semantics;
+- protocol-specific invariants, projections, and scenarios;
+- optional analysis, economics, and research modules.
+
+Protocol semantics are not assumed to be universal. Keep them behind the
+adapter and capability contracts.
 
 ## 3) What an adapter must implement
 
 At minimum, implement the required simulation adapter contract methods in
-`protocols/protocol.clj`:
+`framework/src/resolver_sim/protocols/protocol.clj`:
 
 - protocol id
 - world initialization

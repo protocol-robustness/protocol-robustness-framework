@@ -7,6 +7,14 @@ and the initial source candidate is on `main`. The remote `main` is
 is at `0ba7bc77c92e386f7394569d173af6f70ebf6f9b` and is not pushed. No package
 release or independent qualification is claimed.
 
+> **Progress note (2026-12-15):** this is the original migration plan and
+> status record. Since it was written, the Sew model/runner/economics have
+> moved to the Sew-owned repositories and are consumed through `:with-sew`;
+> the in-tree `packages/sew-protocol-model` source candidate no longer exists
+> in PRF. Current ownership and pins are recorded in
+> [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md). For the current
+> extension surfaces, see [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md).
+
 ## Decision
 
 Use one `prf-extensions` repository as the first-party development and

@@ -67,7 +67,7 @@ The bare `:hash` key is context-dependent and is therefore NOT in the global sel
 The intent registry is defined in:
 
 ```
-src/resolver_sim/hash/canonical.clj
+framework/src/resolver_sim/hash/canonical.clj
 ```
 
 ```clojure

@@ -5,8 +5,8 @@
 Level 1 (mechanical) and Level 2 (invariant-backed) claim evaluators have been
 implemented in `resolver-sim.benchmark.claims/evaluator-registry`. The benchmark
 runner evaluates claims after scenario execution, and results appear in the
-evidence bundle as `:claim-results`. See `src/resolver_sim/benchmark/claims.clj`
-for the evaluator registry and `src/resolver_sim/benchmark/report.clj` for
+evidence bundle as `:claim-results`. See `framework/src/resolver_sim/benchmark/claims.clj`
+for the evaluator registry and `framework/src/resolver_sim/benchmark/report.clj` for
 report-level classification and maturity labeling.
 
 ---
@@ -61,7 +61,7 @@ misinterpret and establish the evaluator wiring without domain risk.
 ### Level 1 — scenario scope
 
 ```clojure
-;; ── src/resolver_sim/benchmark/claims.clj (new file)
+;; ── framework/src/resolver_sim/benchmark/claims.clj (new file)
 
 (def evaluator-registry
   {:scenario-hash-present
@@ -225,13 +225,13 @@ All levels 1-2 machinery is implemented and operational:
 
 | Component | Location | Status |
 |-----------|----------|--------|
-| Claim evaluator registry (5 Level 1 + 9 Level 2) | `src/resolver_sim/benchmark/claims.clj` `evaluator-registry` | ✓ — 14 evaluators registered |
-| Claim evaluation dispatch | `src/resolver_sim/benchmark/claims.clj` `evaluate-manifest-claims` | ✓ — per-scope (`:scenario`/`:benchmark`) dispatch |
-| Runner integration | `src/resolver_sim/benchmark/runner.clj` `run-benchmark` | ✓ — claim evaluation after scenario execution, results in evidence bundle |
-| Report classification | `src/resolver_sim/benchmark/report.clj` `classify-result` | ✓ — `:scoring/classification` with `:claim-maturity` level |
-| Claim status taxonomy | `src/resolver_sim/benchmark/report.clj` `build-report` | ✓ — `:claim/status` (`:verified`/`:partial`/`:declared-not-verified`/`:none`) + `:claim/maturity` |
+| Claim evaluator registry (5 Level 1 + 9 Level 2) | `framework/src/resolver_sim/benchmark/claims.clj` `evaluator-registry` | ✓ — 14 evaluators registered |
+| Claim evaluation dispatch | `framework/src/resolver_sim/benchmark/claims.clj` `evaluate-manifest-claims` | ✓ — per-scope (`:scenario`/`:benchmark`) dispatch |
+| Runner integration | `framework/src/resolver_sim/benchmark/runner.clj` `run-benchmark` | ✓ — claim evaluation after scenario execution, results in evidence bundle |
+| Report classification | `framework/src/resolver_sim/benchmark/report.clj` `classify-result` | ✓ — `:scoring/classification` with `:claim-maturity` level |
+| Claim status taxonomy | `framework/src/resolver_sim/benchmark/report.clj` `build-report` | ✓ — `:claim/status` (`:verified`/`:partial`/`:declared-not-verified`/`:none`) + `:claim/maturity` |
 | Benchmark result spec | `docs/benchmarks/BENCHMARK_RESULT_SPEC_V1.md` | ✓ — defines `:claim-results` shape |
-| Claim registry | `benchmarks/claim-registry.edn` | ✓ — 20 registered claims |
+| Claim registry | `evaluation/benchmarks/claim-registry.edn` | ✓ — 20 registered claims |
 | Level 3 deferred claims | `evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn` | ✓ — `:benchmark/deferred-scenario-claims` set for 3 semantic claims |
 | Report maturity labels | `docs/benchmarks/BENCHMARK_REPORT_FIELDS.md` | ✓ — Level 1/2/3 taxonomy documented |
 

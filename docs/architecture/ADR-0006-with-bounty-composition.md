@@ -46,7 +46,7 @@ Rationale:
 
 Consequences:
 
-- `src/resolver_sim/economics/effects.clj` gains `obligation-create-v2-schema`
+- `framework/src/resolver_sim/economics/effects.clj` gains `obligation-create-v2-schema`
   in `effect-schema-maps`; `effect-schema-roots` grows a new entry. No existing
   root changes.
 - A migration/normalisation function converts compatible v1 effects into the v2
@@ -112,7 +112,7 @@ Rationale:
 Consequences:
 
 - New domain tag `:with-bounty-application-plan-v1` in
-  `src/resolver_sim/hash/canonical.clj`.
+  `framework/src/resolver_sim/hash/canonical.clj`.
 - The plan validates before mutation: capability resolution from the frozen
   snapshot, effect schema validation, adapter support, funding availability,
   creation preconditions, deterministic obligation-id recompute.
@@ -203,7 +203,7 @@ Consequences:
 Status: **Decided (pre-review)**
 
 - **Stage B:** the executable fixture extension (eligibility + amount
-  capabilities) lives under the test/fixtures boundary (test classpath), not
+  capabilities) lives under the framework/test/fixtures boundary (test classpath), not
   under `src`. It is a fixture package, not a shipped `:example-org/...` built-in.
 - **Stage C/D:** the sealed, distributable reference package and lockfile land in
   an `examples`/`reference-packages` root (with a `deps.edn` path) or as a
@@ -229,7 +229,7 @@ phase.
 
 ## Artifact register
 
-Domain tags added to `src/resolver_sim/hash/canonical.clj`:
+Domain tags added to `framework/src/resolver_sim/hash/canonical.clj`:
 
 - `:with-bounty-policy-v1`
 - `:with-bounty-invocation-v1`

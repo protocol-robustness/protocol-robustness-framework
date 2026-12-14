@@ -26,9 +26,9 @@ not alter evidence-chain signing or trust key paths embedded in attestations.
 
 **Files**
 
-- Add `src/resolver_sim/evidence/attestation_signature.clj`
-- Update `src/resolver_sim/evidence/attestation.clj`
-- Add `test/resolver_sim/evidence/attestation_signature_test.clj`
+- Add `framework/src/resolver_sim/evidence/attestation_signature.clj`
+- Update `framework/src/resolver_sim/evidence/attestation.clj`
+- Add `framework/test/resolver_sim/evidence/attestation_signature_test.clj`
 
 **Implementation**
 
@@ -76,8 +76,8 @@ not alter evidence-chain signing or trust key paths embedded in attestations.
 
 **Files**
 
-- Update `src/resolver_sim/definitions/passive_registries.clj`
-- Add/extend `test/resolver_sim/definitions/passive_registries_test.clj`
+- Update `framework/src/resolver_sim/definitions/passive_registries.clj`
+- Add/extend `framework/test/resolver_sim/definitions/passive_registries_test.clj`
 - Update registry documentation/spec references if present
 
 **Implementation**
@@ -122,10 +122,10 @@ not alter evidence-chain signing or trust key paths embedded in attestations.
 
 **Files**
 
-- Update `src/resolver_sim/evidence/attestation_bundle.clj`
+- Update `framework/src/resolver_sim/evidence/attestation_bundle.clj`
 - Add `src/resolver_sim/evidence/attestation_registry_trust.clj` if keeping
   bundle I/O concerns separate
-- Extend `test/resolver_sim/evidence/attestation_bundle_test.clj`
+- Extend `framework/test/resolver_sim/evidence/attestation_bundle_test.clj`
 
 **Implementation**
 
@@ -175,10 +175,10 @@ not alter evidence-chain signing or trust key paths embedded in attestations.
 
 **Files**
 
-- Implement `src/resolver_sim/evidence/attestation_signature.clj`
-- Update `src/resolver_sim/evidence/attestation_bundle.clj`
+- Implement `framework/src/resolver_sim/evidence/attestation_signature.clj`
+- Update `framework/src/resolver_sim/evidence/attestation_bundle.clj`
 - Reuse/adapt Ed25519 primitives from `resolver-sim.benchmark.signing`
-- Extend `test/resolver_sim/evidence/attestation_signature_test.clj`
+- Extend `framework/test/resolver_sim/evidence/attestation_signature_test.clj`
 
 **Implementation**
 
@@ -224,8 +224,8 @@ not alter evidence-chain signing or trust key paths embedded in attestations.
 
 **Files**
 
-- Update `src/resolver_sim/evidence/attestation_bundle.clj`
-- Extend `test/resolver_sim/evidence/attestation_bundle_test.clj`
+- Update `framework/src/resolver_sim/evidence/attestation_bundle.clj`
+- Extend `framework/test/resolver_sim/evidence/attestation_bundle_test.clj`
 - Update `docs/security/ATTESTATION_SIGNATURE_VERIFICATION_DESIGN.md` status
   from proposal to implemented contract after rollout
 

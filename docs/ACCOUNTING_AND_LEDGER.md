@@ -1,11 +1,17 @@
 # Accounting & the Ledger — High-Level Overview
 
+**Status:** Updated for the extracted architecture. The shared accounting
+projections and verification remain in PRF core. The executable held-custody
+mutation capability is maintained in the separate `prf-extensions` repository,
+and the Sew write surface is supplied by the Sew packages. See
+[`SYSTEM_OVERVIEW.md`](SYSTEM_OVERVIEW.md) for the ownership map.
+
 This document describes, at a high level, how value movement is **accounted for**
-and how a canonical **ledger** is maintained and verified in this repository.
+and how a canonical **ledger** is maintained and verified.
 
 ## Scope and architecture summary
 
-There are **two accounting domains** in the repository, and they are **not** at the
+There are **two accounting domains** in the PRF ecosystem, and they are **not** at the
 same architectural depth:
 
 - **Held custody accounting** follows the *full* ledger → live index → independent
@@ -76,7 +82,11 @@ not prove).
 
 ### Entry-point primitives
 
-`protocols_src/resolver_sim/protocols/sew/accounting.clj` exposes the write surface:
+The held-custody package (`prf-extensions/packages/held-custody`) exposes the
+mutation surface for consumers that select it. The Sew protocol's
+`add-held`/`sub-held` entry points are supplied by the Sew adapter/package
+selected through `:with-sew`. In both cases the shared ledger projection and
+verification primitives remain in core.
 
 - `add-held` — credit custody (funds enter the pool).
 - `sub-held` — debit custody (funds leave); rejects underflow.
@@ -100,7 +110,7 @@ content-addressed artifact.
 ## 2. The five-dimensional held-ledger index
 
 Balances are projected along **five dimensions** (see
-`src/resolver_sim/accounting/held_ledger_index.clj`). They are **not** all the same
+`framework/src/resolver_sim/accounting/held_ledger_index.clj`). They are **not** all the same
 kind of quantity:
 
 | Dimension | Key type | Kind | Semantics |
@@ -135,7 +145,7 @@ projection, so one can catch bugs in the other:
   protocol run. The existing index is authoritative over the top-level aliases; the
   aliases are regenerated from the index after each step, so they cannot drift.
 - **Replay path** — `replay-held-adjustment-state`
-  (`src/resolver_sim/assurance/custody.clj`) rebuilds the identical projection from
+  (`framework/src/resolver_sim/assurance/custody.clj`) rebuilds the identical projection from
   scratch by reducing over the ledger. It **fails closed** on any before/after
   mismatch, underflow, missing token, or negative amount, and enforces the
   **zero-origin contract** (see §4).
@@ -228,7 +238,7 @@ All artifacts use intent-tagged, canonical hashing so verification is determinis
 
 ## 7. Closed-form verification
 
-`held-custody-closed-form-checks` in `src/resolver_sim/assurance/custody.clj` runs a
+`held-custody-closed-form-checks` in `framework/src/resolver_sim/assurance/custody.clj` runs a
 deterministic battery. The one-arity form operates over the **artifact surface**
 (no ledger dependency); the two-arity form (`adjustments` + `artifacts`) adds the
 ledger-completeness and policy-parity checks. Fail-closed: any failing check throws
@@ -257,7 +267,7 @@ with the full check results in ex-data.
 | `:held-custody/required-attribution` | a reason that demands explicit ownership has actually committed a non-blank `:owner/address` |
 
 The reason→position policy and the committed `policy-exempt-reasons` extension set
-live in the protocol-independent `src/resolver_sim/accounting/held_position_policy.clj`
+live in the protocol-independent `framework/src/resolver_sim/accounting/held_position_policy.clj`
 so the verifier recomputes obligations independently of the write path's `:account`
 selection (BOUNDARY GUARD: the verifier never imports `protocols_src/`).
 
@@ -331,11 +341,13 @@ held-custody architecture into the yield section.
 
 | Concern | Location |
 |---------|----------|
-| Core held-custody accounting & ledger primitives | `protocols_src/resolver_sim/protocols/sew/accounting.clj` |
-| Shared held-ledger index schema | `src/resolver_sim/accounting/held_ledger_index.clj` |
-| Held-adjustment value projection | `src/resolver_sim/accounting/held_adjustment.clj` |
-| Held-position policy (reason → account/scope + committed policy-exempt reasons) | `src/resolver_sim/accounting/held_position_policy.clj` |
-| Replay, artifacts, closed-form checks, summaries | `src/resolver_sim/assurance/custody.clj` |
+| Core held-custody accounting & ledger primitives | `framework/src/resolver_sim/accounting/` and `framework/src/resolver_sim/assurance/custody.clj` |
+| Shared held-ledger index schema | `framework/src/resolver_sim/accounting/held_ledger_index.clj` |
+| Held-adjustment value projection | `framework/src/resolver_sim/accounting/held_adjustment.clj` |
+| Held-position policy (reason → account/scope + committed policy-exempt reasons) | `framework/src/resolver_sim/accounting/held_position_policy.clj` |
+| Replay, artifacts, closed-form checks, summaries | `framework/src/resolver_sim/assurance/custody.clj` |
+| Executable held-custody mutation capability | `prf-extensions/packages/held-custody/` (separate repository; opt-in `:extension/held-custody`) |
+| Sew write surface and protocol accounting | Sew-owned packages selected through `:with-sew` |
 | Position-level yield accounting | `yield_runtime_src/resolver_sim/yield/accounting.clj` |
 | Yield lineage conservation | `yield_runtime_src/resolver_sim/yield/conservation.clj` |
-| Accounting tests | `protocols_src/test/.../sew/accounting_test.clj`, `test/resolver_sim/accounting/held_ledger_index_test.clj`, `test/resolver_sim/accounting/held_position_policy_test.clj`, `test/resolver_sim/assurance/custody_summary_test.clj` |
+| Accounting tests | `framework/test/resolver_sim/accounting/`, `framework/test/resolver_sim/assurance/custody_summary_test.clj`, and the held-custody package suite in `prf-extensions` |

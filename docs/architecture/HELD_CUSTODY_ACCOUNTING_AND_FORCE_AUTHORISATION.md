@@ -1,5 +1,12 @@
 # Held Custody Accounting and Force-Authorisation
 
+> **Ownership note.** The executable held-custody package is maintained in
+> `prf-extensions/packages/held-custody`; Sew-specific adapter behavior is in
+> the Sew-owned packages. Shared accounting projections and verification
+> primitives remain in PRF core. This document describes the mechanism, not a
+> claim that all implementation source lives in this repository. See
+> [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md).
+
 ## Purpose
 
 Sew tracks custody with an append-only held-adjustment ledger. It records why an amount entered or left custody, the token and workflow position affected, and the authorization that permits exceptional movement. This document explains the relationship between the ledger, settlement, derived final-held reporting, and force-authorisation.
@@ -38,7 +45,7 @@ flowchart TD
 A held adjustment is the **authoritative event**. The held-ledger index is not
 an independent ledger but a set of **deterministic cumulative projections** of
 that same event across five query and assurance dimensions
-(`src/resolver_sim/accounting/held_ledger_index.clj`):
+(`framework/src/resolver_sim/accounting/held_ledger_index.clj`):
 `:by-token`, `:by-position`, `:by-account`, `:by-owner`, `:by-workflow`.
 
 This is projection, not propagation between economic actors: indexing the same

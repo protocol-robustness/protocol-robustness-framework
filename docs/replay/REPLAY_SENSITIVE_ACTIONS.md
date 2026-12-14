@@ -1,5 +1,9 @@
 # Replay-Sensitive Actions: Per-Action Dedupe Semantics
 
+> **Ownership note.** These are Sew protocol action semantics. The implementation
+> now lives in the external Sew package (`resolver-sim.protocols.sew` namespace)
+> and is selected through `:with-sew`. Retained as protocol reference.
+
 Reference for the actions subject to replay-boundary deduplication when
 `event-id` is present.
 
@@ -16,8 +20,8 @@ logical actions produce identical dedupe keys regardless of spelling.
 
 Fixed-length **8-element vector**.  Key schema: `:sew/replay-dedupe-v1`.
 
-Built by `sew/dedupe-op-key` in `protocols_src/resolver_sim/protocols/sew.clj`
-(see the `dedupe-op-key` function).
+Built by `sew/dedupe-op-key` in the external Sew package's
+`resolver-sim.protocols.sew` namespace (see the `dedupe-op-key` function).
 
 ### Key semantics
 

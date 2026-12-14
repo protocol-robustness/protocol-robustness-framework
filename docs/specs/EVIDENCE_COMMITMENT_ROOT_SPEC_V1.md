@@ -84,7 +84,7 @@ the bundle root after the evidence DAG).
 ### 3.3 Execution Registry Registration
 
 The commitment root execution type is registered in the passive execution
-registry (`src/resolver_sim/definitions/passive_registries.clj`):
+registry (`framework/src/resolver_sim/definitions/passive_registries.clj`):
 
 ```clojure
 {:id :evidence/commitment-root
@@ -197,9 +197,9 @@ Timestamp is excluded from the canonical hash.
 | Document | Location |
 |---|---|
 | Commitment root construction | `src/resolver_sim/io/scenario_runner.clj:974-1000` |
-| Commitment root registry definition | `src/resolver_sim/definitions/passive_registries.clj:560-568` |
-| Node emission (`emit-execution-node!`) | `src/resolver_sim/evidence/node.clj` |
-| Evidence chain root hash | `src/resolver_sim/evidence/chain.clj:890` |
-| Commitment root tests (19 tests) | `test/resolver_sim/evidence/commitment_root_test.clj` |
+| Commitment root registry definition | `framework/src/resolver_sim/definitions/passive_registries.clj:560-568` |
+| Node emission (`emit-execution-node!`) | `framework/src/resolver_sim/evidence/node.clj` |
+| Evidence chain root hash | `framework/src/resolver_sim/evidence/chain.clj:890` |
+| Commitment root tests (19 tests) | `framework/test/resolver_sim/evidence/commitment_root_test.clj` |
 | Attestation resolver spec | `docs/specs/ATTESTATION_RESOLVER_SPEC_V1.md` |
 | Evidence DAG overview | `docs/evidence/EVIDENCE_DAG_OVERVIEW.md` |

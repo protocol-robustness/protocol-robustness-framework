@@ -60,7 +60,7 @@ configuration identity.
 
 ## Conformance and limits
 
-The pinned vector in `test/resolver_sim/shortfall/provenance_v2_test.clj` was
+The pinned vector in `framework/test/resolver_sim/shortfall/provenance_v2_test.clj` was
 independently recomputed with viem's ABI encoder and Keccak implementation for
 the exact fixed-width Solidity fields. This proves encoding agreement for that
 vector; it is not a proof that an RPC response was authoritative. Qualification

@@ -1,5 +1,12 @@
 # `run-and-report` Provenance Audit — Final Report
 
+**Status:** Historical point-in-time audit. The findings and verification
+results are preserved as evidence for the state described in the report. They
+are not a current architecture overview or a current test-count claim. For the
+current provenance/extension model, start with
+[`SYSTEM_OVERVIEW.md`](SYSTEM_OVERVIEW.md) and
+[`research/EXTRACTED_REPOSITORIES.md`](research/EXTRACTED_REPOSITORIES.md).
+
 ## 1. Verdict
 
 **RESOLVED (as of this change set)**

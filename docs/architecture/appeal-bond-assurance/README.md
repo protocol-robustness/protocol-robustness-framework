@@ -331,7 +331,7 @@ claimed to be.
 
 ### Known issues (unrelated, out of scope)
 
-`src/resolver_sim/evidence/attestation_resolver.clj` previously contained a
+`framework/src/resolver_sim/evidence/attestation_resolver.clj` previously contained a
 **pre-existing** unresolved alias reference: the namespace required
 `[resolver-sim.evidence.attestation :as att]` but line 83 called
 `ar/find-attestation`. This was not introduced by the appeal work. It has since

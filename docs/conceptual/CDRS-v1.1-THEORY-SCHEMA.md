@@ -854,4 +854,4 @@ When `:mechanism-properties` or `:equilibrium-concept` are declared, `evaluate-t
 - ✓ Canonical scenario: same-block-ordering (`:not-falsified`; all three metrics = 0)
 - ✓ Canonical scenario: governance-decay-exploit (`:falsified`; `funds-lost = 9950`)
 
-**See:** `test/resolver_sim/core_tests.clj` (test 10, 18 assertions)
+**See:** `framework/test/resolver_sim/core_tests.clj` (test 10, 18 assertions)

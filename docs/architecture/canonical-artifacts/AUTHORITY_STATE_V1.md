@@ -98,4 +98,4 @@ The deployment CLI exposes `generic-authority-state` and
 Known-good state and policy inputs and expected roots are pinned in
 `data/fixtures/authority/canonical-authority-state.v1.edn` and
 `data/fixtures/authority/local-authority-policy.v2.edn`. Transition and
-malformed-input tests are in `test/resolver_sim/authority_state_test.clj`.
+malformed-input tests are in `framework/test/resolver_sim/authority_state_test.clj`.

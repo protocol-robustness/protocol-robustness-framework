@@ -391,13 +391,13 @@ The PRF integration tree and its immutable library dependencies are distinct:
 
 ```text
 PRF checkout
-├── src/resolver_sim/hash/canonical.clj         codec + many domain declarations
-├── src/resolver_sim/pro_rata/                  primitive and evaluation surfaces
+├── framework/src/resolver_sim/hash/canonical.clj         codec + many domain declarations
+├── framework/src/resolver_sim/pro_rata/                  primitive and evaluation surfaces
 ├── deps.edn                                    pinned prf-canonical + allocator Git revisions
 ├── packages/pro-rata-allocation/README.md      external repository linkage only
-├── src/resolver_sim/allocation/                statement, context, lifecycle,
+├── framework/src/resolver_sim/allocation/                statement, context, lifecycle,
 │                                             execution, proof, entitlement blend
-├── src/resolver_sim/shortfall/                 scarcity and reserve/application bindings
+├── framework/src/resolver_sim/shortfall/                 scarcity and reserve/application bindings
 ├── pro-rata/contract-source/                     independent aggregate contract reference
 ├── prf-coprocessor@e2e4e9b25622c52eb028fc373a66e81b3982e933/core/                         Rust codec, selection/fill/lifecycle,
 │                                             Shortfall, entitlement and execution blend

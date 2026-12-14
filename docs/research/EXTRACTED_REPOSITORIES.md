@@ -9,7 +9,21 @@ qualification.
 | [`prf-canonical`](https://github.com/protocol-robustness/prf-canonical) | `deps.edn`: `5e2b520feca812b049ba397b7b3681963c66a48c` | Shared canonical encodings and roots; source-compatibility qualified. |
 | [`prf-pro-rata-allocation`](https://github.com/protocol-robustness/prf-pro-rata-allocation) | `deps.edn`: `cf38de1ea4ef03654ee3de8bead56c32ef078b10` | Portable allocation API and semantics; additive deployment-scoped claim profile remains unadopted; release qualification remains partial. |
 | [`prf-effect-transition-contract`](https://github.com/protocol-robustness/prf-effect-transition-contract) | **No PRF consumer pin**; exploratory remote `main`: `123836c296943665c08d8dc8341ec7f220750086` (`cfa399…` is a separate exploratory branch) | Effect-transition candidate. It is not an active PRF dependency, remains unreviewed, and is not release-qualified. |
-| [`prf-coprocessor`](https://github.com/protocol-robustness/prf-coprocessor) | `data/prf/external-repositories.json`: `e2e4e9b25622c52eb028fc373a66e81b3982e933` | Rust witness kernel, SP1 guests/hosts and proof scripts. Source extracted; release and SP1/Solidity proof qualification remain unqualified. |
+| [`prf-coprocessor`](https://github.com/protocol-robustness/prf-coprocessor) | `data/prf/external-repositories.json`: `80b8247146f828ee108d0d5f93368c6aa905c793` | Rust witness kernel, SP1 guests/hosts and proof scripts. Source extracted; release and SP1/Solidity proof qualification remain unqualified. |
+| [`prf-extensions`](https://github.com/protocol-robustness/prf-extensions) | `:with-concepts`: `0078ab6c8e4b07d281629ce78a20a76fa8624bd4` (`concepts`) | First-party concept bundles and incubating force-authorisation, held-custody, and repairability-report packages. Package source is not release-qualified; the extension packages are consumed through local development aliases, not immutable PRF pins. |
+| [`prf-notebooks`](https://github.com/protocol-robustness/prf-notebooks) | `:notebooks`, `:clerk`, `:build-clerk`, `:observability`: `792c328d8362c18bf469d4f1ffec7d575b7d6706` | Clerk notebook source; presentation surface, not independent protocol evidence. The revision is published on `codex/pro-rata-notebook-scenarios`. |
+| [`Sew-Protocol/prf-sew-model-extensions`](https://github.com/Sew-Protocol/prf-sew-model-extensions) | See the `:with-sew` package pins below | External Sew model, runner, runtime, and economic extensions. Sew tests are owned by that repository set. |
+
+### `:with-sew` package pins
+
+| Package coordinate | Revision |
+|---|---|
+| `org.protocol-robustness/prf-sew-prf-runtime` | `e904825af68dd4893fde223cbc542132ff5f3b88` |
+| `org.protocol-robustness/prf-sew-protocol-model` | `ea1b9f87dd9aa827149d54227c8bc7645bae47e6` |
+| `org.protocol-robustness/prf-sew-runner` | `ad3ccee77d22a0d5bc8311ab7983f879b44cad8c` |
+| `org.protocol-robustness/prf-sew-pro-rata-slashing` | `e904825af68dd4893fde223cbc542132ff5f3b88` |
+| `org.protocol-robustness/prf-sew-pro-rata-economics` | `e904825af68dd4893fde223cbc542132ff5f3b88` |
+| `org.protocol-robustness/prf-core` override | `72c4048ffe217a16881faef370ffbb498516f161` |
 
 The coprocessor consumes `prf-canonical` at
 `5e2b520feca812b049ba397b7b3681963c66a48c` and
@@ -29,4 +43,4 @@ already prepared checkout; they do not perform Git or network operations.
 `PRF_COPROCESSOR_ROOT` may select a clean checkout at the exact pin.
 
 The source snapshot provenance and its golden vector identity are recorded in
-[`prf-coprocessor/PROVENANCE.md`](https://github.com/protocol-robustness/prf-coprocessor/blob/e2e4e9b25622c52eb028fc373a66e81b3982e933/PROVENANCE.md).
+[`prf-coprocessor/PROVENANCE.md`](https://github.com/protocol-robustness/prf-coprocessor/blob/80b8247146f828ee108d0d5f93368c6aa905c793/PROVENANCE.md).

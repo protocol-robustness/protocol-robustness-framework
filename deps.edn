@@ -46,7 +46,7 @@
     :paths/protocols     ["protocols_src" "protocols_src/test"]
     :paths/protocols-runtime ["protocols_src"]
     :paths/benchmark-data ["evaluation"]
-    :paths/dev           ["tooling/dev" "framework/test"]    ;; = dev + test
+    :paths/dev           ["tooling" "tooling/dev" "framework/test"]    ;; = dev + test
     :paths/src           ["framework/src" "framework/packages/prf-execution/clj/src"
                           "yield_runtime_src"]
      :paths/pro-rata-contract ["pro-rata/contract-source"]
@@ -415,6 +415,10 @@
    :telemetry-seed
    {:main-opts ["-m" "resolver-sim.db.telemetry-seed"]}
 
+   ;; Explorer aliases require the external Sew runtime because the seed
+   ;; projects Sew protocol state. Compose them with :with-sew, for example:
+   ;;   clojure -M:with-sew:explorer-seed
+   ;;   clojure -M:with-sew:explorer-metabase
    :explorer-seed
    {:extra-paths [:paths/dev :paths/protocols]
     :extra-deps {nrepl/nrepl                 {:mvn/version "1.3.1"}

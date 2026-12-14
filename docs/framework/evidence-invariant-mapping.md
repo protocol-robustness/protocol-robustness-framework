@@ -1,7 +1,7 @@
 # Evidence ↔ simulator invariant mapping
 
 Reference Validation Suite v1 uses **evidence invariant IDs** (kebab-case strings in
-`suites/reference-validation-v1/manifest.edn`). The Sew simulator uses **canonical
+`evaluation/suites/reference-validation-v1/manifest.edn`). The Sew simulator uses **canonical
 invariant IDs** (keywords in `resolver-sim.protocols.sew.invariants/canonical-ids`).
 
 The authoritative mapping lives in

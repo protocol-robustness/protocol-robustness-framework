@@ -109,7 +109,7 @@
  :qualification
  {:command "bash scripts/qualify_extension_core_api_v1.sh"
   :isolated-source-closure
-  {:source-content-set "sha256:76144d14b4a9ca411554d16874f508df4a745834c1e1cf8b00e5dc0658950f93"
+  {:source-content-set "sha256:85c21157dd214775c646b2cd8c5116c5a23310d02abe2edf5b6647edea4379e9"
    :tests 109
    :assertions 606
    :result :passed}

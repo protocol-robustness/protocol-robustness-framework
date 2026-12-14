@@ -5,12 +5,12 @@ in-memory store and a deployment-keyed filesystem store with process locks,
 atomic replacement, file and directory fsync, and restart recovery. Production
 world-store integration and external-chain atomicity are not implemented.
 Implementation:
-`src/resolver_sim/canonical_transition.clj` (canonical identity,
+`framework/src/resolver_sim/canonical_transition.clj` (canonical identity,
 fence/commit/replay/receipt boundary, independent receipt reconstruction,
 in-memory reference store, and durable filesystem store),
 `packages/sew-protocol-model/src/resolver_sim/cancellation/prospective.clj`
 (signed party intent and permit, ordinary SEW lifecycle adapter), and
-`src/resolver_sim/allocation/certified_cancellation.clj` (signed 2-of-3
+`framework/src/resolver_sim/allocation/certified_cancellation.clj` (signed 2-of-3
 certified allocation decision, pre-randomness cancellation, and a competing
 allocation-progress transition through the same world slot). Both adapters
 support a shared deployment world store when given the same store and key.

@@ -303,5 +303,5 @@ Phase 1 uses a static identity registry:
 - `scripts/forensic/quorum.py` — existing local quorum implementation
 - `scripts/forensic/self_test.py` — existing two-run determinism check
 - `docs/specs/RUN_REQUEST_SPEC_V1.md` — runner selection modes
-- `src/resolver_sim/run/criteria.clj` — `:quorum` selection mode (reserved)
-- `src/resolver_sim/run/overview.clj` — consensus eligibility marker
+- `framework/src/resolver_sim/run/criteria.clj` — `:quorum` selection mode (reserved)
+- `framework/src/resolver_sim/run/overview.clj` — consensus eligibility marker

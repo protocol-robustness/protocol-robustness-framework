@@ -192,7 +192,7 @@ Vector 7: Invalid — root mismatch
 
 Phase 2C Verification Vectors
 
-These vectors describe benchmark-level scenarios and the expected verifier behavior. They are consumed by `test/resolver_sim/benchmark/verify_test.clj`.
+These vectors describe benchmark-level scenarios and the expected verifier behavior. They are consumed by `framework/test/resolver_sim/benchmark/verify_test.clj`.
 
 Vector 8: Legacy run — no composition declared
 

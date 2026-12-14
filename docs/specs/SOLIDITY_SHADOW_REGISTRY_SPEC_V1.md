@@ -236,8 +236,8 @@ Return a human-readable summary string.
 
 | Document | Location |
 |---|---|
-| Registry source | `src/resolver_sim/definitions/solidity_shadow_registry.clj` |
-| Registry tests | `test/resolver_sim/definitions/solidity_shadow_registry_test.clj` |
+| Registry source | `framework/src/resolver_sim/definitions/solidity_shadow_registry.clj` |
+| Registry tests | `framework/test/resolver_sim/definitions/solidity_shadow_registry_test.clj` |
 | `bb shadow:check` task | `bb.edn` (line 447) |
 | `bb shadow:report` task | `bb.edn` (line 461) |
-| Protocol alignment status values | `src/resolver_sim/protocol_alignment.clj` |
+| Protocol alignment status values | `framework/src/resolver_sim/protocol_alignment.clj` |

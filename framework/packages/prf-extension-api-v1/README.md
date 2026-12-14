@@ -21,6 +21,12 @@ held-custody package suites.
 bash scripts/qualify_extension_core_api_v1.sh
 ```
 
+The qualification and `scripts/test_extension_packages.sh` resolve the sibling
+`prf-extensions` repository from a clean `git archive` snapshot of its
+committed `HEAD` by default. This prevents another agent's uncommitted sibling
+work from changing the result. Set `PRF_EXTENSIONS_REF` to qualify another
+committed revision or `PRF_EXTENSIONS_ROOT` to select a different clone.
+
 This qualifies the current source closure only. There is no published
 `org.protocol-robustness/prf-core` artifact or immutable package coordinate.
 The source review passed, but the GitHub publisher rejected the write required

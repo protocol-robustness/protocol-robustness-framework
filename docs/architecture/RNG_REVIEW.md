@@ -1,7 +1,7 @@
 # RNG Architecture Review & Reproducibility Contract
 
 **Date**: 2026-06-06  
-**Scope**: All `next-double`, `roll-double`, `(rand)`, and `Math/random` call sites in `src/resolver_sim/`  
+**Scope**: All `next-double`, `roll-double`, `(rand)`, and `Math/random` call sites in `framework/src/resolver_sim/`  
 **Status**: Applied (4 fixes), 3 deferred
 
 ---

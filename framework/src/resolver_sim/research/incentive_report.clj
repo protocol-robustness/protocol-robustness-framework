@@ -44,7 +44,7 @@
           candidate-model-check (when model
                                   (outcome/validate-manifest-against-model candidate model))
           variation-policies [(get-in baseline [:execution/variation-roots policy-variable])
-                               (get-in candidate [:execution/variation-roots policy-variable])]
+                              (get-in candidate [:execution/variation-roots policy-variable])]
           provenance-bindings
           {:baseline-model-valid? (true? (:valid? baseline-model-check))
            :candidate-model-valid? (true? (:valid? candidate-model-check))

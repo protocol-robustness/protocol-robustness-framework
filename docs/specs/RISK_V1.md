@@ -15,17 +15,17 @@ governed staged up-risking (via configuration lineage, no risk-budget schedule),
 and upgrade-specific risk budgets — without "financial VaR".
 
 Reference implementation:
-- `src/resolver_sim/risk/projection.clj` — `risk-projection.v1`
-- `src/resolver_sim/risk/limit_policy.clj` — `risk-limit-policy.v1` (authoritative)
-- `src/resolver_sim/risk/limit_evaluation.clj` — `risk-limit-evaluation.v1` (derived evidence)
-- `src/resolver_sim/risk/pro_rata_producer.clj` — first producer (general pro-rata)
-- `src/resolver_sim/risk/authority.clj` — authoritative consumption bridge
-- `src/resolver_sim/risk/admission.clj` — final authority/currentness admission store
-- `test/resolver_sim/risk/risk_kernel_test.clj`, `test/resolver_sim/risk/authority_test.clj`, `test/resolver_sim/risk/admission_test.clj`
+- `framework/src/resolver_sim/risk/projection.clj` — `risk-projection.v1`
+- `framework/src/resolver_sim/risk/limit_policy.clj` — `risk-limit-policy.v1` (authoritative)
+- `framework/src/resolver_sim/risk/limit_evaluation.clj` — `risk-limit-evaluation.v1` (derived evidence)
+- `framework/src/resolver_sim/risk/pro_rata_producer.clj` — first producer (general pro-rata)
+- `framework/src/resolver_sim/risk/authority.clj` — authoritative consumption bridge
+- `framework/src/resolver_sim/risk/admission.clj` — final authority/currentness admission store
+- `framework/test/resolver_sim/risk/risk_kernel_test.clj`, `framework/test/resolver_sim/risk/authority_test.clj`, `framework/test/resolver_sim/risk/admission_test.clj`
 
 The older SPEDS scenario-observation artifact that previously used the name
 `risk-projection.v1` is now `risk-observation.v1`
-(`src/resolver_sim/notebook_support/speds/risk.clj`,
+(`framework/src/resolver_sim/notebook_support/speds/risk.clj`,
 `docs/specs/RISK_OBSERVATION_SPEC_V1.md`). It is an observational/historical
 artifact, distinct from the generic loss-bearing exposure kernel below.
 

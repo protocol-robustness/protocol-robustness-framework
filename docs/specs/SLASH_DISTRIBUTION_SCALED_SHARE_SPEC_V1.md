@@ -191,7 +191,7 @@ event, and whether the numeric amount recomputes exactly.
 
 ## Test coverage
 
-`test/resolver_sim/economics/slash_distribution_test.clj` sections 20–22 cover
+`framework/test/resolver_sim/economics/slash_distribution_test.clj` sections 20–22 cover
 the primitive domain (zero rate, rounded-to-zero, full gross, remainder,
 equivalent ratios, values beyond `Long/MAX_VALUE`), evidence binding,
 zero-outcome classification, summary aggregation, and conservation-category

@@ -9,7 +9,7 @@
 
 The simulation uses **three active trajectory types** for falsification and
 robustness audits. They are defined as vocabulary constants in
-`src/resolver_sim/sim/trajectory.clj`:
+`framework/src/resolver_sim/sim/trajectory.clj`:
 
 ```clojure
 (def trajectory-types

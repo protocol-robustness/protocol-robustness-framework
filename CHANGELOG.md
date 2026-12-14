@@ -2,9 +2,29 @@
 
 ## Unreleased
 
+- Added `docs/SYSTEM_OVERVIEW.md` as the canonical core/extension overview and
+  refreshed the root-level docs for the post-extraction architecture. Superseded
+  Sew-specific root documents are preserved under `docs/archive/` with status
+  pointers. Re-baselined `docs/STABILITY_MANIFEST.edn` to the `framework/src`
+  layout; `:stability/scenario-schema` now covers only core scenario file
+  loading/parsing because the Sew runner and its scenario semantics are
+  externally owned. `bb stability:check` reports 10 unchanged surfaces.
+
+- `scripts/test_extension_packages.sh` and
+  `scripts/qualify_extension_core_api_v1.sh` now qualify the sibling
+  `prf-extensions` repository from a clean archive of its committed `HEAD`
+  (override with `PRF_EXTENSIONS_REF`/`PRF_EXTENSIONS_ROOT`), so uncommitted
+  sibling work cannot change the result. The current closure passes 109 tests /
+  606 assertions. `bb explorer:*` tasks now compose the external Sew runtime
+  (`:with-sew:explorer-seed` / `:with-sew:explorer-metabase`) and the corrected
+  `tooling`/`tooling/dev` source roots.
+
 - `bb test` now excludes Sew tests, Sew service checks, and the mixed protocol
   invariant sweep; its contract checks stay PRF-owned. `bb backstop` also
   stays on PRF checks. Both commands use SDKMAN's current Java installation.
+- `bb validate` loads notebooks with PRF dependencies only, records notebooks
+  requiring Sew namespaces as explicit skips, and rejects uncounted or
+  unexplained skips.
 - Added a root `scenarios/` compatibility link to `evaluation/scenarios/` for
   pinned notebook sources that still use the former path.
 

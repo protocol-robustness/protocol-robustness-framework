@@ -1,5 +1,10 @@
 # PRF extension core API v1
 
+> **Qualification note.** The extension test/qualification scripts now use a
+> clean archive of the sibling `prf-extensions` repository's committed `HEAD`
+> by default, so uncommitted sibling work cannot change the result. Override
+> with `PRF_EXTENSIONS_REF` or `PRF_EXTENSIONS_ROOT`.
+
 ## Purpose and status
 
 `resolver-sim.extensions.api.v1` is the general versioned source boundary for

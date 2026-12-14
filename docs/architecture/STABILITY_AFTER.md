@@ -170,7 +170,7 @@ treated as reference implementations for pattern 1 and pattern 2.
 - Content integrity and publisher/authenticity stages remain semantically
   distinct: content validity never implies publisher authenticity, and a
   tampered artifact yields `:content-hash-mismatch` regardless of other
-  stages (`test/resolver_sim/evidence/acceptance_test.clj:42-61`).
+  stages (`framework/test/resolver_sim/evidence/acceptance_test.clj:42-61`).
 
 ### Settlement custody attribution — pattern 2 (authoritative-state recomputation)
 
@@ -248,7 +248,7 @@ benchmark evidence/report surface.
 - `issue-certificate` never issues identity or a signer attestation for a
   rejected proposal; existing regression
   `issue-certificate-fails-closed-for-rejected-proposal`
-  (`test/resolver_sim/allocation/cli_test.clj:63`).
+  (`framework/test/resolver_sim/allocation/cli_test.clj:63`).
 - Pro-rata fairness is evaluated by closed-form checks from scenario runs;
   its ordinary claim result is explicitly `:assurance/evidence`. The narrow
   proof-profile admission path independently recomputes statements and the
@@ -301,14 +301,14 @@ benchmark evidence/report surface.
 
 ### D. Missing tests added
 
-- `test/resolver_sim/benchmark/integrity_test.clj`: runner-committed hash
+- `framework/test/resolver_sim/benchmark/integrity_test.clj`: runner-committed hash
   round-trips through `write-evidence` and verifies; tampered `:metrics`
   fails verification; missing `:evidence/hash` fails the gate; explicit
   `:evidence/commitment-version` selects exactly one scheme (`bundle-root.v2`
   ⇒ current, `bundle-root.v1` ⇒ legacy-v1); a declared version that does not
   match is rejected with no cross-scheme fallback; version-less bundles default
   to current; legacy sentinels are preserved by the tolerant reader.
-- `test/resolver_sim/benchmark/report_test.clj`: `build-report` fails closed
+- `framework/test/resolver_sim/benchmark/report_test.clj`: `build-report` fails closed
   on missing hash, tampered `:metrics`, and tampered `:claim-results`.
 
 ### E. Known limitations
@@ -377,7 +377,7 @@ benchmark evidence/report surface.
 
 - `docs/benchmarks/EVIDENCE_INTEGRITY_CONTRACT.md` — the `:bundle-root`
   commitment contract between writer, verifier, and report renderer.
-- `src/resolver_sim/evidence/acceptance.clj` — pattern-1 exemplar
+- `framework/src/resolver_sim/evidence/acceptance.clj` — pattern-1 exemplar
   (composed-stage acceptance derivation).
 - `protocols_src/resolver_sim/protocols/sew/invariants.clj` — pattern-2
   exemplar (settlement custody attribution recomputation).

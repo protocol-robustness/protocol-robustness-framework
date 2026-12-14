@@ -31,7 +31,7 @@ The same claim idea appears in both paths, but their registries, inputs, result 
 | Registry | Runtime location | Primary purpose | Identity model |
 |---|---|---|---|
 | Passive claim-definition registry | `resolver-sim.definitions.passive-registries` | Define evidence-node claim semantics, dependencies, evaluator entry points, and canonical definition hashes | Canonical claim-definition hash and conceptual/dependency hash |
-| Benchmark claim catalogue | `benchmarks/claim-registry.edn` | Describe benchmark claim purpose, property types, concepts, named invariants, and evaluator ID | Stable claim keyword; declarative catalogue entry |
+| Benchmark claim catalogue | `evaluation/benchmarks/claim-registry.edn` | Describe benchmark claim purpose, property types, concepts, named invariants, and evaluator ID | Stable claim keyword; declarative catalogue entry |
 | Benchmark evaluator registry | `resolver-sim.benchmark.claims/evaluator-registry` | Dispatch a claim ID to a scenario- or benchmark-scoped runnable evaluator | Claim ID equals evaluator ID by convention |
 | Attestor registry | Passive registries and attestation modules | Authorize identities and keys that sign/verify attestations | Canonical attestor registry entry and key authorization |
 | Evidence registry | `resolver-sim.evidence.chain` and post-run registry tooling | Index emitted artifacts/evidence hashes for a run | Registry hash and evidence/artifact hashes |
@@ -195,4 +195,4 @@ For a claim presented to an external reviewer, verify:
 - `docs/specs/BUNDLE_VERIFICATION_SPEC.md`
 - `docs/architecture/EVIDENCE_CHAIN_ARCHITECTURE.md`
 - `docs/architecture/BENCHMARK_EXECUTION_ARCHITECTURE.md`
-- `benchmarks/README.md`
+- `evaluation/benchmarks/README.md`

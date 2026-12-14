@@ -559,7 +559,7 @@ core.clj                     ← CLI entry point (impure shell)
   ├── protocols/             ← Adapter interfaces + implementations
   │   ├── protocol.clj       ← defprotocol definitions (pure)
   │   ├── registry.clj       ← Protocol lookup (side-effectful)
-  │   ├── sew.clj            ← SewProtocol adapter
+  │   ├── (external SewProtocol adapter, selected via :with-sew) ← protocol adapter
   │   ├── dummy.clj          ← DummyProtocol test double
   │   └── sew/*              ← Sew domain logic (pure)
   │
@@ -576,7 +576,7 @@ domain logic) is fully testable without a running database or filesystem.
 
 | Layer | Purity | Testable without I/O? |
 |-------|--------|-----------------------|
-| `protocols/sew/*` | Pure | Yes |
+| external protocol adapter packages | Pure by contract | Yes, via the adapter/capability contract |
 | `contract_model/replay/execution.clj` | Pure-ish | Yes (evidence is best-effort) |
 | `contract_model/replay/flags.clj` | Pure | Yes |
 | `contract_model/replay/checkpoints.clj` | Pure | Yes |
@@ -748,7 +748,7 @@ Higher-level analysis modules use the replay engine as an evaluator:
 | Module | Uses replay as | Located in |
 |--------|---------------|------------|
 | Trace-conditioned epsilon-SPE (`subgame-counterfactual`) | Calls `resume-from-snapshot` to fork at decision nodes, runs continuation traces | `scenario/subgame_counterfactual.clj` |
-| Mechanism property checks | Wraps replay result in equilibrium vocabulary | `scenario/equilibrium.clj`, `protocols_src/.../sew/equilibrium.clj` |
+| Mechanism property checks | Wraps replay result in equilibrium vocabulary | `scenario/equilibrium.clj`; protocol-specific validators in the owning package (Sew: external `Sew-Protocol/prf-sew-model-extensions`) |
 | Sew adversarial hill-climb | Evaluates each parameter set via Sew batch replay | `sew/adversarial_search.clj` |
 
 These layers are not part of the replay kernel. The architecture doc groups
@@ -761,19 +761,19 @@ core itself.
 
 ## 9. References
 
-- `src/resolver_sim/contract_model/replay.clj` — Public API: `replay-events` (pure), `replay-with-protocol` (I/O layer)
-- `src/resolver_sim/contract_model/replay/execution.clj` — Simulation loop
-- `src/resolver_sim/contract_model/replay/flags.clj` — Replay profile resolution
-- `src/resolver_sim/contract_model/replay/checkpoints.clj` — World checkpoints
-- `src/resolver_sim/protocols/protocol.clj` — Adapter interface definitions
-- `src/resolver_sim/protocols/registry.clj` — Protocol adapter registry
+- `framework/src/resolver_sim/contract_model/replay.clj` — Public API: `replay-events` (pure), `replay-with-protocol` (I/O layer)
+- `framework/src/resolver_sim/contract_model/replay/execution.clj` — Simulation loop
+- `framework/src/resolver_sim/contract_model/replay/flags.clj` — Replay profile resolution
+- `framework/src/resolver_sim/contract_model/replay/checkpoints.clj` — World checkpoints
+- `framework/src/resolver_sim/protocols/protocol.clj` — Adapter interface definitions
+- `framework/src/resolver_sim/protocols/registry.clj` — Protocol adapter registry
 - `src/resolver_sim/core/phases.clj` — Phase registration and dispatch
 - `src/resolver_sim/core.clj` — CLI entry point
 - `src/resolver_sim/io/scenario_runner.clj` — Scenario orchestration
-- `src/resolver_sim/sim/batch.clj` — MC batch runner
-- `src/resolver_sim/sim/engine.clj` — MC result schema
-- `src/resolver_sim/stochastic/dispute.clj` — Single MC trial
-- `src/resolver_sim/stochastic/economics.clj` — Shared formula layer
+- `framework/src/resolver_sim/sim/batch.clj` — MC batch runner
+- `framework/src/resolver_sim/sim/engine.clj` — MC result schema
+- `framework/src/resolver_sim/stochastic/dispute.clj` — Single MC trial
+- `framework/src/resolver_sim/stochastic/economics.clj` — Shared formula layer
 - `docs/architecture/ARCHITECTURE.md` — Overall namespace and layer map
 - `docs/architecture/EVIDENCE_DAG_ARCHITECTURE.md` — Evidence DAG architecture
 - `docs/architecture/EVIDENCE_CHAIN_ARCHITECTURE.md` — Evidence chain architecture

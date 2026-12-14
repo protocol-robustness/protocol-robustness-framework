@@ -65,7 +65,7 @@ safety claim.
 ## X, therefore Y conclusion definitions
 
 The canonical "X, therefore Y" definition artifact is `research-conclusion.v1`
-(`src/resolver_sim/benchmark/research_conclusion.clj`). It records an inference
+(`framework/src/resolver_sim/benchmark/research_conclusion.clj`). It records an inference
 as a content-addressed artifact:
 
 ```text
