@@ -28,7 +28,7 @@
   resolver-sim.hash.reference]
  :source-closure-audit
  {:method :static-namespace-require-graph
-  :package-owned
+  :candidate-contract-namespaces
   [resolver-sim.execution.api
    resolver-sim.execution.checkpoint]
   :direct-requires
