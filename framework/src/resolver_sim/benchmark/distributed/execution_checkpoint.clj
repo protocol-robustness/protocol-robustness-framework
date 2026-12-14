@@ -378,7 +378,7 @@
   (rooted :benchmark-execution-result-inventory-v1
           (:benchmark/chunks checkpoint)))
 
-(declare load-checkpoint load-recovery-receipt)
+(declare load-checkpoint load-recovery-receipt recovery-receipt)
 
 (defn- verify-lineage! [directory checkpoint]
   (let [predecessor-root (:benchmark/checkpoint-predecessor-root checkpoint)
@@ -390,7 +390,9 @@
       (let [predecessor (load-checkpoint directory predecessor-root)
             before (:execution/checkpoint-binding predecessor)
             after (:execution/checkpoint-binding checkpoint)
-            recovery (when recovery-root (load-recovery-receipt directory recovery-root))]
+            recovery (when recovery-root (load-recovery-receipt directory recovery-root))
+            reproduced-recovery (when recovery
+                                  (recovery-receipt predecessor checkpoint))]
         (when-not (recovery-compatible? predecessor checkpoint)
           (throw (ex-info "Benchmark checkpoint changes its frozen basis or regresses authority"
                           {:checkpoint/root (:benchmark/execution-checkpoint-root checkpoint)
@@ -412,7 +414,8 @@
                              (= (:checkpoint/fence-root after)
                                 (:recovery/fence-root recovery))
                              (= (result-inventory-root checkpoint)
-                                (:recovery/result-inventory-root recovery)))))
+                                (:recovery/result-inventory-root recovery))
+                             (= reproduced-recovery recovery))))
           (throw (ex-info "Benchmark recovery receipt does not bind its checkpoint lineage"
                           {:checkpoint/root (:benchmark/execution-checkpoint-root checkpoint)
                            :recovery-receipt/root recovery-root}))))))

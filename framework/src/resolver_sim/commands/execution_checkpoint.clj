@@ -3,6 +3,7 @@
   (:require [clojure.data.json :as json]
             [clojure.edn :as edn]
             [resolver-sim.benchmark.distributed.execution-checkpoint :as benchmark-checkpoint]
+            [resolver-sim.benchmark.distributed.result-store :as benchmark-result-store]
             [resolver-sim.contract-model.replay :as replay]
             [resolver-sim.io.content-addressed-store :as content-store]
             [resolver-sim.protocols.registry :as protocol-registry]
@@ -647,6 +648,51 @@
       (catch Exception error
         (failure-result :recover error (:json? options))))))
 
+(defn- verify-benchmark-recovery*
+  [{:keys [results checkpoint-dir checkpoint-root recovery-receipt-root fixed-chunk-set json?]}]
+  (when-not (every? string? [results checkpoint-dir checkpoint-root
+                             recovery-receipt-root fixed-chunk-set])
+    (throw (ex-info "Benchmark recovery verification requires result storage, checkpoint root, receipt root, and fixed chunk set"
+                    {:reason :missing-benchmark-recovery-inputs})))
+  (let [receipt (benchmark-checkpoint/load-recovery-receipt
+                 checkpoint-dir recovery-receipt-root)
+        lineage (benchmark-checkpoint/load-lineage checkpoint-dir checkpoint-root)
+        successor (peek lineage)
+        predecessor (when (> (count lineage) 1) (nth lineage (- (count lineage) 2)))
+        reproduced (when predecessor
+                     (benchmark-checkpoint/recovery-receipt predecessor successor))
+        _ (when-not (and predecessor
+                         (= recovery-receipt-root
+                            (:benchmark/recovery-receipt-root successor))
+                         (= recovery-receipt-root
+                            (:execution/recovery-receipt-root receipt))
+                         (= reproduced receipt))
+            (throw (ex-info "Benchmark recovery receipt does not reproduce from its retained checkpoint lineage"
+                            {:reason :benchmark-recovery-receipt-mismatch
+                             :checkpoint/root checkpoint-root
+                             :recovery-receipt/root recovery-receipt-root})))
+        retained-results (benchmark-checkpoint/verify-retained-results!
+                          successor
+                          (benchmark-result-store/filesystem-store results)
+                          (read-map fixed-chunk-set))]
+    (result {:valid? true
+             :checkpoint/profile :benchmark
+             :benchmark/execution-checkpoint-root checkpoint-root
+             :benchmark/run-id (:benchmark/run-id successor)
+             :checkpoint/lineage-roots
+             (mapv :benchmark/execution-checkpoint-root lineage)
+             :execution/recovery-receipt-root recovery-receipt-root
+             :recovery/receipt-matches-reproduction? true
+             :recovery/outcome (:recovery/outcome receipt)
+             :recovery/generation (:recovery/generation receipt)
+             :recovery/fence-root (:recovery/fence-root receipt)
+             :recovery/completed-results (:recovery/completed-results receipt)
+             :recovery/rejected-results (:recovery/rejected-results receipt)
+             :recovery/outstanding-work-roots (:recovery/outstanding-work-roots receipt)
+             :recovery/reexecuted-work-roots (:recovery/reexecuted-work-roots receipt)
+             :retained-results retained-results}
+            json?)))
+
 (defn verify-recovery
   [{:keys [manifest results checkpoint-dir recovery-receipt-root state-root generation fence-root
            dependencies checkpoint-profile json?] :as options}]
@@ -655,7 +701,12 @@
       (simulation-recovery-verify* options)
       (catch Exception error
         (failure-result :verify-recovery error json?)))
-    (try
+    (if (= "benchmark" (profile-name checkpoint-profile))
+      (try
+        (verify-benchmark-recovery* options)
+        (catch Exception error
+          (failure-result :verify-recovery error json?)))
+      (try
     (when-not (and (string? results) (string? checkpoint-dir))
       (throw (ex-info "Research recovery verification requires result and checkpoint directories"
                       {:reason :missing-research-recovery-storage})))
@@ -692,7 +743,7 @@
                   :recovery/conflicting-work-roots (:recovery/conflicting-work-roots actual)}]
       (result report json?))
       (catch Exception error
-        (failure-result :verify-recovery error json?)))))
+        (failure-result :verify-recovery error json?))))))
 
 (defn resume
   [{:keys [manifest results checkpoint-dir checkpoint-root scope state-root generation fence-root
