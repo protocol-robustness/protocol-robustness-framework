@@ -1277,7 +1277,7 @@ CP-S13	Recovery attempted after closure	Reopening rejected
 CP-S14	Multiple simulation branches	Common starting basis preserved
 CP-S15	Custom strategic checkpoint policy	Use-case-specific boundaries respected
 CP-S16	Mandatory checkpoint evidence emission fails	Qualified completion prevented
-CP-S17	Incompatible checkpoints compared	Invalid comparison prevented
+CP-S17	Incompatible checkpoints compared	Incompatible scope reported; invalid input rejected
 CP-S18	Conflicting certified network checkpoints	Conflict retained, no implicit fork choice
 CP-S19	Repeated reward evaluation after recovery	No duplicate obligation
 CP-S20	Payment occurred before interruption	No duplicate payment
