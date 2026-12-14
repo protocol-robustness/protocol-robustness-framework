@@ -26,8 +26,30 @@
  [resolver-sim.execution.checkpoint
   resolver-sim.hash.canonical
   resolver-sim.hash.reference]
+ :source-closure-audit
+ {:method :static-namespace-require-graph
+  :package-owned
+  [resolver-sim.execution.api
+   resolver-sim.execution.checkpoint]
+  :direct-requires
+  [resolver-sim.execution.checkpoint]
+  :transitive-prf-canonical-requires
+  [resolver-sim.hash.algorithm
+   resolver-sim.hash.canonical
+   resolver-sim.hash.reference]
+  :external-prf-canonical-requires
+  [prf.canonical.codec
+   prf.canonical.hash
+   prf.canonical.reference]
+  :non-package-runtime-dependencies
+  [clojure.set clojure.edn clojure.string java.security.MessageDigest]
+  :unrelated-framework-source-required? false
+  :independent-source-closure? false
+  :blockers [:execution-contract-source-remains-in-framework
+             :prf-canonical-coordinate-unpublished
+             :canonical-compatibility-facade-remains-host-owned]}
  :source-layout
  {:authoritative-implementation "framework/src/resolver_sim/execution/checkpoint.clj"
   :public-facade "framework/src/resolver_sim/execution/api.clj"
   :independent-source-closure? false
-  :reason :checkpoint-contract-and-canonical-dependency-remain-in-core}}
+  :reason :execution-source-not-relocated-and-canonical-package-coordinate-unpublished}}

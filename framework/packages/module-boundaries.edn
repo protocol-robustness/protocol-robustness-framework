@@ -132,7 +132,11 @@
    :api [:execution-checkpoint-binding.v1 :execution-recovery-receipt.v1
          :compare-executions]
    :qualification {:independent-source-closure? false
-                   :released-artifact? false}
+                   :released-artifact? false
+                   :static-source-closure-inventoried? true}
+   :source-closure-blockers [:execution-contract-source-remains-in-framework
+                             :prf-canonical-coordinate-unpublished
+                             :canonical-compatibility-facade-remains-host-owned]
    :depends-on #{:prf-canonical}}}
  :dependency-rules
  {:prf-canonical #{:prf-canonical :support}
