@@ -593,7 +593,8 @@
                  (throw (ex-info "Unsupported checkpoint comparison profile"
                                  {:reason :unsupported-checkpoint-profile
                                   :checkpoint/profile checkpoint-profile})))]
-    (result (assoc report :valid? (= :comparable (:comparison/status report)))
+    (result (assoc report :valid? (contains? #{:comparable :incompatible}
+                                            (:comparison/status report)))
             json?)))
 
 (defn compare-checkpoints [options]

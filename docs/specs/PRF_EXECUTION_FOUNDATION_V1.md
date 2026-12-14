@@ -397,6 +397,8 @@ Implementation increment (2026-12-14): Generic checkpoint comparison now validat
 
 Implementation increment (2026-12-14): Checkpoint CLI failure reports now always include a stable operation-level fallback reason when an exception has no domain reason, while preserving structured exception data where available. This makes storage and unexpected runtime failures machine-readable without obscuring more specific validation failures. The command namespace was loaded; no tests or qualification were run.
 
+Implementation increment (2026-12-14): The checkpoint comparison CLI now marks a report valid when comparison completed with a defined outcome, including incompatible scope, conflict, and incomplete evidence. Invalid input remains an invalid report. This keeps report validity separate from whether the checkpoints are comparable and preserves the spec's outcome vocabulary.
+
 Authority boundary: This amendment owns generic execution checkpoint and recovery mechanics: work/result retention, outstanding-work reconstruction, fencing, resume and execution evidence. It does not define application-instance identity, domain-specific starting or realised statements, accounting policy, economic closure, or research acceptance. Those remain owned by PRF Manifest Application and Execution V1 and the relevant domain contracts. An execution checkpoint may bind an application state root; it must not replace or reinterpret that state.
 Approach
 - Reuse existing checkpoint, coordination, evidence and authoritative progression mechanisms.
