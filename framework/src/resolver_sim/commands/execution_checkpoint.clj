@@ -1,5 +1,5 @@
 (ns resolver-sim.commands.execution-checkpoint
-  "CLI entry points for supported research and benchmark checkpoint profiles."
+  "CLI entry points for supported research, benchmark, and simulation checkpoint profiles."
   (:require [clojure.data.json :as json]
             [clojure.edn :as edn]
             [resolver-sim.benchmark.distributed.execution-checkpoint :as benchmark-checkpoint]
@@ -359,16 +359,26 @@
    :message (if (:valid? report) "checkpoint operation complete" "checkpoint operation failed")})
 
 (defn- failure-result [operation error json?]
-  (result (cond-> {:valid? false
-                   :checkpoint/operation operation
-                   :error (.getMessage error)}
-            (= operation :compare)
-            (assoc :comparison/status :invalid
-                   :comparison/outcome :invalid)
-            (instance? clojure.lang.ExceptionInfo error)
-            (assoc :failure/data (ex-data error)
-                   :failure/reason (:reason (ex-data error))))
-          json?))
+  (let [data (when (instance? clojure.lang.ExceptionInfo error)
+               (ex-data error))
+        fallback-reason (get {:create :checkpoint-create-failed
+                              :verify :checkpoint-verification-failed
+                              :compare :checkpoint-comparison-failed
+                              :recover :execution-recovery-failed
+                              :verify-recovery :recovery-verification-failed
+                              :resume :execution-resume-failed}
+                             operation
+                             :checkpoint-operation-failed)]
+    (result (cond-> {:valid? false
+                     :checkpoint/operation operation
+                     :error (.getMessage error)
+                     :failure/reason (or (:reason data) fallback-reason)}
+              (= operation :compare)
+              (assoc :comparison/status :invalid
+                     :comparison/outcome :invalid)
+              (instance? clojure.lang.ExceptionInfo error)
+              (assoc :failure/data data))
+            json?)))
 
 (defn- create*
   [{:keys [manifest results starting-basis-root state-root generation fence-root dependencies
