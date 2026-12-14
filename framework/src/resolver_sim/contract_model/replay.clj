@@ -144,6 +144,10 @@
   "Load and verify a durably retained simulation recovery receipt."
   replay-checkpoints/load-simulation-recovery-receipt)
 
+(def load-simulation-recovery-head
+  "Load the latest validated durable simulation recovery receipt for a checkpoint."
+  replay-checkpoints/load-simulation-recovery-head)
+
 (def load-simulation-event-result
   "Load and verify a durably retained simulation event-result projection."
   replay-checkpoints/load-simulation-event-result)
@@ -156,7 +160,8 @@
   "Root one simulation event as an execution work identity."
   replay-checkpoints/simulation-event-work-root)
 
-(declare resume-from-snapshot reproduce-execution-world-checkpoint)
+(declare resume-from-snapshot reproduce-execution-world-checkpoint
+         reproduce-simulation-recovery-receipt)
 
 (defn resume-from-execution-world-checkpoint
   "Resume replay from a persisted checkpoint after binding and live-state checks.
@@ -169,7 +174,7 @@
    durably retained before a successful recovery report is returned."
   [{:keys [protocol checkpoint checkpoint-lineage execution-checkpoint-root execution-manifest-root
            expected-resume-inputs-root starting-basis-root dependencies
-           recovery-authority recovery-store]}]
+           recovery-authority recovery-store recovery-authority-guard]}]
   (let [recovery-store-valid? (string? (:root recovery-store))
         persisted-lineage (when recovery-store-valid?
                             (try
@@ -212,16 +217,45 @@
                               false))
         reproduction (when binding-valid?
                        (reproduce-execution-world-checkpoint
-                        protocol persisted-lineage checkpoint))]
+                        protocol persisted-lineage checkpoint))
+        recovery-head (when (and binding-valid? recovery-store-valid?)
+                        (replay-checkpoints/load-simulation-recovery-head
+                         recovery-store execution-checkpoint-root))
+        recovery-head-reproduction
+        (when (= :available (:recovery/head-status recovery-head))
+          (reproduce-simulation-recovery-receipt
+           protocol recovery-store persisted-lineage checkpoint
+           (get-in recovery-head
+                   [:recovery/head :execution/recovery-receipt-root])))
+        recovery-head-valid?
+        (and (not= :unavailable (:recovery/head-status recovery-head))
+             (or (= :absent (:recovery/head-status recovery-head))
+                 (:valid? recovery-head-reproduction)))]
     (if (and binding-valid?
              (:valid? reproduction)
+             recovery-head-valid?
              (string? (:root recovery-store)))
-      (let [runtime-options
-            (assoc (:options replay-inputs)
-                   :execution/event-result-persist!
-                   (fn [event trace-entry]
-                     (replay-checkpoints/persist-simulation-event-result!
-                      recovery-store protocol event trace-entry)))
+      (let [runtime-state
+            (let [initial-progress {:trace (:trace replay-inputs)
+                                    :metrics (:metrics replay-inputs)}
+                  persist-progress!
+                  (fn [progress]
+                    (let [persist! #(replay-checkpoints/persist-simulation-recovery-receipt!
+                                     recovery-store protocol persisted-lineage checkpoint progress
+                                     recovery-authority)]
+                      (if recovery-authority-guard
+                        (recovery-authority-guard persist!)
+                        (persist!))))
+                  initial-evidence
+                  (persist-progress! initial-progress)
+                  latest-evidence (atom initial-evidence)]
+              [(assoc (:options replay-inputs)
+                      :execution/event-result-persist!
+                      (fn [_event _trace-entry progress]
+                        (reset! latest-evidence (persist-progress! progress))))
+               latest-evidence])
+            runtime-options (first runtime-state)
+            latest-evidence (second runtime-state)
             resumed (resume-from-snapshot protocol
                                           (:agents replay-inputs)
                                           (:protocol-params replay-inputs)
@@ -231,13 +265,7 @@
                                           (:trace replay-inputs)
                                           (:metrics replay-inputs)
                                           runtime-options)
-            recovery-evidence
-            (try
-              (replay-checkpoints/persist-simulation-recovery-receipt!
-               recovery-store protocol persisted-lineage checkpoint resumed recovery-authority)
-              (catch Exception error
-                {:recovery/evidence-error (ex-data error)
-                 :recovery/evidence-error-type (str (class error))}))]
+            recovery-evidence @latest-evidence]
         (if (:recovery/receipt-durable? recovery-evidence)
           (merge resumed
                  {:execution/checkpoint-root
@@ -257,11 +285,15 @@
                           :simulation-recovery-store-required
                           (not binding-valid?)
                           :simulation-checkpoint-binding-invalid
+                          (not recovery-head-valid?)
+                          :simulation-recovery-prior-evidence-invalid
                           (not (:valid? reproduction))
                           :simulation-checkpoint-reproduction-failed
                           :else :simulation-checkpoint-binding-invalid)
        :checkpoint/validation validation
        :checkpoint/reproduction reproduction
+       :recovery/prior-head-status (:recovery/head-status recovery-head)
+       :recovery/prior-reproduction recovery-head-reproduction
        :checkpoint/binding-valid? binding-valid?})))
 
 ;; ---------------------------------------------------------------------------

@@ -107,6 +107,20 @@
             (throw (ex-info "Simulation checkpoint state cannot be independently reproduced"
                             {:reason :simulation-checkpoint-reproduction-failed
                              :reproduction reproduction})))
+        prior-head (replay/load-simulation-recovery-head store checkpoint-root)
+        _ (when (= :unavailable (:recovery/head-status prior-head))
+            (throw (ex-info "Prior simulation recovery evidence is unavailable"
+                            {:reason :simulation-recovery/head-invalid
+                             :checkpoint/root checkpoint-root})))
+        prior-reproduction (when (= :available (:recovery/head-status prior-head))
+                             (replay/reproduce-simulation-recovery-receipt
+                              (:protocol context) store lineage (:checkpoint/artifact loaded)
+                              (get-in prior-head
+                                      [:recovery/head :execution/recovery-receipt-root])))
+        _ (when (and prior-reproduction (not (:valid? prior-reproduction)))
+            (throw (ex-info "Prior simulation recovery evidence cannot be independently reproduced"
+                            {:reason :simulation-recovery/prior-reproduction-failed
+                             :reproduction prior-reproduction})))
         authority-store (result-store/filesystem-store checkpoint-dir)
         authority (cond
                     (and (nil? generation) (nil? fence-root))
@@ -133,6 +147,12 @@
                     :dependencies (:dependencies context)
                     :recovery-authority {:generation (:checkpoint/generation authority)
                                          :fence-root (:checkpoint/fence-root authority)}
+                    :recovery-authority-guard
+                    #(result-store/with-claimed-authority
+                      authority-store
+                      {:generation (:checkpoint/generation authority)
+                       :fence-root (:checkpoint/fence-root authority)}
+                      %)
                     :recovery-store store})
         _ (result-store/claim-authority!
            authority-store {:generation (:checkpoint/generation authority)
@@ -159,6 +179,17 @@
            generation fence-root dependencies json?]}]
   (let [context (simulation-manifest-context manifest dependencies protocol)
         store (content-store/create-store checkpoint-dir)
+        head (when (or (nil? recovery-receipt-root)
+                       (= "latest" recovery-receipt-root))
+               (replay/load-simulation-recovery-head store checkpoint-root))
+        _ (when (and head (not= :available (:recovery/head-status head)))
+            (throw (ex-info "Latest simulation recovery evidence is unavailable"
+                            {:reason :simulation-recovery/head-unavailable
+                             :checkpoint/root checkpoint-root
+                             :head/status (:recovery/head-status head)})))
+        recovery-receipt-root (or (get-in head
+                                          [:recovery/head :execution/recovery-receipt-root])
+                                  recovery-receipt-root)
         loaded (replay/load-execution-world-checkpoint
                 store (:protocol context) checkpoint-root)
         _ (when-not (= :available (:checkpoint/status loaded))
@@ -172,6 +203,8 @@
         receipt-loaded (replay/load-simulation-recovery-receipt
                         store checkpoint-root recovery-receipt-root)
         receipt (:recovery/receipt receipt-loaded)
+        generation (or generation (:recovery/generation receipt))
+        fence-root (or fence-root (:recovery/fence-root receipt))
         _ (when-not (and (= (:manifest-root context) (:execution/manifest-root binding))
                          (= (:starting-basis-root context)
                             (:checkpoint/starting-basis-root binding))
@@ -497,6 +530,11 @@
     (when-not (and (string? results) (string? checkpoint-dir))
       (throw (ex-info "Research recovery verification requires result and checkpoint directories"
                       {:reason :missing-research-recovery-storage})))
+    (when-not (and (string? recovery-receipt-root)
+                   (integer? generation)
+                   (string? fence-root))
+      (throw (ex-info "Research recovery verification requires an explicit receipt root, generation, and fence root"
+                      {:reason :missing-research-recovery-authority})))
     (let [execution-manifest (read-map manifest)
           expected (checkpoint/load-recovery-receipt checkpoint-dir recovery-receipt-root)
           store (if (:recovery/result-inventory-root expected)

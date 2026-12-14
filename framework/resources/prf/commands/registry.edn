@@ -1995,16 +1995,16 @@
     :command/options [{:name "--manifest" :type :string :doc "Frozen research execution manifest EDN" :required true}
                       {:name "--results" :type :string :doc "Local content-addressed result store directory (required for research profile)"}
                       {:name "--checkpoint-dir" :type :string :doc "Checkpoint and recovery evidence directory" :required true}
-                      {:name "--recovery-receipt-root" :type :string :doc "Persisted recovery receipt root" :required true}
+                      {:name "--recovery-receipt-root" :type :string :doc "Persisted recovery receipt root; omit or use latest for the checkpoint-scoped recovery head"}
                       {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default) or simulation"}
                       {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}
                       {:name "--state-root" :type :string :doc "Expected current application-state root when checkpoint binds one"}
-                      {:name "--generation" :type :integer :doc "Recovery generation to reproduce" :required true}
-                      {:name "--fence-root" :type :string :doc "Recovery fence root to reproduce" :required true}
+                      {:name "--generation" :type :integer :doc "Expected recovery generation (inferred from the receipt for simulation)"}
+                      {:name "--fence-root" :type :string :doc "Expected recovery fence root (inferred from the receipt for simulation)"}
                       {:name "--dependencies" :type :string :doc "EDN map of semantic dependency IDs to roots"}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Independently reproduce a persisted research or simulation recovery receipt from its checkpoint and frozen manifest."}
+    :command/description "Independently reproduce a persisted research or simulation recovery receipt from its checkpoint and frozen manifest; simulation can resolve the latest receipt from the checkpoint-scoped head."}
 
    {:command/id :execution-resume
     :command/path ["execution" "resume"]

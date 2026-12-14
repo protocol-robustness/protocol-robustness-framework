@@ -5,6 +5,7 @@
    SPE fork replay only needs pre-decision worlds at configured decision seqs."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
+            [clojure.set :as set]
             [clojure.string :as str]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.execution.api :as execution-checkpoint]
@@ -30,6 +31,8 @@
 (defn- simulation-recovery-head-path [store checkpoint-root]
   (let [digest (subs checkpoint-root (count "sha256:"))]
     (io/file (:root store) (str ".simulation-" digest ".recovery-head.edn"))))
+
+(declare load-simulation-recovery-receipt)
 
 (defn- snapshot-root [protocol-id snapshot]
   (hash-ref/sha256-ref
@@ -429,8 +432,7 @@
          (string? protocol-id)
          (map? event)
          (map? trace-entry)
-         (= (select-keys event [:seq :agent :action :params])
-            (select-keys trace-entry [:seq :agent :action :params]))
+         (= (:seq event) (:seq trace-entry))
          (= (:simulation/event-root artifact)
             (simulation-event-work-root protocol-id event))
          (= (:simulation/event-result-root artifact)
@@ -461,6 +463,98 @@
      :simulation/event-result-root result-root
      :status (:status stored)
      :crash-durable? true}))
+
+(defn- simulation-recovery-process-lock [path]
+  (.computeIfAbsent simulation-recovery-head-locks path
+                    (reify Function (apply [_ _] (Object.)))))
+
+(defn load-simulation-recovery-head
+  "Resolve the checkpoint-scoped locator and validate its immutable receipt."
+  [store checkpoint-root]
+  (let [head-file (simulation-recovery-head-path store checkpoint-root)]
+    (if-not (.isFile head-file)
+      {:recovery/head-status :absent}
+      (try
+        (let [head (edn/read-string (slurp head-file))
+              expected-keys #{:artifact/schema :execution/checkpoint-root
+                              :execution/recovery-receipt-root
+                              :recovery/generation :recovery/fence-root}
+              receipt-root (:execution/recovery-receipt-root head)
+              loaded (load-simulation-recovery-receipt store checkpoint-root receipt-root)
+              receipt (:recovery/receipt loaded)
+              valid? (and (map? head)
+                          (= expected-keys (set (keys head)))
+                          (= simulation-recovery-head-schema (:artifact/schema head))
+                          (= checkpoint-root (:execution/checkpoint-root head))
+                          (hash-ref/valid-sha256-ref? receipt-root)
+                          (integer? (:recovery/generation head))
+                          (hash-ref/valid-sha256-ref? (:recovery/fence-root head))
+                          (= :available (:recovery/receipt-status loaded))
+                          (= receipt-root (:execution/recovery-receipt-root receipt))
+                          (= (:recovery/generation head) (:recovery/generation receipt))
+                          (= (:recovery/fence-root head) (:recovery/fence-root receipt)))]
+          (if valid?
+            {:recovery/head-status :available
+             :recovery/head head
+             :recovery/receipt receipt
+             :recovery/event-results (:recovery/event-results loaded)}
+            {:recovery/head-status :unavailable
+             :recovery/head-reason :malformed-or-unresolvable-head}))
+        (catch Exception error
+          {:recovery/head-status :unavailable
+           :recovery/head-reason :malformed-or-unresolvable-head
+           :recovery/head-error-type (str (class error))})))))
+
+(defn- persist-simulation-recovery-head!
+  [store checkpoint-root receipt]
+  (let [head-file (simulation-recovery-head-path store checkpoint-root)
+        lock-file (io/file (str (.getPath head-file) ".lock"))
+        lock-key (.getCanonicalPath lock-file)]
+    (.mkdirs (io/file (:root store)))
+    (locking (simulation-recovery-process-lock lock-key)
+      (with-open [file (RandomAccessFile. lock-file "rw")
+                  channel (.getChannel file)
+                  _file-lock (.lock channel)]
+        (let [prior-loaded (load-simulation-recovery-head store checkpoint-root)
+              prior (:recovery/receipt prior-loaded)
+              prior-completed (into {} (map (juxt :execution/work-root
+                                                    :execution/result-root)
+                                            (:recovery/completed-results prior)))
+              next-completed (into {} (map (juxt :execution/work-root
+                                                   :execution/result-root)
+                                           (:recovery/completed-results receipt)))
+              same-fence? (= (:recovery/fence-root prior)
+                             (:recovery/fence-root receipt))
+              monotonic? (and (every? (fn [[work-root result-root]]
+                                        (= result-root (get next-completed work-root)))
+                                      prior-completed)
+                              (set/subset? (set (:recovery/outstanding-work-roots receipt))
+                                           (set (:recovery/outstanding-work-roots prior))))]
+          (when (= :unavailable (:recovery/head-status prior-loaded))
+            (throw (ex-info "Simulation recovery head is present but invalid"
+                            {:reason :simulation-recovery/head-invalid
+                             :checkpoint/root checkpoint-root})))
+          (when (and prior
+                     (or (< (:recovery/generation receipt) (:recovery/generation prior))
+                         (and (= (:recovery/generation receipt) (:recovery/generation prior))
+                              (not same-fence?))
+                         (not monotonic?)))
+            (throw (ex-info "Simulation recovery head cannot move backwards or replace retained work"
+                            {:reason :simulation-recovery/head-regression
+                             :checkpoint/root checkpoint-root
+                             :prior-receipt-root
+                             (:execution/recovery-receipt-root prior)
+                             :next-receipt-root
+                             (:execution/recovery-receipt-root receipt)})))
+          (let [head {:artifact/schema simulation-recovery-head-schema
+                      :execution/checkpoint-root checkpoint-root
+                      :execution/recovery-receipt-root
+                      (:execution/recovery-receipt-root receipt)
+                      :recovery/generation (:recovery/generation receipt)
+                      :recovery/fence-root (:recovery/fence-root receipt)}]
+            (atomic-file/write-text! head-file (str (pr-str head) "\n"))
+            {:recovery/head head
+             :recovery/head-path (.getPath head-file)}))))))
 
 (defn persist-simulation-recovery-receipt!
   "Persist generic recovery evidence for a reproduced and resumed simulation.
@@ -495,6 +589,18 @@
                                               (vector? remaining-at-checkpoint))
                                      (- (count initial-events)
                                         (count remaining-at-checkpoint)))
+        prior-head (load-simulation-recovery-head store checkpoint-root)
+        _ (when (= :unavailable (:recovery/head-status prior-head))
+            (throw (ex-info "Simulation recovery head is present but invalid"
+                            {:reason :simulation-recovery/head-invalid
+                             :checkpoint/root checkpoint-root})))
+        prior-receipt (:recovery/receipt prior-head)
+        prior-results (:recovery/completed-results prior-receipt)
+        prior-count (count prior-results)
+        prior-event-results (:recovery/event-results prior-head)
+        prior-results-by-work (into {} (map (juxt :simulation/event-root identity)
+                                             prior-event-results))
+        replayed-prior-count (min prior-count (max 0 (or processed-count 0)))
         appended-trace (when (and (some? processed-count)
                                   (not (neg? processed-count))
                                   (<= (count initial-trace) (count final-trace)))
@@ -504,10 +610,21 @@
                                     (<= processed-count (count initial-events)))
                            (subvec initial-events 0 processed-count))
         alignment? (and (= processed-count (count appended-trace))
-                        (= (mapv #(select-keys % [:seq :agent :action :params])
-                                 processed-events)
-                           (mapv #(select-keys % [:seq :agent :action :params])
-                                 appended-trace)))
+                        (= (mapv :seq processed-events)
+                           (mapv :seq appended-trace)))
+        prior-prefix-valid?
+        (and (vector? final-trace)
+             (= prior-count (count prior-event-results))
+             (every? true?
+                     (map-indexed
+                      (fn [index event]
+                        (let [work-root (simulation-event-work-root protocol-id event)
+                              result (get prior-results-by-work work-root)]
+                          (and result
+                               (= event (:simulation/event result))
+                               (= (:simulation/trace-entry result)
+                                  (nth final-trace (+ (count initial-trace) index))))))
+                      (take replayed-prior-count initial-events))))
         trace-prefix? (and (vector? checkpoint-trace)
                            (<= (count checkpoint-trace) (count final-trace))
                            (= checkpoint-trace
@@ -540,6 +657,7 @@
                    (vector? final-trace)
                    (map? final-metrics)
                    alignment?
+                   prior-prefix-valid?
                    checkpoint-continuation-valid?
                    (integer? (:generation recovery-authority))
                    (hash-ref/valid-sha256-ref? (:fence-root recovery-authority)))
@@ -549,13 +667,27 @@
                        :lineage/valid? (:valid? checkpoint-lineage)
                        :trace/aligned? alignment?
                        :checkpoint/continuation-valid? checkpoint-continuation-valid?})))
-    (let [completed-results
+    (if (< processed-count prior-count)
+      {:recovery/receipt-root (:execution/recovery-receipt-root prior-receipt)
+       :recovery/receipt-artifact prior-receipt
+       :recovery/receipt-durable? true
+       :recovery/head (:recovery/head prior-head)
+       :recovery/completed-event-count prior-count
+       :recovery/outstanding-event-count
+       (count (:recovery/outstanding-work-roots prior-receipt))
+       :recovery/result-inventory-root
+       (:recovery/result-inventory-root prior-receipt)}
+    (let [newly-completed-results
           (->> (map (fn [event trace-entry]
                       (let [persisted (persist-simulation-event-result!
                                        store protocol event trace-entry)]
                         {:execution/work-root (:simulation/event-root persisted)
                          :execution/result-root (:simulation/event-result-root persisted)}))
-                    processed-events appended-trace)
+                    (subvec processed-events prior-count)
+                    (subvec appended-trace prior-count))
+               vec)
+          completed-results
+          (->> (concat prior-results newly-completed-results)
                (sort-by :execution/work-root)
                vec)
           outstanding-events (subvec initial-events processed-count)
@@ -580,7 +712,9 @@
                   store {:hash-reference root
                          :artifact receipt
                          :verify #(-> (execution-checkpoint/validate-recovery-receipt %)
-                                      :valid?)})]
+                                      :valid?)})
+          head (when (:crash-durable? stored)
+                 (persist-simulation-recovery-head! store checkpoint-root receipt))]
       (when-not (:crash-durable? stored)
         (throw (ex-info "Simulation recovery receipt was not durably installed"
                         {:reason :simulation-recovery/receipt-not-durable
@@ -588,9 +722,10 @@
       {:recovery/receipt-root root
        :recovery/receipt-artifact receipt
        :recovery/receipt-durable? true
+       :recovery/head (:recovery/head head)
        :recovery/completed-event-count (count completed-results)
        :recovery/outstanding-event-count (count outstanding-events)
-       :recovery/result-inventory-root inventory-root})))
+       :recovery/result-inventory-root inventory-root}))))
 
 (defn load-simulation-recovery-receipt
   "Load a durable simulation receipt and revalidate its retained event results."
