@@ -395,6 +395,8 @@ Implementation increment (2026-12-14): Researcher-challenge payout replay now tr
 
 Implementation increment (2026-12-14): Generic checkpoint comparison now validates the shape of a consumer-verified lineage claim against the checkpoint binding. A verified vector must contain unique roots, end at the compared checkpoint, and include its declared immediate predecessor; a root checkpoint cannot claim undeclared ancestors. This catches structurally false lineage claims before comparison, while independent persistence and receipt validation remain the checkpoint owner's responsibility. Namespace loading passed; no tests or qualification were run.
 
+Implementation increment (2026-12-14): Checkpoint CLI failure reports now always include a stable operation-level fallback reason when an exception has no domain reason, while preserving structured exception data where available. This makes storage and unexpected runtime failures machine-readable without obscuring more specific validation failures. The command namespace was loaded; no tests or qualification were run.
+
 Authority boundary: This amendment owns generic execution checkpoint and recovery mechanics: work/result retention, outstanding-work reconstruction, fencing, resume and execution evidence. It does not define application-instance identity, domain-specific starting or realised statements, accounting policy, economic closure, or research acceptance. Those remain owned by PRF Manifest Application and Execution V1 and the relevant domain contracts. An execution checkpoint may bind an application state root; it must not replace or reinterpret that state.
 Approach
 - Reuse existing checkpoint, coordination, evidence and authoritative progression mechanisms.
