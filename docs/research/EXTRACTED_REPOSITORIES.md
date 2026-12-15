@@ -19,7 +19,7 @@ qualification.
 | Package coordinate | Revision |
 |---|---|
 | `org.protocol-robustness/prf-sew-prf-runtime` | `e904825af68dd4893fde223cbc542132ff5f3b88` |
-| `org.protocol-robustness/prf-sew-protocol-model` | `ea1b9f87dd9aa827149d54227c8bc7645bae47e6` |
+| `org.protocol-robustness/prf-sew-protocol-model` | `9e07f12081cd3395191dc88981f01877a820f008` |
 | `org.protocol-robustness/prf-sew-runner` | `ad3ccee77d22a0d5bc8311ab7983f879b44cad8c` |
 | `org.protocol-robustness/prf-sew-pro-rata-slashing` | `e904825af68dd4893fde223cbc542132ff5f3b88` |
 | `org.protocol-robustness/prf-sew-pro-rata-economics` | `e904825af68dd4893fde223cbc542132ff5f3b88` |

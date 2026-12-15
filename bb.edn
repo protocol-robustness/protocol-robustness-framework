@@ -108,8 +108,10 @@ Example: bb cli scenario list --search yield"
 and fail on any that won't load. Catches silent source truncation where a file
 compiles standalone but is missing symbols referenced by consumers. Run before
 deploying notebooks so a corrupt repo never ships to the host.
-Usage: bb check:load [--roots src protocols_src]"
-    :task (apply shell "clojure" "-M:check" "-m" "scripts.check-load" *command-line-args*)}
+Usage: bb check:load [--roots src protocols_src]
+The classpath includes :with-sew: core commands and validation namespaces
+require the scenario runner, which is supplied by the Sew runner component."
+    :task (apply shell "clojure" "-M:check:with-sew" "-m" "scripts.check-load" *command-line-args*)}
 
    check
    {:doc "Run all corruption guards (check:load + check:defs + check:ownership) in sequence."
