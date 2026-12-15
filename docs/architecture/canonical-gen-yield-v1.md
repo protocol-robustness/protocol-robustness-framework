@@ -91,7 +91,7 @@ The API is `resolver-sim.yield.scenario-commitment`:
 
 ## Frozen vector
 
-`resources/test-vectors/gen-yield/materialized-v1.edn` freezes a real
+`framework/resources/test-vectors/gen-yield/materialized-v1.edn` freezes a real
 materialized scenario, its canonical bytes and its root. The root was
 independently checked as:
 

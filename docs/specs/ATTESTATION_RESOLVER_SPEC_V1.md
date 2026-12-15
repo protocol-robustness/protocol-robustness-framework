@@ -249,8 +249,8 @@ lookup step is replaced by bundle-local lookup when verifying bundles.
 |---|---|
 | Attestation record schema | `docs/specs/ATTESTATION_SPEC_V1.md` |
 | Attestation bundle format | `docs/specs/ATTESTATION_BUNDLE_SPEC_V1.md` |
-| Attestation integrity verification | `src/resolver_sim/evidence/attestation_integrity.clj` |
-| Attestation DAG nodes | `src/resolver_sim/evidence/attestation_dag.clj` |
-| Evidence node validation | `src/resolver_sim/evidence/node.clj` |
-| Resolver source | `src/resolver_sim/evidence/attestation_resolver.clj` |
-| Resolver tests | `test/resolver_sim/evidence/attestation_resolver_test.clj` |
+| Attestation integrity verification | `framework/src/resolver_sim/evidence/attestation_integrity.clj` |
+| Attestation DAG nodes | `framework/src/resolver_sim/evidence/attestation_dag.clj` |
+| Evidence node validation | `framework/src/resolver_sim/evidence/node.clj` |
+| Resolver source | `framework/src/resolver_sim/evidence/attestation_resolver.clj` |
+| Resolver tests | `framework/test/resolver_sim/evidence/attestation_resolver_test.clj` |

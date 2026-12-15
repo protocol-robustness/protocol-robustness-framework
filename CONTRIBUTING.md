@@ -169,13 +169,11 @@ The following rules apply:
 
 * A declared expected failure that is not exercised is reported as stale or unused and must be reviewed.
 
-* When changing summaries or other documented metadata for S01–S23, regenerate and review their table with:
-
-  ```bash
-  bb docs:scenarios
-  ```
-
-  This command updates only the S01–S23 table in `docs/scenarios.md`. It does not document later scenario families.
+* When changing summaries or other documented metadata for the historical
+  S01–S23 Sew suite, follow the owning Sew repository's documentation
+  workflow. The former PRF-generated table is archived at
+  `docs/archive/SEW_SCENARIO_INDEX.md`; see `docs/scenarios.md` for the current
+  PRF-owned evaluation layout.
 
 ## Adding a new invariant
 

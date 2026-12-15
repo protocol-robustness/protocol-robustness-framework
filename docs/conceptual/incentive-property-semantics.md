@@ -244,7 +244,7 @@ The three aliases (`empirical-strategy-dominance`, `bounded-nash-diagnostic`,
 `trace-conditioned-epsilon-spe`) intentionally share the underlying predicate of
 their canonical concept. As of this audit, dispatched results are labelled with the
 **requested** concept keyword (`:property`), not the parent's. Regression tests in
-`test/resolver_sim/scenario/equilibrium_test.clj` assert the alias result is
+`framework/test/resolver_sim/scenario/equilibrium_test.clj` assert the alias result is
 identical to the canonical result on all fields **except** `:property`, proving the
 shared implementation is labeling-only and that no pass/fail semantics changed.
 

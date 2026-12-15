@@ -111,10 +111,10 @@ The Python command was:
 
 ```sh
 python3 -m pytest -q \
-  test/forensic_python/test_golden_bundle.py \
-  test/forensic_python/test_golden_force_auth.py \
-  test/forensic_python/test_validate_dispatcher.py \
-  test/forensic_python/test_reproduce_protocol_state.py
+  framework/test/forensic_python/test_golden_bundle.py \
+  framework/test/forensic_python/test_golden_force_auth.py \
+  framework/test/forensic_python/test_validate_dispatcher.py \
+  framework/test/forensic_python/test_reproduce_protocol_state.py
 ```
 
 The deployment checks were:

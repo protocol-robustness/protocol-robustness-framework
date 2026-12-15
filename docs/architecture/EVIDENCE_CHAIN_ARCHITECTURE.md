@@ -178,10 +178,10 @@ evidence-registry-atom (merged: transition + index entries)
 
 | File | Role |
 |------|------|
-| `src/resolver_sim/evidence/chain.clj` | Registry atom, cursor, aggregation, reconciliation |
-| `src/resolver_sim/io/event_evidence.clj` | Evidence capture, disk persistence, normalization |
-| `src/resolver_sim/contract_model/replay.clj` | `replay-with-protocol` — scenario replay + snapshot capture |
-| `src/resolver_sim/evidence/capture.clj` | Evidence finalization, hash computation |
+| `framework/src/resolver_sim/evidence/chain.clj` | Registry atom, cursor, aggregation, reconciliation |
+| `framework/src/resolver_sim/io/event_evidence.clj` | Evidence capture, disk persistence, normalization |
+| `framework/src/resolver_sim/contract_model/replay.clj` | `replay-with-protocol` — scenario replay + snapshot capture |
+| `framework/src/resolver_sim/evidence/capture.clj` | Evidence finalization, hash computation |
 | `protocols_src/test/.../dispute_resolution_coverage_test.clj` | Coverage test with aggregation, reconciliation, aggregate cursor |
 
 ## Evidence Types

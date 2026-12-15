@@ -33,7 +33,7 @@ The Python verifier (`scripts/forensic/verify.py`) provides three verification l
 | Content | Claims, attestations, anchors, evidence-DAG inventory | Pure Python — no Clojure dependency |
 | Protocol-semantic | Protocol-specific lifecycle validation (dispatched by `:protocol` identity) | Pure Python — dispatcher + registered per-protocol validators |
 
-The committed golden-bundle fixture (`test/forensic_python/fixtures/golden-bundle.tar.gz`) is verified through the same public entry point used by an external reviewer, providing continuous cross-language compatibility validation.
+The committed golden-bundle fixture (`framework/test/forensic_python/fixtures/golden-bundle.tar.gz`) is verified through the same public entry point used by an external reviewer, providing continuous cross-language compatibility validation.
 
 ### Protocol-semantic validation
 

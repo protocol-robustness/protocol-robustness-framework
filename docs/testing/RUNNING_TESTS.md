@@ -94,7 +94,7 @@ and neither acquires the global lock.
 ### Unified artifact keep flag: `KEEP_TEST_ARTIFACTS`
 
 Every parallel runner — `scripts/parallel-test-runner`, `scripts/parallel-suite-runner`,
-the Sew package's `scripts.run-sew-tests`, and the temp-evidence helpers in `test/resolver_sim/test_util.clj` —
+the Sew package's `scripts.run-sew-tests`, and the temp-evidence helpers in `framework/test/resolver_sim/test_util.clj` —
 uses one keep flag:
 
 ```bash
@@ -530,8 +530,8 @@ with that source or CI fails.
 bb fixtures:sync
 # or: clojure -M:sync-trace-fixtures
 
-# Regenerate S01–S23 docs table from doc-summaries.clj
-bb docs:scenarios
+# The former S01–S23 table was Sew-generated and is archived; see
+# docs/scenarios.md for current scenario/evaluation ownership.
 ```
 
 Unit tests in `resolver-sim.io.scenario-fixture-parity-test` (included in `./scripts/test.sh unit`) check:

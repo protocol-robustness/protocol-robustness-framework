@@ -112,7 +112,7 @@ is not needed: `:review-round/hash` already commits the exact constituted seats.
 Introduced `researcher-decision.v2` (`build-signed-decision-v2`,
 `verify-signed-decision-v2`) which binds `:outcome/root` in the signed preimage
 under a **new domain separator** `RESEARCHER_DECISION_V2`
-(`src/resolver_sim/hash/canonical.clj`), per the ADR-0007 D5 schema-version
+(`framework/src/resolver_sim/hash/canonical.clj`), per the ADR-0007 D5 schema-version
 rule:
 
 ```clojure

@@ -3,7 +3,7 @@
 ## Certificate labels describe assessed positions
 
 The three-member research certificate reports descriptive consensus for
-assessed positions. In `src/resolver_sim/benchmark/review/three_member_certificate.clj`,
+assessed positions. In `framework/src/resolver_sim/benchmark/review/three_member_certificate.clj`,
 each consensus cell carries both `:assessed-count` and `:member-count`, plus
 the member groups that explain the result. `:unanimous` means all assessed
 positions agree; it does not imply that all three round members assessed the

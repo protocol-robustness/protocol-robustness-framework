@@ -1116,12 +1116,12 @@ MRC should not become a duplicate implementation of NCF-05 or Manifest V1. Exist
 
 24. Repository structure
 Proposed additions, subject to the initial reuse inventory:
-src/resolver_sim/manifest/
+framework/src/resolver_sim/manifest/
   resolution.clj
   composition.clj
   verification.clj
 
-test/resolver_sim/manifest/
+framework/test/resolver_sim/manifest/
   resolution_test.clj
   composition_test.clj
   adversarial_test.clj

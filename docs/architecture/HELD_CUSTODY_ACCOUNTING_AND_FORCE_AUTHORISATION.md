@@ -1,5 +1,12 @@
 # Held Custody Accounting and Force-Authorisation
 
+> **Ownership note.** The executable held-custody package is maintained in
+> `prf-extensions/packages/held-custody`; Sew-specific adapter behavior is in
+> the Sew-owned packages. Shared accounting projections and verification
+> primitives remain in PRF core. This document describes the mechanism, not a
+> claim that all implementation source lives in this repository. See
+> [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md).
+
 ## Purpose
 
 Sew tracks custody with an append-only held-adjustment ledger. It records why an amount entered or left custody, the token and workflow position affected, and the authorization that permits exceptional movement. This document explains the relationship between the ledger, settlement, derived final-held reporting, and force-authorisation.
@@ -38,7 +45,7 @@ flowchart TD
 A held adjustment is the **authoritative event**. The held-ledger index is not
 an independent ledger but a set of **deterministic cumulative projections** of
 that same event across five query and assurance dimensions
-(`src/resolver_sim/accounting/held_ledger_index.clj`):
+(`framework/src/resolver_sim/accounting/held_ledger_index.clj`):
 `:by-token`, `:by-position`, `:by-account`, `:by-owner`, `:by-workflow`.
 
 This is projection, not propagation between economic actors: indexing the same
@@ -278,11 +285,11 @@ Collecting `IERC20.balanceOf` values and binding them to a chain block, vault ad
 
 | Concern | Location |
 |---|---|
-| Ledger primitives, artifact derivation, reconstruction, final summary | `protocols_src/resolver_sim/protocols/sew/accounting.clj` |
-| Escrow creation, partial release, finalization, yield custody | `protocols_src/resolver_sim/protocols/sew/lifecycle.clj` |
-| Grant, revoke, and force-authorised execution actions | `protocols_src/resolver_sim/protocols/sew.clj` |
-| Pending-settlement finalization | `protocols_src/resolver_sim/protocols/sew/resolution.clj` |
-| Custody and force-authorisation invariants | `protocols_src/resolver_sim/protocols/sew/invariants.clj` |
+| Ledger primitives, artifact derivation, reconstruction, final summary | External Sew package accounting namespace; shared core projections in `framework/src/resolver_sim/accounting/` |
+| Escrow creation, partial release, finalization, yield custody | External Sew package `resolver-sim.protocols.sew.lifecycle` |
+| Grant, revoke, and force-authorised execution actions | External Sew package adapter and `prf-extensions/packages/held-custody` |
+| Pending-settlement finalization | External Sew package `resolver-sim.protocols.sew.resolution` |
+| Custody and force-authorisation invariants | External Sew package invariants; shared force-authorisation primitives in `framework/src/resolver_sim/assurance/` |
 | Ledger tests | `protocols_src/test/resolver_sim/protocols/sew/accounting_test.clj` |
 | Grant/execute/revoke/expiry and related-claims tests | `protocols_src/test/resolver_sim/protocols/sew/force_authorisation_test.clj` |
 

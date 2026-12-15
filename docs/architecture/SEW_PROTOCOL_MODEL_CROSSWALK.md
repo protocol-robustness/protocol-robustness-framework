@@ -1,5 +1,10 @@
 # Sew protocol model to Solidity crosswalk
 
+> **Status: Historical scope map.** The behavioral model now lives in the
+> Sew-owned repositories. Profile names such as `sew-protocol-model` below are
+> retained as historical context and are no longer defined in `profiles/`.
+> Current entry point: [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md).
+
 Status: initial scope map; not a conformance claim.
 
 sew-protocol-model names PRF's executable behavioral model. It is intended to

@@ -17,7 +17,7 @@ dependency pins are recorded in
 | `evaluation/scenarios/`, `evaluation/suites/`, and `evaluation/benchmarks/` | Inputs and workloads used to evaluate behavior. |
 | `evaluation/conformance/` | Conformance profiles, vectors, corpora, and release evidence. |
 | `evidence/` | Retained evidence and supporting material. |
-| `protocols_src/` and `protocols/` | Protocol-specific models, tests, and protocol definitions. |
+| `protocols_src/` | Remaining protocol-integration support code and tests. The Sew model is external. |
 | `data/prf/external-repositories.json` and `scripts/setup-prf-coprocessor.sh` | Pin and explicitly prepare the extracted Rust/SP1 proving repository. |
 | `examples/` and `docs/` | Demonstrations, architecture, and operator guidance. |
 | `etc/deployments/` | Deployment-specific configuration and retained release records. |

@@ -26,7 +26,7 @@ Useful functions:
 - `write-slash-allocation-vectors!`
 - `write-golden-vectors!`
 
-By default, writer functions emit generated artifacts under `results/test-vectors/pro-rata/`. Committed golden fixtures live in `resources/test-vectors/pro-rata/`.
+By default, writer functions emit generated artifacts under `results/test-vectors/pro-rata/`. Committed golden fixtures live in `framework/resources/test-vectors/pro-rata/`.
 
 ## Canonical schemas
 
@@ -87,7 +87,7 @@ Slash vectors include machine-readable invariants for:
 
 A future Foundry test can consume the committed JSON fixtures as follows:
 
-1. Load a vector from `resources/test-vectors/pro-rata/`.
+1. Load a vector from `framework/resources/test-vectors/pro-rata/`.
 2. Decode decimal-string amounts into `uint256`.
 3. Run the Solidity implementation with `input`.
 4. Compare Solidity output against `expected-output` canonical fields.

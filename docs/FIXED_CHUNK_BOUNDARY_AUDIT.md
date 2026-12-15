@@ -1,5 +1,10 @@
 # Fixed-chunk boundary audit
 
+**Status:** Point-in-time boundary audit for the benchmark execution and
+remote-worker material-distribution seam. The semantic boundaries remain
+relevant; it does not claim that a remote transport or placement engine has
+been selected or implemented.
+
 ## Boundary status
 
 The local runner path is:

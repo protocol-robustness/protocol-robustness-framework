@@ -2,12 +2,26 @@
 
 Primary project framing and status live in the root `../README.md`.
 
+**Start with [`SYSTEM_OVERVIEW.md`](SYSTEM_OVERVIEW.md)** for the current
+core/extension boundary and the map of functionality that has moved to
+first-party extensions or external repositories. Much of the older material in
+this tree describes the former monorepo layout; use the status notes below and
+the ownership map in
+[`research/EXTRACTED_REPOSITORIES.md`](research/EXTRACTED_REPOSITORIES.md)
+before relying on a path or command.
+
 ## Start here by task
 
 | Goal | Document |
 |---|---|
 | System overview (narrative) | `SYSTEM_OVERVIEW.md` |
 | System overview (technical / architecture) | `architecture/ARCHITECTURE.md` |
+| Extension and external repository ownership | `research/EXTRACTED_REPOSITORIES.md`, `research/REPOSITORY_LAYOUT.md` |
+| Versioned extension source APIs | `architecture/EXTENSION_CORE_API_V1.md` |
+| Extension package and capability model | `architecture/ADR-0005-framework-extension-packages.md` |
+| Shared first-party extension repository decision | `extensions/extension-repo-separation.md` |
+| Extraction status and migration plan | `research/PRF_EXTENSIONS_REPOSITORY_PLAN.md`, `research/PRF_CORE_EXTRACTION_READINESS.md` |
+| Current source-composition profiles | `profiles.md` |
 | Set up and run locally | `quickstart/README.md` |
 | Run validation suite | `testing/RUNNING_TESTS.md` |
 | Understand adapter / framework boundaries | `architecture/framework-boundaries.md` |
@@ -32,6 +46,49 @@ Primary project framing and status live in the root `../README.md`.
 | Stablecoin privacy policy, sensitivity integration, and Luna implementation tasks | `proposals/STABLECOIN_PRIVACY_POLICY.md`, `proposals/STABLECOIN_PRIVACY_POLICY_TASKS.md` |
 | Registry ownership, validation, and change rules | `reference/REGISTRIES.md` |
 | Runnable and visual examples | `../examples/README.md` |
+
+## Root-level document status
+
+These are the documents directly under `docs/`. The status labels describe the
+document itself, not necessarily the maturity of the implementation it covers.
+
+**Path note for the rest of the tree:** many documents under subdirectories
+predate the extraction and still show old source roots (`src/`, `test/`,
+`protocols_src/resolver_sim/protocols/sew`, `extensions/`, `benchmarks/`,
+`resources/`, `notebooks/`). Treat those as historical paths unless the
+document has been explicitly refreshed. Current roots are `framework/src`,
+`framework/test`, `yield_runtime_src`, `framework/resources`,
+`evaluation/benchmarks`, `evaluation/scenarios`, `evaluation/suites`, and the
+external repositories in `research/EXTRACTED_REPOSITORIES.md`. Do not use an
+old path as evidence that a capability still lives in this checkout.
+
+## Path note for the rest of the tree: many documents under subdirectories
+predate the extraction and still show old source roots (`src/`, `test/`,
+`protocols_src/resolver_sim/protocols/sew`, `extensions/`, `benchmarks/`,
+`resources/`, `notebooks/`). Treat those as historical paths unless the
+document has been explicitly refreshed. Current roots are `framework/src`,
+`framework/test`, `yield_runtime_src`, `framework/resources`,
+`evaluation/benchmarks`, `evaluation/scenarios`, `evaluation/suites`, and the
+external repositories in `research/EXTRACTED_REPOSITORIES.md`. Do not use an
+old path as evidence that a capability still lives in this checkout.
+
+| Document | Status | Notes |
+|---|---|---|
+| `SYSTEM_OVERVIEW.md` | Canonical | Current core/extension map and external ownership model |
+| `README.md` | Canonical | This index |
+| `ROBUSTNESS_FRAMEWORK.md` | Canonical | Framework replay, simulation, and evidence model; Sew-specific predecessor archived |
+| `ACCOUNTING_AND_LEDGER.md` | Canonical with extraction note | Shared accounting projections remain in core; held-custody mutation and Sew write surfaces are external |
+| `profiles.md` | Canonical | Current profile set; Sew profiles archived |
+| `scenarios.md` | Canonical navigation | PRF evaluation layout and evidence classification; Sew scenario tables archived |
+| `security-model.md` | Canonical | Framework threat model and extension trust boundaries; Sew predecessor archived |
+| `STABILITY.md` | Canonical | Stability policy; manifest re-baselined to `framework/src` layout |
+| `STABILITY_MANIFEST.edn` | Canonical data | 10 stability surfaces; `bb stability:check` currently reports all unchanged |
+| `community-participation.md` | Current command guide | Registry path updated to `evaluation/benchmarks/` |
+| `triage-tooling.md` | Current tool guide | Defaults now show `framework/src`, `framework/test`, `yield_runtime_src` |
+| `FIXED_CHUNK_BOUNDARY_AUDIT.md` | Point-in-time audit | Benchmark execution/remote-material boundary; no transport selected |
+| `run-and-report-provenance-audit.md` | Historical audit | Preserved findings; not current architecture or test-count evidence |
+| `xtdb-metabase-spike.md` | Experimental demo | Notebook source and Sew runtime are external; tasks compose the Sew-aware aliases and have been exercised end-to-end against local XTDB/Metabase |
+| `ANCHORED_SUMMARY.md` | Superseded pointer | Original Sew session note preserved under `archive/` |
 
 ## Specifications
 
@@ -189,6 +246,31 @@ Primary project framing and status live in the root `../README.md`.
 | `research/FORCE_AUTHORISATION_AND_CUSTODY_THREAT_MODEL.md` | Bounded force-authorisation, custody, and forensic-evidence threat model |
 | `requirements/sybil-mitigation-roadmap.md` | Sybil ring mitigation requirements |
 
+## Protocol-specific reference
+
+### Sew (dispute resolution / escrow / yield) — external model
+
+The Sew behavioral model, runner, and most Sew-specific tests are maintained in
+Sew-owned repositories and consumed through `:with-sew`. The documents below
+are retained as protocol reference and integration material; some describe the
+former in-repo source layout. For current ownership and pins, see
+[`research/EXTRACTED_REPOSITORIES.md`](research/EXTRACTED_REPOSITORIES.md) and
+the Sew package READMEs.
+
+| Document | Description |
+|---|---|
+| `protocols/sew/STATE_MACHINE_GENERATED.md` | Sew protocol state machine (canonical) |
+| `protocols/sew/TRANSITION_COVERAGE_GENERATED.md` | Sew transition coverage (canonical) |
+| `protocols/sew/sew_action_identifiers.md` | Sew action identifier reference |
+| `overview/REUSABLE_COMPONENTS.md` | Adapter/harness/fixture reuse guide |
+| `overview/OUTCOME_MODEL.md` | Cross-protocol outcome model and migration plan |
+| `overview/USE_OF_FUNDS.md` | Use-of-funds accounting contract |
+| `overview/CAPABILITY_STATUS.md` | Current capability, coverage, parity, and limitation matrix |
+| `overview/SEMANTIC_VOCAB.md` | Semantic vocabulary registry |
+| `overview/SEMANTIC_REGISTRY.edn` | Semantic registry EDN data |
+| `yield/YIELD_INVARIANTS.md` | Yield-general invariant catalog |
+| `yield/YIELD_BEARING_INVARIANTS.md` | Yield-bearing asset invariants |
+
 ### Proposed Solidity upgrades
 
 | Document | Description |
@@ -290,9 +372,21 @@ PRF pins that source under its optional `:notebooks` dependency alias. See
 - **Companion**: practical or narrowed companion to a canonical doc.
 - **Generated**: derived from identified source files; regenerate rather than edit directly. See `reference/GENERATED_DOCUMENTS.md`.
 - **Experimental**: describes a research, proposal, or unstable interface; not production or comprehensive-assurance evidence.
+- **Extracted**: the implementation is owned by a first-party extension or external repository; the document may describe an integration boundary or historical source location. Use the linked ownership/pin record for current source identity.
+- **Point-in-time audit**: preserved findings for a specific change set; not a current architecture or test-count claim.
 - **Archived**: historical context only; do not use for current implementation decisions.
 
 ## Historical and superseded
 
 Archived docs are in `archive/`. They document original reasoning and are preserved
 for reproducibility but must not be treated as current specification.
+
+Recently archived root documents:
+
+- `archive/SEW_ROBUSTNESS_FRAMEWORK.md` — former Sew/Kleros workbench and scenario counts;
+- `archive/SEW_SCENARIO_INDEX.md` — former S01–S23 index and F1–F12 narratives;
+- `archive/SEW_SECURITY_MODEL.md` — former Sew-specific simulator threat model;
+- `archive/SEW_PROFILES.md` — former `sew-protocol-model`, `sew-kernel`, and related profiles;
+- `archive/SEW_ANCHORED_SUMMARY_SESSIONS_5_6.md` — former Sew session log;
+- `archive/ARCHITECTURE_PRE_EXTRACTION.md` — former architecture and in-repo Sew namespace map;
+- `archive/CODEBASE_INDEX_PRE_EXTRACTION.md` — former codebase index and stability assessment.

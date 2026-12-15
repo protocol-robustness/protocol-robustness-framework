@@ -1,5 +1,11 @@
 # Settlement Lifecycle
 
+> **Status: Historical design document.** This document references the former
+> in-repo Sew source layout and line numbers. The Sew model and runner are now
+> externally owned; use the package sources for current line references. The
+> PRF/Sew conceptual boundary remains useful. Current entry point:
+> [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md).
+
 *Both PRF and Sew perspectives on how a payment moves from creation to finality.*
 
 ## 1. Overview
@@ -1065,12 +1071,12 @@ prevents hash collisions with other protocol features that use the same
 
 #### 3.5.7 Protocol-Independent Assurance Layer
 
-The `assurance/force_authorisation.clj` namespace (`src/resolver_sim/assurance/`)
+The `assurance/force_authorisation.clj` namespace (`framework/src/resolver_sim/assurance/`)
 provides protocol-independent validation that operates on plain data maps
 instead of a Sew world state.
 
 **Boundary guard** (file header): `MUST NOT import` any Sew namespaces.
-Enforced by a portability test at `test/resolver_sim/assurance/force_authorisation_portability_test.clj`.
+Enforced by a portability test at `framework/test/resolver_sim/assurance/force_authorisation_portability_test.clj`.
 
 ##### 3.5.7.1 Normalization Functions
 
@@ -1124,7 +1130,7 @@ Protocol-independent equivalent of `force-authorisations-lifecycle-consistent?`:
 
 #### 3.5.8 Evidence Contracts
 
-The `evidence/force_authorisation.clj` namespace (`src/resolver_sim/evidence/`)
+The `evidence/force_authorisation.clj` namespace (`framework/src/resolver_sim/evidence/`)
 defines protocol-independent schemas and temporal-ordering validators:
 
 ```clojure
@@ -1543,7 +1549,7 @@ A related-claims grant is valid when:
 #### 3.5.15 Protocol State Hashes in Bundle Root
 
 Force-authorisation state is included in the protocol-state witness for
-forensic verification.  From `src/resolver_sim/run/bundle_root.clj:197-234`:
+forensic verification.  From `framework/src/resolver_sim/run/bundle_root.clj:197-234`:
 
 ```clojure
 ;; In build-bundle-root:
@@ -1557,7 +1563,7 @@ forensic verification.  From `src/resolver_sim/run/bundle_root.clj:197-234`:
          (:force-authorisations protocol-state)))
 ```
 
-From `src/resolver_sim/hash/canonical.clj:1099-1106`:
+From `framework/src/resolver_sim/hash/canonical.clj:1099-1106`:
 ```clojure
 ;; The :protocol-state hash intent includes:
 :force-authorisations
@@ -1706,7 +1712,7 @@ registers the following claims:
 | `:force-authorisation/evidence-linkage` | (evidence linkage assertion) |
 | `:force-authorisation/expiry-enforced` | (expiry enforcement assertion) |
 
-The capability definition at `src/resolver_sim/benchmark/capabilities/force_authorisation.clj`:
+The capability definition at `framework/src/resolver_sim/benchmark/capabilities/force_authorisation.clj`:
 
 ```clojure
 (def capability-definition
@@ -1766,7 +1772,7 @@ Two canonical DR-FA scenarios plus one additional scenario:
 | **DR-FA-002-force-authorisation-expired** | `data/fixtures/traces/dr-fa-002-...` | Grant with short expiry → wait past expiry → execute rejected. Verifies `:force-authorisation-expired` |
 | **S64-force-refund-then-illegal-release-attempt** | `scenarios/edn/S64-...` | Force-authorised refund executed, then illegal release attempt rejected. Tests scope isolation after consumption |
 
-Suite registration at `src/resolver_sim/scenario/suites.clj:169-173`:
+Suite registration at `framework/src/resolver_sim/scenario/suites.clj:169-173`:
 ```clojure
 (def force-authorisation-scenario-ids
   ["DR-FA-001-force-authorisation-basic"
@@ -1805,12 +1811,12 @@ Available trace and golden files:
 | `protocols_src/.../Sew/invariants.clj` | 332-342 | `related-member-scope-hash` |
 | `protocols_src/.../Sew/invariants.clj` | 344-408 | `force-authorisations-lifecycle-consistent?` |
 | `src/resolver_sim/evidence/force_authorisation.clj` | 1-62 | Scope schema, envelope schema, temporal ordering validators |
-| `src/resolver_sim/assurance/force_authorisation.clj` | 1-246 | Normalization, `verify-authorisation-usable`, `verify-authorisation-lifecycle-consistency` |
-| `src/resolver_sim/run/bundle_root.clj` | 197-234 | Protocol state hashes for force-authorisations |
-| `src/resolver_sim/hash/canonical.clj` | 1099-1106 | `:force-authorisations` in `:protocol-state` hash intent |
+| `framework/src/resolver_sim/assurance/force_authorisation.clj` | 1-246 | Normalization, `verify-authorisation-usable`, `verify-authorisation-lifecycle-consistency` |
+| `framework/src/resolver_sim/run/bundle_root.clj` | 197-234 | Protocol state hashes for force-authorisations |
+| `framework/src/resolver_sim/hash/canonical.clj` | 1099-1106 | `:force-authorisations` in `:protocol-state` hash intent |
 | `src/resolver_sim/io/scenario_runner.clj` | 894-927 | `extract-protocol-state` force-authorisation merging |
-| `src/resolver_sim/benchmark/capabilities/force_authorisation.clj` | 1-73 | Capability definition, claim evaluators |
-| `src/resolver_sim/scenario/suites.clj` | 169-173 | `force-authorisation-scenario-ids` |
+| `framework/src/resolver_sim/benchmark/capabilities/force_authorisation.clj` | 1-73 | Capability definition, claim evaluators |
+| `framework/src/resolver_sim/scenario/suites.clj` | 169-173 | `force-authorisation-scenario-ids` |
 | `scripts/forensic/validate.py` | 1-460 | State hash presence, evidence lifecycle, orphan detection |
 | `docs/research/FORCE_AUTHORISATION_AND_CUSTODY_THREAT_MODEL.md` | 1-119 | Assets, actors, attacker model, safety properties |
 
@@ -2152,7 +2158,7 @@ closed predecessor, creating an unbroken chain of cryptographic evidence.
 
 #### 3.6.10 Verdict Policy Integration
 
-The verdict policy (`src/resolver_sim/run/verdict_policy.clj:177`) validates
+The verdict policy (`framework/src/resolver_sim/run/verdict_policy.clj:177`) validates
 lineage fields during artifact checking:
 
 - Optional lineage fields in held-custody artifacts are validated when present
@@ -2302,9 +2308,9 @@ portion carries their priority forward to the next liquidity event.
 | `yield_runtime_src/resolver_sim/yield/invariants.clj` | 390-420 | `closed-history-violations` invariant |
 | `yield_runtime_src/resolver_sim/yield/invariants.clj` | 548-580 | `deferred-state-violations` invariant |
 | `yield_runtime_src/resolver_sim/yield/invariants.clj` | 852-856 | Deferred position invariant registrations |
-| `src/resolver_sim/benchmark/packs/partial_fill/evidence.clj` | 43-72 | Deferred position evidence capture |
-| `src/resolver_sim/run/verdict_policy.clj` | 177 | Lineage field validation in artifacts |
-| `src/resolver_sim/hash/canonical.clj` | 1128-1135 | `:provenance` intent with `provenance-lineage` |
+| `framework/src/resolver_sim/benchmark/packs/partial_fill/evidence.clj` | 43-72 | Deferred position evidence capture |
+| `framework/src/resolver_sim/run/verdict_policy.clj` | 177 | Lineage field validation in artifacts |
+| `framework/src/resolver_sim/hash/canonical.clj` | 1128-1135 | `:provenance` intent with `provenance-lineage` |
 
 ---
 
@@ -2321,7 +2327,7 @@ during state-machine transition.
 ### 4.1 PRF Layer: TemporalDeadlines Protocol
 
 The PRF defines a protocol for deadline lookup in
-`src/resolver_sim/protocols/protocol.clj:66`:
+`framework/src/resolver_sim/protocols/protocol.clj:66`:
 
 ```clojure
 (defprotocol TemporalDeadlines
@@ -2401,7 +2407,7 @@ the same deadline.
 
 ### 4.3 PRF Replay Engine: Temporal Rules
 
-The replay engine (`src/resolver_sim/contract_model/replay/temporal.clj:32`) defines a
+The replay engine (`framework/src/resolver_sim/contract_model/replay/temporal.clj:32`) defines a
 `deadline-action-config` mapping each time-gated action to its deadline kind
 and boundary policy:
 
@@ -2484,7 +2490,7 @@ moment — but one side always can.
 ### 4.4 Complete Enforcement Flow in process-step
 
 The full processing pipeline for a single event is defined in
-`src/resolver_sim/contract_model/replay/execution.clj:288`:
+`framework/src/resolver_sim/contract_model/replay/execution.clj:288`:
 
 ```
 event = {:seq n, :time <ts>, :agent <id>, :action <str>, :params <map>}
@@ -2574,7 +2580,7 @@ race conditions and internal keeper operations.
 ### 4.5 Sew Layer: Time Model and Clock Semantics
 
 The Protocol Robustness Framework uses a discrete-step time model defined in
-`src/resolver_sim/time/context.clj`:
+`framework/src/resolver_sim/time/context.clj`:
 
 ```clojure
 ;; Temporal context stored in world[:context/time]:
@@ -2612,7 +2618,7 @@ The Protocol Robustness Framework uses a discrete-step time model defined in
 
 ### 4.6 Deadline Helper Functions
 
-All deadline arithmetic goes through `src/resolver_sim/time/deadlines.clj`:
+All deadline arithmetic goes through `framework/src/resolver_sim/time/deadlines.clj`:
 
 ```clojure
 (defn deadline
@@ -3534,8 +3540,8 @@ The lifecycle is tested across scenarios in the following categories:
 | `protocols_src/.../Sew/invariants.clj` | All Sew invariants including settlement-specific |
 | `protocols_src/.../Sew/invariants/settlement.clj` | Settlement-specific invariant predicates |
 | `protocols_src/.../Sew.clj` | Sew adapter `TemporalDeadlines` implementation (`deadline-for` with `:evidence-submission`, `:settlement`, `:appeal`, `:earliest-execution`) |
-| `src/resolver_sim/protocols/protocol.clj` | PRF interfaces (`SimulationAdapter`, `TemporalDeadlines`, `EconomicModel`, `AnalysisModule`) |
-| `src/resolver_sim/time/deadlines.clj` | Deadline arithmetic helpers (`deadline-expired?`, `before-deadline?`, `deadline`, `boundary-times`) |
-| `src/resolver_sim/contract_model/replay/temporal.clj` | `:deadline-enforcement` temporal rule, `deadline-action-config` mapping, boundary policy evaluation |
-| `src/resolver_sim/contract_model/replay/execution.clj` | `process-step` — temporal rule evaluation before action dispatch |
+| `framework/src/resolver_sim/protocols/protocol.clj` | PRF interfaces (`SimulationAdapter`, `TemporalDeadlines`, `EconomicModel`, `AnalysisModule`) |
+| `framework/src/resolver_sim/time/deadlines.clj` | Deadline arithmetic helpers (`deadline-expired?`, `before-deadline?`, `deadline`, `boundary-times`) |
+| `framework/src/resolver_sim/contract_model/replay/temporal.clj` | `:deadline-enforcement` temporal rule, `deadline-action-config` mapping, boundary policy evaluation |
+| `framework/src/resolver_sim/contract_model/replay/execution.clj` | `process-step` — temporal rule evaluation before action dispatch |
 | `scenarios/` | EDN and JSON scenario definitions for all lifecycle paths |

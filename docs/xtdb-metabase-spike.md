@@ -2,6 +2,15 @@
 
 **Status:** EXPLORER V1 (reproducible; no checked-in Metabase app state)
 
+> **Extraction note (updated 2026-12-15).** The canonical explorer notebook
+> lives in the extracted `prf-notebooks` repository and is selected through the
+> `:notebooks` alias. The `bb explorer:*` tasks compose the external Sew
+> runtime (`:with-sew:explorer-seed` / `:with-sew:explorer-metabase`) and the
+> corrected dev source roots. `explorer:seed`, `explorer:metabase`, and
+> `explorer:metabase:check` have been exercised against the local composed
+> XTDB/Metabase services. Running the demo still requires those services and
+> access to the pinned Git dependencies.
+
 **Question answered:** Can an ordinary analytics/browser tool (Metabase) expose
 XTDB's temporal SQL capabilities directly over XTDB's pgwire endpoint?
 
@@ -31,8 +40,9 @@ seed's correction timestamps change.
 
 Two complementary demo surfaces:
 
-- **Clerk** (`notebooks/xtdb_temporal_explorer.clj`) — canonical PRF explanation,
-  repo-versioned, tells the assurance story.
+- **Clerk** (`prf-notebooks: notebooks/xtdb_temporal_explorer.clj`, resolved via
+  `:notebooks`) — canonical PRF explanation, repo-versioned, tells the
+  assurance story.
 - **Metabase** — an ordinary external data tool, proving the XTDB data is freely
   explorable by anyone with a SQL editor.
 

@@ -261,7 +261,7 @@ authority, and the challenge server does not execute payout transactions.
 
 The V0 `:payout` action is only a reviewer-signed status record containing an
 external reference. The standalone
-[`researcher-challenge-payee`](../../src/resolver_sim/research/researcher_challenge_payee.clj)
+[`researcher-challenge-payee`](../../framework/src/resolver_sim/research/researcher_challenge_payee.clj)
 module can build and verify a researcher-signed recipient authorization bound
 to one replay-derived eligible obligation, reward amount, chain ID and
 instance root, asset ID and base-unit amount, and beneficiary address.
@@ -611,8 +611,8 @@ The repository also has a separate native-asset payout reference in
 [`BountySettlement.sol`](../../examples/assured-operations/src/BountySettlement.sol)
 and an Anvil-to-JSON-RPC qualification flow in
 [`verify_bounty_rpc.py`](../../examples/assured-operations/scripts/verify_bounty_rpc.py),
-backed by the [`rpc-observation` verifier](../../src/resolver_sim/economics/with_bounty/rpc_observation.clj)
-and [`obligation-settlement`](../../src/resolver_sim/economics/with_bounty/obligation_settlement.clj).
+backed by the [`rpc-observation` verifier](../../framework/src/resolver_sim/economics/with_bounty/rpc_observation.clj)
+and [`obligation-settlement`](../../framework/src/resolver_sim/economics/with_bounty/obligation_settlement.clj).
 That flow pays native currency and produces bounty-payable evidence; it remains
 separate from researcher reward obligations and uses a configured RPC observer
 rather than a consensus light client. The researcher ERC-20 adapter uses the

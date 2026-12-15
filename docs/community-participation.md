@@ -1,5 +1,10 @@
 # Community Participation — Thin Slice
 
+**Status:** Current command guide. The benchmark registry moved to
+`evaluation/benchmarks/registry.edn`; protocol-specific tasks may require the
+applicable extension dependencies. External participation does not make a
+result independently qualified or authorized.
+
 This guide describes how an external researcher or runner operator can
 participate in PRF benchmark execution, result publication, reproduction
 and challenge using the community participation layer.
@@ -77,7 +82,7 @@ specification and publishes a `TASK_ANNOUNCEMENT` message to the mailbox.
 The output includes the task reference needed for execution.
 
 The `:benchmark/id` must match a registered benchmark in
-`benchmarks/registry.edn`. The CLI uses it during `community:run` and
+`evaluation/benchmarks/registry.edn`. The CLI uses it during `community:run` and
 `community:reproduce` to resolve the correct benchmark manifest.
 
 **Task spec fields:**

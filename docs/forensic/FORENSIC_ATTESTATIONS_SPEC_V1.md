@@ -215,17 +215,17 @@ As of 2026-06-27, the `attestations/` directory is created empty by
 
 ## 7. References
 
-- `src/resolver_sim/evidence/attestation.clj` — Attestation builder,
+- `framework/src/resolver_sim/evidence/attestation.clj` — Attestation builder,
   signing payload, verify-attestation
-- `src/resolver_sim/evidence/attestation_registry.clj` — In-memory
+- `framework/src/resolver_sim/evidence/attestation_registry.clj` — In-memory
   attestation registry with query functions
-- `src/resolver_sim/evidence/attestation_node.clj` — Evidence node builder
+- `framework/src/resolver_sim/evidence/attestation_node.clj` — Evidence node builder
   for attestations
-- `src/resolver_sim/evidence/attestation_provenance.clj` — Provenance
+- `framework/src/resolver_sim/evidence/attestation_provenance.clj` — Provenance
   map schema and builder
-- `src/resolver_sim/evidence/attestation_emitter.clj` — Orchestrated
+- `framework/src/resolver_sim/evidence/attestation_emitter.clj` — Orchestrated
   emit pipeline
-- `src/resolver_sim/evidence/chain.clj` — `finalize-and-attest!`,
+- `framework/src/resolver_sim/evidence/chain.clj` — `finalize-and-attest!`,
   `register-additional-artifact!`
 - `schemas/attestation.v1.json` — Attestation JSON Schema
 - `docs/forensic/FORENSIC_CLAIMS_SPEC_V1.md` — Claim evaluation result spec

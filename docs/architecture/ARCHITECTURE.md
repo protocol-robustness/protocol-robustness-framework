@@ -4,7 +4,9 @@
 
 A framework for adversarial testing and robustness analysis of decentralised
 protocols — escrow, dispute resolution, coordination, multi-agent Ethereum
-protocols. The Sew Protocol is the main subject of the current simulation work.
+protocols. The framework is protocol-agnostic. Sew is the flagship external
+protocol package; core also ships `yield-v1` and `dummy` adapters and supports
+independently owned protocol and extension packages.
 
 The framework operates at two levels:
 
@@ -63,15 +65,11 @@ three distinct temporal notions:
 │              SimulationAdapter interface                        │
 │                          │                                      │
 │        ┌─────────────────┴──────────────────┐                  │
-│        │ SewProtocol                         │ DummyProtocol   │
-│        │ (protocols/sew.clj)                 │ (test double)   │
-│        │ Wires Sew domain logic into the     │                  │
-│        │ adapter interfaces.                 │                  │
-│        │                                     │                  │
-│        │  protocols/sew/*                    │                  │
-│        │  state_machine, lifecycle,          │                  │
-│        │  resolution, accounting,            │                  │
-│        │  invariants, authority, ...         │                  │
+│        │ Core adapters    │ External protocol packages           │
+│        │ yield-v1, dummy  │ e.g. Sew via :with-sew               │
+│        │                  │ Each supplies its own domain logic   │
+│        │                  │ and registers through the protocol   │
+│        │                  │ capability facade.                   │
 │        └─────────────────────────────────────┘                  │
 └─────────────────────────────────────────────────────────────────┘
                           │
@@ -84,8 +82,9 @@ three distinct temporal notions:
 ## Adapter interfaces
 
 The replay engine interacts with all protocols through three Clojure
-`defprotocol` interfaces defined in `protocols/protocol.clj`. The engine
-checks `satisfies?` at runtime for the optional ones.
+`defprotocol` interfaces defined in
+`framework/src/resolver_sim/protocols/protocol.clj`. The engine checks
+`satisfies?` at runtime for the optional ones.
 
 ### 1. `SimulationAdapter` — mandatory
 
@@ -138,135 +137,92 @@ validation. Used in equilibrium-concept validation suites.
 
 ---
 
-## How Sew plugs in
+## How protocols plug in
 
-`protocols/sew.clj` defines `SewProtocol`, a Clojure `deftype` that
-implements all three adapter interfaces. It is the glue layer between the
-framework and the Sew domain logic.
+Core defines protocol adapter contracts; it does not own a complete protocol
+implementation. Sew is the flagship external protocol package, maintained in
+`Sew-Protocol/prf-sew-model-extensions` and selected through `:with-sew`.
 
-**`SewProtocol` does not contain domain logic.** It delegates:
+A protocol package supplies:
 
-- `dispatch-action` → `apply-action` multimethod (in `protocols/sew.clj`),
-  which dispatches by action string to `protocols/sew/lifecycle.clj`,
-  `protocols/sew/resolution.clj`, `protocols/sew/accounting.clj`, etc.
-- `check-invariants-*` → `protocols/sew/invariants.clj`
-- `compute-projection` → `protocols/sew/diff.clj`
-- `advisory` → `protocols/sew/advisory.clj`
-- `summarise-batch` → `protocols/sew/db.clj`
+- a `SimulationAdapter` implementation (the mandatory replay contract);
+- optional `EconomicModel` and `AnalysisModule` implementations;
+- protocol-owned action dispatch, state transitions, invariants, and
+  projections;
+- optional package-owned bootstrap code that registers the adapter and any
+  protocol capabilities.
 
-The Sew domain logic lives in `protocols/sew/*` (pure functions, no I/O).
-`SewProtocol` assembles those functions behind the adapter interface.
+The adapter must keep protocol semantics pure. It must not derive state
+transitions from hidden filesystem, network, database, wall-clock, or
+process-global state. Domain logic may live in the protocol package rather than
+in this repository.
 
 ### Protocol registry
 
-`protocols/registry.clj` maps core protocol IDs to adapter instances. Optional
-protocols register through package-owned bootstraps. The replay engine looks
-up adapters by ID at runtime.
+`framework/src/resolver_sim/protocols/registry.clj` maps core protocol IDs to
+adapter instances. Optional protocols register through package-owned
+bootstraps and the versioned
+`resolver-sim.extensions.api.protocol.v1` capability facade. The replay engine
+looks up adapters by ID at runtime.
+
+Core IDs:
 
 ```clojure
 {"yield-v1" resolver-sim.protocols.yield/protocol
  "dummy"    resolver-sim.protocols.dummy/protocol}
 ```
 
-The generic registry has no default protocol. Generic entry points must
-receive a protocol ID explicitly; the Sew package registers that adapter when
-available. `yield-v1` currently uses file-backed yield
-scenarios.
+There is no default protocol. Generic entry points must receive a protocol ID
+explicitly; the Sew package registers `sew-v1` when the `:with-sew` dependency
+set is selected.
 
 ---
 
 ## Namespace map
 
+The current source map is organized by ownership boundary rather than by a
+single protocol's internals:
+
+```text
+framework/src/resolver_sim/
+  contract_model/       deterministic replay harness (pure, protocol-agnostic)
+  protocols/            adapter contracts and core adapters
+    protocol.clj          SimulationAdapter, EconomicModel, AnalysisModule
+    registry.clj          protocol-id -> lazily resolved adapter instance
+    yield.clj             yield-v1 file-backed adapter
+    dummy.clj             test adapter
+    common/               shared actor-resolution helpers
+    research/             research adapter/runner extensions
+  extensions/           package manifests, capability registry, frozen
+                        resolution, lockfiles, invocation envelopes,
+                        and versioned API facades
+  composition/          capability combination, compilation, plans,
+                        execution, obligations, and comparability
+  economics/            canonical payoff and economics calculations
+  evidence/             evidence records, chains, attestations, registries
+  assurance/            authority, admission, and verification boundaries
+  pro_rata/             PRF host integration for portable allocation
+  stochastic/ sim/      statistical and adversarial simulation
+  db/                   XTDB persistence (imperative shell)
+  io/                   file and artifact I/O (imperative shell)
+  cli/ commands/        registry-backed CLI and command handlers
+  server/               gRPC server and session management
+  tools/                repository maintenance utilities
+
+yield_runtime_src/
+  resolver_sim/yield/   portable yield state, accounting, modules, risk,
+                        and evidence runtime
+
+protocols_src/
+  resolver_sim/         remaining protocol-integration support code;
+                        not the Sew behavioral model
 ```
-src/resolver_sim/
 
-  contract_model/         ← Replay engine (pure, protocol-agnostic)
-    replay.clj              Scenario execution harness; calls SimulationAdapter
-                            methods; owns metrics accumulation and trace output.
-                            Does not know about escrow, disputes, or bonds.
-
-  protocols/              ← Adapter interfaces + implementations (all pure)
-    protocol.clj            Defines SimulationAdapter, EconomicModel, AnalysisModule
-    registry.clj            Maps protocol-id → lazily resolved adapter instance
-    sew.clj                 SewProtocol adapter (wires sew/* into the interfaces)
-    yield.clj               YieldProviderProtocol adapter for file-backed yield scenarios
-    dummy.clj               DummyProtocol test double (always-pass, no domain logic)
-
-    common/
-      action_context.clj    Shared actor-resolution helpers
-
-    sew/                  ← Sew domain logic (pure functions, no I/O)
-      state_machine.clj     Escrow FSM: allowed-transitions graph, apply-transition!
-      lifecycle.clj         Escrow lifecycle actions (create, release, cancel, dispute)
-      resolution.clj        Dispute resolution (execute-resolution, escalate, settle)
-      accounting.clj        Fee/bond/slashing arithmetic; fund conservation checks
-      authority.clj         Resolver authority checks; Kleros module integration
-      invariants.clj        Protocol post-conditions (30+ invariants)
-      invariants/
-        accounting.clj      Accounting sub-invariants (FoT, projection hash)
-      types.clj             World-state shape, constructors, accessors, constants
-      diff.clj              World-state hashing and EVM differential testing helpers
-      trace_metadata.clj    Transition/effect/resolution type vocabulary
-      registry.clj          Resolver stake/bond registry
-      invariant_runner.clj  In-process deterministic scenario runner
-      invariant_scenarios.clj Scenario definitions for the deterministic suite
-      runner.clj            Top-level live-simulation trial runner
-      action_context.clj    Sew-specific actor-resolution helpers
-      advisory.clj          Action suggestions and attack-surface signals
-      projection.clj        Formal projection helpers
-      equilibrium.clj       Equilibrium concept validators
-      compat.clj            Action-name normalisation (legacy aliases)
-      db.clj                Batch summarisation helpers (pure)
-      io/
-        trace_export.clj    Trace export helpers
-
-    sew/research_models/  ← Sew-specific research models (pure)
-      bribery_markets.clj, contingent_bribery.clj, delegation.clj
-      escalation_economics.clj, evidence_spoofing.clj
-      information_cascade.clj, panel_decision.clj, resolver_ring.clj
-
-    sew/yield/            ← Yield module integration (pure)
-      invariants.clj, policy.clj
-
-  stochastic/             ← Statistical/economic models (pure)
-    economics.clj, dispute.clj, decision_quality.clj, rng.clj, types.clj
-    bribery_markets.clj, contingent_bribery.clj, correlated_failures.clj
-    delegation.clj, difficulty.clj, escalation_economics.clj
-    evidence_costs.clj, evidence_spoofing.clj, information_cascade.clj
-    liveness_failures.clj, panel_decision.clj, resolver_ring.clj
-
-  sim/                    ← Simulation phases (pure Monte Carlo sweeps)
-    phase_o.clj … phase_ai.clj   One file per hypothesis phase
-    engine.clj                   Phase harness (make-result, run-parameter-sweep)
-    batch.clj, sweep.clj         Batch/sweep runners
-    fixtures.clj                 Fixture suite runner (run-suite, list-suites)
-    minimizer.clj                Trace minimisation (failing trace → 1-minimal subset)
-    trajectory.clj               Equity/spread/displacement trajectory helpers
-    multi_epoch.clj              Multi-epoch reputation simulation
-    adversarial.clj, waterfall.clj, governance_impact.clj
-
-  governance/             ← Governance rule models (pure)
-  adversaries/            ← Adversary strategy models (pure)
-    strategy.clj            Adversary defprotocol
-    ring_attacker.clj       RingAttack adversary
-  oracle/                 ← Detection models (pure)
-  economics/              ← Canonical payoff calculations (pure)
-  canonical/              ← Canonical action vocabulary (pure)
-
-  db/                     ← Imperative shell: XTDB persistence
-    store.clj               sim_trial_results + sim_entity_events table ops
-    telemetry.clj           Adapter: sew/runner output → XTDB writes
-
-  io/                     ← Imperative shell: file I/O
-    params.clj              Load and validate EDN params
-    results.clj             Write CSV / EDN / metadata
-    trace_store.clj         Trace persistence
-    trace_export.clj        Trace export helpers
-
-  server/                 ← gRPC server + session management
-  notebooks/              ← Notebook data helpers (read-only)
-  core.clj                ← CLI entry point (imperative shell; dispatch only)
-```
+Protocol-specific domain logic, including Sew's state machine, accounting,
+resolution, scenarios, and tests, is owned by the external protocol packages.
+See [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md) and
+[`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md)
+for the current ownership and pins.
 
 ---
 
@@ -296,12 +252,12 @@ IMPERATIVE SHELL (effectful)
 |-----------|-----------|----------------|
 | `protocols/protocol.clj` | nothing | everything else |
 | `contract_model/*` | `protocols/protocol` | anything else |
-| `protocols/sew/*` | `protocols/protocol`, `contract_model/*` | `sim/*`, `db/*`, `io/*` |
-| `protocols/dummy` | `protocols/protocol` | everything else |
+| `protocols/dummy.clj` | `protocols/protocol` | everything else |
+| external protocol adapters | `protocols/protocol`, `extensions.api.protocol.v1`, own package namespaces | core implementation namespaces outside versioned facades |
 | `stochastic/*` | nothing outside `stochastic/` | everything else |
 | `sim/*` | `contract_model/*`, `protocols/*`, `stochastic/*`, `governance/*`, `adversaries/*`, `oracle/*` | `db/*`, `io/*` |
 | `governance/*`, `adversaries/*`, `oracle/*` | `stochastic/*` only | `db/*`, `io/*` |
-| `db/*` | `contract_model/*`, `protocols/sew/*`, `evaluation.xtdb` | `sim/*` |
+| `db/*` | `contract_model/*`, protocol adapters | `sim/*` |
 | `io/*` | `stochastic/*`, `sim/*` | `db/*` |
 | `core.clj` | everything | — |
 
@@ -331,29 +287,29 @@ side effects.
 
 | Mode | What runs |
 |------|-----------|
-| `all` (default) | unit tests + deterministic invariant suite + fixture suites |
+| `all` (default) | PRF-owned unit, invariant, and fixture targets; Sew tests are excluded |
 | `unit` | Clojure unit tests only |
-| `invariants` | `clojure -M:run -- --invariants --protocol sew-v1` (S01–S41, ~1 s, no server required) |
+| `invariants` | PRF-owned deterministic invariant target |
 | `suites` | Fixture suites (all-invariants + equilibrium-validation) |
 
 Unit test namespaces:
-- `test/resolver_sim/protocols/sew/*_test.clj` — state machine, invariants, lifecycle
-- `test/resolver_sim/contract_model/replay_bridge_test.clj` — kernel bridge
-- `test/resolver_sim/protocols/protocol_adapter_test.clj` — SewProtocol + DummyProtocol interface parity
+- `framework/test/resolver_sim/protocols/protocol_adapter_test.clj` — adapter interface parity
+- `framework/test/resolver_sim/contract_model/` — replay kernel tests
+- external Sew package test roots — state machine, invariants, lifecycle, and scenarios (selected with `:with-sew`)
 
-Integration tests in `test/resolver_sim/db/` require a live XTDB instance on localhost:5432.
+Integration tests in `framework/test/resolver_sim/db/` require a live XTDB instance on localhost:5432.
 
 ---
 
-## Cross-project coupling (eval-engine)
+## External integration boundary
 
-The Protocol Robustness Framework depends on `eval-engine` as a local dep:
-```clojure
-og/eval-engine {:local/root "../og/eval-engine"}
-```
-
-Only `resolver-sim.db.*` may import `evaluation.xtdb`. The rest of the
-codebase is decoupled from eval-engine.
+Protocol adapters and optional integrations must keep their dependencies
+explicit. A protocol package may depend on the versioned PRF extension
+facades; core must not acquire a reverse dependency on that protocol
+implementation. External persistence, evaluation, or notebook integrations
+are optional unless the selected workflow declares them. The current
+ownership and pin map is in
+[`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md).
 
 ---
 
@@ -398,8 +354,10 @@ tests without a live XTDB instance.
 | `resolver-sim.protocols.registry` | Adapter Contract | Adapter registry/wiring boundary. |
 | `resolver-sim.protocols.common.*` | Framework Substrate | Reusable adapter flow-control wrappers. |
 | `resolver-sim.protocols.dummy` | Adapter Contract | Minimal reference for adapter conformance. |
-| `resolver-sim.protocols.sew` | Sew Protocol Model | Sew adapter — wires Sew domain logic into framework interfaces. |
-| `resolver-sim.protocols.sew.*` | Sew Protocol Model | Sew domain semantics and invariants. |
+| `resolver-sim.protocols.yield` | Adapter Contract | Core `yield-v1` adapter. |
+| `resolver-sim.extensions.*` | Framework Substrate | Extension manifests, registry, resolution, lockfiles, and versioned facades. |
+| `resolver-sim.composition.*` | Framework Substrate | Capability combination, compilation, plans, execution, and comparability. |
+| `resolver-sim.protocols.sew` / `.sew.*` | External Sew package | Owned by `Sew-Protocol/prf-sew-model-extensions`; not part of core source. |
 | `resolver-sim.scenario.*` | Framework Substrate | Scenario analysis/projection/evaluation substrate. |
 | `resolver-sim.time.model` | Framework Substrate | Generic temporal model primitives. |
 | `resolver-sim.time.deadlines` | Framework Substrate | Time/deadline mechanics usable across adapters. |
@@ -410,14 +368,14 @@ tests without a live XTDB instance.
 | `resolver-sim.server.*` | Framework Substrate | Session/server infrastructure with protocol pluggability. |
 | `resolver-sim.generators.actions` | Framework Substrate | Generic generation orchestration façade. |
 | `resolver-sim.generators.adversarial` | Framework Substrate | Generic adversarial generation façade. |
-| `resolver-sim.generators.sew.*` | Sew Protocol Model | Sew-specific action/adversarial templates. |
+| `resolver-sim.generators.sew.*` | External Sew package | Sew-specific action/adversarial templates, owned externally. |
 | `resolver-sim.economics.payoffs` | Framework Substrate | Generic basis-point/capacity accounting helpers; no pro-rata allocator. |
 | `resolver-sim.pro-rata.{allocation,engine,redistribution,evaluation}` | Framework Substrate | Pro-rata semantic closure: canonical allocation, redistribution, and result/root projection; no protocol coupling. |
-| `resolver-sim.yield.accounting` | Sew Protocol Model | Sew-integrated accounting mechanics. |
-| `resolver-sim.yield.registry` | Sew Protocol Model | Sew-integrated module registry/policy assumptions. |
-| `resolver-sim.yield.modules.*` | Sew Protocol Model | Current yield modules integrated to Sew semantics. |
+| `resolver-sim.yield.accounting` | Framework Substrate / yield runtime | Portable yield position and conservation model. |
+| `resolver-sim.yield.registry` | Framework Substrate / yield runtime | Portable yield module registry and policy. |
+| `resolver-sim.yield.modules.*` | Framework Substrate / yield runtime | Portable yield modules in `yield_runtime_src`. |
 | `resolver-sim.sim.minimizer` | Framework Substrate | Protocol-agnostic minimization harness. |
-| `resolver-sim.sew.phase-z-scenarios` | Sew | Sew-owned Phase Z scenario study module. |
+| `resolver-sim.sew.phase-z-scenarios` | External Sew package | Phase Z scenario study module. |
 | `resolver-sim.sim.adversarial.*` | Research Track | Exploratory adversarial studies. |
 | `resolver-sim.sim.phase_*` | Research Track | Hypothesis/phase experiments unless explicitly promoted. |
 | `resolver-sim.stochastic.*` | Research Track | Statistical/economic exploration models. |
@@ -437,7 +395,7 @@ A recurring source of confusion:
 - **Conceptual/public framing**: **Protocol Robustness Framework**
 - **Implementation namespace root**: `resolver_sim` (Clojure ns: `resolver-sim.*`)
 
-These are intentionally different concerns. The public conceptual system boundary is the **Protocol Robustness Framework**. The implementation is rooted at `src/resolver_sim/*` as a **stable implementation namespace**, not the public conceptual boundary.
+These are intentionally different concerns. The public conceptual system boundary is the **Protocol Robustness Framework**. The implementation is rooted at `framework/src/resolver_sim/*` as a **stable implementation namespace**, not the public conceptual boundary.
 
 **One-line policy:**
 > **Protocol Robustness Framework** (conceptual boundary), implemented under stable namespace root **`resolver_sim`**.
@@ -457,13 +415,13 @@ These are intentionally different concerns. The public conceptual system boundar
 | Fixtures + scenario DSL (`data/fixtures/*`) | **Medium** | **Medium-High** | Medium | Reusable structure, but many fixtures encode Sew domain behaviors. |
 | Generic adapter façades (`generators/actions.clj`, `io/trace_score.clj`) | **Medium** | **Medium-High** | Medium | Stable façade, currently defaulting to Sew providers. |
 | Use-of-funds output contract (`:funds-ledger-view`) | **High (contract), Medium (computation)** | **High** | Medium | Output contract is protocol-adaptable; current computation is Sew-specific. |
-| Sew projection implementation (`protocols/sew/projection.clj`) | Low-Medium | Medium | **High** | Contains Sew semantics and funds/drift summaries. |
-| Sew protocol implementation (`protocols/sew/*`) | Low | Low-Medium | **Very High** | Core domain state machine, accounting, resolution, invariants. |
-| Yield modules (`yield/modules/*`) | Low-Medium | Medium | **High** | Conceptually portable, but integrated to Sew world semantics. |
+| Sew projection implementation (external package) | Low-Medium | Medium | **High** | Contains Sew semantics and funds/drift summaries; owned externally. |
+| Sew protocol implementation (external package) | Low | Low-Medium | **Very High** | Domain state machine, accounting, resolution, invariants; owned externally. |
+| Yield modules (`yield_runtime_src/resolver_sim/yield/modules/*`) | Low-Medium | Medium | Medium | Portable yield runtime; protocol integration is adapter-owned. |
 | Server session layer (`server/session.clj`) | **Medium** | **Medium-High** | Medium | Generic session pattern with optional protocol projections. |
 | Experimental simulation (`sim/adversarial/*`, exploratory `sim/*`) | Low | Low-Medium | High | Research-track; not treated as core reusable capability. |
 
 **Quick readout:**
 - Most generalised/reusable today: replay kernel + protocol contracts + shared action context.
 - Best "reusable with adapter hooks" layer: scenario analysis + funds-ledger output contract.
-- Most Sew-specific: `protocols/sew` domain modules and their direct accounting semantics.
+- Most protocol-specific: external adapter packages and their domain modules.

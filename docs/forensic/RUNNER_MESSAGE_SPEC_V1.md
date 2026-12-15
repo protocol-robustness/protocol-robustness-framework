@@ -241,4 +241,4 @@ to the staging directory without an envelope wrapper.
 - `scripts/forensic/self_test.py` — existing two-run determinism check
 - `RUNNER_CONSENSUS_SPEC_V1.md` — consensus protocol and lifecycle
 - `docs/specs/RUN_REQUEST_SPEC_V1.md` — runner selection modes
-- `src/resolver_sim/run/criteria.clj` — runner identity and capability matching
+- `framework/src/resolver_sim/run/criteria.clj` — runner identity and capability matching

@@ -34,7 +34,7 @@ repo root:
 
 ```clojure
 {:bookmark-glob "agent-*"          ; which bookmarks are candidates
- :impl-roots ["src" "test" "protocols_src"]  ; guard untracked-file roots
+ :impl-roots ["framework/src" "yield_runtime_src" "framework/test" "protocols_src"]
  :tmp-root "/tmp/opencode"         ; throwaway workspace root
  :baseline "integration@origin"}   ; fallback baseline when fork_point fails
 ```

@@ -25,11 +25,11 @@ the authority process.
 
 | Component | File | Role |
 | --- | --- | --- |
-| Generic signed-decision primitive | `src/resolver_sim/signed_external_decision.clj` | domain-separated envelope hashing, Ed25519 sign/verify, trust-role + key-status checks. Domain-neutral. |
-| Contract | `src/resolver_sim/sensitivity/contract.clj` | wire request, decision-envelope, response shapes; projection hash; policy commitment. |
-| Authority | `src/resolver_sim/commands/sentinel.clj` | `prf sentinel check`: reads one EDN request, recomputes findings from hash-verified content, signs the envelope. |
-| Client | `src/resolver_sim/sensitivity/sentinel_client.clj` | spawns the authority via `ProcessBuilder`, verifies the returned decision, exposes `out-of-process-gate!`. |
-| Bundle verification | `src/resolver_sim/evidence/attestation_bundle.clj` | `check-sensitivity-sentinel` requires the full remote chain for `:remote`-required sinks. |
+| Generic signed-decision primitive | `framework/src/resolver_sim/signed_external_decision.clj` | domain-separated envelope hashing, Ed25519 sign/verify, trust-role + key-status checks. Domain-neutral. |
+| Contract | `framework/src/resolver_sim/sensitivity/contract.clj` | wire request, decision-envelope, response shapes; projection hash; policy commitment. |
+| Authority | `framework/src/resolver_sim/commands/sentinel.clj` | `prf sentinel check`: reads one EDN request, recomputes findings from hash-verified content, signs the envelope. |
+| Client | `framework/src/resolver_sim/sensitivity/sentinel_client.clj` | spawns the authority via `ProcessBuilder`, verifies the returned decision, exposes `out-of-process-gate!`. |
+| Bundle verification | `framework/src/resolver_sim/evidence/attestation_bundle.clj` | `check-sensitivity-sentinel` requires the full remote chain for `:remote`-required sinks. |
 
 ## What the authority does (and does not) trust
 

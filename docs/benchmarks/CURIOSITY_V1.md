@@ -152,10 +152,10 @@ bb validate
 
 ## Related
 
-- `src/resolver_sim/benchmark/curiosity.clj` — the V1 implementation.
-- `src/resolver_sim/use_cases/registry.clj` — the committed/external use-case
+- `framework/src/resolver_sim/benchmark/curiosity.clj` — the V1 implementation.
+- `framework/src/resolver_sim/use_cases/registry.clj` — the committed/external use-case
   registry that owns `:concept/required-curiosities`.
-- `src/resolver_sim/benchmark/governed_authority_state.clj` — the authenticated
+- `framework/src/resolver_sim/benchmark/governed_authority_state.clj` — the authenticated
   authority-store surface that C3/C6 derive from.
 - `docs/benchmarks/EVIDENCE_INTEGRITY_CONTRACT.md` — the companion integrity
   boundary for evidence-based observations.

@@ -81,7 +81,7 @@ Fast in-memory/reference tests do not require a database:
 
 ## Schema and migrations
 
-Migrations are forward-only plain SQL under `resources/db/migrations`
+Migrations are forward-only plain SQL under `framework/resources/db/migrations`
 (`NNNN__name.sql`) applied by `resolver-sim.db.migrate` in strict version order,
 each inside its own transaction, recorded in `prf_schema_version` with a
 content SHA-256. Editing an applied migration is rejected (checksum mismatch).

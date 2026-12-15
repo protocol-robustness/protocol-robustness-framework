@@ -22,7 +22,7 @@ is the deployment and CI artifact.
 
 ### 2.2 Classpath Resource Command Registry
 
-Commands are declared in `resources/prf/commands/registry.edn` — a classpath
+Commands are declared in `framework/resources/prf/commands/registry.edn` — a classpath
 resource, not a file on disk. This ensures the registry is always available
 inside the JAR without external configuration.
 
@@ -74,7 +74,7 @@ at compile time.
 │         │  resolver-sim.cli.registry                 │
 │         │       │                                    │
 │         │       ▼                                    │
-│         │  resources/prf/commands/registry.edn       │
+│         │  framework/resources/prf/commands/registry.edn       │
 │         │                                            │
 │         └── Dispatch to handler                      │
 │                 │                                    │
@@ -119,7 +119,7 @@ java -jar target/prf-runnable.jar run-scenario --scenario S01  # Run a scenario
 
 ### 5.1 Schema
 
-The registry file (`resources/prf/commands/registry.edn`) follows schema
+The registry file (`framework/resources/prf/commands/registry.edn`) follows schema
 `"prf.commands.registry.v1"`.
 
 ```clojure
@@ -316,7 +316,7 @@ no `bb` wrapper — e.g. `evidence verify-chain`, `evidence validate`,
 `benchmark validate`, `run-invariants`, `run-benchmark`, `assure-package`,
 `pre-application checks`, `scenario list|pick|compare|run-search`, `suite list`,
 `verify-run`, `verify-benchmark`, `verify-scenario`, `notebook focus|latest|runs`,
-and the `community task *` commands. See `resources/prf/commands/registry.edn`
+and the `community task *` commands. See `framework/resources/prf/commands/registry.edn`
 for the authoritative full list.
 
 ## 8. Related Tests
@@ -329,12 +329,12 @@ for the authoritative full list.
 
 | Document | Location |
 |---|---|
-| CLI entry point | `src/resolver_sim/cli/main.clj` |
-| Command dispatch | `src/resolver_sim/cli/dispatch.clj` |
-| Command registry loader | `src/resolver_sim/cli/registry.clj` |
-| Command registry (classpath resource) | `resources/prf/commands/registry.edn` |
-| Registry validation command | `src/resolver_sim/commands/registry_validate.clj` |
+| CLI entry point | `framework/src/resolver_sim/cli/main.clj` |
+| Command dispatch | `framework/src/resolver_sim/cli/dispatch.clj` |
+| Command registry loader | `framework/src/resolver_sim/cli/registry.clj` |
+| Command registry (classpath resource) | `framework/resources/prf/commands/registry.edn` |
+| Registry validation command | `framework/src/resolver_sim/commands/registry_validate.clj` |
 | CLI uberjar build | `build.clj` (variant `:cli`) |
 | Build task definition | `bb.edn` (`build:cli` at line 1211) |
 | Command listing (bb surface) | `docs/specs/COMMANDS.md` |
-| Backstop spec | `src/resolver_sim/commands/backstop.clj` |
+| Backstop spec | `framework/src/resolver_sim/commands/backstop.clj` |
