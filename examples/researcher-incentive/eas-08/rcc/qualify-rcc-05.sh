@@ -185,8 +185,17 @@ RCC05_OUTPUT="$OUTPUT" clojure -Srepro -M:with-sew -e '
                             :invariant/protected-order-fairness :invariant/research-withdrawal-protected-order-invariance
                             :invariant/fcfs-baseline-comparison :invariant/research-withdrawal-baseline-order-sensitivity))))))
     (assert (= :satisfied (get partial-requirements :invariant/negative-outcome-evaluated)))
-    (assert (= :violated (:evaluation/outcome
-                          (invariant-result :invariant/settlement-accounting-invalid))))
+    ;; Every execution reports this invariant; only the restricted-capital
+    ;; negative control may violate it, and exactly one source must.
+    (assert (= 1 (count (filter #(and (= :invariant/settlement-accounting-invalid
+                                         (:invariant/id %))
+                                      (= :violated (:evaluation/outcome %)))
+                                partial-invariants))))
+    (assert (every? #(= :holds (:evaluation/outcome %))
+                    (filter #(and (= :invariant/settlement-accounting-invalid
+                                     (:invariant/id %))
+                                  (not= :violated (:evaluation/outcome %)))
+                            partial-invariants)))
     (assert (= :complete (:status full-completion)))
     (assert (= :violations-found (:subject-assessment full-completion)))
     (doseq [[name value] [["verify-combination-7-of-8.edn"
