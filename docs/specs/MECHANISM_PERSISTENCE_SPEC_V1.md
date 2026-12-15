@@ -22,7 +22,7 @@ Implementations SHOULD be able to read:
 - a forensic run directory containing `evidence-dag-inventory.json`
 - `claims/` result files
 - `attestations/` result files
-- a versioned mechanism map, such as `benchmarks/mechanisms/shortfall-v1.edn`
+- a versioned mechanism map, such as `evaluation/benchmarks/mechanisms/shortfall-v1.edn`
 - an optional benchmark definition that provides scenario ordering
 
 ## Artifact Schemas
@@ -158,6 +158,6 @@ If a scenario does not exercise a mechanism, the derived status SHOULD be
 
 ```bash
 python3 -m scripts.forensic.mechanism_persistence <run-dir> \
-  --mechanism-map benchmarks/mechanisms/shortfall-v1.edn \
+  --mechanism-map evaluation/benchmarks/mechanisms/shortfall-v1.edn \
   --benchmark evaluation/benchmarks/packs/prf-core/shortfall-allocation-v0.edn
 ```

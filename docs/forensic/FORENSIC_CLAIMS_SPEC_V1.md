@@ -178,11 +178,11 @@ The planned implementation phases are:
 
 - `protocols_src/resolver_sim/evidence/forensic_claims.clj` — 6 forensic
   claim definitions
-- `src/resolver_sim/evidence/forensic_adapter.clj` — ForensicEvidenceAdapter
+- `framework/src/resolver_sim/evidence/forensic_adapter.clj` — ForensicEvidenceAdapter
   protocol (produces derived diagnostic artifacts)
-- `src/resolver_sim/definitions/passive_registries.clj` — Claim definition
+- `framework/src/resolver_sim/definitions/passive_registries.clj` — Claim definition
   registry (dynamic var)
-- `src/resolver_sim/evidence/chain.clj` — `forensic-status`,
+- `framework/src/resolver_sim/evidence/chain.clj` — `forensic-status`,
   `finalize-and-attest!`, `verify-registry-hash`
 - `schemas/claim.v1.json` — Claim definition JSON Schema
 - `docs/forensic/CAPABILITIES.md` — Forensic bundle workflow layout

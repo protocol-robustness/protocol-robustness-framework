@@ -718,11 +718,11 @@ Proposed library functions:
 
 The existing verification and differential analysis functions should dispatch to the new artifact-specific operations where applicable.
 Proposed file layout
-src/resolver_sim/benchmark/
+framework/src/resolver_sim/benchmark/
   research_combination.clj
   research_completion.clj
 
-test/resolver_sim/benchmark/
+framework/test/resolver_sim/benchmark/
   research_combination_test.clj
   research_completion_test.clj
 

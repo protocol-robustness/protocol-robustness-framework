@@ -22,7 +22,7 @@ part of release attestation. Build evidence is not protocol-state authority.
 The checked-in policy at:
 
 ```text
-resources/prf/release/trust-policy.edn
+framework/resources/prf/release/trust-policy.edn
 ```
 
 is a structurally valid **template**, not production authorization. Its status
@@ -134,7 +134,7 @@ bb build:attest:verify \
   target/default-build-attestation-prf.edn \
   target \
   prf \
-  resources/prf/release/trust-policy.edn
+  framework/resources/prf/release/trust-policy.edn
 ```
 
 Do not treat this failure as a build defect. It proves the `:unconfigured`

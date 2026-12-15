@@ -4,8 +4,8 @@
 > the over-capacity failover path: a coherent *capability lifecycle*, not a set of
 > isolated checks. The current Sew code still exposes the earlier record-based overflow
 > (`authorized-overflow-resolver?` in
-> `protocols_src/resolver_sim/protocols/sew/authority.clj`, `activate-resolver-overflow` /
-> `execute-overflow-resolution` in `protocols_src/resolver_sim/protocols/sew.clj`).
+> the external Sew package's `resolver-sim.protocols.sew.authority` and
+> `resolver-sim.protocols.sew` namespaces; select it with `:with-sew`).
 > Migration to the lifecycle described here is in progress. Where the code differs, this
 > document describes the intended design and the worked example uses the target model.
 

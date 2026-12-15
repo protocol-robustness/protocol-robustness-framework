@@ -136,7 +136,7 @@ Key domains include `:yield/*`, `:accrual/*`, `:settlement/*`, `:escrow/*`, `:fi
 `:stake/*`, `:appeal/*`, `:appeal-resolution/*`, `:escalation/*`, `:challenge/*`, `:bond/*`,
 `:dispute/*`, `:unavailability/*`, `:unfreeze/*`, `:world/*`, `:proposal/*`, `:evidence/*`.
 
-Click [source](../../src/resolver_sim/util/attribution.clj) for the full registries with descriptions.
+Click [source](../../framework/src/resolver_sim/util/attribution.clj) for the full registries with descriptions.
 
 ## How it works
 

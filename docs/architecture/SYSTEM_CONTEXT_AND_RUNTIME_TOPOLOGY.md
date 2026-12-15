@@ -6,7 +6,7 @@ This document describes how people, processes, artifacts, and optional external 
 
 ## 1. Scope and non-goals
 
-The Protocol Robustness Framework (PRF) is a JVM/Clojure framework for deterministic protocol replay, invariant validation, statistical simulation, and evidence production. The included Sew model is the principal protocol implementation.
+The Protocol Robustness Framework (PRF) is a JVM/Clojure framework for deterministic protocol replay, invariant validation, statistical simulation, and evidence production. The default repository supplies the framework and the `yield-v1` and `dummy` protocol adapters; Sew is an optional, externally owned protocol package selected through `:with-sew`.
 
 This document covers:
 
@@ -26,7 +26,7 @@ flowchart TD
     Source --> BB[Babashka tasks]
     Source --> Clojure[Clojure CLI aliases]
     Source --> Build[Build tool]
-    Build --> Jars[Core Sew Benchmark and CLI jars]
+    Build --> Jars[Framework runnable and Sew jars]
 
     BB --> TestRunner[Canonical test runner]
     Clojure --> CLI[PRF CLI]
@@ -38,7 +38,9 @@ flowchart TD
     Registry --> Replay
     TestRunner --> Replay
     Replay --> Protocols[Protocol adapters]
-    Protocols --> Sew[Sew model]
+    Protocols --> Ext[Optional protocol packages]
+        Ext --> Sew[Sew external package]
+        Ext --> Yield[yield-v1 and dummy in core]
     Replay --> Artifacts[Results traces and evidence artifacts]
 
     Artifacts --> Reports[Benchmark reports and Clerk notebooks]
@@ -75,28 +77,35 @@ The source checkout is the primary contributor environment.
 | Test runner | `./scripts/test.sh <target>` | Canonical broad, fast, and target-specific validation. |
 | Make | `make <target>` | Generated-document checks, reference suites, and local service helpers. |
 
-The default Clojure classpath contains framework code. Add `:with-sew` for the Sew implementation and its tests. The source-layout boundary is deliberate:
+The default Clojure classpath contains framework code. Add `:with-sew` for the
+Sew implementation and its tests, `:with-concepts` for the extracted concept
+bundles, and `:notebooks` for the extracted notebook source. The
+source-layout boundary is deliberate:
 
 ```text
-src/                 framework, CLI, evidence, orchestration, integrations
-protocols_src/       Sew model and protocol-specific tests
-resources/           classpath command registry and runtime resources
-scenarios/, suites/  executable scenario and validation data
+framework/src/       framework, CLI, evidence, orchestration, integrations
+yield_runtime_src/   portable yield runtime
+pro-rata/            independent contract reference and frozen bundles
+evaluation/          scenarios, suites, benchmarks, conformance inputs
+framework/resources/ classpath command registry and runtime resources
+protocols_src/       remaining protocol-integration support, not the Sew model
 results/             generated local output, not source
 ```
 
 ### 3.2 Built jars
 
-`clojure -T:build uberjar` builds the following variants:
+`clojure -T:build uberjar :variant <variant>` builds the following variants:
 
-| Variant | Default entry point | Intended runtime boundary |
+| Variant | Output | Intended runtime boundary |
 |---|---|---|
-| `core` | `resolver-sim.replay-core` | Core replay verification without protocol-specific implementation paths. |
-| `sew` | `resolver-sim.sew-bootstrap` from the Sew reference-validation package | Sew scenario and suite replay. |
-| `benchmark` | `resolver-sim.benchmark.main` | Portable benchmark execution with embedded benchmark resources. |
-| `cli` | `resolver-sim.cli.main` via bootstrap | Registry-backed PRF command interface. |
+| `prf` | `target/prf.jar` | Non-runnable strict framework library; no `Main-Class` contract. |
+| `prf-runnable` | `target/prf-runnable.jar` | Runnable PRF CLI distribution with bootstrapper and packaged resources. |
+| `sew` | `target/prf-runner-sew-<version>-uber.jar` | Sew-enabled runnable distribution built from the pinned `:with-sew` and `:with-concepts` closure. |
 
-The build copies source and resources into jar artifacts. The benchmark variant additionally embeds scenario, benchmark, suite, data, and configuration directories. Refer to `docs/reference/build.md` for build and portable-invocation details.
+The build copies source and resources into jar artifacts. The Sew variant
+additionally embeds evaluation, scenario, benchmark, suite, data, and
+configuration material. Refer to `docs/reference/build.md` for build and
+portable-invocation details.
 
 ### 3.3 CI
 
@@ -130,13 +139,13 @@ sequenceDiagram
     Artifacts-->>User: stdout exit code and generated files
 ```
 
-The protocol registry in `src/resolver_sim/protocols/registry.clj` resolves adapters lazily by symbol. Core IDs are `yield-v1` and `dummy`; the Sew package registers `sew-v1` through its optional bootstrap. There is no default protocol.
+The protocol registry in `framework/src/resolver_sim/protocols/registry.clj` resolves adapters lazily by symbol. Core IDs are `yield-v1` and `dummy`; the Sew package registers `sew-v1` through its optional bootstrap. There is no default protocol.
 
-The mandatory `SimulationAdapter` contract is defined in `src/resolver_sim/protocols/protocol.clj`. It supports initialization, action dispatch, single-state and transition checks, snapshots, available-action discovery, ID aliasing, created-ID extraction, open-entity reporting, and state projections. `EconomicModel` and `AnalysisModule` are optional capabilities used for specialized metrics and analysis.
+The mandatory `SimulationAdapter` contract is defined in `framework/src/resolver_sim/protocols/protocol.clj`. It supports initialization, action dispatch, single-state and transition checks, snapshots, available-action discovery, ID aliasing, created-ID extraction, open-entity reporting, and state projections. `EconomicModel` and `AnalysisModule` are optional capabilities used for specialized metrics and analysis.
 
 ### 4.2 Command dispatch
 
-The PRF CLI reads `resources/prf/commands/registry.edn`, parses a command path, then lazily resolves the matching handler in `src/resolver_sim/cli/dispatch.clj`. Registered native commands cover validation, evidence checks, scenario execution, invariants, benchmarks, formatting, and linting.
+The PRF CLI reads `framework/resources/prf/commands/registry.edn`, parses a command path, then lazily resolves the matching handler in `framework/src/resolver_sim/cli/dispatch.clj`. Registered native commands cover validation, evidence checks, scenario execution, invariants, benchmarks, formatting, and linting.
 
 Babashka tasks are a second, contributor-oriented surface. They may wrap a Clojure alias, the test runner, or evidence scripts. The command registry validation path checks registry, dispatch, and Babashka-wrapper parity; task definitions and their side effects remain authoritative in `bb.edn`.
 
@@ -148,8 +157,8 @@ Monte Carlo and parameter-sweep paths execute the `sim/`, `stochastic/`, `econom
 
 | Location/system | Contents | Lifecycle |
 |---|---|---|
-| `scenarios/`, `suites/`, `data/`, `benchmarks/`, `config/` | Versioned executable inputs and definitions | Source-controlled; benchmark jars embed a defined subset. |
-| `resources/prf/commands/registry.edn` | CLI command metadata | Source-controlled classpath resource. |
+| `evaluation/scenarios/`, `evaluation/suites/`, `evaluation/benchmarks/`, `data/`, `config/` | Versioned executable inputs and definitions | Source-controlled; runnable jars embed a defined subset. |
+| `framework/resources/prf/commands/registry.edn` | CLI command metadata | Source-controlled classpath resource. |
 | `results/` | Local reports, traces, artifact registries, bundles, and test summaries | Generated; normally not committed. |
 | `target/` | Build output and CLI defaults | Generated; replaceable. |
 | CI workflow artifact storage | Uploaded test/evidence outputs | Retention is governed by GitHub Actions configuration. |
@@ -175,7 +184,11 @@ The handler is an integration boundary, not the canonical local replay interface
 
 ### 6.4 Clerk and notebooks
 
-Clerk is an optional presentation surface. It consumes report-ready data and generated artifacts for interactive analysis; it does not establish additional protocol correctness. The `:clerk`, `:build-clerk`, and `:observability` aliases provide local entry points.
+Clerk is an optional presentation surface. Notebook source is maintained in
+the external `prf-notebooks` repository and selected through `:notebooks`,
+`:clerk`, `:build-clerk`, or `:observability`. Notebooks consume report-ready
+data and generated artifacts for interactive analysis; they do not establish
+additional protocol correctness.
 
 ## 7. Operational principles
 
@@ -187,6 +200,7 @@ Clerk is an optional presentation surface. It consumes report-ready data and gen
 
 ## 8. Related documents
 
+- `docs/SYSTEM_OVERVIEW.md` — current core/extension map and external ownership.
 - `docs/architecture/ARCHITECTURE.md` — layering, temporal semantics, namespace map, and adapter design.
 - `docs/architecture/REPLAY_ENGINE_ARCHITECTURE.md` — deterministic replay and statistical-engine internals.
 - `docs/architecture/EVIDENCE_CHAIN_ARCHITECTURE.md` — evidence-chain lifecycle and integrity model.

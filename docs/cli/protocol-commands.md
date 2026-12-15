@@ -63,7 +63,7 @@ bin/prf forensic reproduce --input /absolute/path/reproduce.edn
 The existing `bb forensic:*` tasks and Python entry points remain available.
 The registered commands invoke the existing Python modules in an explicit PRF
 checkout. That checkout needs Python dependencies from
-`test/forensic_python/requirements.txt`; run and reproduce also need Clojure.
+`framework/test/forensic_python/requirements.txt`; run and reproduce also need Clojure.
 Prepare dependencies before running. The adapters do not create PRF checkouts
 or invoke pip/npm installers.
 

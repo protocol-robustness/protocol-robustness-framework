@@ -5,11 +5,14 @@ boundary between reusable framework infrastructure and protocol-owned semantics.
 
 Canonical terminology:
 - framework substrate
-- adapter / Sew adapter
-- primary protocol model (Sew — the main validation target in this repo)
+- adapter
+- protocol package (for example the external Sew adapter)
+- primary protocol model (an adopter-owned validation target; Sew is the
+  flagship external example)
 - research track
 
-See also: `docs/architecture/framework-boundaries.md`
+See also: `docs/architecture/framework-boundaries.md` and
+`docs/SYSTEM_OVERVIEW.md`
 
 ## Design principle
 
@@ -22,7 +25,7 @@ Generalize infrastructure, not protocol semantics.
 
 ## 1) Minimum implementation
 
-Implement `SimulationAdapter` in `src/resolver_sim/protocols/protocol.clj`:
+Implement `SimulationAdapter` in `framework/src/resolver_sim/protocols/protocol.clj`:
 
 - `protocol-id`
 - `init-world`
@@ -64,16 +67,25 @@ See:
 
 - Adapter contracts and registry: `resolver_sim/protocols/*`
 - Shared adapter orchestration helpers: `resolver_sim/protocols/common/*`
-- Protocol implementation: `resolver_sim/protocols/<protocol>/*`
+- In-repository protocol implementations: `resolver_sim/protocols/<protocol>/*`
+- External protocol implementations: their own package namespaces and
+  repository roots, consuming the versioned PRF extension facades
 - Experimental studies: `resolver_sim/research/*` (or clearly marked `sim/*`)
 
 ## 5) Build a minimal adapter
 
-Use `src/resolver_sim/protocols/dummy.clj` as the smallest in-repository
-`SimulationAdapter` example and `protocols/sew/*` as the complete worked
-implementation. Start with a namespace under `src/resolver_sim/protocols/<name>/`
-and implement every `SimulationAdapter` method from
-`src/resolver_sim/protocols/protocol.clj`.
+Use `framework/src/resolver_sim/protocols/dummy.clj` as the smallest in-repository
+`SimulationAdapter` example. Sew is the complete worked implementation, but it
+now lives in `Sew-Protocol/prf-sew-model-extensions` and is selected through
+`:with-sew`; use it as a reference for an external protocol package, not as
+source to edit in this checkout.
+
+For an in-repository adapter, start with a namespace under
+`framework/src/resolver_sim/protocols/<name>/`. For an external adapter, create
+a package with its own `deps.edn` and depend on the versioned
+`resolver-sim.extensions.api.protocol.v1` facade.
+Implement every `SimulationAdapter` method from
+`framework/src/resolver_sim/protocols/protocol.clj`.
 
 A minimal adapter has to provide all of the following behaviors:
 
@@ -93,9 +105,14 @@ explicit scenario or context values. Do not perform I/O from adapter methods.
 
 ## 6) Wire and prove the adapter
 
-The built-in protocol registry is `src/resolver_sim/protocols/registry.clj`.
-Add the new adapter using the registry's existing symbol-based convention; do
-not introduce an alternate registry path. Then add:
+The built-in protocol registry is
+`framework/src/resolver_sim/protocols/registry.clj`. In-repository adapters
+register using the registry's existing symbol-based convention. External
+packages register through their package-owned bootstrap and
+`resolver-sim.extensions.api.protocol.v1/register-capability-provider!`; do not
+introduce an alternate registry path.
+
+Then add:
 
 - one minimal executable scenario under the existing scenario conventions;
 - a focused adapter test covering one accepted and one rejected action;

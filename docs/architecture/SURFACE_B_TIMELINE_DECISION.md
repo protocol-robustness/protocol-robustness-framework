@@ -88,7 +88,7 @@ following must be specified and tested:
 
 ## 5. Verification hooks
 
-* `test/resolver_sim/cancellation/statement_boundary_test.clj` — closed-shape
+* `framework/test/resolver_sim/cancellation/statement_boundary_test.clj` — closed-shape
   envelope + assurance vocabulary.
 * `test/resolver_sim/cancellation/admission_transplant_test.clj` — public-entry
   rejection of transplanted agreements/effects.

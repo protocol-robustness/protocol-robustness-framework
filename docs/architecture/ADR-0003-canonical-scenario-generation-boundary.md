@@ -11,14 +11,14 @@
 
 The repository has both:
 
-- Clojure protocol/replay model (`src/resolver_sim/*`) as execution authority
+- Clojure protocol/replay model (`framework/src/resolver_sim/*`) as execution authority
 - Python bridge/orchestration (`python/sew_sim/*`) for gRPC-driven integration/live scenarios
 
 Historically, adversarial scenario authoring and strategy experimentation in Python
 created risk of semantic drift when scenario validity logic duplicated core protocol
 rules outside the Clojure model.
 
-We introduced Clojure-native generator modules (`src/resolver_sim/generators/*`) and
+We introduced Clojure-native generator modules (`framework/src/resolver_sim/generators/*`) and
 need a permanent architecture decision that prevents regression back to dual semantic
 ownership.
 
@@ -41,7 +41,7 @@ We define a strict ownership boundary:
 
 3. **Clojure-first change policy.**
    - New scenario semantics (actions, timing rules, adversarial families) must be
-     implemented in `src/resolver_sim/generators/*` first.
+     implemented in `framework/src/resolver_sim/generators/*` first.
 
 ---
 
@@ -83,12 +83,12 @@ For PRs touching scenario generation/adversarial semantics:
 
 ## Scope of Canonical Clojure Ownership
 
-- `src/resolver_sim/generators/actions.clj`
-- `src/resolver_sim/generators/stateful.clj`
-- `src/resolver_sim/generators/adversarial.clj`
-- `src/resolver_sim/generators/scenario.clj`
-- `src/resolver_sim/generators/equilibrium.clj`
-- `src/resolver_sim/scenario/equilibrium.clj`
+- `framework/src/resolver_sim/generators/actions.clj`
+- `framework/src/resolver_sim/generators/stateful.clj`
+- `framework/src/resolver_sim/generators/adversarial.clj`
+- `framework/src/resolver_sim/generators/scenario.clj`
+- `framework/src/resolver_sim/generators/equilibrium.clj`
+- `framework/src/resolver_sim/scenario/equilibrium.clj`
 
 Python modules (e.g. `python/sew_sim/generator.py`) are non-canonical and must not
 define independent protocol-stateful validity semantics.

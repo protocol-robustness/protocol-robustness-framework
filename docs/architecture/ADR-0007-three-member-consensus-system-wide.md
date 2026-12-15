@@ -259,7 +259,7 @@ The standard is established when:
 
 ### P1 Phase A — reconciliation layer and D5 test (landed)
 
-- `src/resolver_sim/assurance/canonical_force_authorisation.clj` (protocol
+- `framework/src/resolver_sim/assurance/canonical_force_authorisation.clj` (protocol
   independent, no Sew import) supplies:
   - canonical profile constants (n=3, m=2) and `classify-profile` /
     `profile-conforming?`, pinning the canonical profile per D1/D4 and
@@ -276,9 +276,9 @@ The standard is established when:
     table (initiation/routing/execution are not themselves a boundary);
   - `schema-change-compatibility` / `schema-stable?`, the D5 versioning
     compatibility test (stable unless a committed-semantics bump flag is set).
-- Tests: `test/resolver_sim/assurance/canonical_force_authorisation_test.clj`
+- Tests: `framework/test/resolver_sim/assurance/canonical_force_authorisation_test.clj`
   (52 assertions) and registration in
-  `test/resolver_sim/assurance/namespace_load_test.clj`.
+  `framework/test/resolver_sim/assurance/namespace_load_test.clj`.
 
 ### P1 Phase B — declared-profile conformance, one-way legacy projection, and differential assessment (landed)
 

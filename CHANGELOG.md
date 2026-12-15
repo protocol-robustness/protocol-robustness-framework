@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased
+
+- Added `docs/SYSTEM_OVERVIEW.md` as the canonical core/extension overview and
+  refreshed the root-level docs for the post-extraction architecture. Superseded
+  Sew-specific root documents are preserved under `docs/archive/` with status
+  pointers. Re-baselined `docs/STABILITY_MANIFEST.edn` to the `framework/src`
+  layout; `:stability/scenario-schema` now covers only core scenario file
+  loading/parsing because the Sew runner and its scenario semantics are
+  externally owned. `bb stability:check` reports 10 unchanged surfaces.
+
+- `bb explorer:*` tasks now compose the external Sew runtime
+  (`:with-sew:explorer-seed` / `:with-sew:explorer-metabase`) and the corrected
+  `tooling`/`tooling/dev` source roots.
+
+- Published the `prf-notebooks` `codex/pro-rata-notebook-scenarios` branch and
+  restored the fetchable `792c328d…` notebook pin, making `bb validate` pass
+  in a clean checkout. Refreshed the canonical architecture, reference,
+  testing, and research docs for the extracted source layout; added explicit
+  historical-path guidance to `docs/README.md`. Fixed the public-headline
+  generator to ignore non-EDN files in benchmark packs, refreshed the draft
+  evaluator pins to the current source, and regenerated the public copy
+  (8 draft entries, 0 published). `bb explorer:seed`, `bb explorer:metabase`,
+  and `bb explorer:metabase:check` now pass against the local composed
+  services.
+
+- `bb test` now excludes Sew tests, Sew service checks, and the mixed protocol
+  invariant sweep; its contract checks stay PRF-owned. `bb backstop` also
+  stays on PRF checks. Both commands use SDKMAN's current Java installation.
+- `bb validate` loads notebooks with PRF dependencies only, records notebooks
+  requiring Sew namespaces as explicit skips, and rejects uncounted or
+  unexplained skips.
+- Added a root `scenarios/` compatibility link to `evaluation/scenarios/` for
+  pinned notebook sources that still use the former path.
+
+- Decoupled `assurance.subject-decisions` from benchmark and evidence-signature namespaces by requiring callers to inject public-key normalization and signature-envelope operations; updated the accounting-review generator and pinned reachability notebook caller. Independence bases now bind an explicit complete-relationship-set assertion, unknown-policy eligibility is labeled provisional and requires a rooted policy citation, and the fixture test loads its EDN from the classpath.
+
 ## 2026-10-11
 
 - Corrected canonical verifier-registry entry hashing to bind `public-values-schema-hash`, matching the existing Solidity registry commitment.

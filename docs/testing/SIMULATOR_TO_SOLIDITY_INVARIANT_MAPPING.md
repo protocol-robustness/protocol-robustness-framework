@@ -1,6 +1,12 @@
 # Simulator → Solidity Invariant Mapping
 
-This table maps canonical Sew simulator invariants (`src/resolver_sim/protocols/sew/invariants.clj`) to current Solidity enforcement/tests.
+> **Ownership note.** The Sew simulator implementation and its invariant source
+> now live in `Sew-Protocol/prf-sew-model-extensions`. The mapping below is a
+> retained protocol reference; update it in the Sew-owned repository when the
+> canonical invariant or Solidity coverage changes.
+
+This table maps canonical Sew simulator invariants (external
+`resolver-sim.protocols.sew.invariants`) to current Solidity enforcement/tests.
 
 > Maintenance note: update this file whenever a new canonical invariant is added or Solidity coverage changes.
 

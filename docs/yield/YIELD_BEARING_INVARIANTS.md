@@ -1,5 +1,10 @@
 # Yield-Bearing Asset Invariants
 
+> **Ownership note.** The portable yield runtime lives in `yield_runtime_src`.
+> Sew-specific invariant integration is owned by the external Sew package and
+> selected through `:with-sew`. The `src/resolver_sim/protocols/sew/...` path
+> below is historical.
+
 Yield-bearing scenarios extend the Sew protocol invariants with yield-specific
 edge cases where escrows carry on-chain yield positions. Value can change
 through index movement, shortfalls, haircuts, and accrual quantization.
@@ -202,6 +207,7 @@ and `:total-held`. Principal is always fully recoverable.
 
 - Yield-general invariants: `docs/yield/YIELD_INVARIANTS.md`
 - Invariant catalog: `yield_runtime_src/resolver_sim/yield/invariant_catalog.clj`
-- Sew invariants: `src/resolver_sim/protocols/sew/invariants.clj`
+- Sew invariants: external `resolver-sim.protocols.sew.invariants` in
+  `Sew-Protocol/prf-sew-model-extensions`
 - Yield scenarios: `scenarios/S113_principal-loss-haircut.json`, `scenarios/S115_historical-index-replay.json`
-- Classification helper: planned for `src/resolver_sim/scenario/yield_classification.clj`
+- Classification helper: planned for `framework/src/resolver_sim/scenario/yield_classification.clj`

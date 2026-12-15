@@ -1,8 +1,10 @@
 # Sew standalone boundary audit
 
-Status: preparation; Sew model and adapter sources are separated into in-tree
-packages and extensions, but no source has been moved out of PRF. The yield-free
-model-core candidate omits the Sew yield adapter and shared yield runtime.
+> **Status: Historical audit.** Its premise that “no source has been moved out
+> of PRF” is no longer true. The Sew model/runner/economics have since been
+> extracted to Sew-owned repositories and are consumed through `:with-sew`.
+> Retained for provenance. Current entry point:
+> [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md).
 
 ## Summary
 

@@ -1,8 +1,9 @@
 # Reusable Components Guide
 
-This repository is the **Sew validation implementation**. It also exposes a
-set of reusable components that other dispute-resolution protocol teams can
-adapt with low coupling.
+This repository is the **Protocol Robustness Framework**. It exposes reusable
+components that protocol teams can adapt with low coupling. Sew is the flagship
+external protocol implementation; the reusable contracts remain
+protocol-agnostic.
 
 ## 1) Protocol adapter contract
 
@@ -21,7 +22,8 @@ Practical value:
 
 Files:
 - `framework/src/resolver_sim/protocols/common/action_context.clj`
-- `framework/src/resolver_sim/protocols/sew/action_context.clj` (Sew façade over common wrappers)
+- the external Sew adapter's action-context facade (selected through
+  `:with-sew`)
 
 Reusable control-flow wrappers:
 - `with-resolved-actor`
@@ -82,7 +84,7 @@ Practical value:
 
 Files:
 - `framework/src/resolver_sim/generators/actions.clj` (protocol-agnostic orchestration)
-- `framework/src/resolver_sim/generators/sew/actions.clj` (Sew candidate templates)
+- protocol-specific candidate templates in the owning protocol package
 
 Pattern:
 - `generators/actions.clj` should only orchestrate:
@@ -105,15 +107,11 @@ Purpose:
 
 Current implementation status:
 - contract shape is reusable,
-- implementation is currently Sew-scoped via:
-  - `resolver-sim.protocols.sew/protocol` `io-projection` target `:funds-ledger-view`,
-  - `framework/src/resolver_sim/protocols/sew/projection.clj` (`funds-ledger-view`).
-
-Scope-1 extraction status (completed):
-- contract is now documented at the core adapter boundary in
-  `framework/src/resolver_sim/protocols/protocol.clj` (`AnalysisModule/io-projection` docstring),
-- no shared computation module introduced yet,
-- no cross-adapter behavior changes required.
+- the external Sew adapter implements the `:funds-ledger-view` target in its
+  protocol package,
+- core defines the reusable `AnalysisModule/io-projection` contract in
+  `framework/src/resolver_sim/protocols/protocol.clj`; no shared computation
+  module is implied.
 
 Recommended cross-protocol output shape (optional AnalysisModule target):
 
@@ -143,12 +141,13 @@ Boundary rules:
 
 ## Suggested onboarding path for new developers
 
-1. `framework/src/resolver_sim/protocols/sew.clj` and `protocols/sew/state_machine.clj`
-2. `framework/src/resolver_sim/protocols/protocol.clj`
+1. `framework/src/resolver_sim/protocols/protocol.clj`
+2. `framework/src/resolver_sim/protocols/dummy.clj`
 3. `framework/src/resolver_sim/protocols/common/action_context.clj`
 4. `framework/src/resolver_sim/contract_model/replay.clj`
-5. `data/fixtures/README.md`
-6. `framework/src/resolver_sim/scenario/expectations.clj`
+5. `framework/src/resolver_sim/scenario/expectations.clj`
+6. the external Sew adapter package (`Sew-Protocol/prf-sew-model-extensions`)
+   as a complete protocol implementation example
 
 Architecture boundary references:
 - `docs/architecture/ADAPTER_AUTHORING_GUIDE.md`

@@ -4,18 +4,26 @@
 
 | JAR | Contents | Entry point | Use case |
 |-----|----------|-------------|---------|
-| `prf.jar` | Framework and unified CLI; no Sew implementation or corpus | `resolver-sim.cli.main` | Framework-compatible external inputs |
-| `prf-runner-sew-<version>-uber.jar` | Framework, Sew implementation, supported corpus, benchmarks, suites, and unified CLI | `resolver-sim.cli.main` | Canonical Sew scenario and benchmark execution |
+| `prf.jar` | Strict framework library from the `framework` profile view | None (non-runnable) | Consume PRF as a library |
+| `prf-runnable.jar` | Framework, CLI bootstrapper, and packaged resources | `resolver-sim.cli-bootstrap` / `resolver-sim.cli.main` | Run the PRF CLI without Sew |
+| `prf-runner-sew-<version>-uber.jar` | Framework, externally sourced Sew implementation, supported corpus, benchmarks, suites, and CLI | `resolver-sim.cli.main` | Sew scenario and benchmark execution |
 
 ## Building
 
 ```bash
 bb build:prf
+bb build:prf-runnable
 bb build:sew
 # or: bb build
 ```
 
-Outputs are `target/prf.jar` and `target/prf-runner-sew-<version>-uber.jar`.
+Outputs are `target/prf.jar`, `target/prf-runnable.jar`, and
+`target/prf-runner-sew-<version>-uber.jar`.
+
+`prf.jar` is a library and must not be invoked with `java -jar`. The runnable
+variants carry the CLI `Main-Class` contract. The Sew variant resolves its
+protocol implementation from the immutable `:with-sew` dependency set rather
+than from an in-repository `protocols_src/resolver_sim/protocols/sew` tree.
 
 ## Portable Usage
 
@@ -49,13 +57,13 @@ Use explicit external inputs where supported, always with a distinct
 
 Classpath resource paths used for JAR portability:
 
-- `resource:benchmarks/registry.edn` — benchmark pack registry
-- `resource:benchmarks/scoring/*.edn` — scoring rule definitions
-- `resource:benchmarks/concepts/*.edn` — benchmark-local concepts
+- `resource:evaluation/benchmarks/registry.edn` — benchmark pack registry
+- `resource:evaluation/benchmarks/scoring/*.edn` — scoring rule definitions
+- `resource:evaluation/benchmarks/concepts/*.edn` — benchmark-local concepts
 - `resource:concepts/registry.edn` — pinned concept bundle registry
 - `resource:concepts/definitions/*.edn` — concept definitions from the pinned package
 - `resource:concepts/mappings/*.edn` — shared and protocol-specific concept mappings
-- `resource:suites/reference-validation-v1/manifest.edn` — reference validation suite
+- `resource:evaluation/suites/reference-validation-v1/manifest.edn` — reference validation suite
 - `resource:config/evidence.json` — evidence chain configuration
 
 The scenario directory `*scenario-dir*` defaults to `evaluation/scenarios/edn` (bare

@@ -2,6 +2,13 @@
 
 This project is under active development. Not all code is stable.
 
+**Status after extraction:** the manifest was re-baselined on 2026-12-15 to
+the current `framework/src`, `yield_runtime_src`, and `framework/test` layout.
+The former scenario runner/schema surface is no longer claimed as PRF-owned;
+the `:stability/scenario-schema` entry now covers core scenario file loading
+and parsing only. Sew scenario semantics are stability-owned by the external
+Sew packages.
+
 ## Stability Manifest
 
 Source-level stability is tracked in `STABILITY_MANIFEST.edn`. Each
@@ -15,7 +22,7 @@ changed since their last recorded checkpoint.
 ```
 $ bb stability:check
 
-Stability Check — 2026-06-27
+Stability Check — 2026-12-15
 ──────────────────────────────────────────────────────────────────────────────
   Surface                                          Level        Started At     Status
   ──────────────────────────────────────────────────────────────────────────────
@@ -23,7 +30,7 @@ Stability Check — 2026-06-27
   :stability/scenario-schema                       stable       2026-06-27     ✅
   ...
 ──────────────────────────────────────────────────────────────────────────────
-  9 unchanged, 0 changed, 0 missing — 9 total
+  10 unchanged, 0 changed, 0 missing — 10 total
 ```
 
 Adding a new stability surface: add an entry to `STABILITY_MANIFEST.edn`
@@ -40,8 +47,11 @@ The following are stability-controlled:
 - artifact registry format
 - emitted evidence artifacts
 - invariant identifiers and meanings
-- **outside-option semantics** — the individual-rationality and coalition outside-option baseline and definition-root binding (`src/resolver_sim/economics/terminal_payoff.clj`, `src/resolver_sim/stochastic/economics.clj`).
-- **pro-rata slash evidence claims** — evaluator registry (`prorata-evaluator-resolver`), evidence node shape (`:claims/input-context`, `:claims/direct-result`, `:claims/projection-artifact`), `build-claim-evaluation-node` public API.
+- **outside-option semantics** — the individual-rationality and coalition outside-option baseline and definition-root binding (`framework/src/resolver_sim/economics/terminal_payoff.clj`, `framework/src/resolver_sim/stochastic/economics.clj`).
+- **pro-rata slash evidence claims** — this surface is owned by the external
+  Sew/pro-rata packages. It is no longer claimed as PRF core stability in this
+  manifest; consumers must use the owning package's stability/compatibility
+  record.
 - **attestor registry validation** — `validate-attestor-registry-entries` runs at startup and hard-fails on §9 violations (duplicate ids, invalid verification method, duplicate active key ids, malformed public keys). The registry data (`attestors`, `attestor-registry`) is a startup-controlled artifact.
 
 Changes to these surfaces require:
@@ -50,6 +60,13 @@ Changes to these surfaces require:
 - changelog entry
 - migration note if behaviour changes
 - updated golden outputs where applicable
+
+The same rules apply to the versioned extension facades and extension
+package/manifest contracts: a behavior-changing edit to
+`resolver-sim.extensions.api.v1`, `resolver-sim.extensions.api.pro-rata.v1`,
+`resolver-sim.extensions.api.protocol.v1`, or the extension manifest/resolution
+semantics requires a new versioned surface or an explicit migration, not
+silent drift.
 
 ## Recently stabilized
 

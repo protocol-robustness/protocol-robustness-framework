@@ -66,16 +66,18 @@ If uncertain, start as single-trace `:inconclusive` with `:basis :multi-trace-re
 
 ### Files involved
 
-- `src/resolver_sim/scenario/equilibrium.clj`
-- `src/resolver_sim/protocols/sew/equilibrium.clj` (protocol-specific validators)
-- `test/resolver_sim/scenario/equilibrium_test.clj`
+- `framework/src/resolver_sim/scenario/equilibrium.clj`
+- protocol-specific validators in the owning protocol package (for Sew:
+  `Sew-Protocol/prf-sew-model-extensions`)
+- `framework/test/resolver_sim/scenario/equilibrium_test.clj`
 - `docs/CDRS-v1.1-THEORY-SCHEMA.md`
 
 ### Steps
 
 1. **Add validator function** in the appropriate namespace.
    - Generic concept/property → `scenario/equilibrium.clj`
-   - Sew-specific semantics → `protocols/sew/equilibrium.clj`
+   - Sew-specific semantics → the external Sew package's equilibrium
+     validators
 
 2. **Return normalized result shape**:
    - `:status` one of `:pass | :fail | :inconclusive | :not-applicable`
@@ -97,10 +99,10 @@ If uncertain, start as single-trace `:inconclusive` with `:basis :multi-trace-re
 
 ### Files involved
 
-- `src/resolver_sim/sim/multi_epoch.clj`
-- `src/resolver_sim/sim/stochastic_equilibrium.clj`
-- `test/resolver_sim/sim/multi_epoch_test.clj`
-- `test/resolver_sim/sim/audit_test.clj`
+- `framework/src/resolver_sim/sim/multi_epoch.clj`
+- `framework/src/resolver_sim/sim/stochastic_equilibrium.clj`
+- `framework/test/resolver_sim/sim/multi_epoch_test.clj`
+- `framework/test/resolver_sim/sim/audit_test.clj`
 
 ### Steps
 

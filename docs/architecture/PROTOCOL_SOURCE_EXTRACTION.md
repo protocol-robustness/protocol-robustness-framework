@@ -1,5 +1,14 @@
 # Protocol source extraction and repository boundary
 
+> **Status: Historical design record.** The extraction described here has
+> since been implemented: Sew model, runner, economics, and scenario sources
+> moved to Sew-owned repositories, and first-party extensions moved to
+> `prf-extensions`. The `src/`, `packages/sew-protocol-model`, and `extensions/`
+> layouts below describe the pre-extraction workspace and are retained only
+> for the decision rationale. For current ownership and pins, see
+> [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md) and
+> [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md).
+
 ## Decision summary
 
 Keep the current source-path workaround as a deliberate short-term boundary,

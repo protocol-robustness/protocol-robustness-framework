@@ -52,6 +52,13 @@ side effects or output paths.
 
 ## Develop and reproduce
 
+Inspect the current scenario layout and registry commands:
+
+```bash
+bb scenario:list
+bb suite:list
+```
+
 - Use the [REPL guide](../../tooling/dev/REPL_GUIDE.md) for interactive
   development.
 - Use [test guidance](../testing/RUNNING_TESTS.md) to choose a focused target

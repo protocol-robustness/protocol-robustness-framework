@@ -40,7 +40,7 @@ qualification.
 | Check | Result |
 |---|---|
 | Focused Clojure CLI tests: allocation CLI, protocol commands, registry validation, research, researcher, and validate | 55 tests, 352 assertions, 0 failures, 0 errors |
-| `python3 -m pytest -q test/forensic_python/test_command_result.py test/forensic_python/test_reproduce_protocol_state.py` | 11 passed |
+| `python3 -m pytest -q framework/test/forensic_python/test_command_result.py framework/test/forensic_python/test_reproduce_protocol_state.py` | 11 passed |
 | `bin/prf commands validate` | `Command registry valid.` |
 | Option contract audit | 75 registry-parsed native commands; 10 handler-owned parsers; no duplicate option names |
 | `bin/prf compare a.json b.json --json` from an unrelated working directory with caller-relative files | Exit 0; canonical equivalence report parsed |

@@ -11,7 +11,7 @@ This document describes every field and how an external reviewer should interpre
 ```
 :benchmark/id   <keyword>   — e.g. :benchmark/prf-protocol-robustness-v0
 :benchmark/domain <keyword> — benchmark taxonomy area, e.g. :domain/protocol-value-conservation
-:benchmark/domain-description <string or nil> — human-readable description from benchmarks/registry.edn
+:benchmark/domain-description <string or nil> — human-readable description from evaluation/benchmarks/registry.edn
 :benchmark/concepts <vector> — resolved benchmark concept entries with :concept/id and :concept/source
 :benchmark/concept-summary <vector> — compact reviewer-facing concept entries
 :benchmark/framework-concepts <vector> — framework-level concept IDs referenced by the benchmark concepts

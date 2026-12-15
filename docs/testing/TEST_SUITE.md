@@ -21,18 +21,14 @@ Execution time depends on scenario complexity and environment.
 ## Canonical Test Matrix
 
 ### `unit`
-- Clojure unit tests for core protocol/model behavior:
-  - `resolver-sim.core-tests`
-  - `resolver-sim.protocols.sew.replay-test`
-    - Includes replay-level slashing custody assertions (appeal bond held during appeal; refunded to resolver when upheld; forfeited to insurance when rejected)
-  - `resolver-sim.scenario.expectations-test`
-  - `resolver-sim.scenario.equilibrium-test`
-  - `resolver-sim.sim.multi-epoch-test`
+- PRF-owned Clojure unit tests for core protocol/model behavior. The Sew
+  replay and slashing tests are external and run from the Sew packages selected
+  with `:with-sew`, not from the default PRF unit target.
 
-### Slashing accounting notes (simulation parity)
-- Appeal bond custody lifecycle is now enforced by invariant checks:
-  - `:appeal-bond-custody-consistent`
-- Slash accounting includes retained residue and insurance distribution tracking in invariants/tests.
+### Slashing accounting notes (historical Sew parity)
+- The appeal-bond custody lifecycle and slash-residue/insurance accounting
+  checks described here belong to the external Sew suite. They are no longer
+  part of the default PRF unit target.
 
 ### `generators`
 - Deterministic generator/property regression tests:
@@ -41,13 +37,13 @@ Execution time depends on scenario complexity and environment.
   - `resolver-sim.properties.invariants-test`
 
 ### `contracts`
-- Cross-layer contract compatibility checks:
-  - `proto/simulation.proto` service/RPC contract
-  - `src/resolver_sim/server/grpc.clj` gRPC method exposure + snake_case bridge
-  - `python/sew_sim/grpc_client.py` service/method targeting
+- Cross-layer contract compatibility checks for the PRF CLI, command registry,
+  and protocol/extension boundaries. Sew-specific gRPC/service checks live in
+  the Sew-owned packages.
 
 ### `invariants`
-- Deterministic scenario execution via `clojure -M:run -- --invariants` (S01–S100).
+- PRF-owned deterministic scenario execution via `clojure -M:run -- --invariants`.
+  Sew's S01–S100 suite is owned by the external Sew packages.
 
 ### `suites`
 - Fixture suite execution:
@@ -247,13 +243,15 @@ See `MAINNET_READINESS_FINAL.md` for executive summary and go/no-go decision.
 
 ## References
 
-- **Source code**: `src/resolver_sim/` (Clojure simulation engine)
-- **CLI entry point**: `src/resolver_sim/core.clj`
-- **Phase implementations**: `src/resolver_sim/sim/phase_*.clj`
+- **Source code**: `framework/src/resolver_sim/` (Clojure simulation engine)
+- **CLI entry point**: `framework/src/resolver_sim/cli/main.clj` (namespace `resolver-sim.cli.main`)
+- **Phase implementations**: `framework/src/resolver_sim/research/` and protocol-owned packages
 - **Results**: `results/` (timestamped output directories)
 
 ---
 
-**Last Updated**: 2026-02-12
+**Last Updated**: 2026-12-15
 **Maintainer**: System validation team
-**Status**: ✅ All tests passing, system ready for governance review
+**Status**: Historical test matrix. Use `bb test`, `bb validate`, and
+`bb backstop` for current PRF-owned validation; Sew tests run from the external
+Sew repositories.

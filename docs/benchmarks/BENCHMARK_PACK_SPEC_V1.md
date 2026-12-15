@@ -2,7 +2,7 @@
 
 ## Registry Format
 
-### Global Registry (`benchmarks/registry.edn`)
+### Global Registry (`evaluation/benchmarks/registry.edn`)
 
 ```clojure
 {:registry/spec :spec/benchmark-registry-v1
@@ -124,7 +124,7 @@ Each active benchmark manifest SHOULD include:
 |-------|-----------|---------|
 | `:benchmark/id` | Required | Globally unique keyword identifier |
 | `:benchmark/version` | Required | Integer extracted from filename suffix |
-| `:benchmark/domain` | Required | Domain keyword registered in `benchmarks/registry.edn` |
+| `:benchmark/domain` | Required | Domain keyword registered in `evaluation/benchmarks/registry.edn` |
 | `:benchmark/protocol` | Required | Protocol keyword |
 | `:benchmark/scenario-suite` | Required | Suite keyword registered in `suites.clj` or `pack-suites` |
 | `:benchmark/runner-policy` | Required | Runner policy keyword |
@@ -157,7 +157,7 @@ Claims are the atomic units of benchmark evaluation. Each claim
 encodes a property the protocol must satisfy. Scoring rules interpret
 claim outcomes to produce a benchmark result.
 
-Claim definitions live in `benchmarks/claim-registry.edn` and are
+Claim definitions live in `evaluation/benchmarks/claim-registry.edn` and are
 referenced by keyword from the benchmark manifest.
 
 ### Evaluator naming convention

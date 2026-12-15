@@ -176,7 +176,7 @@ Three Clojure namespaces implement policy logic:
 
 | Namespace | File | Purpose |
 |---|---|---|
-| `resolver-sim.evidence.attestation-policy` | `src/resolver_sim/evidence/attestation_policy.clj` | Attestation rule matching and evaluation |
+| `resolver-sim.evidence.attestation-policy` | `framework/src/resolver_sim/evidence/attestation_policy.clj` | Attestation rule matching and evaluation |
 | `resolver-sim.protocols.sew.yield.policy` | `protocols_src/resolver_sim/protocols/sew/yield/policy.clj` | Yield distribution and fee capture |
 | `resolver-sim.protocols.sew.yield.risk-policy` | `protocols_src/resolver_sim/protocols/sew/yield/risk_policy.clj` | Dynamic APY/liquidity risk adjustment |
 
@@ -300,8 +300,8 @@ that produced the evidence.
 | Evidence policy configuration | `examples/config/forensic/evidence-policy.edn` |
 | Execution policy configuration | `examples/config/forensic/execution-policy.edn` |
 | Output policy configuration | `examples/config/forensic/output-policy.edn` |
-| Attestation policy source | `src/resolver_sim/evidence/attestation_policy.clj` |
-| Attestation policy tests | `test/resolver_sim/evidence/attestation_policy_test.clj` |
+| Attestation policy source | `framework/src/resolver_sim/evidence/attestation_policy.clj` |
+| Attestation policy tests | `framework/test/resolver_sim/evidence/attestation_policy_test.clj` |
 | Yield policy source | `protocols_src/resolver_sim/protocols/sew/yield/policy.clj` |
 | Yield policy tests | `protocols_src/test/resolver_sim/protocols/sew/yield/policy_test.clj` |
 | Risk policy source | `protocols_src/resolver_sim/protocols/sew/yield/risk_policy.clj` |

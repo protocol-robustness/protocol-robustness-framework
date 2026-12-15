@@ -33,7 +33,7 @@ Core-only CI must run:
 ```bash
 clojure -T:build uberjar :variant prf
 ./examples/prf-core-reference/run.sh
-clojure -M:reference-validation --suite-root suites/yield-reference-v1 --protocol yield
+clojure -M:reference-validation --suite-root evaluation/suites/yield-reference-v1 --protocol yield
 ```
 
 Sew CI must explicitly opt in to `:with-sew`. The architecture test reads every

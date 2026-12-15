@@ -1,5 +1,12 @@
 # Research network and accounting repository boundaries
 
+> **Pin note.** This is a point-in-time ownership and qualification inventory.
+> Current source roots are `framework/src`, `framework/test`,
+> `framework/packages`, and `yield_runtime_src`; the `src/` and `packages/`
+> paths below may be historical. Use
+> [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md) and
+> [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md) for current pins and layout.
+
 ## Purpose and non-goals
 
 This is the pre-extraction ownership map for separating the researcher

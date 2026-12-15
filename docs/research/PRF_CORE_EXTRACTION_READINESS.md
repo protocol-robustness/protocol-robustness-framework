@@ -2,6 +2,12 @@
 
 Status: preparation only; no independent `prf-core` repository or release exists.
 
+> **Layout note:** this is a point-in-time readiness assessment written before
+> the source-tree reorganisation and Sew extraction. Current source roots are
+> `framework/src`, `framework/test`, `yield_runtime_src`, and the in-tree
+> package boundaries under `framework/packages/`. For the current map, see
+> [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md).
+
 ## Recommendation
 
 Keep core extraction sliced by consumer: the general extension API serves
@@ -14,7 +20,7 @@ The current 54-namespace source closure contains
 `resolver-sim.extensions.api.v1`,
 `resolver-sim.extensions.api.pro-rata.v1`, and their implementation namespaces
 listed in
-[`packages/prf-extension-api-v1/DEPENDENCIES.edn`](../../packages/prf-extension-api-v1/DEPENDENCIES.edn).
+[`framework/packages/prf-extension-api-v1/DEPENDENCIES.edn`](../../framework/packages/prf-extension-api-v1/DEPENDENCIES.edn).
 Its external dependencies include Clojure 1.12.0, `prf/canonical` at
 `5e2b520feca812b049ba397b7b3681963c66a48c`, and
 `prf/pro-rata-allocation` at `cf38de1ea4ef03654ee3de8bead56c32ef078b10`, as

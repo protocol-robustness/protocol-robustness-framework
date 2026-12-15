@@ -183,27 +183,27 @@ substrate or evidence, while the first class is the primary classification.
 
 | Candidate | Class | Proposed owner | Current definition / distinction |
 |---|---|---|---|
-| `realized-allocation-execution.v1` companion and its 384-byte public projection | B, with semantic inputs | capital-lifecycle | [Clojure](../../../src/resolver_sim/allocation/realized_execution.clj), [Rust](https://github.com/protocol-robustness/prf-coprocessor/blob/e2e4e9b25622c52eb028fc373a66e81b3982e933/core/src/realized_execution.rs), [wire freeze](../../../docs/allocation-proofs/realized-allocation-execution-projection-v1.md); companion Solidity `PrfRealizedExecutionVerifierAdapter.sol` and `ProductionProRataAllocatorV1.sol`. Canonical statement is separate; recipient mapping is explicit V1 input, not derived from economic owner. |
+| `realized-allocation-execution.v1` companion and its 384-byte public projection | B, with semantic inputs | capital-lifecycle | [Clojure](../../../framework/src/resolver_sim/allocation/realized_execution.clj), [Rust](https://github.com/protocol-robustness/prf-coprocessor/blob/80b8247146f828ee108d0d5f93368c6aa905c793/core/src/realized_execution.rs), [wire freeze](../../../docs/allocation-proofs/realized-allocation-execution-projection-v1.md); companion Solidity `PrfRealizedExecutionVerifierAdapter.sol` and `ProductionProRataAllocatorV1.sol`. Canonical statement is separate; recipient mapping is explicit V1 input, not derived from economic owner. |
 | V1 operation binding and ordered claim root/leaves | B | capital-lifecycle | Execution derivation above; Keccak/static ABI. V1 claim-ID hash uses UTF-8 claim bytes; successor uses PRF canonical string bytes and different leaf/node domains. Preserve both. |
-| Historical `PreparedOperationV2`, `prf.prepared-operation.v2` | B | Shortfall | [Rust](https://github.com/protocol-robustness/prf-coprocessor/blob/e2e4e9b25622c52eb028fc373a66e81b3982e933/core/src/source_bound_v2.rs); companion `ShortfallV2Commitments.sol` and controller. SHA-256 wording in older prose does not change the Keccak implementation. |
-| Beneficiary-aware successor prepared operation | B | Shortfall | [Clojure](../../../src/resolver_sim/allocation/source_bound_entitlement.clj) `operation-root`; [Rust](https://github.com/protocol-robustness/prf-coprocessor/blob/e2e4e9b25622c52eb028fc373a66e81b3982e933/core/src/source_bound_entitlement.rs) `prepared_operation_root`. Same domain literal as historical V2, additional profile word: unresolved compatibility blocker, not an established compatible successor. |
+| Historical `PreparedOperationV2`, `prf.prepared-operation.v2` | B | Shortfall | [Rust](https://github.com/protocol-robustness/prf-coprocessor/blob/80b8247146f828ee108d0d5f93368c6aa905c793/core/src/source_bound_v2.rs); companion `ShortfallV2Commitments.sol` and controller. SHA-256 wording in older prose does not change the Keccak implementation. |
+| Beneficiary-aware successor prepared operation | B | Shortfall | [Clojure](../../../framework/src/resolver_sim/allocation/source_bound_entitlement.clj) `operation-root`; [Rust](https://github.com/protocol-robustness/prf-coprocessor/blob/80b8247146f828ee108d0d5f93368c6aa905c793/core/src/source_bound_entitlement.rs) `prepared_operation_root`. Same domain literal as historical V2, additional profile word: unresolved compatibility blocker, not an established compatible successor. |
 | `EconomicReserveStateV2`, `prf.economic-reserve-state.v2` | B | Shortfall | Rust `source_bound_v2.rs`, successor derivers, companion `ShortfallV2Commitments.sol`; arithmetic derives available = gross - reserved - protected and includes revision. This source profile is distinct from generic reservation/lifecycle ownership. |
-| V1 reserve snapshot hash | B | Shortfall | [snapshot reconstruction](../../../src/resolver_sim/shortfall/reserve_observation.clj), Rust `shortfall_provenance.rs`, companion `OnchainShortfallReserveV1.sol`; domain `prf.onchain-shortfall-reserve.snapshot.v1`. |
+| V1 reserve snapshot hash | B | Shortfall | [snapshot reconstruction](../../../framework/src/resolver_sim/shortfall/reserve_observation.clj), Rust `shortfall_provenance.rs`, companion `OnchainShortfallReserveV1.sol`; domain `prf.onchain-shortfall-reserve.snapshot.v1`. |
 | `AuthoritativeReserveObservationV2` root | F, EVM commitment | Shortfall | Rust `source_bound_v2.rs` versus companion `ShortfallV2Commitments.sol`. Rust hashes prepared root + reserve commitment + snapshot ID + block; Solidity hashes commitment + snapshot ID + block. Same domain, unequal layouts; existing coverage does not establish equality. |
 | Beneficiary profile values `smart-account-v1`, `immutable-address-v1` | G; prospective A descriptor | capital-lifecycle | NOW beneficiary section and both successor derivers. An inherited profile string is committed in existing roots; no separate adopted canonical profile descriptor/root was located. Keccak profile word is B, wallet signer/recovery state is F. |
 | `allocationClaimRoot`, successor leaves/nodes/empty root | B | capital-lifecycle | Successor derivers; `prf.source-bound-entitlement.claim-{leaf,node,empty}.v1`. Derived from the same ordered semantic members, not an independently supplied population. Solidity successor checker missing. |
 | Individual salted entitlement commitment, logical table root | B | capital-lifecycle | Successor derivers; commitment/table-node/table-empty/table-root domains. Salt changes table root without changing semantic entitlement-set root. |
-| `evm-bytes32-v1` 32-byte statement proof output | C | pro-rata-allocation | [statement guest](https://github.com/protocol-robustness/prf-coprocessor/blob/e2e4e9b25622c52eb028fc373a66e81b3982e933/realized-statement-sp1-program/src/main.rs), companion `PrfRealizedAllocationVerifierAdapter.sol`; one opaque statement root, no execution authorization by itself. |
-| `prf/onchain-shortfall-allocation-binding-public-values.v1`, 160 bytes | C | Shortfall | [source-bound guest](https://github.com/protocol-robustness/prf-coprocessor/blob/e2e4e9b25622c52eb028fc373a66e81b3982e933/source-bound-sp1-program/src/main.rs), Rust `source_bound.rs`, companion `PrfSourceBoundStatementVerifierAdapter.sol`. Historical five-word profile. |
-| `prf/onchain-shortfall-allocation-binding-public-values.v2`, 192 bytes | C | Shortfall | [frozen V2 guest](https://github.com/protocol-robustness/prf-coprocessor/blob/e2e4e9b25622c52eb028fc373a66e81b3982e933/source-bound-v2-sp1-program/src/main.rs), Rust `source_bound_v2.rs`, companion V2 verifier adapter and assurance. Guest echoes allocation-binding/statement witness roots; preserve as historical source assurance. |
-| `prf/source-bound-entitlement-public-values.v1`, 288 bytes | C | capital-lifecycle | [successor guest](https://github.com/protocol-robustness/prf-coprocessor/blob/e2e4e9b25622c52eb028fc373a66e81b3982e933/source-bound-entitlement-sp1-program/src/main.rs), both successor derivers and B2 vector set. Nine words; canonical set root is derived but omitted as an independent word. Shortfall-specific prepared/reserve adapter is required. No companion successor decoder found. |
-| `realized-allocation-proof.v1` | C, evidence wrapper | pro-rata-allocation | [proof admission](../../../src/resolver_sim/allocation/proof_admission.clj). Hash binds program, proof/public-value digests and `proof/file`. Not a path-independent economic assurance fact; keep outside this semantic registry. |
+| `evm-bytes32-v1` 32-byte statement proof output | C | pro-rata-allocation | [statement guest](https://github.com/protocol-robustness/prf-coprocessor/blob/80b8247146f828ee108d0d5f93368c6aa905c793/realized-statement-sp1-program/src/main.rs), companion `PrfRealizedAllocationVerifierAdapter.sol`; one opaque statement root, no execution authorization by itself. |
+| `prf/onchain-shortfall-allocation-binding-public-values.v1`, 160 bytes | C | Shortfall | [source-bound guest](https://github.com/protocol-robustness/prf-coprocessor/blob/80b8247146f828ee108d0d5f93368c6aa905c793/source-bound-sp1-program/src/main.rs), Rust `source_bound.rs`, companion `PrfSourceBoundStatementVerifierAdapter.sol`. Historical five-word profile. |
+| `prf/onchain-shortfall-allocation-binding-public-values.v2`, 192 bytes | C | Shortfall | [frozen V2 guest](https://github.com/protocol-robustness/prf-coprocessor/blob/80b8247146f828ee108d0d5f93368c6aa905c793/source-bound-v2-sp1-program/src/main.rs), Rust `source_bound_v2.rs`, companion V2 verifier adapter and assurance. Guest echoes allocation-binding/statement witness roots; preserve as historical source assurance. |
+| `prf/source-bound-entitlement-public-values.v1`, 288 bytes | C | capital-lifecycle | [successor guest](https://github.com/protocol-robustness/prf-coprocessor/blob/80b8247146f828ee108d0d5f93368c6aa905c793/source-bound-entitlement-sp1-program/src/main.rs), both successor derivers and B2 vector set. Nine words; canonical set root is derived but omitted as an independent word. Shortfall-specific prepared/reserve adapter is required. No companion successor decoder found. |
+| `realized-allocation-proof.v1` | C, evidence wrapper | pro-rata-allocation | [proof admission](../../../framework/src/resolver_sim/allocation/proof_admission.clj). Hash binds program, proof/public-value digests and `proof/file`. Not a path-independent economic assurance fact; keep outside this semantic registry. |
 | `realized-allocation-proof-verification.v1` | C, signed verifier decision | pro-rata-allocation | Same namespace: `verifier-receipt-preimage`, signing and external-trust verification. Binds exact proof/artifact/persisted-input digests; no standalone canonical economic withdrawal-receipt identity. Do not treat signing domain as a separately defined receipt root. |
 | `PrfStatementAdmission` receipt ID | C, EVM admission | canonical | Companion `src/core/PrfStatementAdmission.sol`, `HASH_BOUNDARIES.md` §8.1 and `test/PrfStatementAdmission.t.sol`. Domain `PRF_STATEMENT_ADMISSION_V1`; Keccak authority/verifier snapshot + statement/public-values digest. Reference only; no PRF typed-canonical SHA receipt root. Generic interface ownership is proposed; current concrete executor import is application coupling. |
 | Source-assurance consumption/record IDs | C | Shortfall | Companion `SourceBoundProRataAssuranceV2.sol`; snapshot-bound local storage/consumption, not new canonical entitlement identities. |
 | Verifier snapshot root, verifier ID, adapter identity, SP1 VKey/ELF/program | C, external registry | canonical interfaces; verifier registry owns instances | Companion `PrfVerifierRegistry.sol`, `HASH_BOUNDARIES.md` §7; historical `source-bound-v2-identity.json`; successor B3 record. SHA-256 registry hashing does not make these entries semantic artifact definitions. |
 | Table address/runtime code hash, CREATE2 salt, deployment manifest | E | example/deployment | NOW logical-table/deployment distinction; companion `docs/gate-e.md`, deployment scripts and deployment vector schemas. No table deployment realizes the successor contract yet. |
-| `realized-allocation-source.v1` | F, signed scenario-source evidence | other/scenario-source | [source provenance](../../../src/resolver_sim/allocation/source_provenance.clj), `source-preimage`/`valid-source?`; scope is `fixed-scenario-test-vector`. SHA-256 addressing and an authority signature do not establish live Shortfall custody. |
+| `realized-allocation-source.v1` | F, signed scenario-source evidence | other/scenario-source | [source provenance](../../../framework/src/resolver_sim/allocation/source_provenance.clj), `source-preimage`/`valid-source?`; scope is `fixed-scenario-test-vector`. SHA-256 addressing and an authority signature do not establish live Shortfall custody. |
 | Optional Requested proof status; losing cancellation/withdrawal attempts; RPC/log/run/proof metadata | F | producing module/evidence store | NOW proof-observation and identity-classification sections; companion receipts/events and host fixtures. Do not change economic roots. |
 | Residual amount, unmet-demand arithmetic, count/total, consumption bitmap | G | allocation residual: pro-rata-allocation; unmet demand: Shortfall; liability/consumption: capital-lifecycle | Derived fields with no separate artifact identity. Relevant parent roots commit normative fields. Do not add residual or bitmap artifact types simply because values are important. |
 
@@ -391,17 +391,17 @@ The PRF integration tree and its immutable library dependencies are distinct:
 
 ```text
 PRF checkout
-├── src/resolver_sim/hash/canonical.clj         codec + many domain declarations
-├── src/resolver_sim/pro_rata/                  primitive and evaluation surfaces
+├── framework/src/resolver_sim/hash/canonical.clj         codec + many domain declarations
+├── framework/src/resolver_sim/pro_rata/                  primitive and evaluation surfaces
 ├── deps.edn                                    pinned prf-canonical + allocator Git revisions
 ├── packages/pro-rata-allocation/README.md      external repository linkage only
-├── src/resolver_sim/allocation/                statement, context, lifecycle,
+├── framework/src/resolver_sim/allocation/                statement, context, lifecycle,
 │                                             execution, proof, entitlement blend
-├── src/resolver_sim/shortfall/                 scarcity and reserve/application bindings
+├── framework/src/resolver_sim/shortfall/                 scarcity and reserve/application bindings
 ├── pro-rata/contract-source/                     independent aggregate contract reference
-├── prf-coprocessor@e2e4e9b25622c52eb028fc373a66e81b3982e933/core/                         Rust codec, selection/fill/lifecycle,
+├── prf-coprocessor@80b8247146f828ee108d0d5f93368c6aa905c793/core/                         Rust codec, selection/fill/lifecycle,
 │                                             Shortfall, entitlement and execution blend
-├── prf-coprocessor@e2e4e9b25622c52eb028fc373a66e81b3982e933/*-sp1-program/                 distinct guest/profile identities
+├── prf-coprocessor@80b8247146f828ee108d0d5f93368c6aa905c793/*-sp1-program/                 distinct guest/profile identities
 ├── etc/conformance/ + portable.../vectors/    semantic fixtures across current locations
 └── docs/architecture/canonical-artifacts/     adopted definition inventory
 
@@ -489,7 +489,7 @@ Material extraction costs found:
   interface boundary.
 - **Test ownership currently crosses host paths.** The Rust core entitlement
   test imports the vector materializer from
-  `prf-coprocessor@e2e4e9b25622c52eb028fc373a66e81b3982e933/sp1-script/src/source_bound_entitlement_vectors.rs`; fixtures live
+  `prf-coprocessor@80b8247146f828ee108d0d5f93368c6aa905c793/sp1-script/src/source_bound_entitlement_vectors.rs`; fixtures live
   outside the crate. Release conformance must carry that helper/vectors with the
   semantic profile or expose a narrow test-support dependency.
 - **Several NOW production semantics are still unimplemented.** Extracting the
@@ -631,7 +631,7 @@ group performs admission. `draft create/edit` remains deferred. `root-hash`,
 meanings.
 
 Frozen command vectors and negative-case IDs are in
-[`artifact-bundle-v1.edn`](../../../resources/test-vectors/canonical-artifacts/artifact-bundle-v1.edn).
+[`artifact-bundle-v1.edn`](../../../framework/resources/test-vectors/canonical-artifacts/artifact-bundle-v1.edn).
 Examples are under `examples/canonical-artifacts/`. The current explicit
 dispatch supports one request derivation, three recomputation profiles and one
 opaque descriptor check; other catalog entries remain unsupported until an

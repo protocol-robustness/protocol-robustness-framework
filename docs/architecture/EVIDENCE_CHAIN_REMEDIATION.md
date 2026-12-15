@@ -10,7 +10,7 @@ evidence-registry   → registry-hash  (commits to all evidence hashes)
 manifest            → artifact-registry-sha (signs the registry hash)
 ```
 
-## Implementation: `src/resolver_sim/evidence/chain.clj`
+## Implementation: `framework/src/resolver_sim/evidence/chain.clj`
 
 ### Registry Atom
 - `evidence-registry-atom` — dynamic var accumulating artifacts and hashes during a run.
@@ -57,10 +57,10 @@ Cursor managed via `chain-cursor` atom and `reset-chain-cursor!` macro (see `io/
 
 | Component | File |
 |-----------|------|
-| Evidence chain registry | `src/resolver_sim/evidence/chain.clj` |
-| Event evidence capture | `src/resolver_sim/io/event_evidence.clj` |
-| Attribution context | `src/resolver_sim/util/attribution.clj` |
-| Evidence query API | `src/resolver_sim/evidence/` |
-| Post-hoc chain verification | `src/resolver_sim/evidence/verification.clj` |
-| Mechanism index | `src/resolver_sim/evidence/index.clj` |
-| Coverage report | `src/resolver_sim/evidence/coverage.clj` |
+| Evidence chain registry | `framework/src/resolver_sim/evidence/chain.clj` |
+| Event evidence capture | `framework/src/resolver_sim/io/event_evidence.clj` |
+| Attribution context | `framework/src/resolver_sim/util/attribution.clj` |
+| Evidence query API | `framework/src/resolver_sim/evidence/` |
+| Post-hoc chain verification | `framework/src/resolver_sim/evidence/chain.clj` |
+| Mechanism index | `framework/src/resolver_sim/evidence/reachability.clj` |
+| Coverage report | `framework/src/resolver_sim/evidence/summary.clj`, `framework/src/resolver_sim/scenario/coverage.clj` |

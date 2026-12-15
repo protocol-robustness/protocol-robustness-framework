@@ -154,10 +154,10 @@ Entry point: (build-evidence-registry! dir)
 
 | File | What |
 |------|------|
-| `src/resolver_sim/evidence/registry.clj` | `build-evidence-registry!` — scanner, builder, writer |
-| `src/resolver_sim/evidence/registry_validation.clj` | `validate-evidence-registry!` — check runner |
+| `framework/src/resolver_sim/evidence/registry.clj` | `build-evidence-registry!` — scanner, builder, writer |
+| `framework/src/resolver_sim/evidence/registry_validation.clj` | `validate-evidence-registry!` — check runner |
 | `bb.edn` or `scripts/evidence.clj` | Task alias |
-| `test/resolver_sim/evidence/registry_test.clj` | Tests for builder and validator |
+| `framework/test/resolver_sim/evidence/registry_test.clj` | Tests for builder and validator |
 
 ### Excluded from Phase 1
 

@@ -1,6 +1,10 @@
 # ADR-0004: Cross-Protocol Use-of-Funds Ledger Extraction (Scope 2)
 
-Status: Draft (Scope 1 completed; Scope 2 pending)
+Status: Historical draft. Scope 2 was superseded by the protocol/extension
+extraction: the Sew funds-ledger implementation moved to the Sew-owned
+packages, while the reusable `AnalysisModule/io-projection` contract remains in
+core. Retained for design rationale; current paths are in
+[`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md).
 
 Date: 2026-05-18
 
@@ -109,7 +113,7 @@ The shared module validates/normalizes and emits final `:funds-ledger-view`.
 
 - New: `src/resolver_sim/scenario/funds_ledger.clj`
 - Update: `src/resolver_sim/protocols/sew/projection.clj`
-- Update: `src/resolver_sim/protocols/dummy.clj` (optional pilot)
+- Update: `framework/src/resolver_sim/protocols/dummy.clj` (optional pilot)
 - New tests: `test/resolver_sim/scenario/funds_ledger_test.clj`
 - Update docs: `docs/overview/REUSABLE_COMPONENTS.md`, `docs/overview/USE_OF_FUNDS.md`
 
