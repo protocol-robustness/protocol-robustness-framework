@@ -846,11 +846,15 @@
                               (assoc binding :binding-root
                                      (proof-admission/scenario-statement-binding-root binding))))
         step-failures (get-in replay-result [:metrics :invariant-results] {})
-        post-invariant-result (when final-world
+        ;; A run halted by an invariant violation has no :world, only the last
+        ;; valid one. The invariants must still be enumerated against it so the
+        ;; step failures (below) are reported rather than an empty result set.
+        invariant-world (or final-world (:last-valid-world replay-result))
+        post-invariant-result (when invariant-world
                                 (if output-dir
                                   (binding [evidence-config/*artifact-dir* output-dir]
-                                    (post-invariants protocol final-world))
-                                  (post-invariants protocol final-world)))
+                                    (post-invariants protocol invariant-world))
+                                  (post-invariants protocol invariant-world)))
         all-inv-ids (:ids post-invariant-result)
         post-check (:results post-invariant-result)
         inv-results (mapv (fn [id]
