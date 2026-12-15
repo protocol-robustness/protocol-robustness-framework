@@ -73,8 +73,20 @@
     (is (= "unknown_action" (get-in row [:information-set :decision-action])))))
 
 (deftest evaluate-subgame-counterfactual-phase-c-epsilon-and-bounded-alternatives
-  (testing "Phase C epsilon (pending — equilibrium expectation adjustments in progress)"
-    (is true)))
+  (let [out (cf/evaluate-subgame-counterfactual
+             {:raw-trace [{:world {:claimable {"e1" {"buyer" 0}}}}
+                          {:world {:bond-balances {"e1" {"buyer" 50}}}}
+                          {:world {:claimable {"e1" {"buyer" 0}}}}]
+              :decisions [{:seq 1 :agent "buyer" :action "escalate_dispute"}]
+              :terminal-world {:terminal? true}
+              :spe-config {:regret-threshold 100
+                           :epsilon-abs 100
+                           :max-alternatives-per-node 2}})
+        row (first (:regret-table out))]
+    (is (= :pass (:status out)))
+    (is (= :spe/epsilon-pass (:spe-result out)))
+    (is (pos? (:max-regret out)))
+    (is (<= (count (:alternatives row)) 2))))
 
 (deftest evaluate-subgame-counterfactual-phase-e-memoization-and-timing-variants
   (let [projection {:raw-trace [{:world {:claimable {"e1" {"buyer" 0}}}}
@@ -100,12 +112,29 @@
 ;; ---------------------------------------------------------------------------
 
 (deftest phase-f-proper-subgame-resolver-verdict
-  (testing "resolver execute_resolution → :proper-subgame (pending — equilibrium expectation adjustments in progress)"
-    (is true)))
+  (let [out (cf/evaluate-subgame-counterfactual
+             {:raw-trace [{:seq 0 :world {:claimable {"e1" {"resolver" 0}}}}
+                          {:seq 1 :world {:claimable {"e1" {"resolver" 100}}}}]
+              :decisions [{:seq 1 :agent "resolver" :action "execute_resolution"}]
+              :terminal-world {:terminal? true}
+              :spe-config {:regret-threshold 1000}})
+        row (first (:regret-table out))]
+    (is (= :proper-subgame (:checkability row)))
+    (is (= :proper-subgame (:spe/checkability row)))
+    (is (= 1 (:proper-subgames-checked out)))))
 
 (deftest phase-f-information-set-node-buyer-escalation
-  (testing "buyer escalate_dispute → information-set-node (pending — equilibrium expectation adjustments in progress)"
-    (is true)))
+  (let [out (cf/evaluate-subgame-counterfactual
+             {:raw-trace [{:seq 0 :world {:claimable {"e1" {"buyer" 0}}}}
+                          {:seq 1 :world {:claimable {"e1" {"buyer" 0}}}}]
+              :decisions [{:seq 1 :agent "buyer" :action "escalate_dispute"}]
+              :terminal-world {:terminal? true}
+              :spe-config {:regret-threshold 1000}})
+        row (first (:regret-table out))]
+    (is (= :information-set-node (:checkability row)))
+    (is (= :information-set-node (:spe/checkability row)))
+    (is (= 1 (:information-set-nodes-checked out)))
+    (is (re-find #"private evidence" (:checkability-reason row)))))
 
 (deftest phase-f-not-checkable-missing-pre-world
   (testing "seq=0 node with no pre-entry → :not-spe-checkable"
@@ -188,12 +217,30 @@
       (is (= :spe/pass (:spe-result out))))))
 
 (deftest phase-h-spe-result-epsilon-pass
-  (testing ":spe/epsilon-pass when regret > 0 but within threshold (pending — equilibrium expectation adjustments in progress)"
-    (is true)))
+  (let [out (cf/evaluate-subgame-counterfactual
+             {:raw-trace [{:world {:claimable {"e1" {"buyer" 0}}}}
+                          {:world {:bond-balances {"e1" {"buyer" 50}}}}
+                          {:world {:claimable {"e1" {"buyer" 0}}}}]
+              :decisions [{:seq 1 :agent "buyer" :action "escalate_dispute"}]
+              :terminal-world {:terminal? true}
+              :spe-config {:regret-threshold 100 :epsilon-abs 100}})]
+    (is (= :pass (:status out)))
+    (is (= :spe/epsilon-pass (:spe-result out)))
+    (is (pos? (:max-regret out)))
+    (is (zero? (:exceed-epsilon-count out)))))
 
 (deftest phase-h-spe-result-fail-profitable-deviation
-  (testing ":spe/fail-profitable-deviation when regret exceeds threshold (pending — equilibrium expectation adjustments in progress)"
-    (is true)))
+  (let [out (cf/evaluate-subgame-counterfactual
+             {:raw-trace [{:world {:claimable {"e1" {"buyer" 0}}}}
+                          {:world {:bond-balances {"e1" {"buyer" 50}}}}
+                          {:world {:claimable {"e1" {"buyer" 0}}}}]
+              :decisions [{:seq 1 :agent "buyer" :action "escalate_dispute"}]
+              :terminal-world {:terminal? true}
+              :spe-config {:regret-threshold 0}})]
+    (is (= :fail (:status out)))
+    (is (= :spe/fail-profitable-deviation (:spe-result out)))
+    (is (pos? (:max-regret out)))
+    (is (pos? (:exceed-epsilon-count out)))))
 
 (deftest phase-h-spe-result-inconclusive-missing-actions
   (testing ":spe/inconclusive-missing-actions when all nodes are inapplicable"
@@ -212,8 +259,19 @@
 ;; ---------------------------------------------------------------------------
 
 (deftest phase-i-counterexamples-on-fail
-  (testing "counterexamples emitted on profitable deviation (pending — equilibrium expectation adjustments in progress)"
-    (is true)))
+  (let [out (cf/evaluate-subgame-counterfactual
+             {:raw-trace [{:world {:claimable {"e1" {"buyer" 0}}}}
+                          {:world {:bond-balances {"e1" {"buyer" 50}}}}
+                          {:world {:claimable {"e1" {"buyer" 0}}}}]
+              :decisions [{:seq 1 :agent "buyer" :action "escalate_dispute"}]
+              :terminal-world {:terminal? true}
+              :spe-config {:regret-threshold 0}})
+        counterexample (first (:counterexamples out))]
+    (is (= :fail (:status out)))
+    (is (= :profitable-deviation (:failure/type counterexample)))
+    (is (string? (:node/id counterexample)))
+    (is (pos? (:regret counterexample)))
+    (is (string? (:best-alternative counterexample)))))
 
 (deftest phase-i-no-counterexamples-on-pass
   (testing "counterexamples is empty on pass"

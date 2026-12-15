@@ -1,9 +1,19 @@
 (ns resolver-sim.research.researcher-challenges-test
   (:require [clojure.test :refer [deftest is]]
+            [clojure.edn :as edn]
+            [clojure.java.io :as io]
+            [clojure.string :as str]
             [buddy.core.codecs :as codecs]
             [resolver-sim.io.edn :as pretty]
             [resolver-sim.network.researcher-challenges :as challenges]
             [resolver-sim.research.researcher-challenges-cli :as cli]
+            [resolver-sim.benchmark.research-definition :as research-definition]
+            [resolver-sim.research.execution-manifest :as execution-manifest]
+            [resolver-sim.research.execution-checkpoint :as execution-checkpoint]
+            [resolver-sim.research.parallel-executor :as parallel-executor]
+            [resolver-sim.research.result-store :as result-store]
+            [resolver-sim.research.scheduler-harness :as scheduler-harness]
+            [resolver-sim.io.content-addressed-store :as content-store]
             [resolver-sim.benchmark.research-analysis-test :as analysis-fixture]
             [resolver-sim.benchmark.research-analysis :as analysis]
             [resolver-sim.benchmark.incentive-model :as model]
@@ -16,7 +26,9 @@
             [resolver-sim.hash.reference :as reference])
   (:import [java.security KeyPairGenerator Signature]
            [java.util Base64]
-           [java.nio.file Files]))
+           [java.nio.file Files]
+           [java.io File]
+           [java.util.concurrent TimeUnit]))
 
 (defn- r [label]
   (reference/sha256-ref (canonical/domain-hash :evidence-record {:test/label label})))
@@ -82,6 +94,45 @@
 
 (defn- latest [f history]
   (:consequence (last (:events (challenges/replay (:config f) history)))))
+
+(defn- run-generic-recovery-child! [directory configuration]
+  (let [configuration-file (Files/createTempFile
+                            directory "challenge-recovery-configuration-" ".edn"
+                            (make-array java.nio.file.attribute.FileAttribute 0))
+        summary-file (Files/createTempFile
+                      directory "challenge-recovery-summary-" ".edn"
+                      (make-array java.nio.file.attribute.FileAttribute 0))
+        log-file (Files/createTempFile
+                  directory "challenge-recovery-process-" ".log"
+                  (make-array java.nio.file.attribute.FileAttribute 0))
+        classpath (str/join File/pathSeparator
+                            (map #(.getAbsolutePath (io/file %))
+                                 (str/split (System/getProperty "java.class.path")
+                                            (re-pattern File/pathSeparator))))
+        command [(str (System/getProperty "java.home") "/bin/java")
+                 "-cp" classpath "clojure.main" "-m"
+                 "resolver-sim.research.execution-checkpoint-process"
+                 (.toString configuration-file) (.toString summary-file)]
+        _ (spit (.toFile configuration-file) (pr-str configuration))
+        process (.start (doto (ProcessBuilder. ^java.util.List command)
+                          (.directory (io/file (System/getProperty "user.dir")))
+                          (.redirectErrorStream true)
+                          (.redirectOutput (.toFile log-file))))]
+    (try
+      (when-not (.waitFor process 180 TimeUnit/SECONDS)
+        (throw (ex-info "Researcher challenge recovery child JVM timed out"
+                        {:log (slurp (.toFile log-file))})))
+      {:exit (.exitValue process)
+       :summary (when (.isFile (.toFile summary-file))
+                  (edn/read-string (slurp (.toFile summary-file))))
+       :log (slurp (.toFile log-file))}
+      (finally
+        (when (.isAlive process)
+          (.destroyForcibly process)
+          (.waitFor process 10 TimeUnit/SECONDS))
+        (Files/deleteIfExists configuration-file)
+        (Files/deleteIfExists summary-file)
+        (Files/deleteIfExists log-file)))))
 
 (defn- submit [f history who definition q label]
   (transact f history (get f (keyword (str (name who) "-ref"))) (get f who)
@@ -299,6 +350,11 @@
     (is (not (contains? obligation :payment/status)))
     (is (thrown? clojure.lang.ExceptionInfo
                  (transact f h (:authority-ref f) (:reviewer f) :payout nil
+                           {:obligation/root (:researcher-reward-obligation/root obligation)
+                            :payout/status :recorded-pending
+                            :external/reference "testnet-ledger:replacement"})))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (transact f h (:authority-ref f) (:reviewer f) :payout nil
                            {:obligation/root (r :nonexistent) :payout/status :recorded-paid :external/reference "x"})))))
 
 (deftest file-admission-replays-state-and-failed-actions-do-not-alter-history
@@ -343,6 +399,219 @@
     ;; An internally valid older checkpoint is not proof of latestness.
     (is (= (challenges/replay config [])
            (challenges/verify-history-checkpoint config [] empty-checkpoint)))))
+
+(deftest researcher-challenge-history-and-obligation-survive-generic-recovery
+  (let [f (fixture)
+        config (:config f)
+        definition (first (:definitions f))
+        prefix (enroll f [] :alice)
+        prefix-checkpoint (challenges/history-checkpoint config prefix)
+        accepted-history (complete f prefix :alice definition :checkpoint-recovery)
+        accepted-review (latest f accepted-history)
+        obligation-root (get-in accepted-review [:obligation :researcher-reward-obligation/root])
+        accepted-history (transact f accepted-history (:authority-ref f) (:reviewer f) :payout nil
+                                  {:obligation/root obligation-root
+                                   :payout/status :recorded-paid
+                                   :external/reference "test-ledger:challenge-payment"})
+        ;; A second accepted obligation has no external payment assertion.
+        ;; Recovery must preserve that uncertainty instead of inferring payment.
+        accepted-history (complete f accepted-history :alice (second (:definitions f))
+                                   :checkpoint-unresolved-payment)
+        unpaid-review (latest f accepted-history)
+        unpaid-obligation-root
+        (get-in unpaid-review [:obligation :researcher-reward-obligation/root])
+        reconstructed (challenges/verify-history-extension config accepted-history
+                                                           prefix-checkpoint)
+        application-bindings (challenges/execution-checkpoint-bindings
+                              config accepted-history obligation-root)
+        source {:artifact/schema research-definition/source-schema
+                :research/id :checkpoint/researcher-challenge
+                :research/title "Researcher challenge checkpoint"
+                :research/question "Does recovery retain challenge state?"
+                :research/vary {:fixture/load [1 2]}
+                :research/measures
+                [{:measure/id :fixture/makespan-ms
+                  :measure/kind research-definition/requirement-margin-kind
+                  :measure/domain {:kind :integer :unit :unit/ms}
+                  :measure/observation {:observation/id :fixture/makespan-ms}
+                  :measure/requirement {:value 0 :unit :unit/ms}
+                  :measure/satisfying-direction :at-least}]}
+        frozen (research-definition/freeze-research source)
+        cases (get-in frozen [:research-definition :research/cases])
+        workloads (mapv #(scheduler-harness/workload {:id (:case/id %)}) cases)
+        policy-root (scheduler-harness/policy-subject-root :static false)
+        manifest (execution-manifest/build-manifest
+                  frozen
+                  {:policy-subject-roots [policy-root]
+                   :case-workloads
+                   (into {}
+                         (map (fn [research-case workload]
+                                [(:case/id research-case)
+                                 {:workload/root (:workload/root workload)
+                                  :expected/root (scheduler-harness/canonical-root workload)}])
+                              cases workloads))
+                   :repeats [{:execution/repeat-id 0 :execution/fixture-id :challenge/recovery}]
+                   :checkpoint/starting-basis-root
+                   (:checkpoint/starting-basis-root application-bindings)
+                   :checkpoint/evidence-roots
+                   (:checkpoint/evidence-roots application-bindings)})
+        dependencies (:checkpoint/evidence-roots application-bindings)
+        persisted-history-checkpoint (challenges/history-checkpoint config accepted-history)
+        challenge-evidence {:configuration config
+                            :history accepted-history
+                            :checkpoint persisted-history-checkpoint}
+        challenge-store-directory (.toFile
+                                   (Files/createTempDirectory
+                                    "researcher-challenge-evidence"
+                                    (make-array java.nio.file.attribute.FileAttribute 0)))
+        challenge-store (content-store/create-store (.toString challenge-store-directory))
+        challenge-evidence-valid?
+        (fn [artifact]
+          (try
+            (= persisted-history-checkpoint
+               (challenges/history-checkpoint (:configuration artifact) (:history artifact))
+               (:checkpoint artifact))
+            (catch Exception _ false)))
+        cells (:dispatch/cells manifest)
+        first-report (parallel-executor/execute-cells manifest [(first cells)]
+                                                        {:policy-by-subject-root {policy-root :static}
+                                                         :workload-by-root
+                                                         (into {} (map (juxt :workload/root identity)
+                                                                       workloads))}
+                                                        :sequential {})
+        result-directory (.toFile (Files/createTempDirectory
+                                   "researcher-challenge-recovery-results"
+                                   (make-array java.nio.file.attribute.FileAttribute 0)))
+        checkpoint-directory (.toFile (Files/createTempDirectory
+                                       "researcher-challenge-recovery-checkpoints"
+                                       (make-array java.nio.file.attribute.FileAttribute 0)))
+        store (result-store/filesystem-store (.getAbsolutePath result-directory))
+        fence-root (r :challenge-recovery-fence)]
+    (try
+      (is (:valid? (execution-manifest/validate-manifest manifest)))
+      (is (= reconstructed (challenges/replay config accepted-history)))
+      (is (:valid? (challenges/verify-execution-checkpoint-binding
+                    manifest config accepted-history obligation-root)))
+      (is (false? (:valid? (challenges/verify-execution-checkpoint-binding
+                            manifest config (pop accepted-history) obligation-root))))
+      (content-store/put-if-absent!
+       challenge-store {:hash-reference (:history/root persisted-history-checkpoint)
+                        :artifact challenge-evidence
+                        :verify challenge-evidence-valid?})
+      (content-store/ensure-durable! challenge-store
+                                     (:history/root persisted-history-checkpoint)
+                                     challenge-evidence-valid?)
+      (result-store/claim-authority! store {:generation 0 :fence-root fence-root})
+      (result-store/put-result! store (-> first-report :execution/entries first :result))
+      (let [initial (execution-checkpoint/capture
+                     manifest store {:generation 0 :fence-root fence-root
+                                     :dependencies dependencies})
+            initial-root (:research-execution-checkpoint/root initial)]
+        (execution-checkpoint/persist! (.getAbsolutePath checkpoint-directory) initial)
+        (let [child-result (run-generic-recovery-child!
+                            (.toPath result-directory)
+                            {:operation :resume
+                             :result-directory (.getAbsolutePath result-directory)
+                             :checkpoint-directory (.getAbsolutePath checkpoint-directory)
+                             :checkpoint-root initial-root
+                             :execution-manifest manifest
+                             :scope {:policy-by-subject-root {policy-root :static}
+                                     :workload-by-root
+                                     (into {} (map (juxt :workload/root identity)
+                                                   workloads))}
+                             :dependencies dependencies
+                             :researcher-challenge/cas-directory
+                             (.getAbsolutePath challenge-store-directory)
+                             :researcher-challenge/history-root
+                             (:history/root persisted-history-checkpoint)
+                             :researcher-challenge/history-checkpoint
+                             persisted-history-checkpoint})
+              recovered (:summary child-result)
+              lineage (when (and (= 0 (:exit child-result))
+                                 (:checkpoint/successor-root recovered))
+                        (execution-checkpoint/load-lineage
+                         (.getAbsolutePath checkpoint-directory)
+                         (:checkpoint/successor-root recovered)))]
+          (is (= 0 (:exit child-result)) (:log child-result))
+          (is (= true (:researcher-challenge/binding-verified? recovered)))
+          (is (= :complete (:execution/outcome recovered)))
+          (is (= :closing (:checkpoint/profile (peek lineage))))
+          (is (= (count cells) (count (:checkpoint/completed-cell-roots (peek lineage)))))
+          (is (= (:history/root persisted-history-checkpoint)
+                 (get-in (peek lineage)
+                         [:execution/checkpoint-binding :checkpoint/starting-basis-root])))
+          (is (= obligation-root
+                 (get-in manifest [:checkpoint/evidence-roots
+                                   :researcher-challenge/obligation])))
+          (is (:valid? (challenges/verify-execution-checkpoint-binding
+                        manifest config accepted-history obligation-root)))
+          (let [retained (content-store/resolve-durable-artifact
+                          challenge-store (:history/root persisted-history-checkpoint)
+                          challenge-evidence-valid?)]
+            (is (= accepted-history (:history retained)))
+            (is (= persisted-history-checkpoint (:checkpoint retained)))
+            (is (:valid? (challenges/verify-execution-checkpoint-binding
+                          manifest (:configuration retained) (:history retained)
+                          obligation-root))))
+          (is (= 1 (count (get-in (challenges/replay config accepted-history)
+                                  [:payouts obligation-root]))))
+          (is (= :recorded-paid
+                 (get-in (challenges/replay config accepted-history)
+                         [:payouts obligation-root 0 :payout/status])))
+          (let [duplicate-payout-error
+                (try
+                  (transact f accepted-history (:authority-ref f) (:reviewer f) :payout nil
+                            {:obligation/root obligation-root
+                             :payout/status :recorded-paid
+                             :external/reference "test-ledger:challenge-payment-retry"})
+                  nil
+                  (catch clojure.lang.ExceptionInfo error error))]
+            (is (= :payout-already-recorded-paid
+                   (:reason (ex-data duplicate-payout-error))))
+            (is (= 1 (count (get-in (challenges/replay config accepted-history)
+                                    [:payouts obligation-root])))))
+          (let [replayed (challenges/replay config accepted-history)
+                replayed-again (challenges/replay config accepted-history)
+                unpaid (get-in replayed [:reviews (:submission/root unpaid-review) :obligation])]
+            (is (= replayed replayed-again))
+            (is (= unpaid-obligation-root
+                   (:researcher-reward-obligation/root unpaid)))
+            (is (not (contains? unpaid :payment/status)))
+            (is (not (contains? (:payouts replayed) unpaid-obligation-root)))
+            (is (= 1 (count (get-in replayed [:payouts obligation-root])))))
+          ;; A later challenge extends the history after execution recovery;
+          ;; the accepted checkpoint evidence and issued payment remain intact.
+          (let [policy (challenges/build-control-policy config accepted-history)
+                accepted-state (challenges/replay-controlled config policy accepted-history)
+                review (first (vals (:reviews accepted-state)))
+                submission-root (:submission/root review)
+                unsigned (challenges/control-action
+                          config policy (:history/root accepted-state) :withdraw-review "post-recovery-withdrawal"
+                          {:submission/root submission-root
+                           :review/action-root (:review/action-root review)
+                           :reason :review-error
+                           :evidence/root (r :post-recovery-challenge)})
+                challenged-history
+                (:history (challenges/append-controlled-action
+                           config policy accepted-history (signed unsigned (:reviewer f))))
+                challenged-state (challenges/replay-controlled config policy challenged-history)
+                retained (content-store/resolve-durable-artifact
+                          challenge-store (:history/root persisted-history-checkpoint)
+                          challenge-evidence-valid?)]
+            (is (= accepted-history (:history retained)))
+            (is (= (:reviews accepted-state) (:reviews challenged-state)))
+            (is (= :superseded (get-in challenged-state
+                                       [:withdrawals submission-root :lifecycle-state
+                                        :research-claim-lifecycle/state])))
+            (is (= (:payouts accepted-state) (:payouts challenged-state)))
+            (is (= obligation-root
+                   (get-in challenged-state [:payouts obligation-root 0 :obligation/root])))
+            (is (= :recorded-paid
+                   (get-in challenged-state [:payouts obligation-root 0 :payout/status]))))))
+      (finally
+        (doseq [directory [result-directory checkpoint-directory challenge-store-directory]
+                file (reverse (file-seq directory))]
+          (.delete file))))))
 
 (deftest checkpoint-cli-gates-request-and-file-admission-without-changing-action-identity
   (let [f (fixture) config (:config f)

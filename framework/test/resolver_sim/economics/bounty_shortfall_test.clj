@@ -1,5 +1,12 @@
 (ns resolver-sim.economics.bounty-shortfall-test
   (:require [clojure.test :refer [deftest is testing]]
+            [resolver-sim.benchmark.research-definition :as research-definition]
+            [resolver-sim.research.execution-manifest :as execution-manifest]
+            [resolver-sim.research.execution-checkpoint :as execution-checkpoint]
+            [resolver-sim.research.result-store :as result-store]
+            [resolver-sim.research.scheduler-harness :as scheduler-harness]
+            [resolver-sim.hash.canonical :as canonical]
+            [resolver-sim.hash.reference :as hash-reference]
             [resolver-sim.economics.bounty-payable :as payable]
             [resolver-sim.economics.bounty-shortfall :as shortfall]
             [resolver-sim.economics.with-bounty.obligation-settlement :as settlement]
@@ -191,6 +198,85 @@
              (reason #(shortfall/allocate
                        (assoc (input 4000 "allocation-1" (:policy previous-input))
                               :recovery-of previous :previous-inputs predecessor))))))))
+
+(deftest bounty-shortfall-liabilities-remain-bound-through-execution-checkpoint-recovery
+  (let [previous-input (input 6000 "checkpoint-shortfall-previous")
+        previous (shortfall/allocate previous-input)
+        recovery-input (assoc (input 4000 "checkpoint-shortfall-successor" (:policy previous-input))
+                              :recovery-of previous
+                              :previous-inputs (assoc previous-input :allocation previous))
+        allocation (shortfall/allocate recovery-input)
+        obligation-set-root
+        (hash-reference/sha256-ref
+         (canonical/domain-hash "bounty-obligation-set.v1"
+                               (:allocation/obligations allocation)))
+        allocation-root (hash-reference/sha256-ref (:allocation/hash allocation))
+        dependencies {:bounty/shortfall-allocation allocation-root
+                      :bounty/obligation-set obligation-set-root}
+        source {:artifact/schema research-definition/source-schema
+                :research/id :checkpoint/bounty-shortfall
+                :research/title "Bounty shortfall checkpoint"
+                :research/question "Does recovery retain outstanding liabilities?"
+                :research/vary {:fixture/load [1]}
+                :research/measures
+                [{:measure/id :fixture/makespan-ms
+                  :measure/kind research-definition/requirement-margin-kind
+                  :measure/domain {:kind :integer :unit :unit/ms}
+                  :measure/observation {:observation/id :fixture/makespan-ms}
+                  :measure/requirement {:value 0 :unit :unit/ms}
+                  :measure/satisfying-direction :at-least}]}
+        frozen (research-definition/freeze-research source)
+        cases (get-in frozen [:research-definition :research/cases])
+        workloads (mapv #(scheduler-harness/workload {:id (:case/id %)}) cases)
+        policy-root (scheduler-harness/policy-subject-root :static false)
+        starting-basis-root
+        (hash-reference/sha256-ref (canonical/domain-hash "bounty-shortfall-state.v1"
+                                                          {:allocation/root allocation-root
+                                                           :obligations/root obligation-set-root}))
+        manifest (execution-manifest/build-manifest
+                  frozen
+                  {:policy-subject-roots [policy-root]
+                   :case-workloads
+                   (into {}
+                         (map (fn [research-case workload]
+                                [(:case/id research-case)
+                                 {:workload/root (:workload/root workload)
+                                  :expected/root (scheduler-harness/canonical-root workload)}])
+                              cases workloads))
+                   :repeats [{:execution/repeat-id 0 :execution/fixture-id :bounty/shortfall}]
+                   :checkpoint/starting-basis-root starting-basis-root
+                   :checkpoint/evidence-roots dependencies})
+        store (result-store/new-store)
+        initial-fence (hash-reference/sha256-ref
+                       (canonical/domain-hash "checkpoint-fence.v1" :bounty/initial))
+        recovery-fence (hash-reference/sha256-ref
+                        (canonical/domain-hash "checkpoint-fence.v1" :bounty/recovery))]
+    (is (:valid? (shortfall/verify (assoc recovery-input :allocation allocation)))
+        "the retained shortfall allocation independently replays")
+    (is (= (:allocation/liabilities previous) (:allocation/liabilities allocation)))
+    (is (= 10000 (:allocation/total-funded-unpaid allocation)))
+    (is (= obligation-set-root
+           (hash-reference/sha256-ref
+            (canonical/domain-hash "bounty-obligation-set.v1"
+                                   (:allocation/obligations allocation)))))
+    (let [initial (execution-checkpoint/capture
+                   manifest store {:generation 0 :fence-root initial-fence
+                                   :dependencies dependencies})
+          recovered (execution-checkpoint/recover
+                     initial manifest store
+                     {:generation 1 :fence-root recovery-fence
+                      :dependencies dependencies :claim-authority? false})
+          reproduced (shortfall/allocate recovery-input)]
+      (is (= dependencies (get-in recovered [:execution/recovery-receipt
+                                              :recovery/semantic-dependencies])))
+      (is (= starting-basis-root
+             (get-in initial [:execution/checkpoint-binding
+                                :checkpoint/starting-basis-root])))
+      (is (= (:allocation/hash allocation) (:allocation/hash reproduced)))
+      (is (= (:allocation/liabilities allocation) (:allocation/liabilities reproduced)))
+      (is (= (:allocation/funded-unpaid allocation) (:allocation/funded-unpaid reproduced)))
+      (is (= (:allocation/obligations allocation)
+             (:allocation/obligations reproduced))))))
 
 (deftest successor-policy-requires-a-verified-recovery-predecessor
   (let [previous-input (input 6000 "lineage-1")

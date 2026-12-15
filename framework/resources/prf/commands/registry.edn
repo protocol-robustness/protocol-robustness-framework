@@ -1942,11 +1942,11 @@
     :command/runtime :jvm
     :command/options [{:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
                       {:name "--checkpoint-root" :type :string :doc "Checkpoint root to verify" :required true}
-                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default) or simulation"}
+                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default), benchmark or simulation"}
                       {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Verify checkpoint identity and retained predecessor lineage for the selected research or simulation profile."}
+    :command/description "Verify checkpoint identity and retained predecessor lineage for the selected research, benchmark or simulation profile. Benchmark verification validates checkpoint lineage; detached result bytes are checked by the benchmark result verifier."}
 
    {:command/id :execution-checkpoint-compare
     :command/path ["execution" "checkpoint" "compare"]
@@ -1957,12 +1957,13 @@
     :command/jar-availability :native
     :command/runtime :jvm
     :command/options [{:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
-                      {:name "--checkpoint-profile" :type :string :doc "Comparison artifact profile: research (default) or benchmark"}
+                      {:name "--checkpoint-profile" :type :string :doc "Comparison artifact profile: research (default), benchmark or simulation"}
+                      {:name "--protocol" :type :string :doc "Registered protocol adapter ID required for the simulation profile"}
                       {:name "--baseline-root" :type :string :doc "Baseline checkpoint root" :required true}
                       {:name "--candidate-root" :type :string :doc "Candidate checkpoint root" :required true}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Compare persisted research or benchmark execution checkpoints after validating their lineage. Defaults to the research profile."}
+    :command/description "Compare persisted research, benchmark or simulation execution checkpoints after validating their lineage. Simulation comparison also reproduces both checkpoint states. Defaults to the research profile."}
 
    {:command/id :execution-recover
     :command/path ["execution" "recover"]
@@ -1976,13 +1977,15 @@
                       {:name "--results" :type :string :doc "Local content-addressed result store directory (required for research profile)"}
                       {:name "--checkpoint-dir" :type :string :doc "Checkpoint artifact directory" :required true}
                       {:name "--checkpoint-root" :type :string :doc "Checkpoint root to recover" :required true}
+                      {:name "--checkpoint-profile" :type :string :doc "Recovery artifact profile: research (default) or simulation"}
+                      {:name "--protocol" :type :string :doc "Registered protocol adapter ID required for the simulation profile"}
                       {:name "--state-root" :type :string :doc "Expected current application-state root when checkpoint binds one"}
                       {:name "--generation" :type :integer :doc "Expected execution generation; omit both authority values to claim the next local filesystem-store fence"}
                       {:name "--fence-root" :type :string :doc "Expected current authority fence root; omit both authority values to claim a local filesystem-store fence"}
                       {:name "--dependencies" :type :string :doc "EDN map of semantic dependency IDs to roots"}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Revalidate the frozen manifest and retained results. When generation and fence are omitted, claim the next durable local filesystem-store recovery fence."}
+    :command/description "Revalidate frozen execution state and retained results. When generation and fence are omitted, research recovery claims the next local fence; simulation revalidates its checkpoint and any retained progress head without advancing authority."}
 
    {:command/id :execution-recovery-verify
     :command/path ["execution" "recovery" "verify"]
@@ -1992,19 +1995,21 @@
     :command/backstop-tier :manual
     :command/jar-availability :native
     :command/runtime :jvm
-    :command/options [{:name "--manifest" :type :string :doc "Frozen research execution manifest EDN" :required true}
-                      {:name "--results" :type :string :doc "Local content-addressed result store directory (required for research profile)"}
+    :command/options [{:name "--manifest" :type :string :doc "Frozen research execution manifest EDN (required for research profile)"}
+                      {:name "--results" :type :string :doc "Result store directory (research profile) or detached benchmark result store"}
                       {:name "--checkpoint-dir" :type :string :doc "Checkpoint and recovery evidence directory" :required true}
-                      {:name "--recovery-receipt-root" :type :string :doc "Persisted recovery receipt root" :required true}
-                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default) or simulation"}
+                      {:name "--checkpoint-root" :type :string :doc "Successor checkpoint root that records the benchmark recovery receipt"}
+                      {:name "--fixed-chunk-set" :type :string :doc "Frozen benchmark fixed-chunk-set EDN; required for benchmark profile"}
+                      {:name "--recovery-receipt-root" :type :string :doc "Persisted recovery receipt root; omit or use latest for the checkpoint-scoped recovery head"}
+                      {:name "--checkpoint-profile" :type :string :doc "Artifact profile: research (default), benchmark or simulation"}
                       {:name "--protocol" :type :string :doc "Protocol adapter ID required for the simulation profile"}
                       {:name "--state-root" :type :string :doc "Expected current application-state root when checkpoint binds one"}
-                      {:name "--generation" :type :integer :doc "Recovery generation to reproduce" :required true}
-                      {:name "--fence-root" :type :string :doc "Recovery fence root to reproduce" :required true}
+                      {:name "--generation" :type :integer :doc "Expected recovery generation (inferred from the receipt for simulation)"}
+                      {:name "--fence-root" :type :string :doc "Expected recovery fence root (inferred from the receipt for simulation)"}
                       {:name "--dependencies" :type :string :doc "EDN map of semantic dependency IDs to roots"}]
     :command/outputs []
     :command/positional-args {:min 0 :max 0}
-    :command/description "Independently reproduce a persisted research or simulation recovery receipt from its checkpoint and frozen manifest."}
+    :command/description "Independently reproduce a persisted recovery receipt. Research uses its frozen manifest and result inventory; benchmark requires the successor checkpoint, detached result store, and frozen fixed-chunk set; simulation can resolve the latest receipt from the checkpoint-scoped head."}
 
    {:command/id :execution-resume
     :command/path ["execution" "resume"]

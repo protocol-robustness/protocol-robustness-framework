@@ -105,6 +105,26 @@
           {:authority/status (if (= current next-authority) :confirmed :advanced)
            :authority next-authority})))))
 
+(defn with-claimed-authority
+  "Run `f` while holding the existing authority lock and only if this exact
+   local generation and fence remain current."
+  [store {:keys [generation fence-root]} f]
+  (when-not (and (:directory store) (fn? f))
+    (throw (ex-info "A filesystem result store and guarded operation are required"
+                    {:reason :filesystem-result-store-required})))
+  (with-directory-lock
+    (:directory store)
+    (fn []
+      (let [current (read-authority (:directory store))]
+        (when-not (= current {:checkpoint/generation generation
+                              :checkpoint/fence-root fence-root})
+          (throw (ex-info "Execution authority changed before guarded persistence"
+                          {:reason :stale-execution-generation
+                           :current current
+                           :requested {:checkpoint/generation generation
+                                       :checkpoint/fence-root fence-root}})))
+        (f)))))
+
 (defn claim-next-authority!
   "Issue the next local recovery fence under the filesystem store lock.
 

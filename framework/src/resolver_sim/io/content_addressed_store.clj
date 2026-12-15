@@ -2,6 +2,8 @@
   "Immutable, unlinked content-addressed object storage.
 
    Bytes are strict canonical EDN, not an incidental `pr-str` rendering. The
+   registered `#prf/instant` tag preserves `java.time.Instant` values exactly;
+   other unsupported runtime values remain rejected. The
    store intentionally has no evidence-chain integration: stored objects are
    durable preparation inputs until a separate terminal record makes them
    reachable.
@@ -60,6 +62,7 @@
             [resolver-sim.hash.reference :as hash-ref])
   (:import [java.nio.channels FileChannel]
            [java.nio.file Files StandardOpenOption]
+           [java.time Instant]
            [java.util UUID]))
 
 (defn- byte-compare [^bytes left ^bytes right]
@@ -72,18 +75,39 @@
                     b (bit-and (int (aget right index)) 0xff)]
                 (if (= a b) (recur (inc index)) (compare a b)))))))
 
+(declare canonical-order-data canonical-data)
+
 (defn- canonical-compare [left right]
-  (byte-compare (hc/canonical-bytes left) (hc/canonical-bytes right)))
+  (byte-compare (.getBytes ^String (pr-str (canonical-order-data left))
+                           java.nio.charset.StandardCharsets/UTF_8)
+                (.getBytes ^String (pr-str (canonical-order-data right))
+                           java.nio.charset.StandardCharsets/UTF_8)))
+
+(defn- canonical-order-data [value]
+  (cond
+    (instance? clojure.lang.TaggedLiteral value)
+    (tagged-literal (.tag ^clojure.lang.TaggedLiteral value)
+                    (canonical-order-data (.form ^clojure.lang.TaggedLiteral value)))
+    (vector? value) (mapv canonical-order-data value)
+    (map? value) (into (sorted-map-by canonical-compare)
+                       (map (fn [[key item]] [(canonical-order-data key)
+                                              (canonical-order-data item)]))
+                       value)
+    (set? value) (into (sorted-set-by canonical-compare)
+                       (map canonical-order-data value))
+    :else value))
 
 (defn- canonical-data
   "Accept only exact EDN data that has a deterministic, reversible EDN policy.
-   Integers and ratios retain their exact EDN representation. Temporal values,
-   floating point values, records, functions, lazy sequences, and arbitrary
-   runtime objects are rejected rather than receiving a lossy fallback."
+   Integers and ratios retain their exact EDN representation. Instants use the
+   registered `#prf/instant` tag. Other temporal values, floating point values,
+   records, functions, lazy sequences, and arbitrary runtime objects are
+   rejected rather than receiving a lossy fallback."
   [value]
   (cond
     (or (nil? value) (boolean? value) (string? value) (keyword? value) (symbol? value) (integer? value)
         (instance? clojure.lang.Ratio value)) value
+    (instance? Instant value) (tagged-literal 'prf/instant (.toString ^Instant value))
     (vector? value) (mapv canonical-data value)
     (map? value) (into (sorted-map-by canonical-compare)
                        (map (fn [[key item]] [(canonical-data key) (canonical-data item)]))
@@ -92,6 +116,17 @@
     :else (throw (ex-info "Content-addressed storage rejects non-canonical EDN data"
                           {:reason :non-canonical-storage-value
                            :type (some-> value class str)}))))
+
+(defn read-canonical-edn
+  "Read canonical store EDN, including its exact `#prf/instant` value tag."
+  [payload]
+  (edn/read-string
+   {:readers {'prf/instant (fn [value]
+                             (when-not (string? value)
+                               (throw (ex-info "Canonical instant tag requires a string"
+                                               {:value value})))
+                             (Instant/parse value))}}
+   payload))
 
 (defn canonical-edn
   "Canonical, reversible EDN bytes represented as a UTF-8 string."
@@ -180,7 +215,7 @@
     (when (.exists path)
       (let [bytes (slurp path)
             artifact (try
-                       (edn/read-string bytes)
+                       (read-canonical-edn bytes)
                        (catch Exception _
                          (throw (ex-info "Stored artifact bytes are not canonical EDN"
                                          {:reason :noncanonical-stored-bytes
@@ -227,7 +262,7 @@
         seal (when (.exists seal-file)
                (try
                  (let [bytes (slurp seal-file)
-                       value (edn/read-string bytes)]
+                       value (read-canonical-edn bytes)]
                    (when (= bytes (canonical-edn value)) value))
                  (catch Exception _ nil)))]
     (when (and artifact (fn? verify) (boolean (verify artifact))

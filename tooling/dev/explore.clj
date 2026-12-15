@@ -5,7 +5,8 @@
    [clojure.java.io :as io]))
 
 (def source-dirs
-  ["framework/src" "framework/test" "tooling/dev" "notebooks"])
+  ["framework/src" "framework/packages/prf-execution/clj/src"
+   "framework/test" "tooling/dev" "notebooks"])
 
 (defn all-project-ns
   []

@@ -282,11 +282,13 @@
       (str/starts-with? ns "prf.extensions.")))
 
 (defn- core-dependencies
-  "Namespace requires found in framework/src/resolver_sim files that resolve outside the
+  "Namespace requires found in first-party core source roots that resolve outside the
    core namespace prefix. Advisory in P0 (becomes a gate in P1). Returns a map
    of file → non-empty offender vector for files that have any."
   [manifest]
-  (let [roots ["framework/src/resolver_sim" "yield_runtime_src/resolver_sim"]
+  (let [roots ["framework/src/resolver_sim"
+               "framework/packages/prf-execution/clj/src/resolver_sim"
+               "yield_runtime_src/resolver_sim"]
         files (for [root roots
                     file (file-seq (io/file root))
                     :when (and (.isFile file) (str/ends-with? (.getName file) ".clj"))]

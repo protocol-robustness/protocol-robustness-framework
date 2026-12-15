@@ -1111,7 +1111,7 @@
              :benchmark/sensitivity-root (:benchmark/sensitivity-root overrides)
              :execution/chunk-size (or (:execution/chunk-size overrides) 1)}
             persisted-run-state (when (:run/resuming? context)
-                                  (edn/read-string (slurp (:lifecycle/state-file context))))
+                                  (edn/read-string (slurp (str (:lifecycle/state-file context)))))
             persisted-execution-basis (get-in persisted-run-state
                                               [:run/metadata :execution/basis])
             coordinator-run-id (or (:benchmark/run-id overrides)

@@ -1,8 +1,9 @@
 (ns resolver-sim.commands.execution-checkpoint
-  "CLI entry points for supported research and benchmark checkpoint profiles."
+  "CLI entry points for supported research, benchmark, and simulation checkpoint profiles."
   (:require [clojure.data.json :as json]
             [clojure.edn :as edn]
             [resolver-sim.benchmark.distributed.execution-checkpoint :as benchmark-checkpoint]
+            [resolver-sim.benchmark.distributed.result-store :as benchmark-result-store]
             [resolver-sim.contract-model.replay :as replay]
             [resolver-sim.io.content-addressed-store :as content-store]
             [resolver-sim.protocols.registry :as protocol-registry]
@@ -107,6 +108,20 @@
             (throw (ex-info "Simulation checkpoint state cannot be independently reproduced"
                             {:reason :simulation-checkpoint-reproduction-failed
                              :reproduction reproduction})))
+        prior-head (replay/load-simulation-recovery-head store checkpoint-root)
+        _ (when (= :unavailable (:recovery/head-status prior-head))
+            (throw (ex-info "Prior simulation recovery evidence is unavailable"
+                            {:reason :simulation-recovery/head-invalid
+                             :checkpoint/root checkpoint-root})))
+        prior-reproduction (when (= :available (:recovery/head-status prior-head))
+                             (replay/reproduce-simulation-recovery-receipt
+                              (:protocol context) store lineage (:checkpoint/artifact loaded)
+                              (get-in prior-head
+                                      [:recovery/head :execution/recovery-receipt-root])))
+        _ (when (and prior-reproduction (not (:valid? prior-reproduction)))
+            (throw (ex-info "Prior simulation recovery evidence cannot be independently reproduced"
+                            {:reason :simulation-recovery/prior-reproduction-failed
+                             :reproduction prior-reproduction})))
         authority-store (result-store/filesystem-store checkpoint-dir)
         authority (cond
                     (and (nil? generation) (nil? fence-root))
@@ -133,6 +148,12 @@
                     :dependencies (:dependencies context)
                     :recovery-authority {:generation (:checkpoint/generation authority)
                                          :fence-root (:checkpoint/fence-root authority)}
+                    :recovery-authority-guard
+                    #(result-store/with-claimed-authority
+                      authority-store
+                      {:generation (:checkpoint/generation authority)
+                       :fence-root (:checkpoint/fence-root authority)}
+                      %)
                     :recovery-store store})
         _ (result-store/claim-authority!
            authority-store {:generation (:checkpoint/generation authority)
@@ -159,6 +180,17 @@
            generation fence-root dependencies json?]}]
   (let [context (simulation-manifest-context manifest dependencies protocol)
         store (content-store/create-store checkpoint-dir)
+        head (when (or (nil? recovery-receipt-root)
+                       (= "latest" recovery-receipt-root))
+               (replay/load-simulation-recovery-head store checkpoint-root))
+        _ (when (and head (not= :available (:recovery/head-status head)))
+            (throw (ex-info "Latest simulation recovery evidence is unavailable"
+                            {:reason :simulation-recovery/head-unavailable
+                             :checkpoint/root checkpoint-root
+                             :head/status (:recovery/head-status head)})))
+        recovery-receipt-root (or (get-in head
+                                          [:recovery/head :execution/recovery-receipt-root])
+                                  recovery-receipt-root)
         loaded (replay/load-execution-world-checkpoint
                 store (:protocol context) checkpoint-root)
         _ (when-not (= :available (:checkpoint/status loaded))
@@ -172,6 +204,8 @@
         receipt-loaded (replay/load-simulation-recovery-receipt
                         store checkpoint-root recovery-receipt-root)
         receipt (:recovery/receipt receipt-loaded)
+        generation (or generation (:recovery/generation receipt))
+        fence-root (or fence-root (:recovery/fence-root receipt))
         _ (when-not (and (= (:manifest-root context) (:execution/manifest-root binding))
                          (= (:starting-basis-root context)
                             (:checkpoint/starting-basis-root binding))
@@ -200,6 +234,94 @@
              :execution/recovery-receipt-root recovery-receipt-root
              :simulation/recovery-reproduction reproduced}
             json?)))
+
+(defn- simulation-recover*
+  [{:keys [manifest checkpoint-dir checkpoint-root protocol generation fence-root
+           dependencies json?]}]
+  (let [context (simulation-manifest-context manifest dependencies protocol)
+        store (content-store/create-store checkpoint-dir)
+        loaded (replay/load-execution-world-checkpoint
+                store (:protocol context) checkpoint-root)
+        _ (when-not (= :available (:checkpoint/status loaded))
+            (throw (ex-info "Simulation checkpoint is unavailable or invalid"
+                            {:reason :simulation-checkpoint-unavailable
+                             :checkpoint/root checkpoint-root})))
+        checkpoint (:checkpoint/artifact loaded)
+        lineage (replay/load-execution-world-checkpoint-lineage
+                 store (:protocol context) checkpoint-root)
+        binding (:execution/checkpoint-binding checkpoint)
+        _ (when-not (and (:valid? lineage)
+                         (= (:manifest-root context) (:execution/manifest-root binding))
+                         (= (:starting-basis-root context)
+                            (:checkpoint/starting-basis-root binding))
+                         (= (:dependencies context) (:checkpoint/dependencies binding))
+                         (= (:resume-inputs-root context)
+                            (:simulation/initial-resume-inputs-root checkpoint)))
+            (throw (ex-info "Simulation checkpoint differs from its frozen manifest"
+                            {:reason :simulation-checkpoint-binding-invalid
+                             :checkpoint/root checkpoint-root})))
+        checkpoint-reproduction (replay/reproduce-execution-world-checkpoint
+                                 (:protocol context) lineage checkpoint)
+        _ (when-not (:valid? checkpoint-reproduction)
+            (throw (ex-info "Simulation checkpoint cannot be independently reproduced"
+                            {:reason :simulation-checkpoint-reproduction-failed
+                             :reproduction checkpoint-reproduction})))
+        head (replay/load-simulation-recovery-head store checkpoint-root)
+        _ (when (= :unavailable (:recovery/head-status head))
+            (throw (ex-info "Simulation recovery head is unavailable"
+                            {:reason :simulation-recovery/head-invalid
+                             :checkpoint/root checkpoint-root})))
+        receipt-root (get-in head [:recovery/head :execution/recovery-receipt-root])
+        receipt (when receipt-root (:recovery/receipt head))
+        receipt-binding-valid? (or (nil? receipt)
+                                   (and (= (:execution/manifest-root binding)
+                                           (:execution/manifest-root receipt))
+                                        (= (:execution/checkpoint-binding-root binding)
+                                           (:execution/checkpoint-binding-root receipt))
+                                        (= (:checkpoint/dependencies binding)
+                                           (:recovery/semantic-dependencies receipt))))
+        receipt-authority-compatible? (or (nil? receipt)
+                                          (and (>= (:recovery/generation receipt)
+                                                   (:checkpoint/generation binding))
+                                               (or (> (:recovery/generation receipt)
+                                                      (:checkpoint/generation binding))
+                                                   (= (:recovery/fence-root receipt)
+                                                      (:checkpoint/fence-root binding)))))
+        authority-valid? (or (nil? receipt)
+                             (and receipt-authority-compatible?
+                                  (or (nil? generation)
+                                      (= generation (:recovery/generation receipt)))
+                                  (or (nil? fence-root)
+                                      (= fence-root (:recovery/fence-root receipt)))))
+        _ (when-not (and receipt-binding-valid? authority-valid?)
+            (throw (ex-info "Retained simulation receipt differs from the frozen binding or requested authority"
+                            {:reason (if receipt-binding-valid?
+                                       :simulation-recovery/authority-mismatch
+                                       :simulation-recovery/binding-mismatch)
+                             :receipt/root receipt-root})))
+        receipt-reproduction (when receipt-root
+                              (replay/reproduce-simulation-recovery-receipt
+                               (:protocol context) store lineage checkpoint receipt-root))
+        _ (when (and receipt-root (not (:valid? receipt-reproduction)))
+            (throw (ex-info "Retained simulation progress cannot be independently reproduced"
+                            {:reason :simulation-recovery/reproduction-failed
+                             :reproduction receipt-reproduction})))
+        report {:valid? true
+                :checkpoint/profile :simulation
+                :execution/checkpoint-root checkpoint-root
+                :simulation/checkpoint-reproduction checkpoint-reproduction
+                :simulation/recovery-status (if receipt :retained-progress :checkpoint-only)
+                :execution/recovery-receipt-root receipt-root
+                :execution/recovery-receipt-durable? (boolean receipt-root)
+                :recovery/outcome (:recovery/outcome receipt)
+                :recovery/generation (:recovery/generation receipt)
+                :recovery/fence-root (:recovery/fence-root receipt)
+                :recovery/completed-work-count
+                (count (:recovery/completed-results receipt))
+                :recovery/outstanding-work-count
+                (count (:recovery/outstanding-work-roots receipt))
+                :simulation/recovery-reproduction receipt-reproduction}]
+    (result report json?)))
 
 (defn- store-authority [store generation fence-root]
   (cond
@@ -238,16 +360,26 @@
    :message (if (:valid? report) "checkpoint operation complete" "checkpoint operation failed")})
 
 (defn- failure-result [operation error json?]
-  (result (cond-> {:valid? false
-                   :checkpoint/operation operation
-                   :error (.getMessage error)}
-            (= operation :compare)
-            (assoc :comparison/status :invalid
-                   :comparison/outcome :invalid)
-            (instance? clojure.lang.ExceptionInfo error)
-            (assoc :failure/data (ex-data error)
-                   :failure/reason (:reason (ex-data error))))
-          json?))
+  (let [data (when (instance? clojure.lang.ExceptionInfo error)
+               (ex-data error))
+        fallback-reason (get {:create :checkpoint-create-failed
+                              :verify :checkpoint-verification-failed
+                              :compare :checkpoint-comparison-failed
+                              :recover :execution-recovery-failed
+                              :verify-recovery :recovery-verification-failed
+                              :resume :execution-resume-failed}
+                             operation
+                             :checkpoint-operation-failed)]
+    (result (cond-> {:valid? false
+                     :checkpoint/operation operation
+                     :error (.getMessage error)
+                     :failure/reason (or (:reason data) fallback-reason)}
+              (= operation :compare)
+              (assoc :comparison/status :invalid
+                     :comparison/outcome :invalid)
+              (instance? clojure.lang.ExceptionInfo error)
+              (assoc :failure/data data))
+            json?)))
 
 (defn- create*
   [{:keys [manifest results starting-basis-root state-root generation fence-root dependencies
@@ -428,10 +560,24 @@
              :simulation/protocol-id (:simulation/protocol-id latest)}
             json?)))
 
+(defn- verify-benchmark*
+  [{:keys [checkpoint-dir checkpoint-root json?]}]
+  (let [lineage (benchmark-checkpoint/load-lineage checkpoint-dir checkpoint-root)
+        latest (peek lineage)]
+    (result {:valid? true
+             :benchmark/execution-checkpoint-root
+             (:benchmark/execution-checkpoint-root latest)
+             :benchmark/run-id (:benchmark/run-id latest)
+             :checkpoint/lineage-roots
+             (mapv :benchmark/execution-checkpoint-root lineage)
+             :checkpoint/profile :benchmark}
+            json?)))
+
 (defn verify [options]
   (try
     (case (profile-name (:checkpoint-profile options))
       "research" (verify* options)
+      "benchmark" (verify-benchmark* options)
       "simulation" (verify-simulation* options)
       (throw (ex-info "Unsupported checkpoint verification profile"
                       {:reason :unsupported-checkpoint-profile
@@ -440,7 +586,7 @@
       (failure-result :verify error (:json? options)))))
 
 (defn- compare-checkpoints*
-  [{:keys [checkpoint-dir baseline-root candidate-root checkpoint-profile json?]}]
+  [{:keys [checkpoint-dir baseline-root candidate-root checkpoint-profile protocol json?]}]
   (let [profile (cond
                   (keyword? checkpoint-profile) (name checkpoint-profile)
                   (string? checkpoint-profile) checkpoint-profile
@@ -451,10 +597,19 @@
                              checkpoint-dir baseline-root candidate-root)
                  "benchmark" (benchmark-checkpoint/compare-checkpoints
                               checkpoint-dir baseline-root candidate-root)
+                 "simulation" (let [adapter (protocol-registry/get-protocol protocol)
+                                    _ (when-not adapter
+                                        (throw (ex-info "Simulation protocol adapter is unavailable"
+                                                        {:reason :simulation-protocol-unavailable
+                                                         :protocol/id protocol})))
+                                    store (content-store/create-store checkpoint-dir)]
+                                (replay/compare-simulation-checkpoints
+                                 adapter store baseline-root candidate-root))
                  (throw (ex-info "Unsupported checkpoint comparison profile"
                                  {:reason :unsupported-checkpoint-profile
                                   :checkpoint/profile checkpoint-profile})))]
-    (result (assoc report :valid? (= :comparable (:comparison/status report)))
+    (result (assoc report :valid? (contains? #{:comparable :incompatible}
+                                            (:comparison/status report)))
             json?)))
 
 (defn compare-checkpoints [options]
@@ -465,25 +620,78 @@
 
 (defn recover
   [{:keys [manifest results checkpoint-dir checkpoint-root state-root generation fence-root
-           dependencies json?]}]
-  (try
-    (let [execution-manifest (read-map manifest)
-          store (result-store/filesystem-store results)
-          artifact (peek (checkpoint/load-lineage checkpoint-dir checkpoint-root))
-          recovered (checkpoint/recover artifact execution-manifest store
-                                        {:generation generation
-                                         :state-root state-root
-                                         :fence-root fence-root
-                                         :dependencies (read-dependencies dependencies)})
-          evidence (checkpoint/persist-recovery-receipt!
-                    checkpoint-dir (:execution/recovery-receipt recovered))]
-      (result (-> recovered
-                  (dissoc :result-store)
-                  (assoc :recovery-evidence/persisted evidence)
-                  (assoc :valid? true))
-              json?))
-    (catch Exception error
-      (failure-result :recover error json?))))
+           dependencies checkpoint-profile] :as options}]
+  (if (= "simulation" (profile-name checkpoint-profile))
+    (try
+      (simulation-recover* options)
+      (catch Exception error
+        (failure-result :recover error (:json? options))))
+    (try
+      (when-not (and (string? results) (string? checkpoint-dir))
+        (throw (ex-info "Research recovery requires result and checkpoint directories"
+                        {:reason :missing-research-recovery-storage})))
+      (let [execution-manifest (read-map manifest)
+            store (result-store/filesystem-store results)
+            artifact (peek (checkpoint/load-lineage checkpoint-dir checkpoint-root))
+            recovered (checkpoint/recover artifact execution-manifest store
+                                          {:generation generation
+                                           :state-root state-root
+                                           :fence-root fence-root
+                                           :dependencies (read-dependencies dependencies)})
+            evidence (checkpoint/persist-recovery-receipt!
+                      checkpoint-dir (:execution/recovery-receipt recovered))]
+        (result (-> recovered
+                    (dissoc :result-store)
+                    (assoc :recovery-evidence/persisted evidence)
+                    (assoc :valid? true))
+                (:json? options)))
+      (catch Exception error
+        (failure-result :recover error (:json? options))))))
+
+(defn- verify-benchmark-recovery*
+  [{:keys [results checkpoint-dir checkpoint-root recovery-receipt-root fixed-chunk-set json?]}]
+  (when-not (every? string? [results checkpoint-dir checkpoint-root
+                             recovery-receipt-root fixed-chunk-set])
+    (throw (ex-info "Benchmark recovery verification requires result storage, checkpoint root, receipt root, and fixed chunk set"
+                    {:reason :missing-benchmark-recovery-inputs})))
+  (let [receipt (benchmark-checkpoint/load-recovery-receipt
+                 checkpoint-dir recovery-receipt-root)
+        lineage (benchmark-checkpoint/load-lineage checkpoint-dir checkpoint-root)
+        successor (peek lineage)
+        predecessor (when (> (count lineage) 1) (nth lineage (- (count lineage) 2)))
+        reproduced (when predecessor
+                     (benchmark-checkpoint/recovery-receipt predecessor successor))
+        _ (when-not (and predecessor
+                         (= recovery-receipt-root
+                            (:benchmark/recovery-receipt-root successor))
+                         (= recovery-receipt-root
+                            (:execution/recovery-receipt-root receipt))
+                         (= reproduced receipt))
+            (throw (ex-info "Benchmark recovery receipt does not reproduce from its retained checkpoint lineage"
+                            {:reason :benchmark-recovery-receipt-mismatch
+                             :checkpoint/root checkpoint-root
+                             :recovery-receipt/root recovery-receipt-root})))
+        retained-results (benchmark-checkpoint/verify-retained-results!
+                          successor
+                          (benchmark-result-store/filesystem-store results)
+                          (read-map fixed-chunk-set))]
+    (result {:valid? true
+             :checkpoint/profile :benchmark
+             :benchmark/execution-checkpoint-root checkpoint-root
+             :benchmark/run-id (:benchmark/run-id successor)
+             :checkpoint/lineage-roots
+             (mapv :benchmark/execution-checkpoint-root lineage)
+             :execution/recovery-receipt-root recovery-receipt-root
+             :recovery/receipt-matches-reproduction? true
+             :recovery/outcome (:recovery/outcome receipt)
+             :recovery/generation (:recovery/generation receipt)
+             :recovery/fence-root (:recovery/fence-root receipt)
+             :recovery/completed-results (:recovery/completed-results receipt)
+             :recovery/rejected-results (:recovery/rejected-results receipt)
+             :recovery/outstanding-work-roots (:recovery/outstanding-work-roots receipt)
+             :recovery/reexecuted-work-roots (:recovery/reexecuted-work-roots receipt)
+             :retained-results retained-results}
+            json?)))
 
 (defn verify-recovery
   [{:keys [manifest results checkpoint-dir recovery-receipt-root state-root generation fence-root
@@ -493,10 +701,20 @@
       (simulation-recovery-verify* options)
       (catch Exception error
         (failure-result :verify-recovery error json?)))
-    (try
+    (if (= "benchmark" (profile-name checkpoint-profile))
+      (try
+        (verify-benchmark-recovery* options)
+        (catch Exception error
+          (failure-result :verify-recovery error json?)))
+      (try
     (when-not (and (string? results) (string? checkpoint-dir))
       (throw (ex-info "Research recovery verification requires result and checkpoint directories"
                       {:reason :missing-research-recovery-storage})))
+    (when-not (and (string? recovery-receipt-root)
+                   (integer? generation)
+                   (string? fence-root))
+      (throw (ex-info "Research recovery verification requires an explicit receipt root, generation, and fence root"
+                      {:reason :missing-research-recovery-authority})))
     (let [execution-manifest (read-map manifest)
           expected (checkpoint/load-recovery-receipt checkpoint-dir recovery-receipt-root)
           store (if (:recovery/result-inventory-root expected)
@@ -525,7 +743,7 @@
                   :recovery/conflicting-work-roots (:recovery/conflicting-work-roots actual)}]
       (result report json?))
       (catch Exception error
-        (failure-result :verify-recovery error json?)))))
+        (failure-result :verify-recovery error json?))))))
 
 (defn resume
   [{:keys [manifest results checkpoint-dir checkpoint-root scope state-root generation fence-root

@@ -9,6 +9,7 @@
 
 (def default-roots
   ["framework/src"
+   "framework/packages/prf-execution/clj/src"
    "yield_runtime_src"
    "protocols_src"])
 
