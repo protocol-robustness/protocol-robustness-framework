@@ -247,7 +247,8 @@
      {:activity-root (:workload/root casebook)
       :author (coalition-principal author-id)
       :reviewer (coalition-principal reviewer-id)
-      :relationships [relationship]})))
+      :relationships [relationship]
+      :relationships-complete? true})))
 
 (defn- coalition-reward-eligibility [casebook participant-id]
   (let [policy (researcher-reward/build-policy (:reward-policy casebook))
@@ -274,12 +275,14 @@
                        {:activity-root activity-root
                         :author (coalition-principal author-id)
                         :reviewer (coalition-principal reviewer-id)
-                        :relationships [relationship]})
+                        :relationships [relationship]
+                        :relationships-complete? true})
         concealed-control (coalitions/independence-assessment
                            {:activity-root activity-root
                             :author (coalition-principal author-id)
                             :reviewer (coalition-principal reviewer-id)
-                            :relationships []})
+                            :relationships []
+                            :relationships-complete? true})
         reward-members (get-in casebook [:replay-coalition-input :members])
         members-with-transfers
         (reduce (fn [members {:keys [from to amount]}]
@@ -362,6 +365,10 @@
              (get-in scenario [:protocol-params :independence-assessment])
              :research/independence-as-of
              (get-in scenario [:protocol-params :independence-as-of])
+             :research/independence-evidence-universe
+             (get-in scenario [:protocol-params :independence-evidence-universe])
+             :research/relationship-determinations
+             (get-in scenario [:protocol-params :relationship-determinations])
              :research/responsibility-consent
              (get-in scenario [:protocol-params :responsibility-consent])
              :research/ratification-organisation-quotas
@@ -408,6 +415,8 @@
              :independence-assessment
              (:research/independence-assessment world)
              :independence-as-of (:research/independence-as-of world)
+             :independence-evidence-universe (:research/independence-evidence-universe world)
+             :relationship-determinations (:research/relationship-determinations world)
              :responsibility-consent (:research/responsibility-consent world)
              :organisation-quotas (:research/ratification-organisation-quotas world)
              :principal-organisations (:research/ratification-principal-organisations world)
@@ -787,7 +796,9 @@
           (let [stage (challenge-stage :admitted)]
             (if (and (nil? (:research/challenge world))
                      (= :admitted (:workflow/stage stage))
-                     (get-in stage [:bond/post :accepted?]))
+                     (get-in stage [:bond/post :accepted?])
+                     ;; Consent is admitted only by canonical history replay.
+                     (= :accepted (get-in stage [:responsibility/consent :status])))
               (let [next (assoc world :research/challenge stage)]
                 {:ok true :world (record-transition
                                   next :research/challenge-admitted
@@ -799,7 +810,9 @@
               {:ok false :error :research-challenge-admission-failed
                :extra {:previous-stage (get-in world [:research/challenge :workflow/stage])
                        :stage (:workflow/stage stage)
-                       :bond-posted? (get-in stage [:bond/post :accepted?])}}))
+                       :bond-posted? (get-in stage [:bond/post :accepted?])
+                       :consent-status (get-in stage [:responsibility/consent :status])
+                       :consent-reason (get-in stage [:responsibility/consent :reason])}}))
 
           "research-challenge-adjudicate"
           (let [previous (:research/challenge world)
@@ -822,12 +835,16 @@
                                                           :challenge/disposition
                                                           :successor-ratification
                                                           :relationship-records
+                                                          :adjudication/independence
                                                           :responsibility/consent]))})
                   {:ok false :error :research-challenge-adjudication-invalid
                    :extra {:previous-stage (:workflow/stage previous)
                            :stage (:workflow/stage stage)
                            :same-challenge? (same-challenge? previous stage)
                            :adjudication-valid? (:adjudication/valid? stage)
+                           :initial-interaction-current?
+                           (:adjudication/initial-interaction-current? stage)
+                           :independence (:adjudication/independence stage)
                            :successor-ratification
                            (some-> (:successor-ratification stage)
                                    (select-keys [:ratification/status

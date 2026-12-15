@@ -65,8 +65,10 @@
     (is (= -104 (get-in spam [:strategy/payoff :net])))
     (is (= 100 (get-in spam [:bond/post :bond :gross-amount])))
     (is (= 0 (get-in spam [:bond/post :bond :fee])))
-    (is (= {:challenger {:opening 500 :after-post 400 :closing 400}
-            :reserve {:closing 100}}
+    ;; Output-shape reconciliation: the reference reports accounting as the flat
+    ;; keys used by the registered EAS-08 strict suite, so both suites read one shape.
+    (is (= {:challenger/opening 500 :challenger/after-post 400
+            :challenger/closing 400 :reserve/closing 100 :bond/held 0}
            (:accounting spam)))
     (is (every? true? (vals (:invariants spam))))
     (is (= (get-in spam [:challenge :challenge/root])

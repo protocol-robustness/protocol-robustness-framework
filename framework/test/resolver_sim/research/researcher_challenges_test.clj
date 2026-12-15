@@ -410,9 +410,9 @@
         accepted-review (latest f accepted-history)
         obligation-root (get-in accepted-review [:obligation :researcher-reward-obligation/root])
         accepted-history (transact f accepted-history (:authority-ref f) (:reviewer f) :payout nil
-                                  {:obligation/root obligation-root
-                                   :payout/status :recorded-paid
-                                   :external/reference "test-ledger:challenge-payment"})
+                                   {:obligation/root obligation-root
+                                    :payout/status :recorded-paid
+                                    :external/reference "test-ledger:challenge-payment"})
         ;; A second accepted obligation has no external payment assertion.
         ;; Recovery must preserve that uncertainty instead of inferring payment.
         accepted-history (complete f accepted-history :alice (second (:definitions f))
@@ -474,11 +474,11 @@
             (catch Exception _ false)))
         cells (:dispatch/cells manifest)
         first-report (parallel-executor/execute-cells manifest [(first cells)]
-                                                        {:policy-by-subject-root {policy-root :static}
-                                                         :workload-by-root
-                                                         (into {} (map (juxt :workload/root identity)
-                                                                       workloads))}
-                                                        :sequential {})
+                                                      {:policy-by-subject-root {policy-root :static}
+                                                       :workload-by-root
+                                                       (into {} (map (juxt :workload/root identity)
+                                                                     workloads))}
+                                                      :sequential {})
         result-directory (.toFile (Files/createTempDirectory
                                    "researcher-challenge-recovery-results"
                                    (make-array java.nio.file.attribute.FileAttribute 0)))

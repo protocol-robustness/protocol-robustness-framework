@@ -22,7 +22,7 @@
 (def ^:private process-locks (ConcurrentHashMap.))
 
 (defn new-store []
-(->ResultStore (atom {:result-store/format store-format
+  (->ResultStore (atom {:result-store/format store-format
                         :by-result-root {}
                         :by-cell-root {}
                         :conflicts {}}) nil (atom nil)))
@@ -135,36 +135,36 @@
    is absent."
   ([store] (claim-next-authority! store 0))
   ([store minimum-generation]
-  (when-not (:directory store)
-    (throw (ex-info "Only a filesystem result store can issue durable authority"
-                    {:reason :filesystem-result-store-required})))
-  (when-not (and (integer? minimum-generation) (not (neg? minimum-generation)))
-    (throw (ex-info "Minimum execution generation must be nonnegative"
-                    {:reason :invalid-minimum-execution-generation
-                     :generation minimum-generation})))
-  (with-directory-lock
-    (:directory store)
-    (fn []
-      (let [current (read-authority (:directory store))
-            _ (when (and current
-                         (not (and (map? current)
-                                   (integer? (:checkpoint/generation current))
-                                   (not (neg? (:checkpoint/generation current)))
-                                   (hash-ref/valid-sha256-ref?
-                                    (:checkpoint/fence-root current)))))
-                (throw (ex-info "Persisted result-store authority is invalid"
-                                {:reason :invalid-persisted-execution-authority})))
-            generation (max minimum-generation
-                            (inc (or (:checkpoint/generation current) -1)))
-            fence-root (hash-ref/sha256-ref
-                        (hc/domain-hash :research-result-store-local-fence-v1
-                                        {:checkpoint/generation generation
-                                         :fence/nonce (str (UUID/randomUUID))}))
-            authority {:checkpoint/generation generation
-                       :checkpoint/fence-root fence-root}]
-        (write-authority! (:directory store) authority)
-        (reset! (:authority store) authority)
-        {:authority/status :advanced :authority authority})))))
+   (when-not (:directory store)
+     (throw (ex-info "Only a filesystem result store can issue durable authority"
+                     {:reason :filesystem-result-store-required})))
+   (when-not (and (integer? minimum-generation) (not (neg? minimum-generation)))
+     (throw (ex-info "Minimum execution generation must be nonnegative"
+                     {:reason :invalid-minimum-execution-generation
+                      :generation minimum-generation})))
+   (with-directory-lock
+     (:directory store)
+     (fn []
+       (let [current (read-authority (:directory store))
+             _ (when (and current
+                          (not (and (map? current)
+                                    (integer? (:checkpoint/generation current))
+                                    (not (neg? (:checkpoint/generation current)))
+                                    (hash-ref/valid-sha256-ref?
+                                     (:checkpoint/fence-root current)))))
+                 (throw (ex-info "Persisted result-store authority is invalid"
+                                 {:reason :invalid-persisted-execution-authority})))
+             generation (max minimum-generation
+                             (inc (or (:checkpoint/generation current) -1)))
+             fence-root (hash-ref/sha256-ref
+                         (hc/domain-hash :research-result-store-local-fence-v1
+                                         {:checkpoint/generation generation
+                                          :fence/nonce (str (UUID/randomUUID))}))
+             authority {:checkpoint/generation generation
+                        :checkpoint/fence-root fence-root}]
+         (write-authority! (:directory store) authority)
+         (reset! (:authority store) authority)
+         {:authority/status :advanced :authority authority})))))
 
 (defn- result-file [directory result-root]
   (let [hex (when (hash-ref/valid-sha256-ref? result-root)
@@ -183,30 +183,30 @@
                                      :by-result-root {}
                                      :by-cell-root {}
                                      :conflicts {}}) directory (atom nil))]
-    (.mkdirs directory)
-    (when load-results?
-     (doseq [file (file-seq directory)
-            :when (and (.isFile file) (= "result.edn" (.getName file)))]
-      (let [result (edn/read-string (slurp file))]
-        (when-not (:valid? (runner/validate-result result))
-          (throw (ex-info "Retained research result failed validation"
-                          {:file (.getPath file)
-                           :validation (runner/validate-result result)})))
-        (let [expected (result-file directory (:research-execution-cell-result/root result))]
-          (when-not (= (.getCanonicalFile file) (.getCanonicalFile expected))
-            (throw (ex-info "Research result is stored under the wrong content root"
-                            {:file (.getPath file)}))))
-        (swap! (:state store)
-               (fn [state]
-                 (let [cell-root (:research-execution-cell/root result)
-                       result-root (:research-execution-cell-result/root result)
-                       old (get-in state [:by-cell-root cell-root])]
-                   (cond-> (assoc-in state [:by-result-root result-root] result)
-                     (nil? old) (assoc-in [:by-cell-root cell-root] result)
-                     (and old (not= (:research-execution-cell-result/root old) result-root))
-                     (update-in [:conflicts cell-root] (fnil conj #{})
-                                (:research-execution-cell-result/root old) result-root))))))))
-    store)))
+     (.mkdirs directory)
+     (when load-results?
+       (doseq [file (file-seq directory)
+               :when (and (.isFile file) (= "result.edn" (.getName file)))]
+         (let [result (edn/read-string (slurp file))]
+           (when-not (:valid? (runner/validate-result result))
+             (throw (ex-info "Retained research result failed validation"
+                             {:file (.getPath file)
+                              :validation (runner/validate-result result)})))
+           (let [expected (result-file directory (:research-execution-cell-result/root result))]
+             (when-not (= (.getCanonicalFile file) (.getCanonicalFile expected))
+               (throw (ex-info "Research result is stored under the wrong content root"
+                               {:file (.getPath file)}))))
+           (swap! (:state store)
+                  (fn [state]
+                    (let [cell-root (:research-execution-cell/root result)
+                          result-root (:research-execution-cell-result/root result)
+                          old (get-in state [:by-cell-root cell-root])]
+                      (cond-> (assoc-in state [:by-result-root result-root] result)
+                        (nil? old) (assoc-in [:by-cell-root cell-root] result)
+                        (and old (not= (:research-execution-cell-result/root old) result-root))
+                        (update-in [:conflicts cell-root] (fnil conj #{})
+                                   (:research-execution-cell-result/root old) result-root))))))))
+     store)))
 
 (defn- persist-result! [store result]
   (when-let [directory (:directory store)]

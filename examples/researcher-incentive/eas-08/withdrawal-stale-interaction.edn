@@ -7,85 +7,91 @@
    [{:owner :alice, :requested 50}
     {:owner :bob, :requested 30}
     {:owner :carol, :requested 20}]},
+  :independence-as-of 1000,
+  :independence-evidence-universe {:completeness/basis "SYNTHETIC PREMISE (simulator, not researcher-attested): this scenario declares no relationship records for principal/a..principal/d; the empty universe is complete as of 1000 by that premise"
+   :completeness/as-of 1000
+   :completeness/principal-refs ["principal/a" "principal/b" "principal/c" "principal/d"]}
+  :independence-assessment
+  {:admission-status :admitted, :result :independent},
   :responsibility-consent
   {:policy
-   {:revocation :immutable-decisions-successor-only,
-    :purpose :prf/accountability,
-    :subject-schema "researcher-responsibility.v1",
-    :ratifier
-    {:id "independent-ratifier",
-     :public-key
-     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQYkiCQ66sVesTd22XOR1nuTLStIICfxJgOANY2ihhsw=\n-----END PUBLIC KEY-----\n"},
-    :artifact/root
-    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
-    :scope "research/challenge-adjudication",
-    :validation-root
-    "sha256:7e1820fddba485696769a1775d401616590a21d2e77a34e5b546462ea53184b0",
-    :artifact/schema "subject-decision-policy.v1",
-    :effects :content-adoption-only,
-    :domain :prf/research,
-    :reviewer
-    {:id "principal/d",
-     :public-key
-     "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQMFQaR/nCuF0iGQZFyD+l4DwzWEyoQa+yX4ir0C4cPM=\n-----END PUBLIC KEY-----\n"},
-    :version 1},
-   :responsibility
-   #:responsibility{:scope "research/challenge-adjudication",
-                    :root
-                    "sha256:2eed2c3f32632e4bdf873776328720ef41196f72e9aaae96df70d510b80c308a",
-                    :predecessor-root nil,
-                    :valid-until 2000,
-                    :principal
-                    #:principal{:kind :opaque-id, :ref "principal/d"},
-                    :role :reviewer,
-                    :schema "researcher-responsibility.v1",
-                    :activity-root
-                    "sha256:8de9d7b810dc8eb82ded8599261fae247ffcb2031a225601066fefbb77dd5cd6",
-                    :policy-root
-                    "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
-                    :obligations
-                    [:adjudicate-challenge :disclose-conflicts],
-                    :valid-from 1000},
-   :history
-   [{:supersedes/root nil,
-     :history/predecessor-root
-     "sha256:17dcc3ee2c90a791febd967a9516293023594d83fc5d35693b9fb92f1d805ddd",
-     :subject/root
-     "sha256:a6b61ed154ed64da3a4efb371a12bd11ea063362d8e07273f85be8c538c64013",
-     :purpose :prf/accountability,
-     :authorization
-     {:schema-version "subject-decision-authorization.v1",
-      :payload
-      {:schema-version "subject-decision.v2",
-       :payload-type "application/vnd.prf.subject-decision.v1",
-       :payload-hash
-       "sha256:900331cd5333cff8710a661f3ca27361d3d981c5d534e2f2b40d03fe6b34fb94",
-       :subject
-       {:kind "subject-decision.v2",
-        :hash
-        "sha256:900331cd5333cff8710a661f3ca27361d3d981c5d534e2f2b40d03fe6b34fb94"}},
-      :signature
-      {:algorithm "Ed25519",
-       :key-id "principal/d",
-       :value
-       "45b7c72160528d5299b009d471431302e347b2d808b4e73dd89c9f3806da398d25443062020da3a0c3d7da21bf3a16e6ee3e82146124e4f56bad656b72bcce04"}},
-     :acceptance/root nil,
-     :policy/root
-     "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
-     :artifact/root
-     "sha256:900331cd5333cff8710a661f3ca27361d3d981c5d534e2f2b40d03fe6b34fb94",
-     :authority/id "principal/d",
-     :artifact/schema "subject-decision.v2",
-     :sequence 0,
-     :verification/root
-     "sha256:70776de6e567ea17794ef59b8776f233a46bc167837bdf8cc4864f9a80bb1a03",
-     :domain :prf/research,
-     :decision :accept}],
-   :checkpoint
-   {:history/root
-    "sha256:8e52d8dc0ba43aa884a809fc9708054a8b5e3a239ddd0f88a1c7e4d855f6b9f1",
-    :sequence 1},
-   :as-of 1050}},
+ {:revocation :immutable-decisions-successor-only,
+  :purpose :prf/accountability,
+  :subject-schema "researcher-responsibility.v1",
+  :ratifier
+  {:id "independent-ratifier",
+   :public-key
+   "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQYkiCQ66sVesTd22XOR1nuTLStIICfxJgOANY2ihhsw=\n-----END PUBLIC KEY-----\n"},
+  :artifact/root
+  "sha256:bb609f3df85a74bbb4696dfb2d5ed503810beaf77c06d68a5abd7689631218ff",
+  :scope "research/challenge-adjudication",
+  :validation-root
+  "sha256:99d986ca0b86e48b72e5a630a9bdae2f3a88c6e1ccbb9925498d97075682bc5d",
+  :artifact/schema "subject-decision-policy.v1",
+  :effects :content-adoption-only,
+  :domain :prf/research,
+  :reviewer
+  {:id "principal/d",
+   :public-key
+   "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQMFQaR/nCuF0iGQZFyD+l4DwzWEyoQa+yX4ir0C4cPM=\n-----END PUBLIC KEY-----\n"},
+  :version 1},
+ :responsibility
+ #:responsibility{:scope "research/challenge-adjudication",
+                  :root
+                  "sha256:b77083019b3871bcdbd349e4ae0c3d16bfec45269ff3de72b40fa92c0ace6df3",
+                  :predecessor-root nil,
+                  :valid-until 2000,
+                  :principal
+                  #:principal{:kind :opaque-id, :ref "principal/d"},
+                  :role :reviewer,
+                  :schema "researcher-responsibility.v1",
+                  :activity-root
+                  "sha256:0eb34421c68e3455f5ac6110740cb93a87ce0b7246ff10267fd9ab2576cff26b",
+                  :policy-root
+                  "sha256:bb609f3df85a74bbb4696dfb2d5ed503810beaf77c06d68a5abd7689631218ff",
+                  :obligations
+                  [:adjudicate-challenge :disclose-conflicts],
+                  :valid-from 1000},
+ :history
+ [{:supersedes/root nil,
+   :history/predecessor-root
+   "sha256:0c200f81b44c0a30c31066ccfa0b010790f5ae41ac7d9cc4ca08f784b7bdab1d",
+   :subject/root
+   "sha256:0287ed492e11ff582348cead7f7160e6d526895daf352b16240dd14dea7eac75",
+   :purpose :prf/accountability,
+   :authorization
+   {:schema-version "subject-decision-authorization.v1",
+    :payload
+    {:schema-version "subject-decision.v2",
+     :payload-type "application/vnd.prf.subject-decision.v1",
+     :payload-hash
+     "sha256:8be74c16eb268c8388b3b36884d13ee6112fff87d3f29c85297b73f4a4617a38",
+     :subject
+     {:kind "subject-decision.v2",
+      :hash
+      "sha256:8be74c16eb268c8388b3b36884d13ee6112fff87d3f29c85297b73f4a4617a38"}},
+    :signature
+    {:algorithm "Ed25519",
+     :key-id "principal/d",
+     :value
+     "e0c4574ce4c437cdb014332faef25b1f6e345ff81a3175106b4d7b3506241ddba07c402aac4f05ab33e7512b02e2023757bf0759c8fb4b21db00ce577bce1d04"}},
+   :acceptance/root nil,
+   :policy/root
+   "sha256:bb609f3df85a74bbb4696dfb2d5ed503810beaf77c06d68a5abd7689631218ff",
+   :artifact/root
+   "sha256:8be74c16eb268c8388b3b36884d13ee6112fff87d3f29c85297b73f4a4617a38",
+   :authority/id "principal/d",
+   :artifact/schema "subject-decision.v2",
+   :sequence 0,
+   :verification/root
+   "sha256:7b5c8eb309703709f089c9d24eb1d1723fa76d4e6badd9b5e05ead20cb4b60c4",
+   :domain :prf/research,
+   :decision :accept}],
+ :checkpoint
+ {:history/root
+  "sha256:05f476039af659c7535a4f32096d5e142252ac0c57a3b9510ce390dba4e4c559",
+  :sequence 1},
+ :as-of 1050}},
  :protocol "research-v1",
  :events
  [{:seq 0,
@@ -127,7 +133,7 @@
  :expected-errors
  [{:seq 4,
    :action "research-challenge-adjudicate",
-   :error :research-transition-rejected}],
+   :error :research-challenge-adjudication-invalid}],
  :agents
  [{:id "eas-runner",
    :address "research:eas-runner",

@@ -22,15 +22,17 @@
 
 (defn- fixture
   ([] (fixture {}))
-  ([{:keys [allow-dissent? challenges-block?]
+  ([{:keys [allow-dissent? challenges-block? pending-challenge-hold?]
      :or {allow-dissent? true challenges-block? true}}]
    (let [policy (ratification/build-policy
-                 {:id :research/policy
-                  :authority-root subject-root
-                  :eligible-principals #{:principal/a :principal/b :principal/c :principal/d}
-                  :threshold 2
-                  :allow-dissent? allow-dissent?
-                  :challenges-block? challenges-block?})
+                 (cond-> {:id :research/policy
+                          :authority-root subject-root
+                          :eligible-principals #{:principal/a :principal/b :principal/c :principal/d}
+                          :threshold 2
+                          :allow-dissent? allow-dissent?
+                          :challenges-block? challenges-block?}
+                   (some? pending-challenge-hold?)
+                   (assoc :pending-challenge-hold? pending-challenge-hold?)))
          target (ratification/build-target
                  {:domain :prf/research
                   :subject-root subject-root
@@ -740,18 +742,29 @@
                      :decision (assoc (:contribution/decision approval)
                                       :schema-version "researcher-decision.v1")}))))))
 
-(defn- independence-check [target policy left right & [relationships]]
-  (let [refs (vec (sort [left right]))]
-    {:eligibility/researcher {:principal/kind :opaque-id :principal/ref left}
-     :eligibility/reviewer {:principal/kind :opaque-id :principal/ref right}
-     :eligibility/relationships (vec relationships)
+(defn- independence-check
+  "Canonical eligibility basis for a fixture pair. The admitted assessment is built
+   through `interactions/build-independence-assessment` over the supplied records,
+   bound to the target, the policy and an explicit completeness basis. It is not an
+   injected verdict: a verified conflict in `relationships` still wins."
+  [target policy left right & [relationships]]
+  (let [researcher {:principal/kind :opaque-id :principal/ref left}
+        reviewer {:principal/kind :opaque-id :principal/ref right}
+        relationships (vec relationships)]
+    {:eligibility/researcher researcher
+     :eligibility/reviewer reviewer
+     :eligibility/relationships relationships
      :eligibility/relationships-complete? true
      :eligibility/assessment
-     {:assessment/activity-root (:target/root target)
-      :assessment/principal-refs refs
-      :assessment/root evidence-root
-      :assessment/admission-status :admitted
-      :assessment/result :independent}}))
+     (interactions/build-independence-assessment
+      {:activity-root (:target/root target) :researcher researcher :reviewer reviewer
+       :relationships relationships :as-of nil
+       :completeness {:completeness/basis "ratification fixture scoped relationship universe"
+                      :completeness/as-of nil
+                      :completeness/principal-refs [left right]}
+       :responsibility-root nil :policy-root (:policy/root policy)
+       :authority-root (root [:independence-authority left right])
+       :admission-status :admitted :result :independent})}))
 
 (deftest three-approval-policy-requires-all-pairs-to-be-independent
   (let [principals ["principal/a" "principal/b" "principal/c"]
@@ -817,8 +830,8 @@
     (is (= :contested-unresolved (:ratification/status missing)))
     (is (= 0 (:ratification/independent-approval-count missing)))))
 
-(defn- closure-fixture [status]
-  (let [{:keys [target policy]} (fixture)
+(defn- closure-fixture [status & [opts]]
+  (let [{:keys [target policy]} (fixture (or opts {}))
         author {:principal/kind :opaque-id :principal/ref "principal/a"}
         challenger {:principal/kind :opaque-id :principal/ref "principal/c"}
         adjudicator {:principal/kind :opaque-id :principal/ref "principal/d"}
@@ -882,10 +895,22 @@
     (is (= :contested-unresolved (:ratification/status upheld)))
     (is (= :upheld (get-in upheld [:ratification/challenge-records 0 :status])))
     (is (= :contested-unresolved (:ratification/status inconclusive)))
-    (is (= :unadmitted (get-in missing-independence
-                               [:ratification/challenge-records 0 :status])))
-    (is (= :unadmitted (:ratification/challenge-status unadmitted)))
-    (is (= :contested-unresolved (:ratification/status unadmitted)))))
+    ;; An unverifiable disposition leaves the challenge undetermined: fail closed.
+    (is (= :undetermined (get-in missing-independence
+                                 [:ratification/challenge-records 0 :status])))
+    (is (= :contested-unresolved (:ratification/status missing-independence)))
+    ;; A contributed challenge with no examinable record cannot be classified: fail closed.
+    (is (= :undetermined (:ratification/challenge-status unadmitted)))
+    (is (= :contested-unresolved (:ratification/status unadmitted)))
+    ;; Only an explicitly authorised policy hold blocks a pending submission.
+    (let [held-closure (closure-fixture :rejected {:pending-challenge-hold? true})
+          held (ratification/reconstruct-ratification
+                {:target (:target held-closure) :policy (:policy held-closure)
+                 :contributions (:contributions held-closure)
+                 :key-bindings (:key-bindings held-closure)
+                 :challenge-records [(:challenge held-closure)]
+                 :challenge-dispositions []})]
+      (is (= :contested-unresolved (:ratification/status held))))))
 
 (defn- mandatory-validation-fixture [valid?]
   (let [{:keys [p subject subjects verifier] :as decision-fixture}
@@ -936,7 +961,8 @@
     (is (= :contested-unresolved (:ratification/status missing)))))
 
 (deftest unresolved-material-challenge-carries-into-successor-round
-  (let [old (closure-fixture :rejected)
+  ;; The unresolved (pending) challenge blocks only because this policy explicitly holds it.
+  (let [old (closure-fixture :rejected {:pending-challenge-hold? true})
         prior-input {:target (:target old) :policy (:policy old)
                      :contributions (:contributions old)
                      :key-bindings (:key-bindings old)
@@ -988,8 +1014,92 @@
                        :key-bindings bindings :independence-checks checks))]
     (is (= :contested-unresolved (:ratification/status prior)))
     (is (= :contested-unresolved (:ratification/status pending)))
-    (is (= :unadmitted (get-in pending [:ratification/challenge-records 0 :status])))
+    (is (= :pending (get-in pending [:ratification/challenge-records 0 :status])))
     (is (= :ratified-with-dissent (:ratification/status closed)))
     (is (= :superseded (get-in closed [:ratification/challenge-records 0 :status])))
     (is (= (:ratification/root prior)
            (:ratification/root (ratification/reconstruct-ratification prior-input))))))
+
+;; Challenge applicability classification. Blocking requires admission,
+;; applicability to this context, an unresolved status and an explicit policy
+;; hold for pending submissions. Inapplicable and defective challenges do not
+;; block; undetermined ones fail closed.
+
+(defn- pending-review [fixture & [overrides]]
+  (evaluate-closure fixture (merge {:challenge-dispositions []} overrides)))
+
+(deftest pending-challenge-blocks-only-under-explicit-policy-hold
+  (testing "negative: an unadjudicated submission does not block without a hold"
+    (let [r (pending-review (closure-fixture :rejected))]
+      (is (= :pending (get-in r [:ratification/challenge-records 0 :status])))
+      (is (empty? (:ratification/blocking-roots r)))
+      (is (not= :contested-unresolved (:ratification/status r)))))
+  (testing "positive: the same submission blocks under an authorised hold"
+    (let [r (pending-review (closure-fixture :rejected {:pending-challenge-hold? true}))]
+      (is (= :contested-unresolved (:ratification/status r))))))
+
+(deftest inapplicable-challenge-does-not-block
+  (testing "a challenge that never claimed this policy context is inapplicable"
+    (let [fixture (closure-fixture :rejected)
+          other-policy-root (str "sha256:" (apply str (take 64 (cycle "9"))))
+          claimed-elsewhere (assoc (:challenge fixture) :challenge/policy-root other-policy-root)
+          r (pending-review fixture {:challenge-records [claimed-elsewhere]})]
+      (is (= :inapplicable (get-in r [:ratification/challenge-records 0 :status])))
+      (is (not= :contested-unresolved (:ratification/status r))))))
+
+(deftest defective-challenge-binding-does-not-block
+  (testing "a challenge claiming this context whose content violates its binding is defective"
+    (let [fixture (closure-fixture :rejected)
+          tampered (assoc (:challenge fixture) :challenge/assertion "tampered after signing")
+          r (pending-review fixture {:challenge-records [tampered]})]
+      (is (= :defective (get-in r [:ratification/challenge-records 0 :status])))
+      (is (empty? (:ratification/blocking-roots r)))
+      (is (not= :contested-unresolved (:ratification/status r))))))
+
+(deftest undetermined-challenge-fails-closed
+  (testing "a contributed challenge whose record cannot be examined blocks"
+    (let [fixture (closure-fixture :rejected)
+          r (pending-review fixture {:challenge-records []})]
+      (is (= :undetermined (get-in r [:ratification/challenge-records 0 :status])))
+      (is (= :contested-unresolved (:ratification/status r))))))
+
+;; Invalid adjudicator dispositions are rejected transitions. They never change
+;; the last valid challenge state and never reopen or block on their own.
+
+(defn- forged-disposition
+  "An adjudication whose claimed status no longer matches its signed decision."
+  [disposition]
+  (assoc disposition :challenge/status
+         (if (= :upheld (:challenge/status disposition)) :rejected :upheld)))
+
+(deftest invalid-disposition-after-valid-rejection-does-not-reopen-or-block
+  (let [fixture (closure-fixture :rejected)
+        r (evaluate-closure fixture {:challenge-dispositions
+                                     [(:disposition fixture)
+                                      (forged-disposition (:disposition fixture))]})]
+    (is (= :rejected (get-in r [:ratification/challenge-records 0 :status])))
+    (is (empty? (:ratification/blocking-roots r)))
+    (is (= :ratified-with-dissent (:ratification/status r)))))
+
+(deftest invalid-disposition-after-valid-upheld-keeps-the-valid-block
+  (let [fixture (closure-fixture :upheld)
+        r (evaluate-closure fixture {:challenge-dispositions
+                                     [(:disposition fixture)
+                                      (forged-disposition (:disposition fixture))]})]
+    (is (= :upheld (get-in r [:ratification/challenge-records 0 :status])))
+    (is (= :contested-unresolved (:ratification/status r)))))
+
+(deftest invalid-only-disposition-leaves-the-challenge-undetermined-and-blocking
+  (let [fixture (closure-fixture :rejected)
+        r (evaluate-closure fixture {:challenge-dispositions
+                                     [(forged-disposition (:disposition fixture))]})]
+    (is (= :undetermined (get-in r [:ratification/challenge-records 0 :status])))
+    (is (= :no-valid-disposition (get-in r [:ratification/challenge-records 0 :reason])))
+    (is (= :contested-unresolved (:ratification/status r)))))
+
+(deftest competing-valid-dispositions-are-undetermined-and-blocking
+  (let [fixture (closure-fixture :rejected)
+        r (evaluate-closure fixture {:challenge-dispositions
+                                     [(:disposition fixture) (:disposition fixture)]})]
+    (is (= :undetermined (get-in r [:ratification/challenge-records 0 :status])))
+    (is (= :contested-unresolved (:ratification/status r)))))

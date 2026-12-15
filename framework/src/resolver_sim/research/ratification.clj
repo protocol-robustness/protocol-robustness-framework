@@ -147,7 +147,7 @@
 
 (defn build-policy
   [{:keys [id authority-root eligible-principals threshold allow-dissent?
-           challenges-block? require-independent? require-validation?
+           challenges-block? pending-challenge-hold? require-independent? require-validation?
            validation-policy-root organisation-quotas principal-organisations]
     :as options}]
   (let [policy (cond-> {:schema/version policy-schema
@@ -163,6 +163,10 @@
                  (assoc :policy/require-independent? (boolean require-independent?))
                  (contains? options :require-validation?)
                  (assoc :policy/require-validation? (boolean require-validation?))
+                 ;; Pending challenge submissions never block implicitly. A
+                 ;; temporary hold on them must be explicitly authorised here.
+                 (contains? options :pending-challenge-hold?)
+                 (assoc :policy/pending-challenge-hold? (boolean pending-challenge-hold?))
                  (contains? options :validation-policy-root)
                  (assoc :policy/validation-policy-root validation-policy-root)
                  (some? organisation-quotas)
@@ -273,6 +277,34 @@
       (not= (:target/round-root target) (:review-round/hash decision))
       (conj :round-mismatch))))
 
+(defn- eligibility-request [target policy check]
+  {:activity-root (or (:eligibility/scope-root check) (:target/root target))
+   :target-root (when (:eligibility/scope-root check) (:target/root target))
+   :policy-root (:policy/root policy)
+   :researcher (:eligibility/researcher check)
+   :reviewer (:eligibility/reviewer check)
+   :as-of (:eligibility/as-of check)
+   :relationships (:eligibility/relationships check)
+   :relationships-complete? (:eligibility/relationships-complete? check)
+   :eligibility-assessment (:eligibility/assessment check)})
+
+(defn eligibility-evaluation-for
+  "The independence result and eligibility basis ratification evaluates for one
+   independence `check` against `target` (see `eligibility-basis-for`)."
+  [target policy check]
+  (interactions/eligibility-evaluation (eligibility-request target policy check)))
+
+(defn eligibility-basis-for
+  "The eligibility basis ratification evaluates for one independence `check`
+   against `target`. A check may carry `:eligibility/scope-root`, the activity
+   whose relationship records apply (for example the original research subject
+   when a successor is ratified). The basis is then evaluated under that scope and
+   bound to this target, so a prior and a successor ratification never share a
+   basis and no independence verdict is inherited between them. Without a scope
+   root the target's own root is the scope."
+  [target policy check]
+  (interactions/eligibility-basis (eligibility-request target policy check)))
+
 (defn- pairwise-independence [target policy approvals checks]
   (if-not (:policy/require-independent? policy)
     {:status :not-required :count (count approvals) :basis-roots []}
@@ -288,17 +320,7 @@
                                                                  (:eligibility/reviewer c)]))]
                                              (when (= refs #{(str left) (str right)}) c)))
                                          checks)
-                             basis (when check
-                                     (interactions/eligibility-basis
-                                      {:activity-root (:target/root target)
-                                       :policy-root (:policy/root policy)
-                                       :researcher (:eligibility/researcher check)
-                                       :reviewer (:eligibility/reviewer check)
-                                       :as-of (:eligibility/as-of check)
-                                       :relationships (:eligibility/relationships check)
-                                       :relationships-complete?
-                                       (:eligibility/relationships-complete? check)
-                                       :eligibility-assessment (:eligibility/assessment check)}))]
+                             basis (when check (eligibility-basis-for target policy check))]
                          {:pair [left right]
                           :basis basis
                           :valid? (and basis
@@ -397,17 +419,7 @@
                         (when (= refs #{(:principal/ref adjudicator)
                                         (:principal/ref party)}) candidate)))
                     checks)
-        basis (when check
-                (interactions/eligibility-basis
-                 {:activity-root (:target/root target)
-                  :policy-root (:policy/root policy)
-                  :researcher (:eligibility/researcher check)
-                  :reviewer (:eligibility/reviewer check)
-                  :as-of (:eligibility/as-of check)
-                  :relationships (:eligibility/relationships check)
-                  :relationships-complete?
-                  (:eligibility/relationships-complete? check)
-                  :eligibility-assessment (:eligibility/assessment check)}))
+        basis (when check (eligibility-basis-for target policy check))
         observed-refs (when basis (remove nil? [(get-in basis [:eligibility/researcher :principal/ref])
                                                 (get-in basis [:eligibility/reviewer :principal/ref])]))]
     (when (and check (= 2 (count observed-refs))
@@ -512,41 +524,72 @@
                       prior-target? (= (:target/predecessor-root target)
                                        (:challenge/target-root challenge))
                       current-target? (= (:target/root target)
-                                         (:challenge/target-root challenge))]
+                                         (:challenge/target-root challenge))
+                      ;; Classification (see the challenge applicability brief):
+                      ;; inapplicable  - verifiably never claimed this context; not blocking
+                      ;; defective     - claims this context but violates a mandatory binding; not blocking
+                      ;; undetermined  - applicability or resolution cannot be established; blocking (fail closed)
+                      ;; resolved      - no longer unresolved; not blocking
+                      ;; pending       - submitted, no disposition; blocking only under an explicit policy hold
+                      claims-policy? (= (:policy/root policy) (:challenge/policy-root challenge))
+                      claims-target? (or current-target? prior-target?)]
                   (cond
-                    (nil? challenge) {:challenge/root root :status :unadmitted
-                                      :blocking? true :reason :challenge-record-missing}
-                    (or (not= root (finding-challenge-root challenge))
-                        (not= (:policy/root policy) (:challenge/policy-root challenge))
-                        (not (or current-target? (and prior-target? (= 1 (count ds)))))
-                        (not= :pending (:challenge/status challenge)))
-                    {:challenge/root root :status :unadmitted :blocking? true
-                     :reason :challenge-context-mismatch}
-                    (> (count ds) 1)
-                    {:challenge/root root :status :unadmitted :blocking? true
-                     :reason :competing-dispositions}
-                    (empty? ds) {:challenge/root root :status :pending :blocking? true}
+                    (nil? challenge)
+                    {:challenge/root root :status :undetermined :blocking? true
+                     :reason :challenge-record-missing}
+                    (or (nil? (:challenge/target-root challenge))
+                        (nil? (:challenge/policy-root challenge)))
+                    {:challenge/root root :status :undetermined :blocking? true
+                     :reason :applicability-undetermined}
+                    (not (and claims-policy? claims-target?))
+                    {:challenge/root root :status :inapplicable :blocking? false
+                     :reason :context-mismatch}
+                    (not= root (finding-challenge-root challenge))
+                    {:challenge/root root :status :defective :blocking? false
+                     :reason :finding-binding-violated}
+                    (not= :pending (:challenge/status challenge))
+                    {:challenge/root root :status :resolved :blocking? false
+                     :reason :not-unresolved}
+                    (empty? ds)
+                    {:challenge/root root :status :pending
+                     :blocking? (boolean (:policy/pending-challenge-hold? policy))
+                     :reason :pending-submission}
                     :else
-                    (let [disposition (first ds)
-                          validation (validate-challenge-disposition
-                                      target policy challenge disposition key-bindings
-                                      independence-checks)
-                          status (:challenge/status disposition)
-                          valid? (:valid? validation)]
-                      {:challenge/root root :status (if valid? status :unadmitted)
-                       :blocking? (or (not valid?) (contains? #{:upheld :inconclusive} status))
-                       :reason (when-not valid? (:errors validation))
-                       :disposition/root (:challenge/disposition-root disposition)
-                       :eligibility-basis-roots (:basis-roots validation)}))))
+                    ;; Invalid dispositions are rejected transitions: they are never applied,
+                    ;; so they can neither resolve, reopen nor block a challenge on their own.
+                    (let [checked (mapv (fn [disposition]
+                                          {:disposition disposition
+                                           :validation (validate-challenge-disposition
+                                                        target policy challenge disposition
+                                                        key-bindings independence-checks)})
+                                        ds)
+                          valid (filterv #(:valid? (:validation %)) checked)]
+                      (cond
+                        (empty? valid)
+                        ;; A required disposition cannot be established: undetermined, fail closed.
+                        {:challenge/root root :status :undetermined :blocking? true
+                         :reason :no-valid-disposition
+                         :rejected-dispositions (count checked)}
+                        (> (count valid) 1)
+                        {:challenge/root root :status :undetermined :blocking? true
+                         :reason :competing-valid-dispositions}
+                        :else
+                        (let [{:keys [disposition validation]} (first valid)
+                              status (:challenge/status disposition)]
+                          {:challenge/root root :status status
+                           :blocking? (contains? #{:upheld :inconclusive} status)
+                           :rejected-dispositions (- (count checked) 1)
+                           :disposition/root (:challenge/disposition-root disposition)
+                           :eligibility-basis-roots (:basis-roots validation)}))))))
               all-challenges)
         reviewed (cond-> reviewed
                    (and successor? (not prior-valid?))
                    (conj {:challenge/root (:target/predecessor-root target)
-                          :status :unadmitted :blocking? true
+                          :status :undetermined :blocking? true
                           :reason :predecessor-ratification-missing-or-invalid}))]
     {:status (cond
                (empty? reviewed) :none
-               (some #(= :unadmitted (:status %)) reviewed) :unadmitted
+               (some #(= :undetermined (:status %)) reviewed) :undetermined
                (some #(= :upheld (:status %)) reviewed) :upheld
                (some #(= :inconclusive (:status %)) reviewed) :inconclusive
                (some #(= :pending (:status %)) reviewed) :pending

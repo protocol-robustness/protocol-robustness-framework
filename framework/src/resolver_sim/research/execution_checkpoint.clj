@@ -70,9 +70,9 @@
                             :conflicting (and (nil? result-root)
                                               (or (not rejected-present?)
                                                   (and (or (>= (count (filter #(= :result-conflict
-                                                                                   (:checkpoint/rejection-reason %))
-                                                                               rejected))
-                                                              2)
+                                                                                  (:checkpoint/rejection-reason %))
+                                                                              rejected))
+                                                               2)
                                                            (some #(= :result-differs-from-checkpoint
                                                                      (:checkpoint/rejection-reason %))
                                                                  rejected))
@@ -241,7 +241,7 @@
    (let [baseline-lineage (load-lineage directory baseline-root)
          candidate-lineage (load-lineage directory candidate-root)]
      (compare-validated-checkpoints (peek baseline-lineage) (peek candidate-lineage)
-                                   baseline-lineage candidate-lineage))))
+                                    baseline-lineage candidate-lineage))))
 
 (defn- projection [execution-manifest result-store]
   (let [result-store (result-store/frozen-view result-store)
@@ -460,8 +460,8 @@
                                      :checkpoint/failure-receipt-roots
                                      (mapv :distributed-execution-failure-receipt/root failure-receipts)}
                                     (projection execution-manifest result-store))
-                      recovery-receipt-root
-                      (assoc :checkpoint/recovery-receipt-root recovery-receipt-root))
+                       recovery-receipt-root
+                       (assoc :checkpoint/recovery-receipt-root recovery-receipt-root))
           rooted (assoc checkpoint :research-execution-checkpoint/root (checkpoint-root checkpoint))]
       (when (and (= :closing profile)
                  (or (seq (:checkpoint/outstanding-cell-roots rooted))
@@ -587,24 +587,24 @@
             recovery-root (:checkpoint/recovery-receipt-root checkpoint)
             recovery (when recovery-root (load-recovery-receipt directory recovery-root))
             authority-bound-by-recovery? (and recovery
-                                       (>= (:checkpoint/generation binding)
-                                           (:checkpoint/generation previous-binding))
-                                       (or (> (:checkpoint/generation binding)
-                                              (:checkpoint/generation previous-binding))
-                                           (= (:checkpoint/fence-root binding)
-                                              (:checkpoint/fence-root previous-binding)))
-                                       (= predecessor-root (:execution/checkpoint-root recovery))
-                                       (= (:execution/checkpoint-binding-root previous-binding)
-                                          (:execution/checkpoint-binding-root recovery))
-                                       (= (:execution/manifest-root previous-binding)
-                                          (:execution/manifest-root recovery))
-                                       (= (:checkpoint/dependencies previous-binding)
-                                          (:recovery/semantic-dependencies recovery))
-                       (recovery-projection-matches? checkpoint recovery)
-                                       (= (:checkpoint/generation binding)
-                                          (:recovery/generation recovery))
-                                       (= (:checkpoint/fence-root binding)
-                                          (:recovery/fence-root recovery)))]
+                                              (>= (:checkpoint/generation binding)
+                                                  (:checkpoint/generation previous-binding))
+                                              (or (> (:checkpoint/generation binding)
+                                                     (:checkpoint/generation previous-binding))
+                                                  (= (:checkpoint/fence-root binding)
+                                                     (:checkpoint/fence-root previous-binding)))
+                                              (= predecessor-root (:execution/checkpoint-root recovery))
+                                              (= (:execution/checkpoint-binding-root previous-binding)
+                                                 (:execution/checkpoint-binding-root recovery))
+                                              (= (:execution/manifest-root previous-binding)
+                                                 (:execution/manifest-root recovery))
+                                              (= (:checkpoint/dependencies previous-binding)
+                                                 (:recovery/semantic-dependencies recovery))
+                                              (recovery-projection-matches? checkpoint recovery)
+                                              (= (:checkpoint/generation binding)
+                                                 (:recovery/generation recovery))
+                                              (= (:checkpoint/fence-root binding)
+                                                 (:recovery/fence-root recovery)))]
         (when-not (and (= (:research-execution-manifest/root checkpoint)
                           (:research-execution-manifest/root previous))
                        (= (:checkpoint/starting-basis-root binding)
@@ -831,90 +831,90 @@
     :or {claim-authority? true}}]
   (validate-recovery-basis! checkpoint execution-manifest state-root dependencies)
   (let [authority (let [binding (:execution/checkpoint-binding checkpoint)
-                          local-claim? (and claim-authority? (:directory result-store)
-                                            (nil? generation) (nil? fence-root))
-                          _ (when local-claim?
-                              (when-not (execution-checkpoint/recovery-compatible?
-                                         binding
-                                         {:manifest-root (:research-execution-manifest/root execution-manifest)
-                                          :starting-basis-root (or (:checkpoint/starting-basis-root execution-manifest)
-                                                                   (:checkpoint/starting-basis-root binding))
-                                          :state-root state-root
-                                          :generation (inc (:checkpoint/generation binding))
-                                          :fence-root (:checkpoint/fence-root binding)
-                                          :dependencies dependencies})
-                                (throw (ex-info "Recovery basis or semantic dependencies differ from checkpoint"
-                                                {:reason :recovery-authority-mismatch}))))
-                          issued-authority (when local-claim?
-                                             (:authority
-                                              (result-store/claim-next-authority!
-                                               result-store
-                                               (inc (:checkpoint/generation binding)))))
-                          generation (or generation (:checkpoint/generation issued-authority))
-                          fence-root (or fence-root (:checkpoint/fence-root issued-authority))
-                          authority {:manifest-root (:research-execution-manifest/root execution-manifest)
-                                     :starting-basis-root (or (:checkpoint/starting-basis-root execution-manifest)
-                                                              (:checkpoint/starting-basis-root binding))
-                                     :state-root state-root
-                                     :generation generation
-                                     :fence-root fence-root
-                                     :dependencies dependencies}]
-                      (when-not (execution-checkpoint/recovery-compatible? binding authority)
-                        (throw (ex-info "Recovery authority or semantic dependencies differ from checkpoint"
-                                        {:reason :recovery-authority-mismatch})))
-                      (when (and claim-authority? (:directory result-store))
-                        (result-store/claim-authority! result-store
-                                                       {:generation generation :fence-root fence-root}))
-                      authority)
-          generation (:generation authority)
-          fence-root (:fence-root authority)
-          source-view (result-store/frozen-view result-store)
-          snapshot-root (or result-inventory-root
-                            (when (:directory result-store)
-                              (let [snapshot (result-store/build-snapshot source-view)]
-                                (result-store/persist-snapshot! result-store snapshot)
-                                (:result-store/snapshot-root snapshot))))
-          projection-store (if result-inventory-root
-                            (result-store/store-from-snapshot
-                             (:directory result-store) result-inventory-root)
-                            source-view)
-          current (recovery-projection-compatible?
-                   checkpoint (projection execution-manifest projection-store) projection-store)]
-      (when (and claim-authority? (:directory result-store))
-        (result-store/claim-authority! result-store
-                                       {:generation generation :fence-root fence-root}))
-      (let [binding (:execution/checkpoint-binding checkpoint)
-            receipt (execution-checkpoint/build-recovery-receipt
-                     (:research-execution-checkpoint/root checkpoint)
-                     binding
-                     {:recovery-generation generation
-                      :recovery-fence-root fence-root
-                      :result-inventory-root snapshot-root
-                      :completed-results
-                      (mapv (fn [entry]
-                              {:execution/work-root (:research-execution-cell/root entry)
-                               :execution/result-root (:research-execution-cell-result/root entry)})
-                            (filter #(= :complete (:checkpoint/work-status %))
-                                    (:checkpoint/work current)))
-                      :rejected-results
-                      (mapcat (fn [entry]
-                                (map (fn [rejected]
-                                       {:execution/work-root
-                                        (:research-execution-cell/root entry)
-                                        :execution/result-root
-                                        (:research-execution-cell-result/root rejected)
-                                        :recovery/rejection-reason
-                                        (:checkpoint/rejection-reason rejected)})
-                                     (:checkpoint/rejected-results entry)))
-                              (:checkpoint/work current))
-                      :outstanding-work-roots (:checkpoint/outstanding-cell-roots current)
-                      :conflicting-work-roots (:checkpoint/conflicting-cell-roots current)
-                      :reexecuted-work-roots reexecuted-work-roots})]
-        (assoc current
-               :checkpoint/closed? (= :closing (:checkpoint/profile checkpoint))
-               :checkpoint/recovery-root (:research-execution-checkpoint/root checkpoint)
-               :execution/recovery-receipt receipt
-               :result-store projection-store))))
+                        local-claim? (and claim-authority? (:directory result-store)
+                                          (nil? generation) (nil? fence-root))
+                        _ (when local-claim?
+                            (when-not (execution-checkpoint/recovery-compatible?
+                                       binding
+                                       {:manifest-root (:research-execution-manifest/root execution-manifest)
+                                        :starting-basis-root (or (:checkpoint/starting-basis-root execution-manifest)
+                                                                 (:checkpoint/starting-basis-root binding))
+                                        :state-root state-root
+                                        :generation (inc (:checkpoint/generation binding))
+                                        :fence-root (:checkpoint/fence-root binding)
+                                        :dependencies dependencies})
+                              (throw (ex-info "Recovery basis or semantic dependencies differ from checkpoint"
+                                              {:reason :recovery-authority-mismatch}))))
+                        issued-authority (when local-claim?
+                                           (:authority
+                                            (result-store/claim-next-authority!
+                                             result-store
+                                             (inc (:checkpoint/generation binding)))))
+                        generation (or generation (:checkpoint/generation issued-authority))
+                        fence-root (or fence-root (:checkpoint/fence-root issued-authority))
+                        authority {:manifest-root (:research-execution-manifest/root execution-manifest)
+                                   :starting-basis-root (or (:checkpoint/starting-basis-root execution-manifest)
+                                                            (:checkpoint/starting-basis-root binding))
+                                   :state-root state-root
+                                   :generation generation
+                                   :fence-root fence-root
+                                   :dependencies dependencies}]
+                    (when-not (execution-checkpoint/recovery-compatible? binding authority)
+                      (throw (ex-info "Recovery authority or semantic dependencies differ from checkpoint"
+                                      {:reason :recovery-authority-mismatch})))
+                    (when (and claim-authority? (:directory result-store))
+                      (result-store/claim-authority! result-store
+                                                     {:generation generation :fence-root fence-root}))
+                    authority)
+        generation (:generation authority)
+        fence-root (:fence-root authority)
+        source-view (result-store/frozen-view result-store)
+        snapshot-root (or result-inventory-root
+                          (when (:directory result-store)
+                            (let [snapshot (result-store/build-snapshot source-view)]
+                              (result-store/persist-snapshot! result-store snapshot)
+                              (:result-store/snapshot-root snapshot))))
+        projection-store (if result-inventory-root
+                           (result-store/store-from-snapshot
+                            (:directory result-store) result-inventory-root)
+                           source-view)
+        current (recovery-projection-compatible?
+                 checkpoint (projection execution-manifest projection-store) projection-store)]
+    (when (and claim-authority? (:directory result-store))
+      (result-store/claim-authority! result-store
+                                     {:generation generation :fence-root fence-root}))
+    (let [binding (:execution/checkpoint-binding checkpoint)
+          receipt (execution-checkpoint/build-recovery-receipt
+                   (:research-execution-checkpoint/root checkpoint)
+                   binding
+                   {:recovery-generation generation
+                    :recovery-fence-root fence-root
+                    :result-inventory-root snapshot-root
+                    :completed-results
+                    (mapv (fn [entry]
+                            {:execution/work-root (:research-execution-cell/root entry)
+                             :execution/result-root (:research-execution-cell-result/root entry)})
+                          (filter #(= :complete (:checkpoint/work-status %))
+                                  (:checkpoint/work current)))
+                    :rejected-results
+                    (mapcat (fn [entry]
+                              (map (fn [rejected]
+                                     {:execution/work-root
+                                      (:research-execution-cell/root entry)
+                                      :execution/result-root
+                                      (:research-execution-cell-result/root rejected)
+                                      :recovery/rejection-reason
+                                      (:checkpoint/rejection-reason rejected)})
+                                   (:checkpoint/rejected-results entry)))
+                            (:checkpoint/work current))
+                    :outstanding-work-roots (:checkpoint/outstanding-cell-roots current)
+                    :conflicting-work-roots (:checkpoint/conflicting-cell-roots current)
+                    :reexecuted-work-roots reexecuted-work-roots})]
+      (assoc current
+             :checkpoint/closed? (= :closing (:checkpoint/profile checkpoint))
+             :checkpoint/recovery-root (:research-execution-checkpoint/root checkpoint)
+             :execution/recovery-receipt receipt
+             :result-store projection-store))))
 
 (defn resume
   "Execute only outstanding cells through the normal research executor and
@@ -978,7 +978,7 @@
    idempotent and the predecessor checkpoint remains immutable."
   [result-directory checkpoint-directory checkpoint-root-ref execution-manifest
    scope authority {:keys [executor-kind executor-options profile]
-                   :or {executor-kind :sequential executor-options {} profile :progress}}]
+                    :or {executor-kind :sequential executor-options {} profile :progress}}]
   (let [store (result-store/filesystem-store result-directory)
         checkpoint (peek (load-lineage checkpoint-directory checkpoint-root-ref))
         _ (when (= :closing (:checkpoint/profile checkpoint))

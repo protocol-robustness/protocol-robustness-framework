@@ -114,10 +114,15 @@
       (is (= [:admitted :adjudicated :settled]
              (:challenge/stages (semantic-result stored))))
       (let [relationships (get-in workflow [:relationship-records :successor])]
-        (is (= 3 (count relationships)))
+        (is (= 4 (count relationships)))
         (is (= (:relationship/root (first relationships))
                (:relationship/supersedes-root (second relationships))))
         (is (= 900 (:relationship/valid-until (nth relationships 2))))
+        ;; The verified correction (index 3) supersedes the original verified
+        ;; common-control record (index 0) from its own effective date.
+        (is (= (:relationship/root (first relationships))
+               (:relationship/supersedes-root (nth relationships 3))))
+        (is (= 900 (:relationship/valid-from (nth relationships 3))))
         (is (every? ref/valid-sha256-ref?
                     (map :relationship/root relationships)))
         (is (seq (get-in workflow [:successor-ratification
@@ -209,7 +214,9 @@
     (is (= :held (get-in held [:replay-result :world :research/challenge :workflow/status])))
     (is (= :inconclusive
            (get-in held [:replay-result :world :research/challenge :challenge/adjudication])))
-    (is (nil? (get-in held [:replay-result :world :research/challenge :oracle/challenge-valid?])))
+    ;; The applied oracle outcome is the reference default (sustained); the raw
+    ;; input is recorded separately and was absent.
+    (is (nil? (get-in held [:replay-result :world :research/challenge :oracle/input-challenge-valid?])))
     (is (not (contains? (get-in held [:replay-result :world :research/challenge
                                       :strategy/participant-view])
                         :oracle/challenge-valid?)))
@@ -225,7 +232,7 @@
                 (vals (get-in held [:replay-result :world :research/challenge :invariants]))))
     (is (:pass? stale-interaction))
     (is (= [{:seq 4 :action "research-challenge-adjudicate"
-             :error :research-transition-rejected}]
+             :error :research-challenge-adjudication-invalid}]
            (get-in stale-interaction [:replay-result :expected-error-analysis :matched])))
     (is (= :rejected (get-in stale-interaction [:replay-result :trace 4 :result])))
     (is (:pass? unknown-independence))
@@ -235,11 +242,18 @@
     (is (= :admitted
            (get-in unknown-independence [:replay-result :trace 3 :world
                                          :research/challenge :workflow/stage])))
-    (doseq [negative-consent [missing-consent wrong-consent truncated-consent-history]]
+    ;; Each consent control is refused at admission for its specific reason:
+    ;; absence, a consent reused against another responsibility, and a
+    ;; truncated acceptance history.
+    (doseq [[negative-consent reason]
+            {missing-consent :consent-not-supplied
+             wrong-consent :responsibility-root-not-reproduced
+             truncated-consent-history :acceptance-not-established}]
       (is (:pass? negative-consent))
       (is (= [{:seq 7 :action "research-challenge-admit"
-               :error :research-transition-rejected}]
+               :error :research-challenge-admission-failed}]
              (get-in negative-consent [:replay-result :expected-error-analysis :matched])))
+      (is (= reason (get-in negative-consent [:replay-result :trace 7 :extra :consent-reason])))
       (is (= :rejected (get-in negative-consent [:replay-result :trace 7 :result])))
       (is (nil? (get-in negative-consent [:replay-result :trace 7 :world
                                           :research/challenge]))))
@@ -270,19 +284,26 @@
            (get-in accounting-gate [:replay-result :trace 9 :world
                                     :research/challenge :workflow/stage])))
     (is (:pass? quota-deficient))
-    (is (= [{:seq 10 :action "research-challenge-adjudicate"
-             :error :research-challenge-adjudication-invalid}]
+    ;; The unmet quota is a successor condition: adjudication stays valid, the
+    ;; successor stays contested, and settlement is refused (no closure).
+    (is (= [{:seq 11 :action "research-challenge-settle"
+             :error :research-transition-rejected}]
            (get-in quota-deficient [:replay-result :expected-error-analysis :matched])))
-    (is (= :rejected (get-in quota-deficient [:replay-result :trace 10 :result])))
+    (is (= :ok (get-in quota-deficient [:replay-result :trace 10 :result])))
+    (is (= :rejected (get-in quota-deficient [:replay-result :trace 11 :result])))
     (is (= {:required 1 :approved 0}
            (get-in quota-deficient
-                   [:replay-result :trace 10 :extra :successor-ratification
-                    :ratification/organisation-approval-counts :organisation/b])))
+                   [:replay-result :trace 10 :world :research/challenge
+                    :successor-ratification :ratification/organisation-approval-counts
+                    :organisation/b])))
     (is (= :contested-unresolved
            (get-in quota-deficient
-                   [:replay-result :trace 10 :extra :successor-ratification
-                    :ratification/status])))
-    (is (= :admitted
+                   [:replay-result :trace 10 :world :research/challenge
+                    :successor-ratification :ratification/status])))
+    (is (true? (get-in quota-deficient
+                       [:replay-result :trace 10 :world :research/challenge
+                        :adjudication/valid?])))
+    (is (= :adjudicated
            (get-in quota-deficient [:replay-result :trace 10 :world
                                     :research/challenge :workflow/stage])))))
 
@@ -441,10 +462,15 @@
                        [:successor-ratification :ratification/organisation-approval-counts])))
         (let [relationships (get-in (second challenge-states)
                                     [:relationship-records :successor])]
-          (is (= 3 (count relationships)))
+          ;; Determination-backed set: D1, its supersession, the expiring D2
+          ;; (valid until 900) and the correction D3 (valid from 900, supersedes D1).
+          (is (= 4 (count relationships)))
           (is (= (:relationship/root (first relationships))
                  (:relationship/supersedes-root (second relationships))))
           (is (= 900 (:relationship/valid-until (nth relationships 2))))
+          (is (= 900 (:relationship/valid-from (nth relationships 3))))
+          (is (= (:relationship/root (first relationships))
+                 (:relationship/supersedes-root (nth relationships 3))))
           (is (every? ref/valid-sha256-ref? (map :relationship/root relationships))))
         (is (= "refund"
                (get-in (nth challenge-states 2) [:bond/settlement :disposition])))
@@ -490,18 +516,27 @@
                              (filter #(.isFile %))
                              (filter #(re-find #"transition-.*\.json$" (.getName %)))
                              vec)
-            rejected (some (fn [file]
+            by-seq (fn [n]
+                     (some (fn [file]
                              (let [evidence (json/read-str (slurp file) :key-fn keyword)]
-                               (when (= 10 (:event/seq evidence)) evidence)))
-                           event-files)
-            diagnostic (get-in rejected
-                               [:calculation :extra :successor-ratification])]
+                               (when (= n (:event/seq evidence)) evidence)))
+                           event-files))
+            ;; The unmet quota is a successor condition: adjudication (seq 10) is
+            ;; valid and leaves the successor contested; settlement (seq 11) is
+            ;; refused because the challenge did not close.
+            adjudicated (by-seq 10)
+            rejected (by-seq 11)
+            diagnostic (get-in adjudicated
+                               [:post-state :research/challenge :successor-ratification])]
         (is (= :completed (:command/status result)))
         (is (= :pass (:scenario/outcome result)))
-        (is (= 11 (count event-files)))
+        (is (= 12 (count event-files)))
         (is (= "research-challenge-adjudicate"
+               (get-in adjudicated [:inputs :event/action])))
+        (is (true? (get-in adjudicated [:calculation :ok])))
+        (is (= "research-challenge-settle"
                (get-in rejected [:inputs :event/action])))
-        (is (= "research-challenge-adjudication-invalid"
+        (is (= "research-transition-rejected"
                (get-in rejected [:calculation :error])))
         (is (= "contested-unresolved" (:ratification/status diagnostic)))
         (is (= {:required 1 :approved 0}
@@ -745,3 +780,19 @@
         (finally
           (doseq [file (reverse (file-seq root))]
             (java-io/delete-file file true)))))))
+
+(deftest stale-interaction-fails-only-because-the-interaction-is-stale
+  (testing "removing the stale interaction root makes the same adjudication valid"
+    (let [adapter (registry/get-protocol "research-v1")
+          path "examples/researcher-incentive/eas-08/withdrawal-stale-interaction.edn"
+          scenario (edn/read-string (slurp path))
+          control (update-in scenario [:events 4 :params]
+                             dissoc :initial-interaction-activity-root)
+          replay (fn [s] (replay/replay-events adapter s {:run-id "eas-stale-isolation"}))
+          stale-trace (get-in (replay scenario) [:trace 4])
+          control-trace (get-in (replay control) [:trace 4])]
+      (is (= :rejected (:result stale-trace)))
+      (is (= :research-challenge-adjudication-invalid (:error stale-trace)))
+      (is (false? (get-in stale-trace [:extra :initial-interaction-current?])))
+      (is (= :ok (:result control-trace)))
+      (is (nil? (:error control-trace))))))
