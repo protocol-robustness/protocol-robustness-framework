@@ -767,9 +767,9 @@ core itself.
 - `framework/src/resolver_sim/contract_model/replay/checkpoints.clj` — World checkpoints
 - `framework/src/resolver_sim/protocols/protocol.clj` — Adapter interface definitions
 - `framework/src/resolver_sim/protocols/registry.clj` — Protocol adapter registry
-- `src/resolver_sim/core/phases.clj` — Phase registration and dispatch
-- `src/resolver_sim/core.clj` — CLI entry point
-- `src/resolver_sim/io/scenario_runner.clj` — Scenario orchestration
+- `framework/src/resolver_sim/cli/main.clj` — CLI entry point
+- External protocol/runner packages — protocol-specific phase registration,
+  runner assembly, and scenario orchestration (Sew via `:with-sew`)
 - `framework/src/resolver_sim/sim/batch.clj` — MC batch runner
 - `framework/src/resolver_sim/sim/engine.clj` — MC result schema
 - `framework/src/resolver_sim/stochastic/dispute.clj` — Single MC trial

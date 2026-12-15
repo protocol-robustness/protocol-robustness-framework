@@ -379,8 +379,9 @@ benchmark evidence/report surface.
   commitment contract between writer, verifier, and report renderer.
 - `framework/src/resolver_sim/evidence/acceptance.clj` — pattern-1 exemplar
   (composed-stage acceptance derivation).
-- `protocols_src/resolver_sim/protocols/sew/invariants.clj` — pattern-2
-  exemplar (settlement custody attribution recomputation).
+- External Sew package invariants namespace — pattern-2 exemplar
+  (settlement custody attribution recomputation), owned by the Sew
+  repository.
 - `config/architecture/content-authority.edn` — content classification;
   `:known-missing-extension-points` records rootzones/hash-intents as
   hardcoded, which is part of the trust boundary protecting canonical

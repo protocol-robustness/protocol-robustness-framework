@@ -9,7 +9,7 @@ they contain no copied rules, schemas, or hashing implementations.
 ## Ownership and dependency classification
 
 The checked source closure is recorded in
-[`packages/module-boundaries.edn`](../../packages/module-boundaries.edn) and
+[`packages/module-boundaries.edn`](../../framework/packages/module-boundaries.edn) and
 validated against source `ns` declarations by
 `repository-boundary-dependency-test`. Its 40 namespaces classify as:
 

@@ -97,6 +97,7 @@ Malformed fixtures only: `{:validate? false}` on `snapshot-from-protocol-params`
 
 ## Further reading
 
-- `docs/v2/YIELD_ACCOUNTING_ARCHITECTURE.md` — accounting layers (not constructors)
-- `src/resolver_sim/protocols/sew/snapshot.clj` — ns docstring
-- `CLAUDE.md` — repository layout
+- `docs/yield/YIELD_BEARING_INVARIANTS.md` — yield invariant catalog
+- External Sew package snapshot namespace — protocol-specific snapshot
+  integration
+- [`../SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md) — current repository layout

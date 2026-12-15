@@ -11,7 +11,6 @@ cd "$repo_root"
 # different committed revision or PRF_EXTENSIONS_ROOT to select another clone.
 if [[ -z "${PRF_EXTENSIONS_SNAPSHOT:-}" ]]; then
   PRF_EXTENSIONS_SNAPSHOT="$(bash scripts/extension_source_snapshot.sh)"
-  cleanup_snapshot=1
   trap 'rm -rf "$PRF_EXTENSIONS_SNAPSHOT"' EXIT
 fi
 export PRF_EXTENSIONS_SNAPSHOT

@@ -196,7 +196,7 @@ Timestamp is excluded from the canonical hash.
 
 | Document | Location |
 |---|---|
-| Commitment root construction | `src/resolver_sim/io/scenario_runner.clj:974-1000` |
+| Commitment root construction | External runner package; historical reference was `src/resolver_sim/io/scenario_runner.clj:974-1000` |
 | Commitment root registry definition | `framework/src/resolver_sim/definitions/passive_registries.clj:560-568` |
 | Node emission (`emit-execution-node!`) | `framework/src/resolver_sim/evidence/node.clj` |
 | Evidence chain root hash | `framework/src/resolver_sim/evidence/chain.clj:890` |

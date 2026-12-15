@@ -19,6 +19,17 @@
   (`:with-sew:explorer-seed` / `:with-sew:explorer-metabase`) and the corrected
   `tooling`/`tooling/dev` source roots.
 
+- Published the `prf-notebooks` `codex/pro-rata-notebook-scenarios` branch and
+  restored the fetchable `792c328d…` notebook pin, making `bb validate` pass
+  in a clean checkout. Refreshed the canonical architecture, reference,
+  testing, and research docs for the extracted source layout; added explicit
+  historical-path guidance to `docs/README.md`. Fixed the public-headline
+  generator to ignore non-EDN files in benchmark packs, refreshed the draft
+  evaluator pins to the current source, and regenerated the public copy
+  (8 draft entries, 0 published). `bb explorer:seed`, `bb explorer:metabase`,
+  and `bb explorer:metabase:check` now pass against the local composed
+  services.
+
 - `bb test` now excludes Sew tests, Sew service checks, and the mixed protocol
   invariant sweep; its contract checks stay PRF-owned. `bb backstop` also
   stays on PRF checks. Both commands use SDKMAN's current Java installation.

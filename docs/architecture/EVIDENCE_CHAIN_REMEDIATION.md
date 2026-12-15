@@ -61,6 +61,6 @@ Cursor managed via `chain-cursor` atom and `reset-chain-cursor!` macro (see `io/
 | Event evidence capture | `framework/src/resolver_sim/io/event_evidence.clj` |
 | Attribution context | `framework/src/resolver_sim/util/attribution.clj` |
 | Evidence query API | `framework/src/resolver_sim/evidence/` |
-| Post-hoc chain verification | `src/resolver_sim/evidence/verification.clj` |
-| Mechanism index | `src/resolver_sim/evidence/index.clj` |
-| Coverage report | `src/resolver_sim/evidence/coverage.clj` |
+| Post-hoc chain verification | `framework/src/resolver_sim/evidence/chain.clj` |
+| Mechanism index | `framework/src/resolver_sim/evidence/reachability.clj` |
+| Coverage report | `framework/src/resolver_sim/evidence/summary.clj`, `framework/src/resolver_sim/scenario/coverage.clj` |

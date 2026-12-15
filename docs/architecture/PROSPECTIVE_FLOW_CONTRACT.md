@@ -8,7 +8,7 @@ Implementation:
 `framework/src/resolver_sim/canonical_transition.clj` (canonical identity,
 fence/commit/replay/receipt boundary, independent receipt reconstruction,
 in-memory reference store, and durable filesystem store),
-`packages/sew-protocol-model/src/resolver_sim/cancellation/prospective.clj`
+the external Sew package's `resolver-sim.cancellation.prospective` namespace
 (signed party intent and permit, ordinary SEW lifecycle adapter), and
 `framework/src/resolver_sim/allocation/certified_cancellation.clj` (signed 2-of-3
 certified allocation decision, pre-randomness cancellation, and a competing

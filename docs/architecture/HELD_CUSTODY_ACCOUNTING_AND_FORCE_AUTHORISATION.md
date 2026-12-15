@@ -285,11 +285,11 @@ Collecting `IERC20.balanceOf` values and binding them to a chain block, vault ad
 
 | Concern | Location |
 |---|---|
-| Ledger primitives, artifact derivation, reconstruction, final summary | `protocols_src/resolver_sim/protocols/sew/accounting.clj` |
-| Escrow creation, partial release, finalization, yield custody | `protocols_src/resolver_sim/protocols/sew/lifecycle.clj` |
-| Grant, revoke, and force-authorised execution actions | `protocols_src/resolver_sim/protocols/sew.clj` |
-| Pending-settlement finalization | `protocols_src/resolver_sim/protocols/sew/resolution.clj` |
-| Custody and force-authorisation invariants | `protocols_src/resolver_sim/protocols/sew/invariants.clj` |
+| Ledger primitives, artifact derivation, reconstruction, final summary | External Sew package accounting namespace; shared core projections in `framework/src/resolver_sim/accounting/` |
+| Escrow creation, partial release, finalization, yield custody | External Sew package `resolver-sim.protocols.sew.lifecycle` |
+| Grant, revoke, and force-authorised execution actions | External Sew package adapter and `prf-extensions/packages/held-custody` |
+| Pending-settlement finalization | External Sew package `resolver-sim.protocols.sew.resolution` |
+| Custody and force-authorisation invariants | External Sew package invariants; shared force-authorisation primitives in `framework/src/resolver_sim/assurance/` |
 | Ledger tests | `protocols_src/test/resolver_sim/protocols/sew/accounting_test.clj` |
 | Grant/execute/revoke/expiry and related-claims tests | `protocols_src/test/resolver_sim/protocols/sew/force_authorisation_test.clj` |
 
