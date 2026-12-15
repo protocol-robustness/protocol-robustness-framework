@@ -322,6 +322,68 @@
     (is (some #{:responsibility-not-accepted} (:errors rejected)))
     (is (empty? (staking/conservation-errors (:position accepted))))))
 
+(deftest code-stability-profile-simple-1000-unit-stake
+  (let [policy-result
+        (staking-apps/build-policy
+         :code-stability {:application-root root-a :asset :SYNTH
+                          :authority-root root-c
+                          :withdrawal-beneficiary beneficiary
+                          :slash-destination :reserve/application-stakes})
+        policy (:policy policy-result)
+        position-result
+        (staking/post
+         {:position/id "code-stability-operator-1"
+          :application/root root-a :principal operator :funder operator
+          :asset :SYNTH :amount 1000 :policy policy
+          :operation/id "code-stability-post-1"
+          :custody {:custody/basis :modeled :application/root root-a
+                    :position/id "code-stability-operator-1"
+                    :policy/root (:policy/root policy)
+                    :custody/asset :SYNTH :custody/amount 1000
+                    :custody/proof-root root-b}})
+        responsibility-result
+        (staking-apps/build-responsibility
+         :code-stability {:application-root root-a
+                          :policy-root (:policy/root policy)
+                          :principal operator :subject-root root-b
+                          :obligations [:reproducible-build :critical-fix-response]
+                          :scope "service/epoch-1" :validity-root root-c})
+        responsibility (:responsibility responsibility-result)
+        restricted
+        (staking-apps/restrict
+         (:position position-result)
+         {:responsibility responsibility
+          :admission-request {:restriction-id "service-epoch-1"
+                              :amount 200 :verification-root root-b
+                              :authority-root root-c}
+          :operation-id "code-stability-restrict-1"})
+        released
+        (staking-apps/settle
+         :code-stability (:position restricted) "service-epoch-1"
+         responsibility
+         {:operation-id "code-stability-release-1"
+          :outcome-request {:outcome-kind :stable
+                            :evidence-roots {:reviewed-source-root root-a
+                                             :build-reproduction-root root-b}
+                            :verification-root root-c
+                            :authority-root root-c}})
+        final-position (:position released)]
+    (is (:accepted? policy-result))
+    (is (:accepted? position-result))
+    (is (= 1000 (:stake/amount (:position position-result))))
+    (is (= 1000 (:stake/available (:position position-result))))
+    (is (:accepted? responsibility-result))
+    (is (:accepted? restricted))
+    (is (= 800 (:stake/available (:position restricted))))
+    (is (:accepted? released))
+    (is (= 0 (:slashed-amount released)))
+    (is (= 1000 (:stake/amount final-position)))
+    (is (= 1000 (:stake/available final-position)))
+    (is (= :settled (get-in final-position
+                            [:position/restrictions "service-epoch-1"
+                             :restriction/status])))
+    (is (empty? (staking/conservation-errors final-position)))))
+
 (deftest code-stability-and-dag-availability-compose-with-the-same-kernel
   (doseq [[profile-id duties outcome-kind evidence-types]
           [[:code-stability [:reproducible-build :critical-fix-response]
