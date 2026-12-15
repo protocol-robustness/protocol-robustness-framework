@@ -62,7 +62,7 @@ def generate(tmpdir: Path) -> Path:
         "source/dirty?": False,
         "source/hash": "e" * 64,
         "source/hash-algorithm": "sha256",
-        "source/hash-roots": ["framework/src"],
+        "source/hash-roots": ["framework/src", "framework/packages/prf-execution/clj/src"],
     }, indent=2))
 
     # ── Environment ────────────────────────────────────────────────────────

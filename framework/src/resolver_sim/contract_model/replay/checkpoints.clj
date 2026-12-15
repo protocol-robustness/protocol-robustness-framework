@@ -5,6 +5,7 @@
    SPE fork replay only needs pre-decision worlds at configured decision seqs."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
+            [clojure.set :as set]
             [clojure.string :as str]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.execution.api :as execution-checkpoint]
@@ -15,6 +16,7 @@
             [resolver-sim.logging :as log]
             [resolver-sim.protocols.protocol :as proto])
   (:import [java.io RandomAccessFile]
+           [java.time Instant]
            [java.util.concurrent ConcurrentHashMap]
            [java.util.function Function]))
 
@@ -31,15 +33,74 @@
   (let [digest (subs checkpoint-root (count "sha256:"))]
     (io/file (:root store) (str ".simulation-" digest ".recovery-head.edn"))))
 
+(declare load-simulation-recovery-receipt)
+
+(defn- simulation-hash-data
+  "Project runtime-only values into deterministic data before domain hashing.
+   Instants retain their typed ISO-8601 value. Registered module operations
+   use the existing module ID and operation key as symbolic identities;
+   anonymous functions elsewhere fail closed because their captured
+   environment has no declared identity. These symbolic identities do not
+   establish source or dependency closure."
+  [value]
+  (cond
+    (instance? Instant value)
+    {:simulation/temporal-type :instant
+     :simulation/temporal-value (.toString ^Instant value)}
+    (instance? Double value)
+    {:simulation/numeric-type :binary64
+     :simulation/numeric-bits (Long/toHexString
+                               (Double/doubleToLongBits ^Double value))}
+    (instance? Float value)
+    {:simulation/numeric-type :binary32
+     :simulation/numeric-bits (Integer/toHexString
+                              (Float/floatToIntBits ^Float value))}
+    (fn? value)
+    (let [function-symbol (.getName (class value))]
+      (when (re-find #"\$(?:fn|anon|lambda)__\d+" function-symbol)
+        (throw (ex-info "Anonymous runtime function has no stable checkpoint identity"
+                        {:reason :simulation-checkpoint/unrooted-runtime-function
+                         :function-class function-symbol})))
+      {:simulation/function-symbol function-symbol})
+    (map? value)
+    (let [lookup-value (if (instance? clojure.lang.Sorted value)
+                         (into {} value)
+                         value)
+          module-id (:module/id lookup-value)
+          operations (:ops lookup-value)
+          lookup-value (if (and (keyword? module-id)
+                         (map? operations)
+                         (every? fn? (vals operations)))
+                  (assoc lookup-value
+                         :ops (into (sorted-map)
+                                    (map (fn [[operation _]]
+                                           [operation {:simulation/module-id module-id
+                                                       :simulation/operation operation}])
+                                         operations)))
+                  lookup-value)]
+      (into {} (map (fn [[key item]]
+                      [(simulation-hash-data key)
+                       (simulation-hash-data item)])) lookup-value))
+    (vector? value) (mapv simulation-hash-data value)
+    (set? value) (->> value
+                      (map simulation-hash-data)
+                      (sort-by pr-str)
+                      vec)
+    (sequential? value) (mapv simulation-hash-data value)
+    :else value))
+
+(defn- simulation-domain-hash [domain value]
+  (hc/domain-hash domain (simulation-hash-data value)))
+
 (defn- snapshot-root [protocol-id snapshot]
   (hash-ref/sha256-ref
-   (hc/domain-hash :simulation-world-checkpoint-v1
-                   {:protocol/id protocol-id :world/snapshot snapshot})))
+   (simulation-domain-hash :simulation-world-checkpoint-v1
+                           {:protocol/id protocol-id :world/snapshot snapshot})))
 
 (defn- operational-world-root [protocol-id world]
   (hash-ref/sha256-ref
-   (hc/domain-hash :simulation-operational-world-v1
-                   {:protocol/id protocol-id :world/state world})))
+   (simulation-domain-hash :simulation-operational-world-v1
+                           {:protocol/id protocol-id :world/state world})))
 
 (defn simulation-protocol-root
   "Root the protocol adapter identity committed by a simulation checkpoint."
@@ -48,8 +109,8 @@
     (throw (ex-info "Simulation protocol identity must be a nonblank string"
                     {:reason :simulation-checkpoint/invalid-protocol-id})))
   (hash-ref/sha256-ref
-   (hc/domain-hash :simulation-protocol-identity-v1
-                   {:protocol/id protocol-id})))
+   (simulation-domain-hash :simulation-protocol-identity-v1
+                           {:protocol/id protocol-id})))
 
 (defn simulation-execution-dependencies-root
   "Root the complete sorted simulation dependency map for manifest binding."
@@ -59,8 +120,8 @@
     (throw (ex-info "Simulation execution dependencies must map identifiers to roots"
                     {:reason :simulation-checkpoint/invalid-dependencies})))
   (hash-ref/sha256-ref
-   (hc/domain-hash :simulation-execution-dependencies-v1
-                   (into (sorted-map) dependencies))))
+   (simulation-domain-hash :simulation-execution-dependencies-v1
+                           (into (sorted-map) dependencies))))
 
 (defn- attempt-root [root-fn]
   (try (root-fn) (catch Exception _ nil)))
@@ -82,7 +143,7 @@
     (throw (ex-info "Replay continuation inputs are malformed"
                     {:reason :simulation-checkpoint/invalid-resume-inputs})))
   (hash-ref/sha256-ref
-   (hc/domain-hash :simulation-resume-inputs-v1 resume-inputs)))
+   (simulation-domain-hash :simulation-resume-inputs-v1 resume-inputs)))
 
 (defn world-state-root
   "Root the complete operational simulation world with its adapter identity.
@@ -166,7 +227,7 @@
               :execution/checkpoint-binding binding}
         rooted (assoc body :simulation/execution-world-checkpoint-root
                       (hash-ref/sha256-ref
-                       (hc/domain-hash :simulation-execution-world-checkpoint-v1 body)))]
+                       (simulation-domain-hash :simulation-execution-world-checkpoint-v1 body)))]
     rooted))
 
 (defn validate-execution-world-checkpoint
@@ -175,83 +236,83 @@
    protocol is required to establish that the operational state projects to
    the committed snapshot."
   [protocol world artifact]
-   (let [protocol-id (:simulation/protocol-id artifact)
-         snapshot (:simulation/world-snapshot artifact)
-         persisted-world (:simulation/world-state artifact)
-         resume-inputs (:simulation/resume-inputs artifact)
-         binding (:execution/checkpoint-binding artifact)
-         state-root (when (map? persisted-world)
-                      (attempt-root #(operational-world-root protocol-id persisted-world)))
-         projection-root (attempt-root #(snapshot-root protocol-id snapshot))
-         inputs-root (try (simulation-resume-inputs-root resume-inputs)
-                          (catch Exception _ nil))
-         expected-root (when (map? artifact)
-                         (attempt-root
-                          #(hash-ref/sha256-ref
-                            (hc/domain-hash :simulation-execution-world-checkpoint-v1
-                                            (dissoc artifact
-                                                    :simulation/execution-world-checkpoint-root)))))
-         supplied-protocol-id (when protocol
-                                (attempt-root #(proto/protocol-id protocol)))
-         persisted-world-projection-root (when (and protocol (map? persisted-world))
-                                           (attempt-root
-                                            #(snapshot-root
-                                              protocol-id
-                                              (proto/world-snapshot protocol persisted-world))))
-         supplied-world-root (when (and protocol world)
-                               (attempt-root #(world-state-root protocol world)))
-         errors (cond-> []
-                  (not= execution-world-checkpoint-schema (:artifact/schema artifact))
-                  (conj :simulation-checkpoint/unsupported-schema)
-                  (not (and (string? protocol-id) (map? snapshot)))
-                  (conj :simulation-checkpoint/invalid-projection)
-                  (not (map? persisted-world))
-                  (conj :simulation-checkpoint/invalid-operational-state)
-                  (not (and (map? resume-inputs)
-                            (sequential? (:agents resume-inputs))
-                            (map? (:protocol-params resume-inputs))
-                            (some? (:scenario-id resume-inputs))
-                            (vector? (:events resume-inputs))
-                            (vector? (:trace resume-inputs))
-                            (map? (:metrics resume-inputs))
-                            (map? (:options resume-inputs))))
-                  (conj :simulation-checkpoint/invalid-resume-inputs)
-                  (not= inputs-root (:simulation/resume-inputs-root artifact))
-                  (conj :simulation-checkpoint/resume-inputs-root-mismatch)
-                  (not (hash-ref/valid-sha256-ref?
-                        (:simulation/initial-resume-inputs-root artifact)))
-                  (conj :simulation-checkpoint/invalid-initial-resume-inputs-root)
-                  (and (nil? (:checkpoint/predecessor-root binding))
-                       (not= inputs-root (:simulation/initial-resume-inputs-root artifact)))
-                  (conj :simulation-checkpoint/initial-continuation-root-mismatch)
-                  (not= state-root (:simulation/world-root artifact))
-                  (conj :simulation-checkpoint/state-root-mismatch)
-                  (not= projection-root (:simulation/world-projection-root artifact))
-                  (conj :simulation-checkpoint/projection-root-mismatch)
-                  (not (:valid? (execution-checkpoint/validate-checkpoint-binding binding)))
-                  (conj :simulation-checkpoint/invalid-execution-binding)
-                  (not= state-root (:checkpoint/state-root binding))
-                  (conj :simulation-checkpoint/execution-state-mismatch)
-                  (not= (get-in binding [:checkpoint/dependencies :simulation/protocol-root])
-                        (hash-ref/sha256-ref
-                         (hc/domain-hash :simulation-protocol-identity-v1
-                                         {:protocol/id protocol-id})))
-                  (conj :simulation-checkpoint/protocol-binding-mismatch)
-                  (not= (:simulation/initial-resume-inputs-root artifact)
-                        (get-in binding [:checkpoint/dependencies
-                                         :simulation/initial-resume-inputs-root]))
-                  (conj :simulation-checkpoint/initial-continuation-binding-mismatch)
-                  (not= expected-root (:simulation/execution-world-checkpoint-root artifact))
-                  (conj :simulation-checkpoint/root-mismatch)
-                  (nil? protocol)
-                  (conj :simulation-checkpoint/protocol-required-for-state-verification)
-                  (and protocol (not= protocol-id supplied-protocol-id))
-                  (conj :simulation-checkpoint/supplied-protocol-mismatch)
-                  (and protocol (not= projection-root persisted-world-projection-root))
-                  (conj :simulation-checkpoint/persisted-state-projection-mismatch)
-                  (and protocol world (not= state-root supplied-world-root))
-                  (conj :simulation-checkpoint/supplied-world-mismatch))]
-     {:valid? (empty? errors) :errors errors}))
+  (let [protocol-id (:simulation/protocol-id artifact)
+        snapshot (:simulation/world-snapshot artifact)
+        persisted-world (:simulation/world-state artifact)
+        resume-inputs (:simulation/resume-inputs artifact)
+        binding (:execution/checkpoint-binding artifact)
+        state-root (when (map? persisted-world)
+                     (attempt-root #(operational-world-root protocol-id persisted-world)))
+        projection-root (attempt-root #(snapshot-root protocol-id snapshot))
+        inputs-root (try (simulation-resume-inputs-root resume-inputs)
+                         (catch Exception _ nil))
+        expected-root (when (map? artifact)
+                        (attempt-root
+                         #(hash-ref/sha256-ref
+                           (simulation-domain-hash :simulation-execution-world-checkpoint-v1
+                                                   (dissoc artifact
+                                                           :simulation/execution-world-checkpoint-root)))))
+        supplied-protocol-id (when protocol
+                               (attempt-root #(proto/protocol-id protocol)))
+        persisted-world-projection-root (when (and protocol (map? persisted-world))
+                                          (attempt-root
+                                           #(snapshot-root
+                                             protocol-id
+                                             (proto/world-snapshot protocol persisted-world))))
+        supplied-world-root (when (and protocol world)
+                              (attempt-root #(world-state-root protocol world)))
+        errors (cond-> []
+                 (not= execution-world-checkpoint-schema (:artifact/schema artifact))
+                 (conj :simulation-checkpoint/unsupported-schema)
+                 (not (and (string? protocol-id) (map? snapshot)))
+                 (conj :simulation-checkpoint/invalid-projection)
+                 (not (map? persisted-world))
+                 (conj :simulation-checkpoint/invalid-operational-state)
+                 (not (and (map? resume-inputs)
+                           (sequential? (:agents resume-inputs))
+                           (map? (:protocol-params resume-inputs))
+                           (some? (:scenario-id resume-inputs))
+                           (vector? (:events resume-inputs))
+                           (vector? (:trace resume-inputs))
+                           (map? (:metrics resume-inputs))
+                           (map? (:options resume-inputs))))
+                 (conj :simulation-checkpoint/invalid-resume-inputs)
+                 (not= inputs-root (:simulation/resume-inputs-root artifact))
+                 (conj :simulation-checkpoint/resume-inputs-root-mismatch)
+                 (not (hash-ref/valid-sha256-ref?
+                       (:simulation/initial-resume-inputs-root artifact)))
+                 (conj :simulation-checkpoint/invalid-initial-resume-inputs-root)
+                 (and (nil? (:checkpoint/predecessor-root binding))
+                      (not= inputs-root (:simulation/initial-resume-inputs-root artifact)))
+                 (conj :simulation-checkpoint/initial-continuation-root-mismatch)
+                 (not= state-root (:simulation/world-root artifact))
+                 (conj :simulation-checkpoint/state-root-mismatch)
+                 (not= projection-root (:simulation/world-projection-root artifact))
+                 (conj :simulation-checkpoint/projection-root-mismatch)
+                 (not (:valid? (execution-checkpoint/validate-checkpoint-binding binding)))
+                 (conj :simulation-checkpoint/invalid-execution-binding)
+                 (not= state-root (:checkpoint/state-root binding))
+                 (conj :simulation-checkpoint/execution-state-mismatch)
+                 (not= (get-in binding [:checkpoint/dependencies :simulation/protocol-root])
+                       (hash-ref/sha256-ref
+                        (hc/domain-hash :simulation-protocol-identity-v1
+                                        {:protocol/id protocol-id})))
+                 (conj :simulation-checkpoint/protocol-binding-mismatch)
+                 (not= (:simulation/initial-resume-inputs-root artifact)
+                       (get-in binding [:checkpoint/dependencies
+                                        :simulation/initial-resume-inputs-root]))
+                 (conj :simulation-checkpoint/initial-continuation-binding-mismatch)
+                 (not= expected-root (:simulation/execution-world-checkpoint-root artifact))
+                 (conj :simulation-checkpoint/root-mismatch)
+                 (nil? protocol)
+                 (conj :simulation-checkpoint/protocol-required-for-state-verification)
+                 (and protocol (not= protocol-id supplied-protocol-id))
+                 (conj :simulation-checkpoint/supplied-protocol-mismatch)
+                 (and protocol (not= projection-root persisted-world-projection-root))
+                 (conj :simulation-checkpoint/persisted-state-projection-mismatch)
+                 (and protocol world (not= state-root supplied-world-root))
+                 (conj :simulation-checkpoint/supplied-world-mismatch))]
+    {:valid? (empty? errors) :errors errors}))
 
 (declare load-execution-world-checkpoint-lineage
          validate-execution-world-checkpoint-successor)
@@ -407,8 +468,8 @@
 
 (defn simulation-event-work-root [protocol-id event]
   (hash-ref/sha256-ref
-   (hc/domain-hash :simulation-execution-event-v1
-                   {:protocol/id protocol-id :event event})))
+   (simulation-domain-hash :simulation-execution-event-v1
+                           {:protocol/id protocol-id :event event})))
 
 (defn- build-simulation-event-result [protocol-id event trace-entry]
   (let [body {:artifact/schema simulation-event-result-schema
@@ -417,7 +478,7 @@
               :simulation/event-root (simulation-event-work-root protocol-id event)
               :simulation/trace-entry trace-entry}
         root (hash-ref/sha256-ref
-              (hc/domain-hash :simulation-execution-event-result-v1 body))]
+              (simulation-domain-hash :simulation-execution-event-result-v1 body))]
     (assoc body :simulation/event-result-root root)))
 
 (defn- valid-simulation-event-result? [artifact]
@@ -429,13 +490,67 @@
          (string? protocol-id)
          (map? event)
          (map? trace-entry)
-         (= (select-keys event [:seq :agent :action :params])
-            (select-keys trace-entry [:seq :agent :action :params]))
+         (= (:seq event) (:seq trace-entry))
          (= (:simulation/event-root artifact)
             (simulation-event-work-root protocol-id event))
          (= (:simulation/event-result-root artifact)
             (hash-ref/sha256-ref
-             (hc/domain-hash :simulation-execution-event-result-v1 body))))))
+             (simulation-domain-hash :simulation-execution-event-result-v1 body))))))
+
+(defn simulation-checkpoint-work-projection
+  "Project a validated simulation continuation into generic work/result roots."
+  [protocol-id checkpoint-lineage checkpoint]
+  (let [artifacts (:checkpoint/artifacts checkpoint-lineage)
+        initial (first artifacts)
+        initial-inputs (:simulation/resume-inputs initial)
+        initial-events (:events initial-inputs)
+        initial-trace (:trace initial-inputs)
+        current-inputs (:simulation/resume-inputs checkpoint)
+        remaining-events (:events current-inputs)
+        trace (:trace current-inputs)
+        consumed-count (when (and (vector? initial-events)
+                                  (vector? remaining-events))
+                         (- (count initial-events) (count remaining-events)))
+        continuation-valid? (and (some? consumed-count)
+                                 (not (neg? consumed-count))
+                                 (<= consumed-count (count initial-events))
+                                 (= remaining-events
+                                    (subvec initial-events consumed-count))
+                                 (vector? initial-trace)
+                                 (vector? trace)
+                                 (<= (+ (count initial-trace) consumed-count)
+                                     (count trace)))
+        completed-events (when continuation-valid?
+                           (subvec initial-events 0 consumed-count))
+        completed-trace (when continuation-valid?
+                          (subvec trace (count initial-trace)
+                                  (+ (count initial-trace) consumed-count)))
+        sequence-aligned? (and continuation-valid?
+                               (= (mapv :seq completed-events)
+                                  (mapv :seq completed-trace)))]
+    (when-not (and (:valid? checkpoint-lineage)
+                   (= checkpoint (peek artifacts))
+                   (string? protocol-id)
+                   sequence-aligned?)
+      (throw (ex-info "Simulation checkpoint cannot be projected into comparable work"
+                      {:reason :simulation-checkpoint/comparison-projection-invalid
+                       :lineage/valid? (:valid? checkpoint-lineage)
+                       :continuation/valid? continuation-valid?
+                       :sequence-aligned? sequence-aligned?})))
+    (->> (concat
+          (map (fn [event trace-entry]
+                 {:execution/work-root (simulation-event-work-root protocol-id event)
+                  :execution/work-status :complete
+                  :execution/result-root
+                  (:simulation/event-result-root
+                   (build-simulation-event-result protocol-id event trace-entry))})
+               completed-events completed-trace)
+          (map (fn [event]
+                 {:execution/work-root (simulation-event-work-root protocol-id event)
+                  :execution/work-status :outstanding})
+               remaining-events))
+         (sort-by :execution/work-root)
+         vec)))
 
 (defn load-simulation-event-result
   "Load one durable, rooted simulation event result projection."
@@ -461,6 +576,98 @@
      :simulation/event-result-root result-root
      :status (:status stored)
      :crash-durable? true}))
+
+(defn- simulation-recovery-process-lock [path]
+  (.computeIfAbsent simulation-recovery-head-locks path
+                    (reify Function (apply [_ _] (Object.)))))
+
+(defn load-simulation-recovery-head
+  "Resolve the checkpoint-scoped locator and validate its immutable receipt."
+  [store checkpoint-root]
+  (let [head-file (simulation-recovery-head-path store checkpoint-root)]
+    (if-not (.isFile head-file)
+      {:recovery/head-status :absent}
+      (try
+        (let [head (edn/read-string (slurp head-file))
+              expected-keys #{:artifact/schema :execution/checkpoint-root
+                              :execution/recovery-receipt-root
+                              :recovery/generation :recovery/fence-root}
+              receipt-root (:execution/recovery-receipt-root head)
+              loaded (load-simulation-recovery-receipt store checkpoint-root receipt-root)
+              receipt (:recovery/receipt loaded)
+              valid? (and (map? head)
+                          (= expected-keys (set (keys head)))
+                          (= simulation-recovery-head-schema (:artifact/schema head))
+                          (= checkpoint-root (:execution/checkpoint-root head))
+                          (hash-ref/valid-sha256-ref? receipt-root)
+                          (integer? (:recovery/generation head))
+                          (hash-ref/valid-sha256-ref? (:recovery/fence-root head))
+                          (= :available (:recovery/receipt-status loaded))
+                          (= receipt-root (:execution/recovery-receipt-root receipt))
+                          (= (:recovery/generation head) (:recovery/generation receipt))
+                          (= (:recovery/fence-root head) (:recovery/fence-root receipt)))]
+          (if valid?
+            {:recovery/head-status :available
+             :recovery/head head
+             :recovery/receipt receipt
+             :recovery/event-results (:recovery/event-results loaded)}
+            {:recovery/head-status :unavailable
+             :recovery/head-reason :malformed-or-unresolvable-head}))
+        (catch Exception error
+          {:recovery/head-status :unavailable
+           :recovery/head-reason :malformed-or-unresolvable-head
+           :recovery/head-error-type (str (class error))})))))
+
+(defn- persist-simulation-recovery-head!
+  [store checkpoint-root receipt]
+  (let [head-file (simulation-recovery-head-path store checkpoint-root)
+        lock-file (io/file (str (.getPath head-file) ".lock"))
+        lock-key (.getCanonicalPath lock-file)]
+    (.mkdirs (io/file (:root store)))
+    (locking (simulation-recovery-process-lock lock-key)
+      (with-open [file (RandomAccessFile. lock-file "rw")
+                  channel (.getChannel file)
+                  _file-lock (.lock channel)]
+        (let [prior-loaded (load-simulation-recovery-head store checkpoint-root)
+              prior (:recovery/receipt prior-loaded)
+              prior-completed (into {} (map (juxt :execution/work-root
+                                                  :execution/result-root)
+                                            (:recovery/completed-results prior)))
+              next-completed (into {} (map (juxt :execution/work-root
+                                                 :execution/result-root)
+                                           (:recovery/completed-results receipt)))
+              same-fence? (= (:recovery/fence-root prior)
+                             (:recovery/fence-root receipt))
+              monotonic? (and (every? (fn [[work-root result-root]]
+                                        (= result-root (get next-completed work-root)))
+                                      prior-completed)
+                              (set/subset? (set (:recovery/outstanding-work-roots receipt))
+                                           (set (:recovery/outstanding-work-roots prior))))]
+          (when (= :unavailable (:recovery/head-status prior-loaded))
+            (throw (ex-info "Simulation recovery head is present but invalid"
+                            {:reason :simulation-recovery/head-invalid
+                             :checkpoint/root checkpoint-root})))
+          (when (and prior
+                     (or (< (:recovery/generation receipt) (:recovery/generation prior))
+                         (and (= (:recovery/generation receipt) (:recovery/generation prior))
+                              (not same-fence?))
+                         (not monotonic?)))
+            (throw (ex-info "Simulation recovery head cannot move backwards or replace retained work"
+                            {:reason :simulation-recovery/head-regression
+                             :checkpoint/root checkpoint-root
+                             :prior-receipt-root
+                             (:execution/recovery-receipt-root prior)
+                             :next-receipt-root
+                             (:execution/recovery-receipt-root receipt)})))
+          (let [head {:artifact/schema simulation-recovery-head-schema
+                      :execution/checkpoint-root checkpoint-root
+                      :execution/recovery-receipt-root
+                      (:execution/recovery-receipt-root receipt)
+                      :recovery/generation (:recovery/generation receipt)
+                      :recovery/fence-root (:recovery/fence-root receipt)}]
+            (atomic-file/write-text! head-file (str (pr-str head) "\n"))
+            {:recovery/head head
+             :recovery/head-path (.getPath head-file)}))))))
 
 (defn persist-simulation-recovery-receipt!
   "Persist generic recovery evidence for a reproduced and resumed simulation.
@@ -495,6 +702,18 @@
                                               (vector? remaining-at-checkpoint))
                                      (- (count initial-events)
                                         (count remaining-at-checkpoint)))
+        prior-head (load-simulation-recovery-head store checkpoint-root)
+        _ (when (= :unavailable (:recovery/head-status prior-head))
+            (throw (ex-info "Simulation recovery head is present but invalid"
+                            {:reason :simulation-recovery/head-invalid
+                             :checkpoint/root checkpoint-root})))
+        prior-receipt (:recovery/receipt prior-head)
+        prior-results (:recovery/completed-results prior-receipt)
+        prior-count (count prior-results)
+        prior-event-results (:recovery/event-results prior-head)
+        prior-results-by-work (into {} (map (juxt :simulation/event-root identity)
+                                            prior-event-results))
+        replayed-prior-count (min prior-count (max 0 (or processed-count 0)))
         appended-trace (when (and (some? processed-count)
                                   (not (neg? processed-count))
                                   (<= (count initial-trace) (count final-trace)))
@@ -504,10 +723,21 @@
                                     (<= processed-count (count initial-events)))
                            (subvec initial-events 0 processed-count))
         alignment? (and (= processed-count (count appended-trace))
-                        (= (mapv #(select-keys % [:seq :agent :action :params])
-                                 processed-events)
-                           (mapv #(select-keys % [:seq :agent :action :params])
-                                 appended-trace)))
+                        (= (mapv :seq processed-events)
+                           (mapv :seq appended-trace)))
+        prior-prefix-valid?
+        (and (vector? final-trace)
+             (= prior-count (count prior-event-results))
+             (every? true?
+                     (map-indexed
+                      (fn [index event]
+                        (let [work-root (simulation-event-work-root protocol-id event)
+                              result (get prior-results-by-work work-root)]
+                          (and result
+                               (= event (:simulation/event result))
+                               (= (:simulation/trace-entry result)
+                                  (nth final-trace (+ (count initial-trace) index))))))
+                      (take replayed-prior-count initial-events))))
         trace-prefix? (and (vector? checkpoint-trace)
                            (<= (count checkpoint-trace) (count final-trace))
                            (= checkpoint-trace
@@ -540,6 +770,7 @@
                    (vector? final-trace)
                    (map? final-metrics)
                    alignment?
+                   prior-prefix-valid?
                    checkpoint-continuation-valid?
                    (integer? (:generation recovery-authority))
                    (hash-ref/valid-sha256-ref? (:fence-root recovery-authority)))
@@ -549,48 +780,65 @@
                        :lineage/valid? (:valid? checkpoint-lineage)
                        :trace/aligned? alignment?
                        :checkpoint/continuation-valid? checkpoint-continuation-valid?})))
-    (let [completed-results
-          (->> (map (fn [event trace-entry]
-                      (let [persisted (persist-simulation-event-result!
-                                       store protocol event trace-entry)]
-                        {:execution/work-root (:simulation/event-root persisted)
-                         :execution/result-root (:simulation/event-result-root persisted)}))
-                    processed-events appended-trace)
-               (sort-by :execution/work-root)
-               vec)
-          outstanding-events (subvec initial-events processed-count)
-          outstanding-roots (->> outstanding-events
-                                 (map #(simulation-event-work-root protocol-id %))
-                                 distinct sort vec)
-          completed-roots (mapv :execution/work-root completed-results)
-          inventory-root (hash-ref/sha256-ref
-                          (hc/domain-hash :simulation-recovery-inventory-v1
-                                          {:completed completed-results
-                                           :outstanding outstanding-roots}))
-          receipt (execution-checkpoint/build-recovery-receipt
-                   checkpoint-root binding
-                   {:completed-results completed-results
-                    :outstanding-work-roots outstanding-roots
-                    :reexecuted-work-roots completed-roots
-                    :recovery-generation (:generation recovery-authority)
-                    :recovery-fence-root (:fence-root recovery-authority)
-                    :result-inventory-root inventory-root})
-          root (:execution/recovery-receipt-root receipt)
-          stored (content-store/put-if-absent!
-                  store {:hash-reference root
-                         :artifact receipt
-                         :verify #(-> (execution-checkpoint/validate-recovery-receipt %)
-                                      :valid?)})]
-      (when-not (:crash-durable? stored)
-        (throw (ex-info "Simulation recovery receipt was not durably installed"
-                        {:reason :simulation-recovery/receipt-not-durable
-                         :receipt/root root})))
-      {:recovery/receipt-root root
-       :recovery/receipt-artifact receipt
+    (if (< processed-count prior-count)
+      {:recovery/receipt-root (:execution/recovery-receipt-root prior-receipt)
+       :recovery/receipt-artifact prior-receipt
        :recovery/receipt-durable? true
-       :recovery/completed-event-count (count completed-results)
-       :recovery/outstanding-event-count (count outstanding-events)
-       :recovery/result-inventory-root inventory-root})))
+       :recovery/head (:recovery/head prior-head)
+       :recovery/completed-event-count prior-count
+       :recovery/outstanding-event-count
+       (count (:recovery/outstanding-work-roots prior-receipt))
+       :recovery/result-inventory-root
+       (:recovery/result-inventory-root prior-receipt)}
+      (let [newly-completed-results
+            (->> (map (fn [event trace-entry]
+                        (let [persisted (persist-simulation-event-result!
+                                         store protocol event trace-entry)]
+                          {:execution/work-root (:simulation/event-root persisted)
+                           :execution/result-root (:simulation/event-result-root persisted)}))
+                      (subvec processed-events prior-count)
+                      (subvec appended-trace prior-count))
+                 vec)
+            completed-results
+            (->> (concat prior-results newly-completed-results)
+                 (sort-by :execution/work-root)
+                 vec)
+            outstanding-events (subvec initial-events processed-count)
+            outstanding-roots (->> outstanding-events
+                                   (map #(simulation-event-work-root protocol-id %))
+                                   distinct sort vec)
+            completed-roots (mapv :execution/work-root completed-results)
+            inventory-root (hash-ref/sha256-ref
+                            (simulation-domain-hash :simulation-recovery-inventory-v1
+                                                    {:completed completed-results
+                                                     :outstanding outstanding-roots}))
+            receipt (execution-checkpoint/build-recovery-receipt
+                     checkpoint-root binding
+                     {:completed-results completed-results
+                      :outstanding-work-roots outstanding-roots
+                      :reexecuted-work-roots completed-roots
+                      :recovery-generation (:generation recovery-authority)
+                      :recovery-fence-root (:fence-root recovery-authority)
+                      :result-inventory-root inventory-root})
+            root (:execution/recovery-receipt-root receipt)
+            stored (content-store/put-if-absent!
+                    store {:hash-reference root
+                           :artifact receipt
+                           :verify #(-> (execution-checkpoint/validate-recovery-receipt %)
+                                        :valid?)})
+            head (when (:crash-durable? stored)
+                   (persist-simulation-recovery-head! store checkpoint-root receipt))]
+        (when-not (:crash-durable? stored)
+          (throw (ex-info "Simulation recovery receipt was not durably installed"
+                          {:reason :simulation-recovery/receipt-not-durable
+                           :receipt/root root})))
+        {:recovery/receipt-root root
+         :recovery/receipt-artifact receipt
+         :recovery/receipt-durable? true
+         :recovery/head (:recovery/head head)
+         :recovery/completed-event-count (count completed-results)
+         :recovery/outstanding-event-count (count outstanding-events)
+         :recovery/result-inventory-root inventory-root}))))
 
 (defn load-simulation-recovery-receipt
   "Load a durable simulation receipt and revalidate its retained event results."
@@ -611,10 +859,10 @@
                                  (:recovery/completed-results receipt)))
         inventory-root (when valid-link?
                          (hash-ref/sha256-ref
-                          (hc/domain-hash :simulation-recovery-inventory-v1
-                                          {:completed (:recovery/completed-results receipt)
-                                           :outstanding
-                                           (:recovery/outstanding-work-roots receipt)})))
+                          (simulation-domain-hash :simulation-recovery-inventory-v1
+                                                  {:completed (:recovery/completed-results receipt)
+                                                   :outstanding
+                                                   (:recovery/outstanding-work-roots receipt)})))
         results-valid? (and valid-link?
                             (every? some? result-artifacts)
                             (= inventory-root
@@ -645,8 +893,8 @@
            :checkpoint/root root}
           (let [checkpoint (:checkpoint/artifact loaded)
                 predecessor-root (get-in checkpoint
-                                          [:execution/checkpoint-binding
-                                           :checkpoint/predecessor-root])]
+                                         [:execution/checkpoint-binding
+                                          :checkpoint/predecessor-root])]
             (if-not predecessor-root
               (let [ordered (into [checkpoint] (reverse successors))]
                 {:valid? true
@@ -682,7 +930,7 @@
                 {:checkpoint/index (count (get acc :checkpoint-log []))
                  :event/seq        seq-val
                  :event/id         (:event/id event)
-                :checkpoint/target key-field
+                 :checkpoint/target key-field
                  :world/hash       (hc/hash-with-intent {:hash/intent :world-structure} checkpoint-data)
                  ;; Captured immediately before process-step dispatch.
                  :checkpoint/type  :pre-event})
@@ -736,7 +984,7 @@
        :else
        (let [existing-root (hc/hash-with-intent {:hash/intent :world-structure} prior)
              candidate-root (hc/hash-with-intent {:hash/intent :world-structure}
-                                                  checkpoint-data)
+                                                 checkpoint-data)
              conflict {:checkpoint/seq seq-val
                        :checkpoint/target key-field
                        :checkpoint/event-id (:event/id event)
@@ -768,7 +1016,7 @@
   (when-not (or (nil? actions)
                 (and (or (set? actions) (vector? actions))
                      (every? #(and (string? %) (not (str/blank? %))) actions)
-                     (= (count actions) (count (distinct actions)))))
+                     (= (count actions) (count (set actions)))))
     (throw (ex-info "Decision checkpoint actions must be unique nonblank action names"
                     {:reason :invalid-decision-checkpoint-actions
                      :actions actions})))
@@ -809,12 +1057,12 @@
   ([policy trace checkpoints]
    (apply-checkpoint-policy policy trace checkpoints nil))
   ([policy trace checkpoints decision-actions]
-  (let [cps (or checkpoints {})]
-    (case policy
-      :retain-all           cps
-      :omit                 {}
-      :decision-nodes-only  (select-keys cps (decision-node-seqs trace decision-actions))
-      cps))))
+   (let [cps (or checkpoints {})]
+     (case policy
+       :retain-all           cps
+       :omit                 {}
+       :decision-nodes-only  (select-keys cps (decision-node-seqs trace decision-actions))
+       cps))))
 
 (defn apply-checkpoint-policy-strict
   "Apply a declared checkpoint policy and reject unsupported policy values.

@@ -147,13 +147,15 @@
                   (and (= seed-count (count rows))
                        (= 1 (count (set (map :policy-root rows))))
                        (= 1 (count (set (map :changed-value rows))))
-                       (= 1 (count (set (map :parameters rows)))))
-                rows-by-id))]
+                       (= 1 (count (set (map :parameters rows))))))
+                rows-by-id)]
     (when-not (and (= 1 (count changed))
                    (every? integer? seeds)
                    (apply = id-counts)
                    (every? #(= (set (first ids-by-seed)) (set %)) ids-by-seed)
-                   (every? #(= 1 (count %)) (map (fn [[_ rows]] (map :id rows)) rows-by-seed))
+                   (every? (fn [[_ rows]]
+                             (= (count rows) (count (set (map :id rows)))))
+                           rows-by-seed)
                    (= seed-count (count baseline-rows))
                    (= 1 (count (set (map :parameters experiments))))
                    (< 1 (count (set (vals changed-values-by-id))))

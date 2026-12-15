@@ -3,7 +3,8 @@
 
    Protocol-specific compatibility defaults are selected when the protocol is
    known. Protocol-less resolution stays neutral. Use `simple-replay` for
-   library-style scenarios; `replay-events` for full control.")
+   library-style scenarios; `replay-events` for full control."
+  (:require [clojure.string :as str]))
 
 (def default-replay-flags
   "Protocol-neutral full replay defaults. Protocol entry points select any
@@ -16,6 +17,9 @@
    :metrics-profile          :protocol
    :world-checkpoint-policy  :decision-nodes-only
    :world-checkpoint-actions nil
+   ;; Examination coverage is independent of the retention selector. These
+   ;; event identities declare which checkpoints must be captured/evidenced.
+   :required-world-checkpoint-boundaries []
    :require-checkpoint-evidence? false
    :projection-mode          :full
    :require-event-id?        false
@@ -142,6 +146,24 @@
                                        (not= "sew-v1" (:protocol-id replay-opts)))
                                 []
                                 actions))
+                            :required-world-checkpoint-boundaries
+                            (let [boundaries (flag-lookup
+                                              scenario replay-opts
+                                              :required-world-checkpoint-boundaries [])]
+                              (if (and (vector? boundaries)
+                                       (every? (fn [boundary]
+                                                 (and (map? boundary)
+                                                      (= #{:event/seq :event/action} (set (keys boundary)))
+                                                      (integer? (:event/seq boundary))
+                                                      (not (neg? (:event/seq boundary)))
+                                                      (string? (:event/action boundary))
+                                                      (not (str/blank? (:event/action boundary)))))
+                                               boundaries)
+                                       (= boundaries
+                                          (vec (sort-by (juxt :event/seq :event/action)
+                                                        (distinct boundaries)))))
+                                boundaries
+                                ::invalid-required-checkpoint-boundaries))
                             :world-checkpoint-policy
                             (keyword (name (or (flag-lookup scenario replay-opts :world-checkpoint-policy
                                                             (if (or (:minimal replay-opts) (= profile :minimal)) :omit :decision-nodes-only))

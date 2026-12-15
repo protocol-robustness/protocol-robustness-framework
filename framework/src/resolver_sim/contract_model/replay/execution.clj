@@ -793,7 +793,7 @@
                                                            (assoc :metrics (metrics/accum-metrics protocol (:metrics acc) event entry agent-index working-world metrics-profile)))]
                                           (persist-event-result! options event entry
                                                                  (select-keys next-acc [:world :trace :metrics]))
-                                          next-acc)))))))
+                                          next-acc))))))
                               {:world base-world
                                :trace trace
                                :metrics metrics'

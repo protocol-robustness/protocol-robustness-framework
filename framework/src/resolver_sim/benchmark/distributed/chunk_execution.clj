@@ -59,8 +59,13 @@
                    (= (set expected-ids) (set actual-ids)))
       (fail! :worker-execution-id-mismatch {:expected expected-ids :actual actual-ids}))
     (let [row-by-id (into {} (map (juxt :execution/id identity) rows))
-          rows (mapv row-by-id expected-ids)]
-      (when (some #(not (hash-ref/valid-sha256-ref? (:staged-artifact-manifest/root %))) rows)
+          rows (mapv row-by-id expected-ids)
+          staged-manifest-root
+          (fn [row]
+            (or (:staged-artifact-manifest/root row)
+                (get-in row [:scenario/artifact-manifest :artifact-manifest/root])))
+          staged-roots (mapv staged-manifest-root rows)]
+      (when (some #(not (hash-ref/valid-sha256-ref? %)) staged-roots)
         (fail! :invalid-staged-artifact-manifest-root {}))
       (result/build-manifest {:chunk/id (:chunk/id claimed-chunk)
                               :run-plan/root (:run-plan/root claimed-chunk)
@@ -70,7 +75,7 @@
                               :executable-distribution/root
                               (:observed-executable-distribution/root handle)
                               :chunk/execution-ids (mapv :execution/id rows)
-                              :chunk/staged-artifact-manifest-roots (mapv :staged-artifact-manifest/root rows)
+                              :chunk/staged-artifact-manifest-roots staged-roots
                               :chunk/execution-result-roots (mapv result/execution-result-root rows)
                               :sensitivity/root sensitivity-root}))))
 

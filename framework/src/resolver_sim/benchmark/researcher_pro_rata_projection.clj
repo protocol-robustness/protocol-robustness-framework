@@ -30,14 +30,19 @@
 
 (defn- valid-obligations! [obligations]
   (let [obligations (vec (or obligations []))
-        roots (mapv :researcher-reward-obligation/root obligations)]
-    (when-not (= (count roots) (count (distinct roots)))
-      (throw (ex-info "duplicate researcher reward obligation roots"
-                      {:roots roots})))
+        roots (mapv :researcher-reward-obligation/root obligations)
+        reward-keys (mapv :reward/key obligations)]
     (doseq [obligation obligations]
       (when-not (reward/valid-obligation? obligation)
         (throw (ex-info "invalid researcher reward obligation"
                         {:root (:researcher-reward-obligation/root obligation)}))))
+    (when-not (= (count roots) (count (distinct roots)))
+      (throw (ex-info "duplicate researcher reward obligation roots"
+                      {:roots roots})))
+    (when-not (= (count reward-keys) (count (distinct reward-keys)))
+      (throw (ex-info "duplicate researcher reward contribution keys"
+                      {:reason :duplicate-researcher-reward-key
+                       :reward-keys reward-keys})))
     obligations))
 
 (defn- row-order [row]
