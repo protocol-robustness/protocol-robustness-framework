@@ -128,10 +128,13 @@ restriction on finalization, resolver rotation and dispute escalation. It
 reconciles those restrictions with the existing aggregate `:resolver-stakes`
 projection. This is model-level integration evidence: its generated authority
 and custody roots do not authenticate external decisions or prove on-chain
-custody. The candidate passes the clean consumer contract suite (58 tests,
+custody. A focused code-stability example posts 1,000 synthetic asset units,
+restricts 200 against an accepted service duty, and releases the restriction
+when a stable outcome is admitted. These are integer model units, not a USD
+denomination. The candidate passes the clean consumer contract suite (58 tests,
 140 assertions), the full Sew package suite (739 tests, 2,485 assertions), and
 the focused staking/lifecycle suite (111 tests, 353 assertions). The PRF kernel
-and store tests pass 14 tests and 140 assertions. The Sew changes remain a
+and store tests pass 15 tests and 153 assertions. The Sew changes remain a
 review candidate and have not been merged to Sew `main`.
 
 The simulator's aggregate slash path may exceed an assignment's locked amount.
