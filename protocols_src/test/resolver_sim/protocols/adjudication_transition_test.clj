@@ -54,3 +54,27 @@
               (:errors (sut/validate-authority-transition transition decision eligibility basis stale-result))))
     (is (not (:valid? (sut/validate-eligibility
                         (assoc eligibility :transition/eligibility :ineligible)))))))
+
+(deftest authority-transition-requires-a-distinct-bound-predecessor
+  (let [{:keys [decision eligibility basis result transition]} (fixture)
+        self-root (:transition/predecessor-adjudicator-root transition)
+        self-result (sut/build-selection-result
+                     (-> result
+                         (dissoc :transition/selection-result-root)
+                         (assoc :transition/successor-adjudicator-root self-root)))
+        self-transition (sut/build-authority-transition
+                         (-> transition
+                             (dissoc :transition/root)
+                             (assoc :transition/successor-adjudicator-root self-root
+                                    :transition/selection-result-root
+                                    (:transition/selection-result-root self-result))))
+        foreign-predecessor (sut/build-authority-transition
+                             (-> transition
+                                 (dissoc :transition/root)
+                                 (assoc :transition/predecessor-adjudicator-root (root :someone-else))))]
+    (is (some #{:successor-not-distinct}
+              (:errors (sut/validate-authority-transition
+                        self-transition decision eligibility basis self-result))))
+    (is (some #{:predecessor-adjudicator-mismatch}
+              (:errors (sut/validate-authority-transition
+                        foreign-predecessor decision eligibility basis result))))))

@@ -88,7 +88,15 @@
                          :transition/module-binding-root :transition/protocol-instance-root})
 (defn build-authority-transition [x] (rooted transition-schema transition-domain :transition/root x))
 
-(defn validate-authority-transition [transition predecessor-decision eligibility selection-basis selection-result]
+(defn validate-authority-transition
+  "Cross-validate a transition against its constituent artifacts. Beyond root
+   agreement, the transition's predecessor adjudicator must be the one that
+   issued the predecessor decision, and the successor adjudicator must differ
+   from it (`:successor-not-distinct`): an adjudicator cannot hear the appeal of
+   its own decision. This is only the root-level floor; principal-level and
+   relationship-level independence is evaluated by
+   `resolver-sim.protocols.adjudicator-independence`."
+  [transition predecessor-decision eligibility selection-basis selection-result]
   (let [own (errors transition transition-schema transition-domain :transition/root transition-fields
                     (disj transition-fields :artifact/schema) #{})
         errors (cond-> (vec (concat own (:errors (validate-decision predecessor-decision))
@@ -100,5 +108,9 @@
                  (not= (:transition/selection-basis-root transition) (:transition/selection-basis-root selection-basis)) (conj :selection-basis-mismatch)
                  (not= (:transition/selection-result-root transition) (:transition/selection-result-root selection-result)) (conj :selection-result-mismatch)
                  (not= (:transition/successor-adjudication-root transition) (:transition/successor-adjudication-root selection-result)) (conj :successor-adjudication-mismatch)
-                 (not= (:transition/successor-adjudicator-root transition) (:transition/successor-adjudicator-root selection-result)) (conj :successor-adjudicator-mismatch))]
+                 (not= (:transition/successor-adjudicator-root transition) (:transition/successor-adjudicator-root selection-result)) (conj :successor-adjudicator-mismatch)
+                 (not= (:transition/predecessor-adjudicator-root transition) (:decision/adjudicator-root predecessor-decision)) (conj :predecessor-adjudicator-mismatch)
+                 (and (some? (:transition/predecessor-adjudicator-root transition))
+                      (= (:transition/predecessor-adjudicator-root transition)
+                         (:transition/successor-adjudicator-root transition))) (conj :successor-not-distinct))]
     {:valid? (empty? errors) :errors errors}))
