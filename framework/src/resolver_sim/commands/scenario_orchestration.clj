@@ -69,6 +69,15 @@
                                      (assoc replay :run/scenario-results cleaned)))))))))
 
 (defn- layout! [c] (doseq [x [(:run/root c) (:manifest/dir c) (:scenario/root c) (:execution/dir c) (:forensic/dir c) (:summaries/dir c)]] (.mkdirs (io/file (p x)))) (spit (io/file (p (:run/root c)) paths/run-state) (pr-str {:run/id (:run/id c) :state :running})) c)
+(defn- scenario-runner-entry
+  "Resolve the canonical scenario runner. It is supplied by the optional Sew runner
+   component (classpath alias :with-sew); without it execution cannot proceed, and
+   the phase must fail with that cause rather than an opaque null invocation."
+  []
+  (or (requiring-resolve 'resolver-sim.io.scenario-runner/run-and-report)
+      (throw (ex-info "Canonical scenario runner is not on the classpath; run with the :with-sew alias (bin/prf does)"
+                      {:code :scenario-runner/unavailable
+                       :entry 'resolver-sim.io.scenario-runner/run-and-report}))))
 (defn default-check-runtime! [_] {})
 (defn default-execute! [c]
   (let [source (input-source/source (:scenario/ref c))
@@ -81,7 +90,7 @@
         _ (when-not (and (string? scenario-id) (seq scenario-id))
             (throw (ex-info "Canonical single-scenario execution requires a scenario id"
                             {:code :package/missing-authoritative-identity :field :scenario/id})))
-        result ((requiring-resolve 'resolver-sim.io.scenario-runner/run-and-report)
+        result ((scenario-runner-entry)
                 {:scenario (:input/snapshot provenance) :run-id (:run/id c) :run-root (p (:run/root c))
                  :scenario-id scenario-id :execution-id execution-id
                  :scenario/source-hash (hash-ref/sha256-ref (:input/sha256 provenance))
