@@ -295,16 +295,20 @@
                               (assoc-in [:events 2 :params :authorized?] true)
                               (update :agents conj {:id "mallory"
                                                     :address "research:mallory"
-                                                    :strategy "adversarial"}))}
+                                                    :strategy "adversarial"}))
+                ;; Mallory's rejected settle leaves alice unpaid, so liveness-close
+                ;; must reject: its rule requires every funded owner paid via fallback
+                :expected-errors [{:seq 2 :action "research-withdrawal-settle" :error :unauthorized}
+                                  {:seq 5 :action "research-withdrawal-liveness-close"
+                                   :error :research-operator-liveness-incomplete}]}
                {:id "wd-13-outside-delay-bound"
+                :expected-errors [{:seq 2 :action "research-withdrawal-settle" :error :unauthorized}]
                 :scenario (-> base
                               (assoc-in [:events 2 :time] 1031)
                               (update :events #(subvec % 0 3)))}]
         adapter (registry/get-protocol "research-v1")]
-    (doseq [{:keys [id scenario]} cases]
-      (let [input (assoc scenario :expected-errors
-                         [{:seq 2 :action "research-withdrawal-settle"
-                           :error :unauthorized}])
+    (doseq [{:keys [id scenario expected-errors]} cases]
+      (let [input (assoc scenario :expected-errors expected-errors)
             result (scenario-runner/run-collection
                     {:entries [{:name (:scenario-id input) :scenario input}]
                      :replay-fn #(replay/replay-events adapter % {:run-id id})}
@@ -312,7 +316,7 @@
             replay-result (get-in result [:results 0 :replay-result])]
         (is (:ok? result))
         (is (:pass? (first (:results result))))
-        (is (= [{:seq 2 :action "research-withdrawal-settle" :error :unauthorized}]
+        (is (= expected-errors
                (get-in replay-result [:expected-error-analysis :matched])))
         (is (nil? (get-in replay-result [:trace 2 :world :research/settlement :paid :alice])))))))
 
@@ -745,3 +749,23 @@
         (finally
           (doseq [file (reverse (file-seq root))]
             (java-io/delete-file file true)))))))
+
+(deftest withdrawal-completion-does-not-discharge-operator-obligation
+  (let [adapter (registry/get-protocol "research-v1")
+        input (edn/read-string
+               (slurp "examples/researcher-incentive/eas-08/withdrawal-operator-timeout.edn"))
+        result (replay/replay-with-protocol adapter input {:run-id "eas-08-operator-accountability"
+                                                           :allow-dirty? true})
+        world (get-in result [:trace (dec (:events-processed result)) :world])]
+    (testing "owners are paid through the valid fallback route"
+      (is (= :pass (:outcome result)))
+      (is (= {:alice 35 :bob 21 :carol 14} (get-in world [:research/settlement :paid]))))
+    (testing "liveness closure is recorded as a proof of completion"
+      (is (true? (get-in world [:research/operator-liveness :valid?]))))
+    (testing "operator non-performance remains on record after completion"
+      (is (= :unavailable (get-in world [:research/operator-service :status])))
+      (is (= 1010 (get-in world [:research/operator-service :deadline]))))
+    (testing "no operator disposition exists: the accountability position is outstanding"
+      ;; Existing disposition machinery (bond settlement, slashing) is bound to
+      ;; challenges and staking, not to withdrawal operators. Documented as a gap.
+      (is (nil? (:research/operator-disposition world))))))

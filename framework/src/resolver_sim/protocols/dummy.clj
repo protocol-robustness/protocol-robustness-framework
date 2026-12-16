@@ -52,6 +52,15 @@
   (open-entities [_ _world]
     [])
 
+  (resolve-id-alias [_ event _id-alias-map]
+    {:ok true :event event :error nil})
+
+  (created-id [_ _action _extra]
+    nil)
+
+  (project-state [_ _world _query]
+    {:ok false :error :unsupported-projection})
+
   proto/EconomicModel
 
   (adversarial-event? [_ _event _agent]

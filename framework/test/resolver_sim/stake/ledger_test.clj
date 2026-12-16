@@ -162,3 +162,14 @@
                     :stake/amount 500}])]
       (is (= 1 (count (:errors result))))
       (is (= :unknown-action-type (:error (first (:errors result))))))))
+
+(deftest bond-stake-rejects-negative-and-fractional-amounts
+  (sl/with-fresh-ledger
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"non-negative integer"
+                          (sl/bond-stake :entity-a -5)))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"non-negative integer"
+                          (sl/bond-stake :entity-a 1.5)))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"non-negative integer"
+                          (sl/bond-stake :entity-a nil)))
+    (is (zero? (sl/get-stake-amount :entity-a))
+        "rejected bonds must not change the ledger")))

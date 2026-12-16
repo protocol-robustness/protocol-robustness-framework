@@ -219,3 +219,14 @@
   (validator-descriptors [module]
     "Return a vector of prf/game-theoretic-validator.v1 descriptor maps for
      the protocol's validators.  Unknown kinds are ignored by consumers."))
+
+;; 6. InvariantCatalog (Optional)
+;;
+;; Declares the invariant identities an adapter can evaluate. Qualification
+;; treats a declared identity with no evidence as :not-evaluated, and an
+;; undeclared identity as :unknown. Neither qualifies. Adapters without this
+;; capability are checked only against the ids the run reports as checked.
+(defprotocol InvariantCatalog
+  "Optional interface declaring the invariant ids an adapter can evaluate."
+  (invariant-ids [adapter]
+    "Return a set of keyword invariant ids this adapter can evaluate."))

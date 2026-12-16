@@ -91,53 +91,129 @@
 ;; Invariant evaluation
 ;; ---------------------------------------------------------------------------
 
+(def invariant-statuses
+  "Closed vocabulary of invariant-check statuses (GS-00A).
+
+     :passed           executed and satisfied — the only status that qualifies
+     :failed           executed and violated
+     :not-evaluated    a required check did not run (absence is never a pass)
+     :unknown          the invariant identity is not recognised
+     :inconclusive     the check ran but reached no verdict
+     :not-applicable   explicitly out of scope; qualifies only where the
+                       requirement permits it (:permit-not-applicable? true)
+     :evaluation-error the check itself raised an error"
+  #{:passed :failed :not-evaluated :unknown :inconclusive
+    :not-applicable :evaluation-error})
+
+(defn invariant-status-qualifies?
+  "True when `status` satisfies a required invariant. :not-applicable counts
+   only when the requirement explicitly permits it."
+  ([status] (invariant-status-qualifies? status false))
+  ([status permit-not-applicable?]
+   (or (= :passed status)
+       (and (true? permit-not-applicable?) (= :not-applicable status)))))
+
+(def ^:private verdict->status
+  "Per-invariant verdicts as recorded in [:metrics :invariant-results]."
+  {:pass             :passed
+   :passed           :passed
+   :fail             :failed
+   :failed           :failed
+   :not-evaluated    :not-evaluated
+   :inconclusive     :inconclusive
+   :not-applicable   :not-applicable
+   :evaluation-error :evaluation-error})
+
 (defn- yield-invariant-registered? [inv-kw]
   (contains? (set (yield-inv/registered-ids)) inv-kw))
+
+(defn- invariant-requirement
+  "Normalise a declared invariant requirement: a name (keyword/string) or a map
+   {:invariant name :permit-not-applicable? bool}. :id is nil when the identity
+   is not recognisable as a name."
+  [req]
+  (let [m? (map? req)
+        raw (if m? (or (:invariant req) (:id req)) req)]
+    {:raw raw
+     :id (cond
+           (keyword? raw) raw
+           (and (some? raw) (not (str/blank? (str raw)))) (keyword (str raw))
+           :else nil)
+     :permit-not-applicable? (and m? (true? (:permit-not-applicable? req)))}))
+
+(defn- invariant-evidence
+  "Resolve one invariant name to [status note] from the evidence in the result.
+   Absence of evidence is :not-evaluated (or :unknown when the run reported the
+   set of ids the adapter checked and this name is not in it) — never a pass."
+  [{:keys [inv-map last-world checked-ids declared-ids]} inv-kw]
+  (let [step-status (when (contains? inv-map inv-kw)
+                      (get verdict->status (get inv-map inv-kw) :evaluation-error))
+        yield?      (yield-invariant-registered? inv-kw)]
+    (cond
+      (= :failed step-status)
+      [:failed "per-invariant result: fail"]
+
+      (and yield? last-world)
+      (try
+        (if (yield-inv/holds? inv-kw last-world)
+          [(or step-status :passed) nil]
+          [:failed "final world check: fail"])
+        (catch Exception e
+          [:evaluation-error (str "invariant evaluation error: " (ex-message e))]))
+
+      step-status
+      [step-status (when-not (= :passed step-status)
+                     (str "per-invariant result: " (name step-status)))]
+
+      (and (not yield?) (not (contains? declared-ids inv-kw))
+           (not (contains? checked-ids inv-kw))
+           (or (seq checked-ids) (seq declared-ids)))
+      [:unknown "unknown invariant: not declared by the adapter and not reported as checked in this run"]
+
+      :else
+      [:not-evaluated "invariant not evaluated: no per-invariant result recorded for this run"])))
 
 (defn evaluate-invariants
   "Check named invariants from :expectations/:invariants against the replay result.
 
-   Lookup strategy:
-   1. Per-step map: result[:metrics :invariant-results] {inv-kw :fail}.
+   Fail-closed: a named invariant is satisfied only on positive evidence.
+   Evidence, in order:
+   1. Per-step map: result[:metrics :invariant-results] {inv-kw :pass|:fail ...}.
    2. Final world: for registered yield invariants, re-run on trace end world.
-   3. Aggregate fallback when other invariants fired but this one is unconfirmed.
 
-   Returns {:ok? bool :violations [v-map]}"
+   There is no aggregate fallback. A name with no evidence is :not-evaluated, a
+   name outside the ids the run reported as checked
+   ([:invariant-status :checked-ids]) or an unrecognisable identity is :unknown.
+
+   Returns {:ok? bool
+            :violations [{:type :invariant-failed :invariant id :status s :note str}]
+            :statuses {id status}}  ; status per `invariant-statuses`"
   [result named-invariants]
-  (if (empty? named-invariants)
-    {:ok? true :violations []}
-    (let [inv-map        (get-in result [:metrics :invariant-results] {})
-          agg-violations (get-in result [:metrics :invariant-violations] 0)
-          last-world     (get (last (:trace result)) :world)
-          violations     (atom [])]
-      (doseq [inv-name named-invariants]
-        (let [inv-kw     (if (keyword? inv-name) inv-name (keyword (str inv-name)))
-              step-fail? (and (contains? inv-map inv-kw)
-                              (= :fail (get inv-map inv-kw)))
-              world-ok?  (if (and last-world (yield-invariant-registered? inv-kw))
-                           (yield-inv/holds? inv-kw last-world)
-                           true)
-              fail?      (or step-fail?
-                             (not world-ok?)
-                             (and (pos? agg-violations)
-                                  (not (contains? inv-map inv-kw))
-                                  (not (yield-invariant-registered? inv-kw))))]
-          (when fail?
-            (swap! violations conj
-                   {:type      :invariant-failed
-                    :invariant inv-kw
-                    :note      (cond
-                                 step-fail?
-                                 "per-invariant result: fail"
-
-                                 (not world-ok?)
-                                 "final world check: fail"
-
-                                 :else
-                                 (str "aggregate fallback: "
-                                      agg-violations " violation(s) in run"))}))))
-      {:ok? (empty? @violations)
-       :violations @violations})))
+  (let [ctx        {:inv-map     (get-in result [:metrics :invariant-results] {})
+                    :checked-ids (set (get-in result [:invariant-status :checked-ids]))
+                    :declared-ids (set (get-in result [:invariant-status :declared-ids]))
+                    :last-world  (get (last (:trace result)) :world)}
+        evaluated  (mapv (fn [req]
+                           (let [{:keys [raw id permit-not-applicable?]} (invariant-requirement req)
+                                 [status note] (if id
+                                                 (invariant-evidence ctx id)
+                                                 [:unknown (str "unknown invariant identity: " (pr-str raw))])]
+                             {:invariant (or id raw)
+                              :status    status
+                              :note      note
+                              :ok?       (invariant-status-qualifies? status permit-not-applicable?)}))
+                         named-invariants)
+        violations (into []
+                         (comp (remove :ok?)
+                               (map (fn [e]
+                                      {:type      :invariant-failed
+                                       :invariant (:invariant e)
+                                       :status    (:status e)
+                                       :note      (:note e)})))
+                         evaluated)]
+    {:ok?        (empty? violations)
+     :violations violations
+     :statuses   (into {} (map (juxt :invariant :status)) evaluated)}))
 
 ;; ---------------------------------------------------------------------------
 ;; Expectations evaluation
@@ -206,13 +282,16 @@
                      (swap! summary update :expectations/not-evaluated inc)
                      (swap! violations conj v))]
 
-    ;; 0. Named invariant checks
-    (let [declared (count (:invariants expectations []))
-          inv-res  (evaluate-invariants result (:invariants expectations []))
-          inv-fails (count (:violations inv-res))]
+    ;; 0. Named invariant checks. A declared invariant is accounted as passed,
+    ;; failed (violated) or not-evaluated (no positive evidence either way).
+    (let [declared    (count (:invariants expectations []))
+          inv-res     (evaluate-invariants result (:invariants expectations []))
+          inv-fails   (count (filter #(= :failed (:status %)) (:violations inv-res)))
+          inv-unknown (- (count (:violations inv-res)) inv-fails)]
       (swap! summary update :expectations/total + declared)
-      (swap! summary update :expectations/passed + (- declared inv-fails))
+      (swap! summary update :expectations/passed + (- declared inv-fails inv-unknown))
       (swap! summary update :expectations/failed + inv-fails)
+      (swap! summary update :expectations/not-evaluated + inv-unknown)
       (doseq [v (:violations inv-res)]
         (swap! violations conj v)))
 

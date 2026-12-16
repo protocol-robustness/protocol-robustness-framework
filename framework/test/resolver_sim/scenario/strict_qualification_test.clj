@@ -1,5 +1,5 @@
 (ns resolver-sim.scenario.strict-qualification-test
-  (:require [clojure.test :refer [deftest is]]
+  (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.scenario.runner :as runner]
             [resolver-sim.scenario.outcome-semantics :as semantics]))
 
@@ -29,6 +29,26 @@
                :expected-halt-reason :invariant-violation
                :halt-reason :invariant-violation}
               {:strict-qualification? true}))))
+
+(deftest replay-qualification-gates-strict-pass
+  (let [entry {:outcome :pass :checks {}
+               :replay-result {:qualification {:qualifies? false
+                                               :reasons [:invariant-checking-disabled]}}}]
+    (testing "a completed but non-qualifying replay does not pass strict qualification"
+      (is (false? (runner/scenario-pass? entry {})))
+      (is (false? (runner/scenario-pass? entry {:strict-qualification? true}))))
+    (testing "explicit exploratory mode still lets the run complete"
+      (is (true? (runner/scenario-pass? entry {:strict-qualification? false}))))
+    (testing "a qualifying replay passes"
+      (is (true? (runner/scenario-pass?
+                  (assoc-in entry [:replay-result :qualification :qualifies?] true) {}))))
+    (testing "an intended negative control is not judged by replay qualification"
+      (is (true? (runner/scenario-pass?
+                  {:outcome :fail :expected-fail? true
+                   :expected-halt-reason :invariant-violation
+                   :halt-reason :invariant-violation
+                   :replay-result {:qualification {:qualifies? false}}}
+                  {:strict-qualification? true}))))))
 
 (deftest collection-qualification-is-strict-unless-explicitly-disabled
   (let [scenario {:scenario-id "expected-failure" :expected-fail? true}

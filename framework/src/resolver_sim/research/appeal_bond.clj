@@ -53,6 +53,7 @@
         prior (operation-result state operation-id input-root)
         available (get-in state [:accounts (:principal/ref payer) asset] 0)
         amount (:policy/amount policy)
+        fee    (:policy/fee policy)
         admitted? (and (= :admitted (:admission/status admission))
                        (= application-root (:application/root admission))
                        (= challenge-root (:challenge/root admission))
@@ -74,6 +75,9 @@
        :state state :effects []}
       (not= research-reserve (:policy/forfeiture-destination policy))
       {:accepted? false :errors [:research-reserve-required]
+       :state state :effects []}
+      (and (integer? fee) (pos? fee))
+      {:accepted? false :errors [:fee-disposition-undefined]
        :state state :effects []}
       (< available amount) {:accepted? false :errors [:insufficient-balance]
                             :state state :effects []}

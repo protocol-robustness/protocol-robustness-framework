@@ -1,0 +1,47 @@
+NS resolver-sim.architecture.ownership-audit-test {:test 18, :pass 49, :fail 0, :error 0}
+NS resolver-sim.benchmark.claims-test {:test 10, :pass 28, :fail 0, :error 0}
+NS resolver-sim.benchmark.distributed.postgres-runner-recovery-process {:test 0, :pass 0, :fail 0, :error 0}
+NS resolver-sim.benchmark.report-daemon-test {:test 19, :pass 136, :fail 0, :error 0}
+NS resolver-sim.benchmark.report-test {:test 26, :pass 56, :fail 1, :error 6}
+NS resolver-sim.benchmark.runner-test LOAD-ERROR Syntax error macroexpanding at (resolver_sim/benchmark/runner_test.clj:1:1).
+NS resolver-sim.contract-model.idempotency-test {:test 6, :pass 17, :fail 0, :error 0}
+NS resolver-sim.contract-model.replay-batch-slash-domain-test {:test 17, :pass 63, :fail 0, :error 0}
+NS resolver-sim.contract-model.replay-batch-test LOAD-ERROR Syntax error macroexpanding at (resolver_sim/contract_model/replay_batch_test.clj:1:1).
+NS resolver-sim.contract-model.replay-events-test {:test 18, :pass 58, :fail 0, :error 0}
+NS resolver-sim.contract-model.replay-execution-checkpoints-test {:test 4, :pass 26, :fail 0, :error 0}
+NS resolver-sim.contract-model.replay-flags-test {:test 4, :pass 8, :fail 0, :error 0}
+NS resolver-sim.contract-model.replay-fork-checkpoints-test LOAD-ERROR Syntax error macroexpanding at (resolver_sim/contract_model/replay_fork_checkpoints_test.clj:1:1).
+NS resolver-sim.contract-model.replay-qualification-test {:test 13, :pass 50, :fail 0, :error 0}
+NS resolver-sim.contract-model.replay-simple-characterization-test {:test 32, :pass 102, :fail 0, :error 0}
+NS resolver-sim.contract-model.replay-simple-parity-test {:test 16, :pass 25, :fail 0, :error 3}
+NS resolver-sim.contract-model.replay-temporal-test LOAD-ERROR Syntax error macroexpanding at (resolver_sim/contract_model/replay_temporal_test.clj:1:1).
+NS resolver-sim.contract-model.replay-yield-test {:test 12, :pass 75, :fail 0, :error 0}
+NS resolver-sim.db.telemetry-test LOAD-ERROR Syntax error macroexpanding at (resolver_sim/db/telemetry_test.clj:1:1).
+NS resolver-sim.demos.liquidity-shortfall.demo-test {:test 9, :pass 33, :fail 0, :error 0}
+NS resolver-sim.demos.reorder-chain.demo-test {:test 7, :pass 20, :fail 0, :error 0}
+NS resolver-sim.economics.effects-test {:test 25, :pass 93, :fail 0, :error 0}
+NS resolver-sim.economics.slash-distribution-application-plan-test {:test 9, :pass 41, :fail 0, :error 0}
+NS resolver-sim.economics.slash-distribution-test {:test 90, :pass 330, :fail 0, :error 0}
+NS resolver-sim.economics.with-bounty.application-plan-test {:test 18, :pass 63, :fail 0, :error 0}
+NS resolver-sim.evidence.attestation-registry-test {:test 34, :pass 100, :fail 0, :error 0}
+NS resolver-sim.evidence.attestor-accountability-test {:test 22, :pass 82, :fail 0, :error 0}
+NS resolver-sim.evidence.semantic-facts-test {:test 1, :pass 8, :fail 0, :error 0}
+NS resolver-sim.extensions.registry-test {:test 15, :pass 42, :fail 0, :error 0}
+NS resolver-sim.io.content-addressed-store-test {:test 19, :pass 341, :fail 0, :error 0}
+NS resolver-sim.io.scenario-fixture-parity-test LOAD-ERROR Syntax error macroexpanding at (resolver_sim/io/scenario_fixture_sync.clj:1:1).
+NS resolver-sim.manifest.application-execution-test {:test 1, :pass 13, :fail 0, :error 1}
+NS resolver-sim.notebooks.speds.narrative-test {:test 13, :pass 188, :fail 0, :error 0}
+NS resolver-sim.pro-rata.evm-conformance-test {:test 19, :pass 61, :fail 0, :error 0}
+NS resolver-sim.protocols.dummy-test {:test 1, :pass 6, :fail 0, :error 0}
+NS resolver-sim.protocols.protocol-adapter-test LOAD-ERROR Syntax error macroexpanding at (resolver_sim/protocols/protocol_adapter_test.clj:1:1).
+NS resolver-sim.protocols.registry-test {:test 6, :pass 18, :fail 3, :error 0}
+NS resolver-sim.protocols.research-strategy-replay-test {:test 1, :pass 24, :fail 0, :error 0}
+NS resolver-sim.protocols.research-withdrawal-test {:test 14, :pass 104, :fail 62, :error 9}
+NS resolver-sim.protocols.yield-test {:test 10, :pass 36, :fail 0, :error 0}
+NS resolver-sim.research.appeal-bond-test {:test 9, :pass 61, :fail 0, :error 0}
+NS resolver-sim.research.coalitions-epochs-test {:test 6, :pass 53, :fail 0, :error 0}
+NS resolver-sim.research.execution-manifest-checkpoint-coverage-test {:test 1, :pass 7, :fail 0, :error 0}
+NS resolver-sim.research.partial-fill-file-profile-test {:test 16, :pass 391, :fail 0, :error 0}
+NS resolver-sim.resubmission.admission-store-test {:test 13, :pass 80, :fail 0, :error 0}
+NS resolver-sim.resubmission.authoritative-admission-test {:test 11, :pass 117, :fail 0, :error 0}
+NS resolver-sim.resubmission.issuance-test {:test 18, :pass 92, :fail 0, :error 0}

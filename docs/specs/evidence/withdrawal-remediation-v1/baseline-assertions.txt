@@ -1,0 +1,68 @@
+ERROR in (ordinary-scenario-command-persists-eas-state-and-seals-package) (FileInputStream.java:-2)
+ERROR in (ordinary-scenario-command-persists-operator-timeout-self-service-liveness) (FileInputStream.java:-2)
+ERROR in (ordinary-scenario-command-seals-invalid-consent-rejections) (FileInputStream.java:-2)
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L92
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L93
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L94
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L100
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L104
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L106
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L110
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L111
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L112
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L114
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L117
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L120
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L123
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L126
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L139
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L140
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L142
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L151
+challenge-stage-rejects-changed-adjudication-inputs L345
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L563
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L566
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L567
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L569
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L573
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L563
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L566
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L567
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L569
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L573
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L563
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L566
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L567
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L569
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L573
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+ERROR in (ordinary-scenario-command-qualifies-stale-interaction-rejection) (FileInputStream.java:-2)
+ERROR in (ordinary-scenario-command-qualifies-unknown-independence-rejection) (FileInputStream.java:-2)
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L499
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L500
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L501
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L502
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L504
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L506
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L507
+ERROR in (ordinary-scenario-command-persists-inconclusive-held-challenge) (FileInputStream.java:-2)
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L198
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L202
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L203
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L205
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L209
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L210
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L216
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L218
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L221
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L227
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L235
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L240
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L240
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L240
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L269
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L277
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L281
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L285

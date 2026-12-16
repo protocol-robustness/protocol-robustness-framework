@@ -49,11 +49,24 @@
     (is (= :pass (:outcome result)))))
 
 (deftest simple-replay-preserves-expected-error-processing
+  ;; GS-00A: expected-error enforcement is strict by default. A declared
+  ;; expected error that never occurred is a mismatch; the non-strict mode
+  ;; must be requested explicitly and is exploratory (never qualifying).
   (let [scenario (assoc minimal-scenario :expected-errors [{:seq 0 :action "noop" :error "some-error"}])
         result (replay/simple-replay dummy/protocol scenario)]
-    (is (= :pass (:outcome result)))
+    (is (= :fail (:outcome result)))
+    (is (= :expected-error-mismatch (:halt-reason result)))
     (is (pos? (:events-processed result)))
-    (is (map? (:expected-error-analysis result)))))
+    (is (map? (:expected-error-analysis result)))
+    (is (false? (get-in result [:qualification :qualifies?]))))
+  (let [scenario (assoc minimal-scenario
+                        :strict-expected-errors? false
+                        :expected-errors [{:seq 0 :action "noop" :error "some-error"}])
+        result (replay/simple-replay dummy/protocol scenario)]
+    (is (= :pass (:outcome result)))
+    (is (map? (:expected-error-analysis result)))
+    (is (true? (get-in result [:qualification :exploratory?])))
+    (is (false? (get-in result [:qualification :qualifies?])))))
 
 (deftest simple-replay-dispatch-and-invariants-run
   (let [result (replay/simple-replay dummy/protocol minimal-scenario)]

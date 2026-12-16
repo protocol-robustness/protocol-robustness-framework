@@ -15,6 +15,16 @@
             [resolver-sim.research.strategies :as strategies]))
 
 (def ^:private private-key "framework/test/fixtures/signing-keys/test-researcher-signing-key")
+
+;; Fixed fixture time: build-signed-decision-v2 otherwise defaults signed-at to
+;; Instant/now, which is hashed into decision and workflow roots.
+(def ^:private default-principal-organisations
+  {"principal/a" :organisation/a "principal/b" :organisation/b
+   "principal/c" :organisation/a "principal/d" :organisation/b})
+
+(def ^:private default-organisation-quotas #:organisation{:a 1 :b 1})
+
+(def ^:private fixture-signed-at "2026-12-01T00:00:00Z")
 (def ^:private public-key "framework/test/fixtures/signing-keys/test-researcher-signing-key.pub")
 (def ^:private principals
   {"researcher-a" "principal/a" "researcher-b" "principal/b"
@@ -40,7 +50,7 @@
         signed (decisions/build-signed-decision-v2
                 researcher (:target/root target) (:target/root target)
                 (:target/round-root target) subject outcome private-key
-                :signing-key-id "eas-reference-fixture-key"
+                :signing-key-id "eas-reference-fixture-key" :signed-at fixture-signed-at
                 :dissent-reason (when (= outcome :dissent) "challenge is under adjudication"))]
     (ratification/build-contribution
      {:target target :principal-id principal-ref :decision signed :kind kind
@@ -57,14 +67,55 @@
     :assessment/admission-status :admitted
     :assessment/result :independent}})
 
+(declare execute-full)
+
+(defn- stage-view
+  "Project a complete reference run onto the artifacts available at one
+   decision boundary. Later artifacts (adjudication, successor, settlement)
+   are not visible at earlier stages, so an admission record cannot carry
+   adjudication data."
+  [result stage]
+  (let [bond-ok? (or (not (:bond/required? result))
+                     (true? (get-in result [:bond/post :accepted?])))
+        admitted {:workflow/stage (if bond-ok? :admitted :bond-rejected)
+                  :target (:target result)
+                  :challenge (:challenge result)
+                  :strategy/proposal (:strategy/proposal result)
+                  :bond/post (:bond/post result)
+                  :bond/required? (:bond/required? result)}]
+    (case stage
+      :prior-ratified
+      {:workflow/stage :prior-ratified
+       :prior-ratification (:prior-ratification result)
+       :invariants {:prior-ratification-valid?
+                    (get-in result [:invariants :prior-ratification-valid?])}}
+      :admitted admitted
+      :adjudicated
+      (merge admitted
+             {:workflow/stage :adjudicated
+              :prior-ratification (:prior-ratification result)
+              :successor-target (:successor-target result)
+              :successor-ratification (:successor-ratification result)
+              :challenge/disposition (:challenge/disposition result)
+              :adjudication/valid? (:adjudication/valid? result)})
+      (:settled nil) result)))
+
 (defn execute-reference
+  "Run the reference workflow and return the view for `:stop-after`
+   (:prior-ratified, :admitted, :adjudicated) or the complete workflow when
+   `:stop-after` is nil or :settled."
+  [input]
+  (stage-view (execute-full input) (:stop-after input)))
+
+(defn- execute-full
   "Run the complete success path: sign an exact-target challenge, post its
    synthetic bond, reconstruct the challenged round, independently supersede
    the finding onto a successor, ratify that successor, and refund the bond.
    Returns every rooted intermediate artifact and the final bond state."
   [{:keys [subject-root evidence-root successor-evidence-root strategy
            challenge-valid? payoff-costs bond-amount require-independent?
-           pending-challenge-policy]}]
+           pending-challenge-policy challenge-after-ratification?
+           organisation-quotas principal-organisations]}]
   (let [subject-root (or subject-root (root :research-subject-v1 :withdrawal))
         evidence-root (or evidence-root (root :research-evidence-v1 :allocation))
         bond-amount (or bond-amount bond/reference-bond)
@@ -108,12 +159,16 @@
                                     (root :research-evidence-v1 :corrected-allocation))
         round-root (root :research-round-v1 :round-1)
         authority-root (root :research-authority-v1 :challenge-policy)
+        quotas (or organisation-quotas default-organisation-quotas)
+        mapping (or principal-organisations default-principal-organisations)
         policy (ratification/build-policy
                 (cond-> {:id :research/eas-challenge
                          :authority-root authority-root
                          :eligible-principals (set (vals principals))
                          :threshold 2 :allow-dissent? true
-                         :challenges-block? challenges-block?}
+                         :challenges-block? challenges-block?
+                         :organisation-quotas quotas
+                         :principal-organisations mapping}
                   require-independent? (assoc :require-independent? true)))
         target (ratification/build-target
                 {:domain :prf/research :subject-root subject-root
@@ -167,10 +222,12 @@
                                 :custody/asset :synthetic-unit :custody/amount bond-amount
                                 :custody/proof-root (root :research-custody-v1
                                                           (:challenge/root challenge))}}))
-        prior-contributions [(contribution target "researcher-a" "principal/a" :approve :approve nil)
-                             (contribution target "researcher-b" "principal/b" :approve :approve nil)
-                             (contribution target "researcher-c" "principal/c" :dissent :challenge
-                                           (:challenge/root challenge))]
+        challenge-after? (boolean challenge-after-ratification?)
+        prior-contributions (cond-> [(contribution target "researcher-a" "principal/a" :approve :approve nil)
+                                     (contribution target "researcher-b" "principal/b" :approve :approve nil)]
+                             (not challenge-after?)
+                             (conj (contribution target "researcher-c" "principal/c" :dissent :challenge
+                                                 (:challenge/root challenge))))
         rejected-disposition-base
         {:schema/version "prf/research-finding-challenge-disposition.v1"
          :challenge/root (:challenge/root challenge)
@@ -187,15 +244,16 @@
         (decisions/build-signed-decision-v2
          "researcher-d" (:target/root target) (:target/root target)
          (:target/round-root target) rejected-disposition-root :approve private-key
-         :signing-key-id "eas-reference-fixture-key")
+         :signing-key-id "eas-reference-fixture-key" :signed-at fixture-signed-at)
         rejected-disposition
         (ratification/build-challenge-disposition
          {:challenge challenge :status :rejected
           :adjudicator (principal (principals "researcher-d"))
           :evidence-root evidence-root :decision rejected-adjudication})
         prior-input {:target target :policy policy :contributions prior-contributions
-                     :key-bindings (key-bindings) :challenge-records [challenge]
-                     :challenge-dispositions (if challenge-valid?
+                     :key-bindings (key-bindings)
+                     :challenge-records (if challenge-after? [] [challenge])
+                     :challenge-dispositions (if (or challenge-after? challenge-valid?)
                                                [] [rejected-disposition])
                      :interaction-records interaction-records
                      :independence-checks
@@ -230,7 +288,7 @@
         adjudication (decisions/build-signed-decision-v2
                       "researcher-d" (:target/root target) (:target/root target)
                       (:target/round-root target) disposition-root :approve private-key
-                      :signing-key-id "eas-reference-fixture-key")
+                      :signing-key-id "eas-reference-fixture-key" :signed-at fixture-signed-at)
         superseded-disposition
         (ratification/build-challenge-disposition
          {:challenge challenge :status :superseded
@@ -281,16 +339,23 @@
                                  (:ratification/status successor-ratification))
                               (:valid? (ratification/validate-ratification
                                         successor-ratification successor-input)))
-        expected-prior-status (if (or challenges-block? require-independent?)
-                                :contested-unresolved
-                                :ratified-with-dissent)
+        expected-prior-status (cond
+                                challenge-after? :ratified
+                                (or challenges-block? require-independent?) :contested-unresolved
+                                :else :ratified-with-dissent)
+        expected-invalid-prior-status (if challenge-after? :ratified :ratified-with-dissent)
+        adjudication-valid?
+        (:valid? (ratification/validate-challenge-disposition
+                  (if challenge-valid? successor target) policy challenge disposition
+                  (key-bindings)
+                  (if challenge-valid? independence-checks (:independence-checks prior-input))))
         valid? (and (or (not bond-required?) (:accepted? bond-post))
                     (if challenge-valid?
                       (and (= expected-prior-status
                               (:ratification/status prior-ratification))
                            successor-valid?)
                       (and prior-valid?
-                           (= :ratified-with-dissent
+                           (= expected-invalid-prior-status
                               (:ratification/status prior-ratification)))))
         outcome-root (root :research-challenge-outcome-v1
                            {:challenge/root (:challenge/root challenge)
@@ -344,6 +409,8 @@
                        :bond-settlement bond-settlement})))
     {:workflow/schema "prf/research-challenge-reference.v1"
      :workflow/status :complete
+     :workflow/stage :settled
+     :adjudication/valid? adjudication-valid?
      :strategy/id strategy :strategy/participant-view strategy-view
      :strategy/proposal proposal :strategy/payoff strategy-payoff
      :oracle/challenge-valid? challenge-valid?

@@ -400,6 +400,7 @@
              (get-in world [:research/accounting-review :evidence/root])
              :strategy (:strategy params)
              :challenge-valid? (:oracle/challenge-valid? params)
+             :challenge-after-ratification? (:research/challenge-after-ratification? world)
              :adjudication (:adjudication params)
              :initial-interaction-activity-root
              (:initial-interaction-activity-root params)
@@ -435,7 +436,7 @@
                 prior (:prior-ratification stage)]
             (if (and (:research/challenge-after-ratification? world)
                      (nil? (:research/prior-ratification world))
-                     (:prior-ratification-valid? stage)
+                     (get-in stage [:invariants :prior-ratification-valid?])
                      (= :ratified (:ratification/status prior)))
               (let [next (assoc world :research/prior-ratification prior)]
                 {:ok true :world (record-transition
@@ -838,7 +839,10 @@
 
           "research-challenge-settle"
           (let [previous (:research/challenge world)
-                workflow (challenge/execute-reference (challenge-input))
+                workflow (assoc (challenge/execute-reference (challenge-input))
+                                :accounting-review/root
+                                (get-in world [:research/accounting-review :evidence/root])
+                                :responsibility/consent (:research/responsibility-consent world))
                 same-challenge-roots? (and (= :adjudicated (:workflow/stage previous))
                                            (same-challenge? previous workflow))]
             (if (and same-challenge-roots? (= :settled (:workflow/stage workflow)))
