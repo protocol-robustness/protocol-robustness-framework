@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -231,8 +232,10 @@ def _detect_dag_cycles(edges: list[dict],
     Returns a list of cycles, each as a list of hashes forming the cycle."""
     adj: dict[str, list[str]] = {h: [] for h in node_hashes}
     for e in edges:
+        if not isinstance(e, dict):
+            continue
         p, c = e.get("parent"), e.get("child")
-        if p in adj and c in adj:
+        if isinstance(p, str) and isinstance(c, str) and p in adj and c in adj:
             adj[p].append(c)
 
     WHITE, GRAY, BLACK = 0, 1, 2
@@ -269,30 +272,108 @@ def _detect_dag_cycles(edges: list[dict],
     return cycles
 
 
+def _normalize_hash_ref(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    normalized = value.strip()
+    if normalized.startswith("sha256:"):
+        normalized = normalized[len("sha256:"):]
+    return normalized or None
+
+
 def _validate_evidence_dag_inventory(inventory: dict,
                                      bundle_roots: list[dict],
-                                     dag_file_count: int) -> tuple[bool, list[str]]:
+                                     dag_dir: Path) -> tuple[bool, list[str]]:
     errors: list[str] = []
+    if inventory.get("dag/schema-version") != "evidence-dag-inventory.v0":
+        errors.append("unsupported or missing evidence DAG inventory schema version")
+    for required_key in ("dag/file-hashes", "dag/nodes", "dag/edges"):
+        if required_key not in inventory:
+            errors.append(f"inventory is missing required field {required_key}")
     nodes = inventory.get("dag/nodes", [])
     edges = inventory.get("dag/edges", [])
     file_hashes = inventory.get("dag/file-hashes", [])
     dag_index = inventory.get("dag/index")
+    for field_name, value in (("dag/nodes", nodes), ("dag/edges", edges),
+                              ("dag/file-hashes", file_hashes)):
+        if not isinstance(value, list):
+            errors.append(f"inventory {field_name} must be an array")
+    if not isinstance(nodes, list):
+        nodes = []
+    if not isinstance(edges, list):
+        edges = []
+    if not isinstance(file_hashes, list):
+        file_hashes = []
+    if dag_index is not None and not isinstance(dag_index, dict):
+        errors.append("inventory dag/index must be an object")
+        dag_index = None
+    if any(not isinstance(node, dict) for node in nodes):
+        errors.append("inventory dag/nodes contains a non-object entry")
+        nodes = [node for node in nodes if isinstance(node, dict)]
+    if any(not isinstance(edge, dict) for edge in edges):
+        errors.append("inventory dag/edges contains a non-object entry")
+        edges = [edge for edge in edges if isinstance(edge, dict)]
     parseable_nodes = [n for n in nodes if not n.get("parse-error")]
-    node_hashes = {n.get("node-hash") for n in parseable_nodes if n.get("node-hash")}
+    node_hashes: set[str] = set()
+    for node in parseable_nodes:
+        node_hash = node.get("node-hash")
+        if not isinstance(node_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", node_hash):
+            errors.append(f"invalid canonical node identity: {node_hash!r}")
+        else:
+            node_hashes.add(node_hash)
 
     if inventory.get("dag/semantic-status") == "inventory-only" and dag_file_count > 0:
         errors.append("evidence-dag inventory did not semantically parse any EDN nodes")
 
-    if len(file_hashes) != dag_file_count:
-        errors.append(f"inventory file count mismatch: inventory={len(file_hashes)} disk={dag_file_count}")
+    disk_files = {
+        path.name: path for path in dag_dir.iterdir()
+        if path.is_file() and path.suffix.lower() in {".json", ".edn"}
+    }
+    inventory_names = [entry.get("name") for entry in file_hashes
+                       if isinstance(entry, dict)]
+    if len(inventory_names) != len(file_hashes):
+        errors.append("one or more evidence-dag file-hash entries are malformed")
+    safe_inventory_names = [name for name in inventory_names if isinstance(name, str)]
+    if len(safe_inventory_names) != len(inventory_names):
+        errors.append("one or more evidence-dag inventory file names are not strings")
+    if len(safe_inventory_names) != len(set(safe_inventory_names)):
+        errors.append("evidence-dag inventory contains duplicate file names")
+    if set(safe_inventory_names) != set(disk_files):
+        errors.append(
+            "inventory evidence files do not match disk: "
+            f"inventory={sorted(safe_inventory_names)} "
+            f"disk={sorted(disk_files)}")
+    for entry in file_hashes:
+        if not isinstance(entry, dict):
+            continue
+        name = entry.get("name")
+        if not isinstance(name, str) or Path(name).name != name or name not in disk_files:
+            errors.append(f"invalid or unresolved evidence-dag file reference: {name!r}")
+            continue
+        path = disk_files[name]
+        content = path.read_bytes()
+        actual_hash = hashlib.sha256(content).hexdigest()
+        if entry.get("sha256") != actual_hash:
+            errors.append(f"evidence-dag file hash mismatch: {name}")
+        if entry.get("bytes") != len(content):
+            errors.append(f"evidence-dag file size mismatch: {name}")
 
-    duplicate_hashes = sorted({h for h in node_hashes if list(map(lambda n: n.get("node-hash"), parseable_nodes)).count(h) > 1})
+    listed_hashes = [n.get("node-hash") for n in parseable_nodes
+                     if isinstance(n.get("node-hash"), str)]
+    duplicate_hashes = sorted({h for h in listed_hashes if listed_hashes.count(h) > 1})
     if duplicate_hashes:
         errors.append(f"duplicate node hashes found: {duplicate_hashes}")
 
-    parsed_names = {n.get("file") for n in nodes if n.get("file")}
+    parsed_names_list = [n.get("file") for n in nodes if n.get("file")]
+    if any(not isinstance(name, str) for name in parsed_names_list):
+        errors.append("one or more evidence-dag node file references are not strings")
+    parsed_names = {name for name in parsed_names_list if isinstance(name, str)}
     if len(parsed_names) != len(nodes):
         errors.append("one or more evidence-dag nodes are missing file names")
+    edn_names = {path.name for path in dag_dir.iterdir()
+                  if path.is_file() and path.suffix.lower() == ".edn"}
+    if parsed_names != edn_names:
+        errors.append("inventory node coverage does not match evidence-dag EDN files")
 
     parse_errors = [n for n in nodes if n.get("parse-error")]
     if parse_errors:
@@ -307,13 +388,31 @@ def _validate_evidence_dag_inventory(inventory: dict,
             errors.append(f"evidence DAG contains {len(cycles)} cycle(s): {cycle_descs}")
 
     unresolved_parents: set[str] = set()
-    edge_pairs = {(e.get("parent"), e.get("child")) for e in edges if e.get("parent") and e.get("child")}
+    raw_edge_pairs = [(_normalize_hash_ref(e.get("parent")),
+                       _normalize_hash_ref(e.get("child"))) for e in edges]
+    if any(parent is None or child is None for parent, child in raw_edge_pairs):
+        errors.append("one or more evidence DAG edges have invalid endpoints")
+    edge_pairs = {(parent, child) for parent, child in raw_edge_pairs
+                  if parent is not None and child is not None}
+    if len(edge_pairs) != len(raw_edge_pairs):
+        errors.append("evidence DAG inventory contains duplicate edges")
     edge_count = 0
     for node in parseable_nodes:
         child = node.get("node-hash")
-        parents = [p for p in node.get("parent-hashes", []) if p]
+        parent_values = node.get("parent-hashes", [])
+        if not isinstance(parent_values, list):
+            errors.append(f"node {child} parent-hashes must be an array")
+            parent_values = []
+        parents = [_normalize_hash_ref(p) for p in parent_values]
+        if any(parent is None for parent in parents):
+            errors.append(f"node {child} contains an invalid parent reference")
+        safe_parents = [parent for parent in parents if parent is not None]
+        if len(safe_parents) != len(set(safe_parents)):
+            errors.append(f"node {child} contains duplicate parent references")
         edge_count += len(parents)
         for parent in parents:
+            if parent is None:
+                continue
             if parent not in node_hashes:
                 unresolved_parents.add(parent)
             if (parent, child) not in edge_pairs:
@@ -325,17 +424,22 @@ def _validate_evidence_dag_inventory(inventory: dict,
     if len(edge_pairs) != edge_count:
         errors.append(f"edge count mismatch: inventory={len(edge_pairs)} expected={edge_count}")
 
-    root_refs = [ref for ref in (_bundle_root_reference(root) for root in bundle_roots) if ref]
+    root_refs = [ref for ref in (_normalize_hash_ref(_bundle_root_reference(root))
+                                 for root in bundle_roots) if ref]
     if root_refs:
-        if not any(ref in node_hashes for ref in root_refs):
-            errors.append("bundle root references do not resolve to an evidence-dag node: "
-                          + ", ".join(root_refs))
+        unresolved_roots = [ref for ref in root_refs if ref not in node_hashes]
+        if unresolved_roots:
+            errors.append("bundle root references do not resolve to evidence-dag nodes: "
+                          + ", ".join(unresolved_roots))
     elif parseable_nodes:
             errors.append("bundle root does not include a DAG root reference")
 
     # Validate dag/index if present
     if dag_index is not None:
         idx_summary = dag_index.get("dag-index/summary", {})
+        if not isinstance(idx_summary, dict):
+            errors.append("dag/index summary must be an object")
+            idx_summary = {}
         idx_node_count = idx_summary.get("node-count", 0)
         if idx_node_count != len(parseable_nodes):
             errors.append(f"dag/index node count mismatch: index={idx_node_count} parsed={len(parseable_nodes)}")
@@ -349,6 +453,71 @@ def _validate_evidence_dag_inventory(inventory: dict,
     return (not errors, errors)
 
 
+def _verify_canonical_dag_nodes(
+        inventory: dict, dag_dir: Path) -> tuple[bool | None, str]:
+    """Use PRF's existing canonical evidence-node verifier when available.
+
+    ``None`` means verification could not be performed in this environment;
+    it is a disclosed limitation, not a successful identity check.
+    """
+    nodes = inventory.get("dag/nodes", [])
+    edn_nodes = [node for node in nodes
+                 if isinstance(node, dict)
+                 and isinstance(node.get("file"), str)
+                 and node["file"].endswith(".edn")]
+    if not edn_nodes:
+        return True, "No EDN evidence nodes require canonical identity verification"
+
+    paths = [str((dag_dir / node["file"]).resolve()) for node in edn_nodes]
+    code = """\
+(require '[clojure.edn :as edn]
+         '[clojure.data.json :as json]
+         '[resolver-sim.evidence.node :as evidence-node])
+(let [paths PATH_VECTOR
+      nodes (mapv #(edn/read-string (slurp %)) paths)
+      report (evidence-node/validate-node-dag nodes)]
+  (println (json/write-str
+            {:valid? (:valid? report)
+             :errors (mapv pr-str (:errors report))
+             :nodes (mapv (fn [path node]
+                            {:file (.getName (java.io.File. path))
+                             :node-hash (:node-hash node)
+                             :parent-hashes (mapv str (:parent-hashes node))})
+                          paths nodes)})))
+"""
+    code = code.replace("PATH_VECTOR", json.dumps(paths))
+    try:
+        proc = subprocess.run(
+            ["clojure", "-M:with-sew", "-e", code],
+            cwd=_project_root, capture_output=True, text=True, timeout=120)
+    except FileNotFoundError:
+        return None, "Clojure CLI is unavailable; canonical evidence-node identities were not verified"
+    except Exception as exc:
+        return None, f"Canonical evidence-node verification could not run: {exc}"
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip().splitlines()
+        return None, "Canonical evidence-node verification could not run: " + (
+            detail[-1][:240] if detail else f"exit {proc.returncode}")
+    try:
+        report = json.loads(proc.stdout.strip().splitlines()[-1])
+    except Exception as exc:
+        return None, f"Canonical evidence-node verifier returned invalid JSON: {exc}"
+
+    inventory_by_file = {node["file"]: node for node in edn_nodes}
+    returned_nodes = report.get("nodes", [])
+    if {node.get("file") for node in returned_nodes} != set(inventory_by_file):
+        return False, "Canonical verifier node coverage differs from the evidence inventory"
+    for actual in returned_nodes:
+        expected = inventory_by_file[actual["file"]]
+        if (actual.get("node-hash") != expected.get("node-hash")
+                or actual.get("parent-hashes", []) != expected.get("parent-hashes", [])):
+            return False, f"Evidence inventory node metadata mismatch: {actual['file']}"
+    if report.get("valid?") is not True:
+        errors = report.get("errors", [])
+        return False, "Canonical evidence-node validation failed: " + "; ".join(map(str, errors))
+    return True, f"Canonical identities and DAG structure verified for {len(returned_nodes)} EDN node(s)"
+
+
 def _canonical_json_bytes(data: dict, exclude_keys: list[str]) -> bytes:
     return json.dumps(
         {k: v for k, v in data.items() if k not in exclude_keys},
@@ -360,23 +529,23 @@ def check_bundle_root_hash(run_dir: Path) -> VerifyCheck:
     path = run_dir / "run-bundle-root.json"
     data = _load_json(path)
     if not data:
-        return VerifyCheck(key="bundle-root-hash", status="skip",
+        return VerifyCheck(key="bundle-root-hash", status="fail",
                            message="Cannot verify hash: bundle root not parseable",
-                           severity="warning")
+                           severity="required")
     recorded = data.get("bundle/hash") or data.get("bundle/id")
     if not recorded:
         return VerifyCheck(key="bundle-root-hash", status="fail",
                            message="Bundle root has no bundle/hash or bundle/id",
-                           severity="warning")
+                           severity="required")
     expected = hashlib.sha256(
         _canonical_json_bytes(data, list(_SIGN_EXCLUDE_KEYS))).hexdigest()
     if recorded == expected:
         return VerifyCheck(key="bundle-root-hash", status="pass",
                            message=f"Bundle root hash matches ({recorded[:16]}...)",
-                           severity="warning")
+                           severity="required")
     return VerifyCheck(key="bundle-root-hash", status="fail",
                        message=f"Bundle root hash MISMATCH: recorded={recorded[:16]}... expected={expected[:16]}...",
-                       severity="warning")
+                       severity="required")
 
 
 def _native_or_fallback(bundle_hash: str, sig: str,
@@ -531,23 +700,23 @@ def check_overview_hash(run_dir: Path) -> VerifyCheck:
     path = run_dir / "run-overview.json"
     data = _load_json(path)
     if not data:
-        return VerifyCheck(key="overview-hash", status="skip",
+        return VerifyCheck(key="overview-hash", status="fail",
                            message="Cannot verify hash: overview not parseable",
-                           severity="warning")
+                           severity="required")
     recorded = data.get("overview/hash")
     if not recorded:
         return VerifyCheck(key="overview-hash", status="fail",
                            message="Run overview has no overview/hash field",
-                           severity="warning")
+                           severity="required")
     expected = hashlib.sha256(
         _canonical_json_bytes(data, ["overview/hash"])).hexdigest()
     if recorded == expected:
         return VerifyCheck(key="overview-hash", status="pass",
                            message=f"Overview hash matches ({recorded[:16]}...)",
-                           severity="warning")
+                           severity="required")
     return VerifyCheck(key="overview-hash", status="fail",
                        message=f"Overview hash MISMATCH: recorded={recorded[:16]}... expected={expected[:16]}...",
-                       severity="warning")
+                       severity="required")
 
 
 def check_bundle_root_valid(run_dir: Path) -> VerifyCheck:
@@ -686,9 +855,9 @@ def check_claim_file(run_dir: Path, fname: str) -> VerifyCheck:
     # Status
     status = data.get("result/status")
     if status not in ALLOWED_CLAIM_STATUSES:
-        return VerifyCheck(key=key, status="warning",
-                           message=f"Claim {fname}: unexpected status '{status}'",
-                           severity="warning")
+        return VerifyCheck(key=key, status="fail",
+                           message=f"Claim {fname}: invalid status '{status}'",
+                           severity="required")
     return VerifyCheck(key=key, status="pass",
                        message=f"Claim {fname}: valid (status={status}, hash={recorded[:16]}...)",
                        severity="required")
@@ -728,9 +897,9 @@ def check_attestation_file(run_dir: Path, fname: str) -> VerifyCheck:
                            severity="required")
     cr = data.get("attestation/claim-result")
     if cr not in ALLOWED_CLAIM_RESULTS:
-        return VerifyCheck(key=key, status="warning",
-                           message=f"Attestation {fname}: unexpected claim-result '{cr}'",
-                           severity="warning")
+        return VerifyCheck(key=key, status="fail",
+                           message=f"Attestation {fname}: invalid claim-result '{cr}'",
+                           severity="required")
     # Self-referential hash (exclude id, hash, signature)
     recorded = data.get("attestation/hash")
     if not recorded:
@@ -773,25 +942,67 @@ def check_evidence_dag(run_dir: Path) -> VerifyCheck:
                            message="evidence-dag/ directory not found",
                            severity="required")
     files = [f for f in dag_dir.iterdir() if f.is_file()]
-    edn_files = [f for f in files if f.suffix == ".edn"]
+    evidence_files = [f for f in files if f.suffix.lower() in {".json", ".edn"}]
     inventory_path = run_dir / "evidence-dag-inventory.json"
     inventory = _load_json(inventory_path) if inventory_path.exists() else None
+    if inventory_path.exists() and not isinstance(inventory, dict):
+        return VerifyCheck(key="evidence-dag-present", status="fail",
+                           message="evidence-dag-inventory.json must contain a JSON object",
+                           severity="required")
     bundle_root = _load_json(run_dir / "run-bundle-root.json")
     clojure_bundle_root = _load_json(run_dir / "clojure-bundle-root.json")
+    if not isinstance(bundle_root, dict):
+        bundle_root = None
+    if not isinstance(clojure_bundle_root, dict):
+        clojure_bundle_root = None
     bundle_root_ref = _bundle_root_reference(clojure_bundle_root or bundle_root or {})
     bundle_roots = [root for root in [clojure_bundle_root, bundle_root] if root]
 
-    if inventory:
+    if inventory_path.exists():
+        inventory_hash = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
+        committed_inventory_hashes = [root.get("evidence-dag/hash")
+                                      for root in bundle_roots
+                                      if root.get("evidence-dag/hash")]
         ok, errors = _validate_evidence_dag_inventory(inventory,
                                                       bundle_roots,
-                                                      len(edn_files))
+                                                      dag_dir)
+        if not ok:
+            return VerifyCheck(
+                key="evidence-dag-present",
+                status="fail",
+                message="; ".join(errors),
+                severity="required")
+        if committed_inventory_hashes and any(
+                value != inventory_hash for value in committed_inventory_hashes):
+            return VerifyCheck(
+                key="evidence-dag-present", status="fail",
+                message="evidence-dag-inventory.json does not match the committed evidence-dag/hash",
+                severity="required")
+        identities_valid, identity_message = _verify_canonical_dag_nodes(inventory, dag_dir)
+        if identities_valid is False:
+            return VerifyCheck(
+                key="evidence-dag-node-identities", status="fail",
+                message=identity_message, severity="required")
+        if identities_valid is None:
+            binding_note = (" Bundle root inventory binding is also unverified."
+                            if not committed_inventory_hashes else "")
+            return VerifyCheck(
+                key="evidence-dag-node-identities", status="warning",
+                message=identity_message + binding_note, severity="warning")
+        if not committed_inventory_hashes:
+            return VerifyCheck(
+                key="evidence-dag-present", status="warning",
+                message=("Legacy bundle inventory files match disk, but its bundle root "
+                         "does not commit to the inventory hash; inventory authenticity is unverified"),
+                severity="warning")
         if ok:
             ref_msg = f", root={bundle_root_ref[:16]}..." if bundle_root_ref else ""
             return VerifyCheck(
                 key="evidence-dag-present",
                 status="pass",
                 message=(f"evidence-dag/ contains {len(files)} file(s); "
-                         f"parsed {len(inventory.get('dag/nodes', []))} node(s){ref_msg}"),
+                         f"parsed {len(inventory.get('dag/nodes', []))} node(s); "
+                         f"{identity_message}{ref_msg}"),
                 severity="required")
         return VerifyCheck(
             key="evidence-dag-present",
@@ -799,20 +1010,21 @@ def check_evidence_dag(run_dir: Path) -> VerifyCheck:
             message="; ".join(errors),
             severity="required")
 
-    # Older runs may not have the inventory file yet; keep this as an
-    # informational structural check, but require some node content.
-    if not edn_files:
+    # Older runs may not have the inventory file yet. Report their missing
+    # inventory as an explicit limitation rather than an authenticated pass.
+    root_declares_inventory = any(root.get("evidence-dag/hash") for root in bundle_roots)
+    if root_declares_inventory:
+        return VerifyCheck(key="evidence-dag-present", status="fail",
+                           message="Bundle root commits an evidence DAG inventory that is missing",
+                           severity="required")
+    if not evidence_files:
         return VerifyCheck(key="evidence-dag-present", status="info",
                            message=f"evidence-dag/ contains {len(files)} file(s)",
                            severity="info")
-    if bundle_root_ref:
-        return VerifyCheck(key="evidence-dag-present", status="pass",
-                           message=(f"evidence-dag/ contains {len(files)} file(s); "
-                                    f"bundle root references {bundle_root_ref[:16]}..."),
-                           severity="required")
-    return VerifyCheck(key="evidence-dag-present", status="info",
-                       message=f"evidence-dag/ contains {len(files)} file(s)",
-                       severity="info")
+    return VerifyCheck(key="evidence-dag-present", status="warning",
+                       message=("Legacy evidence DAG has no authenticated inventory; "
+                                "file completeness and content identities are unverified"),
+                       severity="warning")
 
 
 def check_anchor_content(run_dir: Path) -> VerifyCheck:
@@ -1070,8 +1282,10 @@ def verify_run(run_dir: str | Path,
 
     # Aggregate
     check_dicts = [r.to_dict() for r in results]
-    required_fails = sum(1 for r in results
-                         if r.severity == "required" and r.status == "fail")
+    # A check explicitly returning `fail` must never be softened by an
+    # accidentally low severity label. Optional checks that were not run
+    # return `skip`, `info`, or `warning`, not `fail`.
+    required_fails = sum(1 for r in results if r.status == "fail")
     warnings = sum(1 for r in results if r.status == "warning")
     passes = sum(1 for r in results if r.status == "pass")
     infos = sum(1 for r in results if r.severity == "info")

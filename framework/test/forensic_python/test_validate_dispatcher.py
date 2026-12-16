@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 import sys
-_project_root = Path(__file__).resolve().parent.parent.parent
+_project_root = Path(__file__).resolve().parents[3]
 _scripts_root = _project_root / "scripts"
 for p in (_project_root, _scripts_root):
     if str(p) not in sys.path:

@@ -7,6 +7,7 @@ as well as the existing structural checks.
 from __future__ import annotations
 
 import json
+import hashlib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,7 +15,7 @@ import pytest
 
 # Ensure scripts/forensic is importable
 import sys
-_project_root = Path(__file__).resolve().parent.parent.parent
+_project_root = Path(__file__).resolve().parents[3]
 _scripts_root = _project_root / "scripts"
 _test_root = Path(__file__).resolve().parent
 for import_root in (_scripts_root, _test_root):
@@ -23,6 +24,58 @@ for import_root in (_scripts_root, _test_root):
 
 from forensic import verify
 from conftest import make_minimal_bundle, make_claim_file, make_attestation_file
+
+
+def _add_authenticated_dag_inventory(run_dir: Path) -> Path:
+    node_path = run_dir / "evidence-dag" / "node-root.edn"
+    node_hash = "a" * 64
+    node_path.write_text(f'{{:node-hash "{node_hash}" :parent-hashes []}}')
+    node_bytes = node_path.read_bytes()
+    inventory = {
+        "dag/schema-version": "evidence-dag-inventory.v0",
+        "dag/semantic-status": "parsed",
+        "dag/files": {"total": 1, "json": 0, "edn": 1, "unparsed": 0},
+        "dag/file-hashes": [{"name": node_path.name,
+                             "sha256": hashlib.sha256(node_bytes).hexdigest(),
+                             "bytes": len(node_bytes)}],
+        "dag/nodes": [{"file": node_path.name,
+                       "node-hash": node_hash,
+                       "parent-hashes": []}],
+        "dag/edges": [],
+        "dag/index": {
+            "dag-index/roots": [node_hash],
+            "dag-index/summary": {"node-count": 1, "orphan-count": 0},
+        },
+    }
+    inventory_path = run_dir / "evidence-dag-inventory.json"
+    inventory_path.write_text(json.dumps(inventory, sort_keys=True))
+    root = json.loads((run_dir / "run-bundle-root.json").read_text())
+    root["evidence-dag/hash"] = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
+    root["execution/node-hash"] = node_hash
+    _reseal_bundle_root(run_dir, root)
+    return node_path
+
+
+def _reseal_bundle_root(run_dir: Path, root: dict) -> None:
+    root_path = run_dir / "run-bundle-root.json"
+    root["bundle/id"] = None
+    root["bundle/hash"] = None
+    root_hash = hashlib.sha256(
+        verify._canonical_json_bytes(root, list(verify._SIGN_EXCLUDE_KEYS))
+    ).hexdigest()
+    root["bundle/id"] = root_hash
+    root["bundle/hash"] = root_hash
+    root_path.write_text(json.dumps(root, indent=2, sort_keys=True))
+
+
+def _assume_valid_canonical_nodes(monkeypatch, valid: bool = True) -> None:
+    monkeypatch.setattr(
+        verify, "_verify_canonical_dag_nodes",
+        lambda inventory, dag_dir: (
+            valid,
+            "canonical node identities verified" if valid else "canonical node hash mismatch",
+        ),
+    )
 
 
 # ── Claims Content Checks ────────────────────────────────────────────────
@@ -133,8 +186,8 @@ class TestCheckAttestationsContent:
         results = verify.check_attestations_content(run_dir)
         assert any(r.status == "fail" for r in results)
 
-    def test_corrupted_status_warns(self, tmp_path: Path):
-        """Phase C: corrupted attestation claim-result triggers a warning (not fail)."""
+    def test_invalid_claim_result_fails_aggregate_verification(self, tmp_path: Path):
+        """An invalid required attestation result is not downgraded to a warning."""
         run_dir = make_minimal_bundle(tmp_path)
         f = make_attestation_file(run_dir, "abc", "verified")
         data = json.loads(f.read_text())
@@ -142,9 +195,10 @@ class TestCheckAttestationsContent:
         f.write_text(json.dumps(data, indent=2))
         results = verify.check_attestations_content(run_dir)
         # The hash still matches (status is excluded from canonical projection),
-        # but the claim-result is unexpected — this generates a warning
-        assert any(r.status == "warning" for r in results)
-        assert all(r.status != "fail" for r in results)
+        # but an unknown required result is a hard failure.
+        assert any(r.status == "fail" for r in results)
+        report = verify.verify_run(run_dir)
+        assert report.status == "fail"
 
 
 # ─── Bundle-level verify_run Integration ──────────────────────────────────
@@ -166,6 +220,73 @@ class TestVerifyRun:
         make_attestation_file(run_dir, "abc123", "verified")
         report = verify.verify_run(str(run_dir))
         assert report.status == "pass", f"Expected pass, got {report.status}: {report.summary}"
+
+    def test_authenticated_dag_inventory_binds_inventory_and_files(self, tmp_path: Path, monkeypatch):
+        run_dir = make_minimal_bundle(tmp_path)
+        node_path = _add_authenticated_dag_inventory(run_dir)
+        _assume_valid_canonical_nodes(monkeypatch)
+        make_claim_file(run_dir, "test-claim", "pass")
+        make_attestation_file(run_dir, "abc123", "verified")
+        report = verify.verify_run(run_dir)
+        assert report.status == "pass", report.to_dict()
+
+        inventory_path = run_dir / "evidence-dag-inventory.json"
+        inventory = json.loads(inventory_path.read_text())
+        inventory["dag/files"]["total"] = 99
+        inventory_path.write_text(json.dumps(inventory, sort_keys=True))
+        report = verify.verify_run(run_dir)
+        assert report.status == "fail"
+        assert any(c["check/key"] == "evidence-dag-present" and c["check/status"] == "fail"
+                   for c in report.checks)
+
+        _add_authenticated_dag_inventory(run_dir)
+        node_path.write_text(node_path.read_text() + " ")
+        report = verify.verify_run(run_dir)
+        assert report.status == "fail"
+        assert any("file hash mismatch" in c["check/message"]
+                   for c in report.checks if c["check/key"] == "evidence-dag-present")
+
+        _add_authenticated_dag_inventory(run_dir)
+        (run_dir / "evidence-dag" / "substituted-node.edn").write_text(
+            '{:node-hash "' + ("c" * 64) + '" :parent-hashes []}')
+        report = verify.verify_run(run_dir)
+        assert report.status == "fail"
+        assert any("inventory evidence files do not match disk" in c["check/message"]
+                   for c in report.checks if c["check/key"] == "evidence-dag-present")
+
+    def test_removed_required_dag_file_fails_aggregate_verification(self, tmp_path: Path):
+        run_dir = make_minimal_bundle(tmp_path)
+        _add_authenticated_dag_inventory(run_dir)
+        make_claim_file(run_dir, "test-claim", "pass")
+        make_attestation_file(run_dir, "abc123", "verified")
+        (run_dir / "evidence-dag" / "node-root.edn").unlink()
+        report = verify.verify_run(run_dir)
+        assert report.status == "fail"
+
+    def test_canonical_node_identity_failure_fails_aggregate(self, tmp_path: Path, monkeypatch):
+        run_dir = make_minimal_bundle(tmp_path)
+        _add_authenticated_dag_inventory(run_dir)
+        make_claim_file(run_dir, "test-claim", "pass")
+        make_attestation_file(run_dir, "abc123", "verified")
+        _assume_valid_canonical_nodes(monkeypatch, valid=False)
+        report = verify.verify_run(run_dir)
+        assert report.status == "fail"
+        assert any(c["check/key"] == "evidence-dag-node-identities" and c["check/status"] == "fail"
+                   for c in report.checks)
+
+    def test_unavailable_canonical_verifier_is_reported_as_limitation(self, tmp_path: Path, monkeypatch):
+        run_dir = make_minimal_bundle(tmp_path)
+        _add_authenticated_dag_inventory(run_dir)
+        make_claim_file(run_dir, "test-claim", "pass")
+        make_attestation_file(run_dir, "abc123", "verified")
+        monkeypatch.setattr(
+            verify, "_verify_canonical_dag_nodes",
+            lambda inventory, dag_dir: (None, "Clojure CLI is unavailable; identity unchecked"),
+        )
+        report = verify.verify_run(run_dir)
+        check = next(c for c in report.checks if c["check/key"] == "evidence-dag-node-identities")
+        assert report.status == "pass-with-warnings"
+        assert check["check/status"] == "warning"
 
     def test_bundle_with_claims_and_attestations(self, bundle_with_claims: Path):
         """A bundle with claims and attestations must pass."""
@@ -273,24 +394,28 @@ class TestVerifyRun:
         assert "mechanism-persistence-index.v1" in mech_checks[0]["check/message"]
         assert report.status == "pass"
 
-    def test_inventory_backed_evidence_dag_passes(self, tmp_path: Path):
+    def test_inventory_backed_evidence_dag_passes(self, tmp_path: Path, monkeypatch):
         """A run with a semantically populated evidence-dag inventory must pass."""
         run_dir = make_minimal_bundle(tmp_path)
         make_claim_file(run_dir, "c1", "pass")
         make_attestation_file(run_dir, "h1", "verified")
         dag_dir = run_dir / "evidence-dag"
         dag_dir.mkdir(exist_ok=True)
-        (dag_dir / "node-abc.edn").write_text("{:node-hash \"abc\" :parent-hashes []}")
+        node_path = dag_dir / "node-abc.edn"
+        node_hash = "b" * 64
+        node_path.write_text(f'{{:node-hash "{node_hash}" :parent-hashes []}}')
         inventory = {
             "dag/schema-version": "evidence-dag-inventory.v0",
             "dag/phase": "B",
             "dag/semantic-status": "parsed",
             "dag/files": {"total": 1, "json": 0, "edn": 1, "unparsed": 0},
             "dag/hashes": {"algorithm": "sha256-file-bytes"},
-            "dag/total-bytes": 34,
-            "dag/file-hashes": [{"name": "node-abc.edn", "sha256": "deadbeef", "bytes": 34}],
+            "dag/total-bytes": len(node_path.read_bytes()),
+            "dag/file-hashes": [{"name": "node-abc.edn",
+                                 "sha256": hashlib.sha256(node_path.read_bytes()).hexdigest(),
+                                 "bytes": len(node_path.read_bytes())}],
             "dag/nodes": [{"file": "node-abc.edn",
-                           "node-hash": "abc",
+                           "node-hash": node_hash,
                            "execution-id": "execution/replay",
                            "execution-kind": "scenario-run",
                            "runner": "scenario-runner",
@@ -301,15 +426,15 @@ class TestVerifyRun:
             "dag/index": {
                 "dag-index/schema-version": "evidence-dag-index.v0",
                 "dag-index/nodes-by-hash": {
-                    "abc": {"node-hash": "abc", "short-hash": "abc", "execution-id": "execution/replay", "result-status": "pass"},
+                    node_hash: {"node-hash": node_hash, "short-hash": node_hash[:12], "execution-id": "execution/replay", "result-status": "pass"},
                 },
                 "dag-index/children-by-parent": {},
-                "dag-index/parents-by-child": {"abc": []},
-                "dag-index/roots": ["abc"],
-                "dag-index/leaves": ["abc"],
-                "dag-index/by-execution-id": {"execution/replay": ["abc"]},
-                "dag-index/by-status": {"pass": ["abc"]},
-                "dag-index/short-hashes": {"abc": "abc"},
+                "dag-index/parents-by-child": {node_hash: []},
+                "dag-index/roots": [node_hash],
+                "dag-index/leaves": [node_hash],
+                "dag-index/by-execution-id": {"execution/replay": [node_hash]},
+                "dag-index/by-status": {"pass": [node_hash]},
+                "dag-index/short-hashes": {node_hash[:12]: node_hash},
                 "dag-index/summary": {
                     "node-count": 1, "root-count": 1, "leaf-count": 1,
                     "failure-count": 0, "error-count": 0, "orphan-count": 0,
@@ -318,11 +443,14 @@ class TestVerifyRun:
                 },
             },
         }
-        (run_dir / "evidence-dag-inventory.json").write_text(json.dumps(inventory, indent=2))
+        inventory_path = run_dir / "evidence-dag-inventory.json"
+        inventory_path.write_text(json.dumps(inventory, indent=2))
         bundle_root = json.loads((run_dir / "run-bundle-root.json").read_text())
-        bundle_root["execution/node-hash"] = "abc"
-        bundle_root["execution/content-hash"] = "abc"
-        (run_dir / "run-bundle-root.json").write_text(json.dumps(bundle_root, indent=2))
+        bundle_root["execution/node-hash"] = node_hash
+        bundle_root["execution/content-hash"] = node_hash
+        bundle_root["evidence-dag/hash"] = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
+        _reseal_bundle_root(run_dir, bundle_root)
+        _assume_valid_canonical_nodes(monkeypatch)
         report = verify.verify_run(str(run_dir))
         assert report.status == "pass"
 

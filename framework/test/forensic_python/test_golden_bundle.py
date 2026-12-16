@@ -25,7 +25,7 @@ from typing import Any
 import pytest
 
 import sys
-_project_root = Path(__file__).resolve().parent.parent.parent
+_project_root = Path(__file__).resolve().parents[3]
 _scripts_root = _project_root / "scripts"
 for p in (_project_root, _scripts_root):
     if str(p) not in sys.path:
@@ -56,16 +56,18 @@ class TestGoldenBundleAccepts:
     def test_passes_with_hex_key(self, golden_bundle: Path):
         """Bundle passes with raw-hex Ed25519 public key (native Python path)."""
         report = verify.verify_run(str(golden_bundle), public_key_path=str(PUBKEY_HEX))
-        assert report.status == "pass", (
-            f"Expected pass with hex key, got {report.status}: "
+        assert report.status == "pass-with-warnings", (
+            f"Expected legacy limitation with hex key, got {report.status}: "
             f"fail_count={report.summary['fail']}"
         )
+        dag_check = next(c for c in report.checks if c["check/key"] == "evidence-dag-present")
+        assert "Legacy evidence DAG" in dag_check["check/message"]
 
     def test_passes_with_ssh_key(self, golden_bundle: Path):
         """Bundle passes with SSH-format Ed25519 public key."""
         report = verify.verify_run(str(golden_bundle), public_key_path=str(PUBKEY_SSH))
-        assert report.status == "pass", (
-            f"Expected pass with SSH key, got {report.status}: "
+        assert report.status == "pass-with-warnings", (
+            f"Expected legacy limitation with SSH key, got {report.status}: "
             f"fail_count={report.summary['fail']}"
         )
 
@@ -77,7 +79,7 @@ class TestGoldenBundleAccepts:
             if c["check/key"] == "bundle-signature"
         )
         assert sig_check["check/status"] == "info"
-        assert report.status == "pass"
+        assert report.status == "pass-with-warnings"
 
     def test_all_required_checks_pass(self, golden_bundle: Path):
         """Every required check has status pass."""
@@ -117,6 +119,17 @@ class TestMutationRejection:
         report = verify.verify_run(str(bundle), public_key_path=str(PUBKEY_HEX))
         assert report.status == "fail"
 
+    def test_bundle_root_content_modified_fails_aggregate(self, golden_bundle: Path, tmp_path: Path):
+        bundle = _copy_golden(golden_bundle, tmp_path)
+        root = _load_json(bundle / "run-bundle-root.json")
+        root["bundle/timestamp"] = "tampered-after-seal"
+        _write_json(bundle / "run-bundle-root.json", root)
+        report = verify.verify_run(str(bundle), public_key_path=str(PUBKEY_HEX))
+        assert report.status == "fail"
+        check = next(c for c in report.checks if c["check/key"] == "bundle-root-hash")
+        assert check["check/status"] == "fail"
+        assert check["check/severity"] == "required"
+
     def test_signature_modified(self, golden_bundle: Path, tmp_path: Path):
         bundle = _copy_golden(golden_bundle, tmp_path)
         root = _load_json(bundle / "run-bundle-root.json")
@@ -146,6 +159,8 @@ class TestMutationRejection:
         # Overview self-hash recomputation detects the mismatch
         oh_check = next(c for c in report.checks if c["check/key"] == "overview-hash")
         assert oh_check["check/status"] == "fail"
+        assert oh_check["check/severity"] == "required"
+        assert report.status == "fail"
 
     def test_preflight_status_changed_fails(self, golden_bundle: Path, tmp_path: Path):
         """Changing preflight to fail triggers hard failure."""
@@ -195,7 +210,7 @@ class TestMutationRejection:
         bundle = _copy_golden(golden_bundle, tmp_path)
         (bundle / "anchors" / "anchor-cursor.json").unlink()
         report = verify.verify_run(str(bundle), public_key_path=str(PUBKEY_HEX))
-        assert report.status == "pass"
+        assert report.status == "pass-with-warnings"
 
 
 # ── Layer 3: structural edge cases ────────────────────────────────────────

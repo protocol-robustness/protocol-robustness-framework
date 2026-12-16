@@ -4,7 +4,7 @@ from pathlib import Path
 
 import sys
 
-_project_root = Path(__file__).resolve().parent.parent.parent
+_project_root = Path(__file__).resolve().parents[3]
 _scripts_root = _project_root / "scripts"
 if str(_scripts_root) not in sys.path:
     sys.path.insert(0, str(_scripts_root))
