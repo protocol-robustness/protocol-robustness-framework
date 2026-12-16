@@ -8,6 +8,7 @@
             [resolver-sim.contract-model.replay.checkpoints :as replay-checkpoints]
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.protocols.registry :as protocol-registry]
+            [resolver-sim.scenario.expectations :as expectations]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.node :as evidence-node]
             [resolver-sim.evidence.capture :as evcapture]
@@ -350,7 +351,8 @@
      :conflict-domain conflict-domain
      :conflict-with-seq conflict-with-seq
      :event-tags tags
-     :invariants-ok? true
+     :invariants-ok? nil
+     :invariant-status :not-evaluated
      :violations nil
      :world (proto/world-snapshot protocol world-before)
      :projection proj
@@ -396,7 +398,8 @@
                    :guard-context guard-context
                    :event-tags tags
                    :invariant-phase :temporal-rule
-                   :invariants-ok? true
+                   :invariants-ok? nil
+                   :invariant-status :not-evaluated
                    :violations nil
                    :world (proto/world-snapshot protocol world)
                    :projection proj
@@ -509,6 +512,18 @@
                         (check-transition-assurance protocol context world-t world-next event))
             assurance-violated? (boolean (and assurance (not (:ok? assurance))))
             violated? (or legacy-violated? assurance-violated?)
+            ;; Invariant status of THIS step. A rejected step or a step whose
+            ;; examination is disabled evaluated nothing: that is :not-evaluated,
+            ;; never "ok".
+            inv-status (cond
+                         (not ok?) :not-evaluated
+                         (not check-inv?) :not-evaluated
+                         violated? :failed
+                         :else :passed)
+            ;; Optional :checked key of adapter invariant results: the invariant
+            ;; ids the adapter actually evaluated on this step.
+            inv-checked (when (and ok? check-inv?)
+                          (into #{} (mapcat #(seq (:checked %))) [inv-single inv-trans]))
             all-violations (when violated?
                              (merge (when-not (:ok? inv-single) (:violations inv-single))
                                     (when-not (:ok? inv-trans) (:violations inv-trans))
@@ -601,9 +616,8 @@
                  :detail (:detail result)
                  :event-tags event-tags
                  :invariant-phase :post-event
-                 :invariants-ok? (if (and ok? check-inv?)
-                                   (and (:ok? inv-single) (:ok? inv-trans) (:ok? assurance true))
-                                   true)
+                 :invariants-ok? (case inv-status :passed true :failed false nil)
+                 :invariant-status inv-status
                  :violations all-violations
                  :transition-assurance (:result assurance)
                  :trace-metadata metadata
@@ -612,7 +626,8 @@
                  :projection proj
                  :projection-hash (:ctx/projection-hash projection-ctx)}
                 protocol-evidence
-                protocol-trace-extensions)
+                protocol-trace-extensions
+                (when (seq inv-checked) {:invariants-checked inv-checked}))
                :halted? violated?})))))))
 
 ;; ---------------------------------------------------------------------------
@@ -633,6 +648,107 @@
 (defn- persist-event-result! [options event trace-entry progress]
   (when-let [persist! (:execution/event-result-persist! options)]
     (persist! event trace-entry progress)))
+
+;; ---------------------------------------------------------------------------
+;; Qualification (GS-00A, fail-closed)
+;;
+;; Four separate result fields, never collapsed into one another:
+;;   :outcome                 execution completion
+;;   :expected-error-analysis expected-rejection comparison
+;;   :invariant-status /      invariant results (what was actually evaluated)
+;;   [:metrics :invariant-results]
+;;   :qualification           whether the run may be used as qualification
+;;                            evidence; true only on positive evidence.
+;; ---------------------------------------------------------------------------
+
+(defn- with-derived-invariant-results
+  "Metrics accumulation records only :fail. Add :pass for every invariant id an
+   adapter reported as checked (optional :checked key of its invariant results)
+   that never failed during the run."
+  [metrics trace]
+  (let [checked (into #{} (mapcat :invariants-checked) trace)]
+    (cond-> metrics
+      (seq checked)
+      (update :invariant-results
+              (fn [results]
+                (reduce (fn [acc id] (if (contains? acc id) acc (assoc acc id :pass)))
+                        (or results {})
+                        checked))))))
+
+(defn- run-invariant-status
+  "Aggregate per-step invariant statuses. :passed requires checks enabled, at
+   least one step that actually evaluated them, and no failed step; an empty or
+   disabled examination is :not-evaluated, never satisfied. `declared-ids` is the
+   adapter's InvariantCatalog declaration, or nil when it declares none."
+  [trace check-inv? declared-ids]
+  (let [by-status (frequencies (map #(:invariant-status % :not-evaluated) trace))
+        passed    (get by-status :passed 0)
+        failed    (get by-status :failed 0)]
+    {:status          (cond
+                        (not check-inv?) :not-evaluated
+                        (pos? failed)    :failed
+                        (pos? passed)    :passed
+                        :else            :not-evaluated)
+     :checks-enabled? (boolean check-inv?)
+     :steps           {:passed        passed
+                       :failed        failed
+                       :not-evaluated (get by-status :not-evaluated 0)}
+     :checked-ids     (into #{} (mapcat :invariants-checked) trace)
+     :declared-ids    declared-ids}))
+
+(defn- required-invariant-names [scenario]
+  (mapv (fn [req]
+          (let [n (if (map? req) (or (:invariant req) (:id req)) req)]
+            (if (keyword? n) n (keyword (str n)))))
+        (get-in scenario [:expectations :invariants])))
+
+(defn- qualify-run
+  "Decide whether a completed run may be used as qualification evidence.
+   Returns {:qualifies? :exploratory? :invariant-satisfaction-claim? :reasons}
+   plus the required-invariant statuses under :required (for the status map).
+
+   Exploratory modes stay available but are explicit: relaxed expected-error
+   enforcement, disabled invariant checking, or disabled expectation evaluation
+   where expectations are declared. They never qualify and never claim that
+   invariants were satisfied."
+  [{:keys [scenario outcome strict-errors? check-inv? evaluate-expectations?
+           expected-error-analysis invariant-status metrics trace]}]
+  (let [declared      (required-invariant-names scenario)
+        expectations? (boolean (or (seq (:expectations scenario))
+                                   (seq (:expected-outcomes scenario))))
+        required      (cond
+                        (empty? declared) {:ok? true :statuses {}}
+                        evaluate-expectations?
+                        (expectations/evaluate-invariants
+                         {:metrics metrics
+                          :trace trace
+                          :invariant-status invariant-status}
+                         (get-in scenario [:expectations :invariants]))
+                        :else {:ok? false
+                               :statuses (zipmap declared (repeat :not-evaluated))})
+        exploratory   (cond-> []
+                        (not strict-errors?)
+                        (conj :expected-errors-not-enforced)
+                        (not check-inv?)
+                        (conj :invariant-checking-disabled)
+                        (and expectations? (not evaluate-expectations?))
+                        (conj :expectations-evaluation-disabled))
+        blocking      (cond-> []
+                        (not= :pass outcome)
+                        (conj :execution-did-not-complete)
+                        (and strict-errors? (not (:ok? expected-error-analysis)))
+                        (conj :expected-error-mismatch)
+                        (not= :passed (:status invariant-status))
+                        (conj :invariants-not-satisfied)
+                        (not (:ok? required))
+                        (conj :required-invariants-not-satisfied))
+        reasons       (into exploratory blocking)]
+    {:qualifies? (empty? reasons)
+     :exploratory? (boolean (seq exploratory))
+     :invariant-satisfaction-claim? (and (= :passed (:status invariant-status))
+                                         (boolean (:ok? required)))
+     :reasons reasons
+     :required (:statuses required)}))
 
 (defn run-simulation-loop
   "INTERNAL KERNEL — execute the core simulation loop from a given world state
@@ -665,10 +781,30 @@
           (if open
             {:outcome :fail :scenario-id scenario-id :events-processed (count trace) :halt-reason :open-entities-at-end :detail {:open-entities (vec open)} :trace trace :metrics metrics :states states :world-checkpoints world-checkpoints :checkpoint-log checkpoint-log :diagnostics diagnostics :agents agents :protocol protocol :last-valid-world world}
             (let [expected-error-analysis (analysis/analyze-expected-errors scenario trace)
-                  expected-errors-mismatch? (and strict-expected-errors?
+                  ;; Strict by default: only an explicit `false` selects the
+                  ;; exploratory (non-strict) mode, which never qualifies.
+                  strict-errors? (not (false? strict-expected-errors?))
+                  expected-errors-mismatch? (and strict-errors?
                                                  (not (:ok? expected-error-analysis)))
                   outcome (if expected-errors-mismatch? :fail :pass)
-                  halt-reason (when expected-errors-mismatch? :expected-error-mismatch)]
+                  halt-reason (when expected-errors-mismatch? :expected-error-mismatch)
+                  metrics' (with-derived-invariant-results metrics trace)
+                  run-inv-status (run-invariant-status
+                                  trace check-inv?
+                                  (when (satisfies? proto/InvariantCatalog protocol)
+                                    (set (proto/invariant-ids protocol))))
+                  qualification (qualify-run
+                                 {:scenario scenario
+                                  :outcome outcome
+                                  :strict-errors? strict-errors?
+                                  :check-inv? check-inv?
+                                  :evaluate-expectations? (:evaluate-expectations?
+                                                           (or replay-flags replay-flags/default-replay-flags)
+                                                           true)
+                                  :expected-error-analysis expected-error-analysis
+                                  :invariant-status run-inv-status
+                                  :metrics metrics'
+                                  :trace trace})]
               ;; Temporal recording must follow expected-error analysis so the
               ;; persisted outcome equals the returned final replay outcome.
               (temporal/maybe-record-temporal! temporal-cfg temporal-enabled? scenario-id outcome world metrics trace)
@@ -685,8 +821,10 @@
                :events-processed (count trace)
                :halt-reason halt-reason
                :expected-error-analysis expected-error-analysis
+               :invariant-status (assoc run-inv-status :required (:required qualification))
+               :qualification (dissoc qualification :required)
                :trace trace
-               :metrics metrics
+               :metrics metrics'
                :states states
                :agents agents
                :protocol protocol
@@ -826,7 +964,10 @@
                                 :time batch-time
                                 :result (if post-ok? :ok :invariant-violated)
                                 :invariant-phase :post-batch
-                                :invariants-ok? post-ok?
+                                :invariants-ok? (when check-inv? post-ok?)
+                                :invariant-status (cond (not check-inv?) :not-evaluated
+                                                        post-ok? :passed
+                                                        :else :failed)
                                 :violations (when-not post-ok?
                                               (merge (when-not (:ok? post-single) (:violations post-single))
                                                      (when-not (:ok? post-trans) (:violations post-trans))))

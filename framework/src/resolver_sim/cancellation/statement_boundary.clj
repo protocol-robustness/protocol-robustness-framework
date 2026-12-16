@@ -10,8 +10,9 @@
 
    Timeline context (traced): in the current repository nothing constructs
    these statements or signs party commands outside tests; admission
-   (cancellation.admission/admit) is RETROSPECTIVE — it verifies an already
-   applied statement. A prospective model (signed intent → authorized
+   is RETROSPECTIVE — it verifies an already applied statement. The admission
+   stage is NOT implemented in this tree (no cancellation.admission namespace
+   exists here; the reference is historical). A prospective model (signed intent → authorized
    admission → verified transition → applied statement → receipt) is proposed
    architecture, not implemented code. See
    docs/cancellation/CANCELLATION_ARTIFACT_MAP.md §Timeline.
@@ -27,7 +28,7 @@
          ↓
      THIS statement boundary          (shape classification only)
          ↓
-     retrospective verification       (cancellation.admission/admit)
+     retrospective verification       (admission stage: not implemented here)
 
    GUARD ONLY — defines no schema, hash domain, registry entry, or version.
    Reachability: no production consumer currently feeds composition-shaped
@@ -72,7 +73,7 @@
    top-level fields are rejected (:boundary/unknown-statement-fields) — the
    operation validator alone does not provide that closure. Admission-style
    verification — reference resolution, authority, recomputation — belongs
-   exclusively to cancellation.admission and is NOT performed here."
+   to a separate admission stage that is NOT implemented in this tree and is NOT performed here."
   [candidate]
   (cond
     (not (map? candidate))
@@ -118,6 +119,6 @@
 (defn statement-structurally-accepted?
   "True iff the verdict accepted the candidate as an operation STATEMENT with
    structural-only assurance. Deliberately NOT named `admitted` — protocol
-   admission is cancellation.admission/admit, and :no-admissibility-claimed
+   admission is a separate, unimplemented stage, and :no-admissibility-claimed
    holds on every verdict this namespace produces."
   [verdict] (true? (:boundary/admitted? verdict)))

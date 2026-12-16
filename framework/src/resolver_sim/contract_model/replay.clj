@@ -330,6 +330,13 @@
   [entry]
   (execution/trace-entry->replay-event entry))
 
+(defn- resolve-strict-expected-errors
+  "Expected-error enforcement is strict unless the scenario explicitly sets
+   `:strict-expected-errors? false` (exploratory mode, never qualifying)."
+  [scenario]
+  (let [v (:strict-expected-errors? scenario)]
+    (if (nil? v) true (boolean v))))
+
 (defn replay-events
   "Replay a scenario and return trace + metrics.
 
@@ -445,7 +452,7 @@
                                world0)
               events (sort-by :seq (:events scenario))
               expected-errors-set (set (map expected-error-key (:expected-errors scenario [])))
-              strict-expected-errors? (boolean (:strict-expected-errors? scenario false))
+              strict-expected-errors? (resolve-strict-expected-errors scenario)
               options {:expected-errors-set expected-errors-set
                        :strict-expected-errors? strict-expected-errors?
                        :allow-open-entities? (:allow-open-entities? scenario)
@@ -712,7 +719,7 @@
                    (metrics/zero-metrics protocol
                                          (:metrics-profile resolved-replay-flags :protocol)))
         expected-errors-set (set (map expected-error-key (:expected-errors (:scenario options) [])))
-        strict-expected-errors? (boolean (:strict-expected-errors? (:scenario options) false))
+        strict-expected-errors? (resolve-strict-expected-errors (:scenario options))
         temporal-cfg (:temporal-evidence (:scenario options))
         temporal-enabled? (boolean (:enabled? temporal-cfg))
         run-id (or (:run-id options) (str scenario-id "-resume"))]

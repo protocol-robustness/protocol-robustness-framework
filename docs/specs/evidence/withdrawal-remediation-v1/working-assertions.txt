@@ -1,0 +1,69 @@
+ERROR in (ordinary-scenario-command-persists-eas-state-and-seals-package) (FileInputStream.java:-2)
+ERROR in (ordinary-scenario-command-persists-operator-timeout-self-service-liveness) (FileInputStream.java:-2)
+ERROR in (ordinary-scenario-command-seals-invalid-consent-rejections) (FileInputStream.java:-2)
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L110
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L111
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L112
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L117
+complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible L120
+challenge-stage-rejects-changed-adjudication-inputs L345
+challenge-stage-rejects-changed-adjudication-inputs L346
+challenge-stage-rejects-changed-adjudication-inputs L349
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L567
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L570
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L571
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L573
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L577
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L567
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L570
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L571
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L573
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L577
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L567
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L570
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L571
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L573
+ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence L577
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+ERROR in (ordinary-scenario-command-qualifies-stale-interaction-rejection) (FileInputStream.java:-2)
+ERROR in (ordinary-scenario-command-qualifies-unknown-independence-rejection) (FileInputStream.java:-2)
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L503
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L504
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L505
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L506
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L508
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L510
+ordinary-scenario-command-persists-quota-deficiency-diagnostic L511
+ERROR in (ordinary-scenario-command-persists-inconclusive-held-challenge) (FileInputStream.java:-2)
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L182
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L198
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L209
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L210
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L212
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L216
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L221
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L226
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L227
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L230
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L231
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L232
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L239
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L240
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L243
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L244
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L239
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L240
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L243
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L244
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L239
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L240
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L243
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L244
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L272
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L273
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L276
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L277
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L281
+registered-strict-suite-qualifies-positive-and-intended-negative-controls L285

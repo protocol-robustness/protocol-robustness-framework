@@ -98,6 +98,11 @@
    Returns updated ledger entry.
    opts: :subject/type, :stake/reason"
   [entity-id amount & [opts]]
+  (when-not (and (integer? amount) (not (neg? amount)))
+    (throw (ex-info "bond-stake amount must be a non-negative integer"
+                    {:reason :invalid-stake-amount
+                     :entity-id entity-id
+                     :amount amount})))
   (let [current (get-stake-amount entity-id)
         new-amount (+ current (bigint amount))
         entry {:stake/amount new-amount

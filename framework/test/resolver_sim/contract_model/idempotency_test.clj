@@ -16,6 +16,17 @@
         "duplicate operation should be no-op")
     (is (= :no-op-duplicate (get-in r2 [:extra :idempotency])))))
 
+(deftest apply-once-rejects-successful-result-without-world
+  (let [w0 {:counter 0 :keep "me"}
+        op-key [:demo :malformed 1]
+        malformed-fn (fn [_] {:ok true})]
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #"must carry a :world map"
+                          (idem/apply-once w0 op-key malformed-fn)))
+    (is (= {:counter 0 :keep "me"} w0)
+        "caller's world is untouched when the result is malformed")
+    (is (not (idem/applied? w0 op-key)))))
+
 (deftest apply-once-does-not-mark-failed-transition
   (let [w0 {:counter 0}
         op-key [:demo :fail 1]

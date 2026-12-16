@@ -1,0 +1,1161 @@
+
+Testing resolver-sim.protocols.research-withdrawal-test
+{:ts "2026-12-18T14:06:01.835032446Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+ERROR in (ordinary-scenario-command-persists-eas-state-and-seals-package) (FileInputStream.java:-2)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: java.io.FileNotFoundException: /tmp/eas-08-normal-command-13684751323366196227/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__22632.invokeStatic (research_withdrawal_test.clj:360)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:352)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:01.856648993Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+ERROR in (ordinary-scenario-command-persists-operator-timeout-self-service-liveness) (FileInputStream.java:-2)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: java.io.FileNotFoundException: /tmp/eas-operator-liveness-command-15475473221515234521/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__23082.invokeStatic (research_withdrawal_test.clj:628)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:620)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:01.871866786Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+ERROR in (ordinary-scenario-command-seals-invalid-consent-rejections) (FileInputStream.java:-2)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: java.io.FileNotFoundException: /tmp/eas-consent-rejection-command-3071641332231974011/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__23236$fn__23241.invoke (research_withdrawal_test.clj:731)
+    resolver_sim.protocols.research_withdrawal_test$fn__23236.invokeStatic (research_withdrawal_test.clj:730)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:721)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:01.956156371Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "d668c031b678719e1fa96f95b418a8973d4263835406a3219a977835ffe35956"}}
+{:ts "2026-12-18T14:06:02.032509828Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "08ca9e4352652925394772c6b2a9f88d73459361bd7c31ea75e4a87d15eb584c"}}
+{:ts "2026-12-18T14:06:02.121350603Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "e7e45fe52a6014b581478ed3203d71a9a86637cdafa158fcb32571d5fd1e7399"}}
+{:ts "2026-12-18T14:06:02.237068261Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "f7261dc22fe00e7e132e524ef0bf34dd4f6efd421f91022f46dd142dd0b02a30"}}
+{:ts "2026-12-18T14:06:02.311973577Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "05cab27b672330979283b37240c852cdc53b2e90256f3ec0dd543c0418e07b8d"}}
+{:ts "2026-12-18T14:06:02.415792446Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "5d5abc35f279a5331e88bbd531e4f99bb1ca677ab73c1ab81ba15a143e648cdb"}}
+{:ts "2026-12-18T14:06:02.506734662Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "de7ec1c5387507c4d82510097c7b29247b9a8ea5f695451116bfdc78feb1d3d2"}}
+{:ts "2026-12-18T14:06:02.817425470Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "faa40fe80545f3451c8108a0b75dd26d645de2a77569757b0fe1621c688cc4dd"}}
+{:ts "2026-12-18T14:06:03.134255187Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "ed1e4edce76e8c3de2203bc718f2d94242556647324fa253d7dcdca207146ef1"}}
+{:ts "2026-12-18T14:06:03.428142769Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "315b6652d646b304a1a2d5b3d83747e7cd31a7bac2ca9920fc63d9379b946cb5"}}
+{:ts "2026-12-18T14:06:03.712272517Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "ecb387caf5381da82cba7be99533926f795900a675bc29a19058e43db5ed8a46"}}
+{:ts "2026-12-18T14:06:04.038238587Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "42544ad880b471707f2d6fb39c96093a8baceeb6647be837755c6c37799d7ba2"}}
+{:ts "2026-12-18T14:06:04.300657578Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "0d0fe80dc48a9127da1c635d7be2b814671c065694e21bbae88d155c0d669b24"}}
+{:ts "2026-12-18T14:06:04.386253953Z", :level :info, :message "scenario/end", :context {:id "eas-08-complete-withdrawal-and-challenge", :outcome :pass, :ctx/scenario-id "eas-08-complete-withdrawal-and-challenge", :ctx/run-id "eas-08-reference"}}
+{:ts "2026-12-18T14:06:04.389283040Z", :level :info, :message "scenario/start", :context {:id "eas-08-complete-withdrawal-and-challenge", :ctx/scenario-id "eas-08-complete-withdrawal-and-challenge", :ctx/run-id "eas-08-reference"}}
+{:ts "2026-12-18T14:06:08.117376461Z", :level :warn, :message ":dirty-working-copy", :context {:message "Including dirty-diff-hash in cursor-data"}}
+{:ts "2026-12-18T14:06:08.118574804Z", :level :info, :message ":chain-cursor-written", :context {:file "chain-cursor-final.json", :seq 13, :signed? false}}
+{:ts "2026-12-18T14:06:08.474093888Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "d24bab9bbd8e4521a73457959f9c2b45c9407e25d6ac3306bcfa01f981194a9e"}}
+{:ts "2026-12-18T14:06:08.544049562Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "4b27ca637a5037490d9964fcea82af811f5ba1e4e54938f877578832412122ed"}}
+{:ts "2026-12-18T14:06:08.634325352Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "00a814c1f49de8cc109ec5a16b6887c13191a6be28839932174b5e74a20879e8"}}
+{:ts "2026-12-18T14:06:08.711473159Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "63236237f9303c998f7ee1346c38a9eab740cfa8496e25f86aac72530caffab2"}}
+{:ts "2026-12-18T14:06:08.754808720Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "aa482d108593e95d63c66d93647e4915cf9980ca6a4198525661bc989dbfc9af"}}
+{:ts "2026-12-18T14:06:08.803850130Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "71283a1789af5dd3670977d32a6c51cd96e144a9fac88b3f00b1eaca11af0a6f"}}
+{:ts "2026-12-18T14:06:08.848031590Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "0d249a5c38c73dd514948941d47cb9152acb11bb7899cdcb35d04304ef43d9c3"}}
+{:ts "2026-12-18T14:06:09.032500887Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "6bb50da4d9334d8fe43457d7d0694fcfec9e87fa2933ec71e515b790eb6bf8e1"}}
+{:ts "2026-12-18T14:06:09.183564446Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "e2272512ebded0da73b4452e813347e7fd86279cb37ca40bacf8480ddbea6697"}}
+{:ts "2026-12-18T14:06:09.337297393Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "928ca3891e1b56ca1f690ac3ddd85915667a957820ea5821c7d149e6623a348c"}}
+{:ts "2026-12-18T14:06:09.515329321Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "fb234bda52d5d70e7a756b4db01a63e4ff8de41c1185f32ddd7878ef13a39b67"}}
+{:ts "2026-12-18T14:06:09.738235555Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "69cdd2505e2b3d350d4b26804b327a427a0b56268679f6da4d4adcda34c4ebc8"}}
+{:ts "2026-12-18T14:06:09.983121380Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "7cefde1929d9b0e34803b0a9c497b42c75c528ad4afebc3212ee0a7477e95c45"}}
+{:ts "2026-12-18T14:06:10.059432726Z", :level :info, :message "scenario/end", :context {:id "eas-08-complete-withdrawal-and-challenge", :outcome :pass, :ctx/scenario-id "eas-08-complete-withdrawal-and-challenge", :ctx/run-id "eas-08-independent-reproduction"}}
+
+FAIL in (complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible) (research_withdrawal_test.clj:110)
+normal replay records each allocation, reproduction, payout and challenge transition
+expected: (= :accepted (get-in workflow [:responsibility/consent :status]))
+  actual: (not (= :accepted nil))
+
+FAIL in (complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible) (research_withdrawal_test.clj:111)
+normal replay records each allocation, reproduction, payout and challenge transition
+expected: (= 1 (get-in workflow [:responsibility/consent :history/sequence]))
+  actual: (not (= 1 nil))
+
+FAIL in (complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible) (research_withdrawal_test.clj:112)
+normal replay records each allocation, reproduction, payout and challenge transition
+expected: (ref/valid-sha256-ref? (get-in workflow [:responsibility/consent :decision/root]))
+  actual: (not (ref/valid-sha256-ref? nil))
+
+FAIL in (complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible) (research_withdrawal_test.clj:117)
+normal replay records each allocation, reproduction, payout and challenge transition
+expected: (= 3 (count relationships))
+  actual: (not (= 3 0))
+
+FAIL in (complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible) (research_withdrawal_test.clj:120)
+normal replay records each allocation, reproduction, payout and challenge transition
+expected: (= 900 (:relationship/valid-until (nth relationships 2)))
+  actual: (not (= 900 nil))
+
+FAIL in (complete-withdrawal-and-challenge-replay-is-persisted-and-reproducible) (research_withdrawal_test.clj:142)
+normal replay records each allocation, reproduction, payout and challenge transition
+expected: (= {:challenger/opening 500, :challenger/after-post 400, :challenger/closing 500, :reserve/closing 0, :bond/held 0} (:accounting workflow))
+  actual: (not (= {:challenger/opening 500, :challenger/after-post 400, :challenger/closing 500, :reserve/closing 0, :bond/held 0} {:challenger {:opening 500, :after-post 400, :closing 500}, :reserve {:closing 0}}))
+{:ts "2026-12-18T14:06:10.123625592Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "4d1048ad09e3cd149dfd0074fa25eb85a20053ff767144dce1c6889f1fc0557a"}}
+{:ts "2026-12-18T14:06:10.124383913Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.134057866Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "8a4750286267755fc74e17dedaa42f5709453d3f0ebc31c0a3f4ef38a59a1073", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.164313646Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "bbb51267ca1d16b5d09e67fcf3c67825a4084a69b0a4a4f44d3728fc04f02765"}}
+{:ts "2026-12-18T14:06:10.165268032Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.175561771Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "a2834551e2c535be4b3e11907720e1b5032998fc3c5c96557a95b98c830b7c0d", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.212972203Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "6ce4aebd36f091ac438abb66798a443b6e0048218c31dd6c52d40a2d752d4379"}}
+{:ts "2026-12-18T14:06:10.213797493Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.222435834Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "afb6e8871dcf14c5345f6fec1f1b1745c51ba5c8f880d666114e0fdced945e9b", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.241718354Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "ac4e8cf843b41923d1b6ee78f4beb7407a8b817fb8211c51112e1dca2f6c03ef"}}
+{:ts "2026-12-18T14:06:10.242437511Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.248535891Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "55ae01f282d9058dfcc869ab27d7eb129f1aa37e7ce653a2d200145084f212c6", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.270464095Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "32e82625cf53310941cc0f7de34aa633514e2bb6c7f0fdfd2e9f55c65ab0613a"}}
+{:ts "2026-12-18T14:06:10.271103368Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.278693403Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "5e37988639b3e862c00beb792ab9c5d83194ec3a7f5a50f61d2de7a792ba0fb3", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.304982963Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "242a7e5235ae7a15f681ceac1023e2657c810ba786e270f17c5ca79f630c366a"}}
+{:ts "2026-12-18T14:06:10.305640902Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.313987776Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "976c69ccd8f3e3b1f9b10b253efb9876c54df54a1af18c96488273bcb074750b", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.343700517Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "fab220e9e302ed4d35dcb5914f07be5f2d51b9f0241404816db02b95d7a3093c"}}
+{:ts "2026-12-18T14:06:10.344441996Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.354433005Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "7b336e1acb80a75e928158a45847e0ad45ebc3118a10625a8926840eef5b873e", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.492806519Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "41666b3a44e1fe67f4dce35a078155ae78f1c0b53426c8e0892a8d112b17efdf"}}
+{:ts "2026-12-18T14:06:10.493848744Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b701deb583915d2023bef860759efe09c4b6900f5adab8185b2b524ac733c319", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.517975104Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "11f5147eed3fecb4bfe749649173b8ecc5a372a9297bdb75a0339b82a315ce14", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.631894450Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "304f4c4089a1f106b84fcbf769da9e4ba2cfcbaaa094c26d2c90c6dfd5324ea6"}}
+{:ts "2026-12-18T14:06:10.632587907Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "0eed1819c8c4352223ff803100cfae046d99bc2fd9a2aba23828f357253646af", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.652588202Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "95289c0deab9e8250c8883b41f920fb0ca44474d0ad2366c405efbda899bf440", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.771351848Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "1f60847dfd6566e2cf9f3b3dc0afcee0b741a908966453fbf58196914146f913"}}
+{:ts "2026-12-18T14:06:10.772099459Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "2026dfc2ec42d1935e564e1fb43207e75b07dc4c9d731cb326995bcc70b86e57", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.798260473Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "a10c794475d5bcc0ff3a7453234ad9111851a18a161415fa0d0c2f07cea23afd", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:10.931274350Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "238fd4bc02984919f52ecfb7c458d117c96c124706a90c0200eabb8cf08e172e"}}
+{:ts "2026-12-18T14:06:10.931940385Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c2e614b3805fb85a2ea8f663e724fed4a4aa95acde3161619e4b3f6ca21389c3", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:10.980259553Z", :level :info, :message "scenario/end", :context {:id "eas-08-complete-withdrawal-and-challenge", :outcome :fail, :ctx/scenario-id "eas-08-complete-withdrawal-and-challenge", :ctx/run-id "eas-challenge-stage-input-mismatch"}}
+
+FAIL in (challenge-stage-rejects-changed-adjudication-inputs) (research_withdrawal_test.clj:345)
+expected: (= :pass (:outcome result))
+  actual: (not (= :pass :fail))
+
+FAIL in (challenge-stage-rejects-changed-adjudication-inputs) (research_withdrawal_test.clj:346)
+expected: (= [{:seq 10, :action "research-challenge-adjudicate", :error :research-challenge-adjudication-invalid}] (get-in result [:expected-error-analysis :matched]))
+  actual: (not (= [{:seq 10, :action "research-challenge-adjudicate", :error :research-challenge-adjudication-invalid}] []))
+
+FAIL in (challenge-stage-rejects-changed-adjudication-inputs) (research_withdrawal_test.clj:349)
+expected: (= :admitted (:workflow/stage after))
+  actual: (not (= :admitted :adjudicated))
+{:ts "2026-12-18T14:06:10.992641228Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:567)
+expected: (= :completed (:command/status result))
+  actual: (not (= :completed :failed))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:570)
+expected: (= :pass (:scenario/outcome result))
+  actual: (not (= :pass :unknown))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:571)
+expected: (= "research-accounting-review" (get-in rejected [:inputs :event/action]))
+  actual: (not (= "research-accounting-review" nil))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:573)
+expected: (= "research-transition-rejected" (get-in rejected [:calculation :error]))
+  actual: (not (= "research-transition-rejected" nil))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:577)
+expected: (= 8 (count event-files))
+  actual: (not (= 8 0))
+
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+expected: (= "completed" (:lifecycle_status (json/read-str (slurp (io/file run-root "completion.json")) :key-fn keyword)))
+  actual: java.io.FileNotFoundException: /tmp/eas-08-accounting-evidence-rejection-3721849901629619437/run/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__22894$fn__22909.invoke (research_withdrawal_test.clj:580)
+    resolver_sim.protocols.research_withdrawal_test$fn__22894.invokeStatic (research_withdrawal_test.clj:561)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:519)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:11.005422647Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:567)
+expected: (= :completed (:command/status result))
+  actual: (not (= :completed :failed))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:570)
+expected: (= :pass (:scenario/outcome result))
+  actual: (not (= :pass :unknown))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:571)
+expected: (= "research-accounting-review" (get-in rejected [:inputs :event/action]))
+  actual: (not (= "research-accounting-review" nil))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:573)
+expected: (= "research-transition-rejected" (get-in rejected [:calculation :error]))
+  actual: (not (= "research-transition-rejected" nil))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:577)
+expected: (= 8 (count event-files))
+  actual: (not (= 8 0))
+
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+expected: (= "completed" (:lifecycle_status (json/read-str (slurp (io/file run-root "completion.json")) :key-fn keyword)))
+  actual: java.io.FileNotFoundException: /tmp/eas-08-accounting-evidence-rejection-12187059211657529903/run/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__22894$fn__22909.invoke (research_withdrawal_test.clj:580)
+    resolver_sim.protocols.research_withdrawal_test$fn__22894.invokeStatic (research_withdrawal_test.clj:561)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:519)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:11.029841407Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:567)
+expected: (= :completed (:command/status result))
+  actual: (not (= :completed :failed))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:570)
+expected: (= :pass (:scenario/outcome result))
+  actual: (not (= :pass :unknown))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:571)
+expected: (= "research-accounting-review" (get-in rejected [:inputs :event/action]))
+  actual: (not (= "research-accounting-review" nil))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:573)
+expected: (= "research-transition-rejected" (get-in rejected [:calculation :error]))
+  actual: (not (= "research-transition-rejected" nil))
+
+FAIL in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (research_withdrawal_test.clj:577)
+expected: (= 8 (count event-files))
+  actual: (not (= 8 0))
+
+ERROR in (ordinary-scenario-command-rejects-missing-substituted-or-unreadable-accounting-evidence) (FileInputStream.java:-2)
+expected: (= "completed" (:lifecycle_status (json/read-str (slurp (io/file run-root "completion.json")) :key-fn keyword)))
+  actual: java.io.FileNotFoundException: /tmp/eas-08-accounting-evidence-rejection-12233800694987204477/run/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__22894$fn__22909.invoke (research_withdrawal_test.clj:580)
+    resolver_sim.protocols.research_withdrawal_test$fn__22894.invokeStatic (research_withdrawal_test.clj:561)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:519)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:11.044346736Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+ERROR in (ordinary-scenario-command-qualifies-stale-interaction-rejection) (FileInputStream.java:-2)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: java.io.FileNotFoundException: /tmp/eas-stale-interaction-command-2545930593044567635/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__23158.invokeStatic (research_withdrawal_test.clj:677)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:669)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:11.054001131Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+ERROR in (ordinary-scenario-command-qualifies-unknown-independence-rejection) (FileInputStream.java:-2)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: java.io.FileNotFoundException: /tmp/eas-unknown-independence-command-5971369321927419087/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__23197.invokeStatic (research_withdrawal_test.clj:703)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:695)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:11.067561211Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "2e49ebffbc22a4409e656c2e171c00160e3d6c0f0df654525f757239d2f486e9"}}
+{:ts "2026-12-18T14:06:11.068194032Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:11.085059187Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "4e7f0143b4509af08394fa4335c7abea40954d663e88d27fecd1c63f4c85c263"}}
+{:ts "2026-12-18T14:06:11.085721424Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:11.103899050Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "cb1c14d547452954da5676c0c927f1141634a83053608cc4caf74b966aa5d70e"}}
+{:ts "2026-12-18T14:06:11.123950472Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "e499ba5ac7410db7ae7d2b869faf4263d30bf84731f0b536cf08ed8eacac9105"}}
+{:ts "2026-12-18T14:06:11.124672885Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:11.152862872Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "94608d5f73874cc172a590a71501ed5a762f6582e3a5af8a7476997837cc0aff"}}
+{:ts "2026-12-18T14:06:11.153630050Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:11.187095773Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "e0e3e2a25e86bee40c724a50805f3c137cdcd247419d74382cae7663925826fa"}}
+{:ts "2026-12-18T14:06:11.197113213Z", :level :info, :message "scenario/end", :context {:id "eas-08-withdrawal-after-operator-timeout", :outcome :pass, :ctx/scenario-id "eas-08-withdrawal-after-operator-timeout", :ctx/run-id "wd-13-wrong-actor"}}
+{:ts "2026-12-18T14:06:11.206647980Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "72581957e74b2e54f52a787aaec102d98d295640938bfddbd630fde7d23411bd"}}
+{:ts "2026-12-18T14:06:11.207320837Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:11.210790547Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "7eda654e1f25f866df0371492f6f848f43d51664f9e44f3d19ff80821b566ba5", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:11.220633023Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "b7fc43041fe26ebab62723e0173853ef7552e7137ba7f4af528d25f87ebf60c5"}}
+{:ts "2026-12-18T14:06:11.221198675Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:11.225056358Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "f37f2dd6ee4ce389fa01662a8b2b87e9ab6fe3c4c3ba763d54b3177f06f7f708", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:11.238081063Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "103b87f04101452d96bd97e3dd42d356bd39560275f351f6f1aed4b7884bedbb"}}
+{:ts "2026-12-18T14:06:11.248499581Z", :level :info, :message "scenario/end", :context {:id "eas-08-withdrawal-after-operator-timeout", :outcome :pass, :ctx/scenario-id "eas-08-withdrawal-after-operator-timeout", :ctx/run-id "wd-13-outside-delay-bound"}}
+{:ts "2026-12-18T14:06:11.258825812Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+FAIL in (ordinary-scenario-command-persists-quota-deficiency-diagnostic) (research_withdrawal_test.clj:503)
+expected: (= :completed (:command/status result))
+  actual: (not (= :completed :failed))
+
+FAIL in (ordinary-scenario-command-persists-quota-deficiency-diagnostic) (research_withdrawal_test.clj:504)
+expected: (= :pass (:scenario/outcome result))
+  actual: (not (= :pass :unknown))
+
+FAIL in (ordinary-scenario-command-persists-quota-deficiency-diagnostic) (research_withdrawal_test.clj:505)
+expected: (= 11 (count event-files))
+  actual: (not (= 11 0))
+
+FAIL in (ordinary-scenario-command-persists-quota-deficiency-diagnostic) (research_withdrawal_test.clj:506)
+expected: (= "research-challenge-adjudicate" (get-in rejected [:inputs :event/action]))
+  actual: (not (= "research-challenge-adjudicate" nil))
+
+FAIL in (ordinary-scenario-command-persists-quota-deficiency-diagnostic) (research_withdrawal_test.clj:508)
+expected: (= "research-challenge-adjudication-invalid" (get-in rejected [:calculation :error]))
+  actual: (not (= "research-challenge-adjudication-invalid" nil))
+
+FAIL in (ordinary-scenario-command-persists-quota-deficiency-diagnostic) (research_withdrawal_test.clj:510)
+expected: (= "contested-unresolved" (:ratification/status diagnostic))
+  actual: (not (= "contested-unresolved" nil))
+
+FAIL in (ordinary-scenario-command-persists-quota-deficiency-diagnostic) (research_withdrawal_test.clj:511)
+expected: (= {:required 1, :approved 0} (get-in diagnostic [:ratification/organisation-approval-counts :organisation/b]))
+  actual: (not (= {:required 1, :approved 0} nil))
+{:ts "2026-12-18T14:06:11.273000448Z", :level :error, :message ":scenario-phase-failed", :context {:phase :execute, :error "Could not locate resolver_sim/io/scenario_runner__init.class, resolver_sim/io/scenario_runner.clj or resolver_sim/io/scenario_runner.cljc on classpath. Please check that namespaces with dashes use underscores in the Clojure file name.", :data nil}}
+
+ERROR in (ordinary-scenario-command-persists-inconclusive-held-challenge) (FileInputStream.java:-2)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: java.io.FileNotFoundException: /tmp/eas-held-command-1260930189197920858/completion.json (No such file or directory)
+ at java.io.FileInputStream.open0 (FileInputStream.java:-2)
+    java.io.FileInputStream.open (FileInputStream.java:213)
+    java.io.FileInputStream.<init> (FileInputStream.java:152)
+    clojure.java.io$fn__11655.invokeStatic (io.clj:232)
+    clojure.java.io/fn (io.clj:232)
+    clojure.java.io$fn__11607$G__11561__11614.invoke (io.clj:72)
+    clojure.java.io$fn__11629.invokeStatic (io.clj:168)
+    clojure.java.io/fn (io.clj:168)
+    clojure.java.io$fn__11568$G__11557__11575.invoke (io.clj:72)
+    clojure.java.io$reader.invokeStatic (io.clj:105)
+    clojure.java.io$reader.doInvoke (io.clj:89)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    clojure.lang.AFn.applyToHelper (AFn.java:154)
+    clojure.lang.RestFn.applyTo (RestFn.java:135)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.core$slurp.invokeStatic (core.clj:7089)
+    clojure.core$slurp.doInvoke (core.clj:7089)
+    clojure.lang.RestFn.invoke (RestFn.java:413)
+    resolver_sim.protocols.research_withdrawal_test$fn__23026.invokeStatic (research_withdrawal_test.clj:594)
+    resolver_sim.protocols.research_withdrawal_test/fn (research_withdrawal_test.clj:586)
+    clojure.test$test_var$fn__9894.invoke (test.clj:717)
+    clojure.test$test_var.invokeStatic (test.clj:717)
+    clojure.test$test_var.invoke (test.clj:708)
+    clojure.test$test_vars$fn__9920$fn__9925.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars$fn__9920.invoke (test.clj:735)
+    clojure.test$default_fixture.invokeStatic (test.clj:687)
+    clojure.test$default_fixture.invoke (test.clj:683)
+    clojure.test$test_vars.invokeStatic (test.clj:731)
+    clojure.test$test_all_vars.invokeStatic (test.clj:737)
+    clojure.test$test_ns.invokeStatic (test.clj:758)
+    clojure.test$test_ns.invoke (test.clj:743)
+    clojure.core$map$fn__5954.invoke (core.clj:2772)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:89)
+    clojure.lang.LazySeq.seq (LazySeq.java:106)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1810)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    clojure.test$run_tests.invokeStatic (test.clj:768)
+    clojure.test$run_tests.doInvoke (test.clj:768)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    user$eval23342.invokeStatic (NO_SOURCE_FILE:1)
+    user$eval23342.invoke (NO_SOURCE_FILE:1)
+    clojure.lang.Compiler.eval (Compiler.java:7700)
+    clojure.lang.Compiler.eval (Compiler.java:7655)
+    clojure.core$eval.invokeStatic (core.clj:3232)
+    clojure.main$eval_opt.invokeStatic (main.clj:489)
+    clojure.main$eval_opt.invoke (main.clj:483)
+    clojure.main$initialize.invokeStatic (main.clj:509)
+    clojure.main$null_opt.invokeStatic (main.clj:543)
+    clojure.main$null_opt.invoke (main.clj:540)
+    clojure.main$main.invokeStatic (main.clj:665)
+    clojure.main$main.doInvoke (main.clj:617)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.lang.Var.applyTo (Var.java:707)
+    clojure.main.main (main.java:40)
+{:ts "2026-12-18T14:06:11.285605289Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "1ecc90a20e4563d7da37a7ecaf0c341ce5785fa9e3befa2ab78cfb4966b98d75"}}
+{:ts "2026-12-18T14:06:11.301370359Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "bfe953acb0d305c8fd5389ff1005efe051d7a85b5eb40d79240963cec7a0d1c9"}}
+{:ts "2026-12-18T14:06:11.320559491Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "0dc6fe875476e30ca246fda6b547d4d32a19ddc1a0328d62c35b9c78de31b454"}}
+{:ts "2026-12-18T14:06:11.343733960Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "7de82d6ba1d0e482f1847aa9a9440abf40d5930d26a19614454dd6411d93c867"}}
+{:ts "2026-12-18T14:06:11.377760806Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "b8ae37303aa364485f07765bc6da17fe37f594ac205c50a5f1ef6a256b4b72fd"}}
+{:ts "2026-12-18T14:06:11.415263715Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "82eca7746d94e27303e7bd2d391b2bda369093ce4229a427d4d40f9cefb32e4c"}}
+{:ts "2026-12-18T14:06:11.428261288Z", :level :info, :message "scenario/end", :context {:id "eas-08-withdrawal-after-operator-timeout", :outcome :pass, :ctx/scenario-id "eas-08-withdrawal-after-operator-timeout", :ctx/run-id "eas-08-operator-accountability"}}
+{:ts "2026-12-18T14:06:11.429373777Z", :level :info, :message "scenario/start", :context {:id "eas-08-withdrawal-after-operator-timeout", :ctx/scenario-id "eas-08-withdrawal-after-operator-timeout", :ctx/run-id "eas-08-operator-accountability"}}
+{:ts "2026-12-18T14:06:14.843426894Z", :level :warn, :message ":dirty-working-copy", :context {:message "Including dirty-diff-hash in cursor-data"}}
+{:ts "2026-12-18T14:06:14.844654122Z", :level :info, :message ":chain-cursor-written", :context {:file "chain-cursor-final.json", :seq 6, :signed? false}}
+{:ts "2026-12-18T14:06:14.869167523Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "98ca75242949db31b616177a2f8102158d65686bd52ee2a44fbc91df055cbf2c"}}
+{:ts "2026-12-18T14:06:14.869720832Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:14.875070229Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "8a4750286267755fc74e17dedaa42f5709453d3f0ebc31c0a3f4ef38a59a1073", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:14.891076861Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "3fcc7a8bcec58d83cd5f82d89de5b5805f2ebafce6de063a9adf5b3efe69f5f4"}}
+{:ts "2026-12-18T14:06:14.891635159Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:14.897008853Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "a2834551e2c535be4b3e11907720e1b5032998fc3c5c96557a95b98c830b7c0d", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:14.913792181Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "66e58641960e9af71e9a57dfb936245eb7bc18775383f9441fa7310fa69a607e"}}
+{:ts "2026-12-18T14:06:14.914346081Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:14.920145148Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "afb6e8871dcf14c5345f6fec1f1b1745c51ba5c8f880d666114e0fdced945e9b", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:14.939960910Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "dd149de191b0e64765aadaf2e047b82f4289766e650bc793a2e4eb84f89284a6"}}
+{:ts "2026-12-18T14:06:14.940561579Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:14.948115435Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "55ae01f282d9058dfcc869ab27d7eb129f1aa37e7ce653a2d200145084f212c6", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:14.972837795Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "29143749a433fe8894c5c7537a83527cc48769925feaf1b74da545b45d88e3a9"}}
+{:ts "2026-12-18T14:06:14.973794927Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:14.982503983Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "5e37988639b3e862c00beb792ab9c5d83194ec3a7f5a50f61d2de7a792ba0fb3", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:15.010046682Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "31085735336772dd74dc632893d507303d9200fbcf349b8b15c5da5d21626b62"}}
+{:ts "2026-12-18T14:06:15.010649495Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:15.018998332Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "976c69ccd8f3e3b1f9b10b253efb9876c54df54a1af18c96488273bcb074750b", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:15.049380865Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "86d15023a3d0ac0f72ef3c45a2c53fedd576cc1698960bd57860070d60f7f90a"}}
+{:ts "2026-12-18T14:06:15.050080574Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:15.060176163Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "7b336e1acb80a75e928158a45847e0ad45ebc3118a10625a8926840eef5b873e", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:15.187772212Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "e6b1dc98b9e8b111688c1342912eb81f1ac132eb617d1e1b42bb624e5231d00f"}}
+{:ts "2026-12-18T14:06:15.188467262Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b701deb583915d2023bef860759efe09c4b6900f5adab8185b2b524ac733c319", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:15.211823959Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "11f5147eed3fecb4bfe749649173b8ecc5a372a9297bdb75a0339b82a315ce14", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:15.316877278Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "0ed8d61ec9e7d0a4de4259a775caf2ddc7eb711fba7469345d295f2b3b13ac72"}}
+{:ts "2026-12-18T14:06:15.317618226Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "0eed1819c8c4352223ff803100cfae046d99bc2fd9a2aba23828f357253646af", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:15.339147096Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "95289c0deab9e8250c8883b41f920fb0ca44474d0ad2366c405efbda899bf440", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:15.469235253Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "b694d6fee739651a45cc68dad6f106ea03beb39bcded6f9d3692339cbecdcd76"}}
+{:ts "2026-12-18T14:06:15.469797790Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "2026dfc2ec42d1935e564e1fb43207e75b07dc4c9d731cb326995bcc70b86e57", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:15.494502206Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "a10c794475d5bcc0ff3a7453234ad9111851a18a161415fa0d0c2f07cea23afd", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:15.638732888Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "92f891ca311f507a0c8293af450ac5767d3cad940b7bd948a419a2e1547bd031"}}
+{:ts "2026-12-18T14:06:15.639317276Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c2e614b3805fb85a2ea8f663e724fed4a4aa95acde3161619e4b3f6ca21389c3", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:15.671334968Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "2e4b6f5fe341bc953eea72b91a7e9bb531201d75ecd662a00ed6c5fa00cac063", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:15.856921402Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "af217b60c3ef538c6a7a50dc91de7f9936781fcebd2ee38cbbd2f4bd3643517e"}}
+{:ts "2026-12-18T14:06:15.857521129Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "93f31954afe07ea9e24dafd8d409f27fece24465cdd155162310ff7e8a488469", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:15.903435625Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "9d5969db714848eb03d793a2a4a982d6e86bb4070197eb679721d0524dc6d40f", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:16.107115243Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "3f941d6295cacfa15a76c9189c616cab2d2432031c5568127d28016f4001bb97"}}
+{:ts "2026-12-18T14:06:16.108075651Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "0bbe40898ec0896e3868de2ab6e44fb091abf7c657625be16bf84f1f1e89cca8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.163581963Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "1729b9c20e5ce3012e3f8f576e47e34ce9c65f96509ec0dbbe525e0fa2721fef", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:16.188638262Z", :level :info, :message "scenario/end", :context {:id "eas-08-complete-withdrawal-and-challenge", :outcome :pass, :ctx/scenario-id "eas-08-complete-withdrawal-and-challenge", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:16.200919755Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "a3e246b6e8140a7eb4502a2fe3cfeeaf50141df6503e9e8f7e5a9d55ff777e86"}}
+{:ts "2026-12-18T14:06:16.201637279Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.219741604Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "d47e42ba11575c34bc26116fb784ad3bd100e0ae0ed59bd7867654df294ff7ae"}}
+{:ts "2026-12-18T14:06:16.220249667Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.245894823Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "8a6db7f02ef91d65a74ee91e76ca353393589bdb4799b612671a15ed9b32f80b"}}
+{:ts "2026-12-18T14:06:16.246509209Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.273206179Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "738816da80cd76b1638394f3122655ee9869a7c47620c1947dd46fb0d9698177"}}
+{:ts "2026-12-18T14:06:16.273760660Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.304659120Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "bb52a097bd80ff016f53a7603ad67beae4c775588f3c7ed058cdac691e235644"}}
+{:ts "2026-12-18T14:06:16.305128227Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.421008365Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "00e6ddc7e53dbefa299e475057a19a814d8f0532dcc92d326448cd1d1857c567"}}
+{:ts "2026-12-18T14:06:16.421589437Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.532068789Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "aea7fe69cecce6b5bf78364a4e7b857211bc2b0ce0a21c499df04679757b167b"}}
+{:ts "2026-12-18T14:06:16.532977248Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.675223733Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "328d7acc98b09279726f83415fa7ba139450cb06d1fd90292e702931ac048c60"}}
+{:ts "2026-12-18T14:06:16.675990299Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b701deb583915d2023bef860759efe09c4b6900f5adab8185b2b524ac733c319", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.871776883Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "f483c03cedd151bfc03ff12255b0fec3dfa59fcba60a0f98eededa708e21cce0"}}
+{:ts "2026-12-18T14:06:16.872498634Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "0eed1819c8c4352223ff803100cfae046d99bc2fd9a2aba23828f357253646af", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.937313178Z", :level :info, :message "scenario/end", :context {:id "eas-08-withdrawal-challenge-forfeit", :outcome :pass, :ctx/scenario-id "eas-08-withdrawal-challenge-forfeit", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:16.949669845Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "034325cb0eb1263758b0d822a46e5fa32651845f4b0b0b0158bdd8f69f0e06e2"}}
+{:ts "2026-12-18T14:06:16.950138041Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.970224049Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "4f81d08466e2f15e7be93d0bf0203008f902a310e2f7efd254da6bbddbbaf5ab"}}
+{:ts "2026-12-18T14:06:16.970819769Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:16.993418536Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "fc707d1632c8c1aedb52750550c7ad8be760067c6105eb13e3baedf15a6e35b5"}}
+{:ts "2026-12-18T14:06:16.994118967Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.021616358Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "fd88878d7ac01c47de89f8b0f14341bd9260baf7dd182a9c4e70c1dc915662b6"}}
+{:ts "2026-12-18T14:06:17.022158866Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.054416517Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "2631311a6bad37ef9b2f4cdc3f1eb56f5b1d1eff13a83c14d06c522a4217e41b"}}
+{:ts "2026-12-18T14:06:17.054983252Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.175060681Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "19ceb2fc98bd7a6d5c52975b557abb7f9e8757ab86e1f591fdf53564a7d59a5e"}}
+{:ts "2026-12-18T14:06:17.175744290Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.324711355Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "1c6c404e0288672e821b68bfabc8fc00f36277a12c3004a3b4884a92648df347"}}
+{:ts "2026-12-18T14:06:17.325539350Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.500912939Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "edc3b8849ae7a69d610cf4cac51d2ad197503f696595239903a99223fe933f88"}}
+{:ts "2026-12-18T14:06:17.501639639Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b701deb583915d2023bef860759efe09c4b6900f5adab8185b2b524ac733c319", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.717012144Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "ebc246b704a36be2368fb168f67a11daede39ec3e8f6e7ead6d40e04e6fff3ac"}}
+{:ts "2026-12-18T14:06:17.717975527Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "0eed1819c8c4352223ff803100cfae046d99bc2fd9a2aba23828f357253646af", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.797586768Z", :level :info, :message "scenario/end", :context {:id "eas-08-withdrawal-challenge-held-inconclusive", :outcome :pass, :ctx/scenario-id "eas-08-withdrawal-challenge-held-inconclusive", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:17.810235003Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "fb462a58feb5b72eafadcc3bed1e7a970eb679eaee4f12aa38e402ee12d1af02"}}
+{:ts "2026-12-18T14:06:17.810802699Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.827906440Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "22d24d8bfe862378b3a38be576414453b7f55712103903b4bb7bf05fb6f5a3ac"}}
+{:ts "2026-12-18T14:06:17.828458867Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:17.918330553Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "f59349286ac3f32c9e60356dd9bcd6d175c5d6d6ff8af9b27eb9e6bdf3665586"}}
+{:ts "2026-12-18T14:06:17.918857441Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.031269382Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "54a714a8e08b2f14215e60044ee75850c2a75a8e3c337d60983cd9cb5f8bedbb"}}
+{:ts "2026-12-18T14:06:18.031869991Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.165655404Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "db1819949980d7d2945c35e0c82affbd80f3caea9c19bcb74bcb291c96407173"}}
+{:ts "2026-12-18T14:06:18.166283035Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.209169927Z", :level :info, :message "scenario/end", :context {:id "eas-08-stale-interaction-fails-closed", :outcome :fail, :ctx/scenario-id "eas-08-stale-interaction-fails-closed", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:18.222994703Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "175cda86336761dfaf7b7fb3b1659c5918f85239dd7b595631803441326043e3"}}
+{:ts "2026-12-18T14:06:18.223618717Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.243072856Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "c39bbc72e59e8ce3b28043b23ace252ef13603183fb38d9dfc2de944def8e56e"}}
+{:ts "2026-12-18T14:06:18.243914577Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.346777093Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "d9a8d1491cbc53acccf1f2e356287112071be132284ecea4c12989f1d0ed79f3"}}
+{:ts "2026-12-18T14:06:18.347425684Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.451766429Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "5bad50954c14214dda4ce3ecdc173aa13ca314ca655154b8b7f7db6d6ccee8ba"}}
+{:ts "2026-12-18T14:06:18.452387267Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.582227940Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "f5c8ee70699e85ed687ba878d398ca0f8bd7ce80a6d0a9ae8a4c3c5eb82f15d3"}}
+{:ts "2026-12-18T14:06:18.582879407Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.622081718Z", :level :info, :message "scenario/end", :context {:id "eas-08-unknown-independence-fails-closed", :outcome :fail, :ctx/scenario-id "eas-08-unknown-independence-fails-closed", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:18.632318698Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "f7a120f63283faf898cff4630c6d62ae5458c31d52fea0da20bd1df28b966728"}}
+{:ts "2026-12-18T14:06:18.633033275Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.651975555Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "b90df6f2c76e3ddb24a5a3e2f7c870ea6c9c3fa93ff11b71452cef6c5bb001fc"}}
+{:ts "2026-12-18T14:06:18.652501561Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.668672397Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "984aadabb411c077e3b5373f2fd09567d98cedcb8b8ec3806c2e9fcbbf3c15a7"}}
+{:ts "2026-12-18T14:06:18.669172114Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.689287909Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "56c90e4d1d074675b689d71132a6e6257998b0377b5128de8e0bb10ce9ccefe1"}}
+{:ts "2026-12-18T14:06:18.689933644Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.710687531Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "d763c0e1a81a4294dbf014fb15d464d47e30ebd7ab4bbd79c5591e62f2a0665e"}}
+{:ts "2026-12-18T14:06:18.711311926Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.736252524Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "54a9cc8a9e428f63c5ceaa4d16a3e6904ed3235be6236b0bcba2e2fa726083cc"}}
+{:ts "2026-12-18T14:06:18.736802376Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.766505258Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "d27020fe4c029e5fb2a5bd8868c6c98a1217ef9941ecc9d7e7a97e108b808e44"}}
+{:ts "2026-12-18T14:06:18.767111107Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.849489143Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "730f3ac2d02862605d509c11595cb450c12da4c013b761d5fa4f173a085c7fef"}}
+{:ts "2026-12-18T14:06:18.850080204Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b701deb583915d2023bef860759efe09c4b6900f5adab8185b2b524ac733c319", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.871553186Z", :level :info, :message "scenario/end", :context {:id "eas-08-missing-adjudicator-consent", :outcome :fail, :ctx/scenario-id "eas-08-missing-adjudicator-consent", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:18.883341515Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "afd5b88e2f791688060ff1254da5bb99840eaaf54cd576e70dbed489a63b3682"}}
+{:ts "2026-12-18T14:06:18.883818678Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.901776063Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "7163184f6521a083359391478ed407f52ea4425874ddf3f319e6dc166202c729"}}
+{:ts "2026-12-18T14:06:18.902289435Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.921979636Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "4cee7669f255db3e9f19c224afa3fa8d55bd441feb1aa54549dd73624375a25d"}}
+{:ts "2026-12-18T14:06:18.922560578Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.945946050Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "551c3496852296f21fe5641a21aa69963f4533ebcaae29d063496a552b2f7e6c"}}
+{:ts "2026-12-18T14:06:18.946717557Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:18.974237882Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "9fc35f8dc23dba693b387517db7d2291df93caedd3d1d19da1f9f159d662742f"}}
+{:ts "2026-12-18T14:06:18.974890050Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.008089503Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "63e80d40af2343c872c03d3557bd83c551556db4e1169077f24da348e3d6bebe"}}
+{:ts "2026-12-18T14:06:19.008747192Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.054459771Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "d258de49f9a5c342b0bb3bab1abc8d0ffb4d4dbca0f01eee6a566bf6d87564b9"}}
+{:ts "2026-12-18T14:06:19.055125014Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.146206094Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "78096a7a87e53e9e09dc0f17b0e0e3d16a6ad75a1ac222f761b230458e5a19f0"}}
+{:ts "2026-12-18T14:06:19.146868271Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b701deb583915d2023bef860759efe09c4b6900f5adab8185b2b524ac733c319", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.170751786Z", :level :info, :message "scenario/end", :context {:id "eas-08-wrong-adjudicator-consent", :outcome :fail, :ctx/scenario-id "eas-08-wrong-adjudicator-consent", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:19.182446336Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "94a7fa9a8eede723888fe35a5c0a273f719ae1c831adb37698ca84e918599e8e"}}
+{:ts "2026-12-18T14:06:19.182985838Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.198878201Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "2799882d455dfd8c24a17ae7752d00d4fc01d33b40eb2feb8ed2d6c3f42718c6"}}
+{:ts "2026-12-18T14:06:19.199460425Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.216691540Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "99be0f81f8a53f62e47b85302811006450181eae0e6c1add069da95a9b11e4bc"}}
+{:ts "2026-12-18T14:06:19.217328429Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.235772485Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "c835092da246d575df356d5090a5bb14528bb17392008d0bc0bb0c047868778f"}}
+{:ts "2026-12-18T14:06:19.236422559Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.260113656Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "9d37685187eda88c087fd71018cd8006f77c2874122b8c0c28899466e1091c10"}}
+{:ts "2026-12-18T14:06:19.260747149Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.291133208Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "3fa95d8177f177dc318f31532e8fa3693e832f9a68159631a17133700c90ce6d"}}
+{:ts "2026-12-18T14:06:19.291782570Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.327426672Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "1c1b05511ca2efc0237751f52694bda23c43b198196c62888873dfa715c805c6"}}
+{:ts "2026-12-18T14:06:19.328064472Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.420393410Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "c0341c428d57ac3ce1831e4308ebca0ec9952d63ad23282d57811de218264fb1"}}
+{:ts "2026-12-18T14:06:19.421128266Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b701deb583915d2023bef860759efe09c4b6900f5adab8185b2b524ac733c319", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.448641678Z", :level :info, :message "scenario/end", :context {:id "eas-08-truncated-adjudicator-consent-history", :outcome :fail, :ctx/scenario-id "eas-08-truncated-adjudicator-consent-history", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:19.456893269Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "277590653e3efa072355ee2acd0dbb0f4dbcf356e8b99aab4c65f8b45a49d05c"}}
+{:ts "2026-12-18T14:06:19.457523345Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.471666571Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "9ca865ebc932f3a89bb874e4d22cff38d80bf6fd30b1f855e571da508289f2a6"}}
+{:ts "2026-12-18T14:06:19.472382611Z", :level :error, :message ":transition-invariant-divergence", :context {:scenario-id "eas-08-restricted-capital-negative-control", :seq 1, :action "research-withdrawal-corrupt-restricted", :violations (:settlement-accounting-invalid :settlement-transition-invalid), :before {}, :after {}}}
+{:ts "2026-12-18T14:06:19.473334162Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.479453753Z", :level :error, :message "scenario/halt", :context {:id "eas-08-restricted-capital-negative-control", :seq 1, :reason :invariant-violation, :ctx/scenario-id "eas-08-restricted-capital-negative-control", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:19.487813721Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "3d55bcece9ea541ec03c46c16a8c8e71ab747ce8219a25a3394d92e38edc8dd1"}}
+{:ts "2026-12-18T14:06:19.488240097Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.491814557Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "7eda654e1f25f866df0371492f6f848f43d51664f9e44f3d19ff80821b566ba5", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:19.501827569Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "589adc6dd0a8d8f4984b34106915a6470145556c5ed1a9526b8f2004e0e1576e"}}
+{:ts "2026-12-18T14:06:19.502338767Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.506908633Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "f37f2dd6ee4ce389fa01662a8b2b87e9ab6fe3c4c3ba763d54b3177f06f7f708", :evidence-type nil, :artifact-kind :projection-evidence}}
+{:ts "2026-12-18T14:06:19.523358422Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "8003ca07bfb944b59b7ec82b6de2c17562861b41b719baa134a8d2c6ab1aec26"}}
+{:ts "2026-12-18T14:06:19.524151780Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.551624254Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "581562f83592b9ebba27fd9aa32722375a4437820e92c13f109f772b270e2952"}}
+{:ts "2026-12-18T14:06:19.552404567Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.588671871Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "2ca93129e6ec0d16ef68ce34a984f4ba83021238dcf875274cf8131fca76774d"}}
+{:ts "2026-12-18T14:06:19.589429571Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.636019249Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "ed0f53bd3911a5d9da338c2a396e6e390f7018797c923d029279df9a4b89d362"}}
+{:ts "2026-12-18T14:06:19.636714058Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.652306728Z", :level :info, :message "scenario/end", :context {:id "eas-08-withdrawal-after-operator-timeout", :outcome :pass, :ctx/scenario-id "eas-08-withdrawal-after-operator-timeout", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:19.669193133Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "66bdad2f09bc37bc0d0610082419eb31f6b60aef8dc94de4bee599bdb6ebaeed"}}
+{:ts "2026-12-18T14:06:19.669836023Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.694764719Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "04c0ba7c79d2f0caac46ed424cbb219741d30dd269c2a405440cae5517491ace"}}
+{:ts "2026-12-18T14:06:19.695473906Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.723414615Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "8174ff427cea8b7bae9753bea7066edeea4faa90022c0ab2f92a932937692583"}}
+{:ts "2026-12-18T14:06:19.724206050Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.755206735Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "42b0db58ca35c5e4a64673e2d07ca97322ac1930230debe139dd4f2949f6c572"}}
+{:ts "2026-12-18T14:06:19.756034770Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.792081191Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "01933b38655f7a48435ebd2a9b751d269ed07769157bc83f7990f0bd826e49fc"}}
+{:ts "2026-12-18T14:06:19.792830615Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.831494315Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "0efe426c062af1fea5981350681874e3842da28e28168e7af9f8d90f335f3318"}}
+{:ts "2026-12-18T14:06:19.832221587Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.878768854Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "a7eabc102364592d472172c7752fec8c8a2a57935ea32ce947dbe0dfc66cad8d"}}
+{:ts "2026-12-18T14:06:19.879794536Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:19.938095586Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "9f593885f5fb2100b6660a0fe8f2bd4d7989f26a1a5882b560dd9f9b09991594"}}
+{:ts "2026-12-18T14:06:20.042051384Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "1f12194626d9565dc5d20fd2899170e18773cd630bd92c53a0762ab916611a32"}}
+{:ts "2026-12-18T14:06:20.042953230Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "0eed1819c8c4352223ff803100cfae046d99bc2fd9a2aba23828f357253646af", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.121814555Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "e2fc38d3e50ae1c0892e72431fa401785f3005cf07c544949e653791fb27e83e"}}
+{:ts "2026-12-18T14:06:20.151152498Z", :level :info, :message "scenario/end", :context {:id "eas-08-complete-withdrawal-and-challenge", :outcome :pass, :ctx/scenario-id "eas-08-complete-withdrawal-and-challenge", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:20.167758046Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "13aad80dbb95327f5c688f629b8e93b094a2215359eae994dd7cf2407e39acd3"}}
+{:ts "2026-12-18T14:06:20.168379305Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.191975490Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "e98071693a3c9e0dde6cd7f3892779e6b413b64fcb83ec62a175da16ef0cf322"}}
+{:ts "2026-12-18T14:06:20.192684317Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.217519002Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "2affccd2e3b2f6e2522092e0f581e7c3a6edaa03224861ea75f3422f7bd5c663"}}
+{:ts "2026-12-18T14:06:20.218169106Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.246245716Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "6957f0c8164d1951baedc37d156dec6968f6ba1595e72c4e3cf2d1c716b3314f"}}
+{:ts "2026-12-18T14:06:20.246963500Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "e7bc70434e22746857b3eb30caebcf0340f4b8e137fcd9d8a4d37afce4136416", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.278034930Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "575172ac538616dea5a8fb0492b5f464a785d44f9bbeca8062960af5cef80b8e"}}
+{:ts "2026-12-18T14:06:20.278741543Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c5e87a52cfddf03b554f20b80d9080702917ead56797dc937210aab71f70368d", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.315550764Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "454ea008a9ba4aa38daa73c258ba2c10544d39ae431b02cb3f479c431f395873"}}
+{:ts "2026-12-18T14:06:20.316246645Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b87adb3cd6112c03b7b83e39467b764331ac44126b352d20e87facfe1e9360ac", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.361797285Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "27d19f7e1d4b529c40b934311da0185d4bc7b6940989cb10aa31a47c85765114"}}
+{:ts "2026-12-18T14:06:20.362540777Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "aae8184e436a9aa9e40e6eb18d15def90abd834f5144eeab89efdf2bf9a287f2", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.517232798Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "cd297fe39655204f87322acfc4c00c9f7c98f907afa8437f153fc8b15295db72"}}
+{:ts "2026-12-18T14:06:20.517869286Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "b701deb583915d2023bef860759efe09c4b6900f5adab8185b2b524ac733c319", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.642110023Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "af57bc1af9c590dedc6931b856a2d9293bd51600dde4b5d182d4ca30f8565de3"}}
+{:ts "2026-12-18T14:06:20.642891478Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "0eed1819c8c4352223ff803100cfae046d99bc2fd9a2aba23828f357253646af", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.787806669Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "3d2f2d027aa4ad05bc7094d9f6dd66ada96a984dfc6547b889e659f5616cce66"}}
+{:ts "2026-12-18T14:06:20.788537287Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "2026dfc2ec42d1935e564e1fb43207e75b07dc4c9d731cb326995bcc70b86e57", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:20.955708299Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "f3b592703f075b02fb16df74a05a0dec3d99e12bb25963d007091746bf05dd00"}}
+{:ts "2026-12-18T14:06:20.956419099Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "c2e614b3805fb85a2ea8f663e724fed4a4aa95acde3161619e4b3f6ca21389c3", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:21.004326468Z", :level :info, :message "scenario/end", :context {:id "eas-08-quota-deficient-successor-ratification", :outcome :fail, :ctx/scenario-id "eas-08-quota-deficient-successor-ratification", :ctx/run-id "eas-08-suite"}}
+{:ts "2026-12-18T14:06:21.012226126Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "bd1da324ca63fe17affb3ae63479447571a88159828c01aceef0d310f24d0721"}}
+{:ts "2026-12-18T14:06:21.012705754Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "044bfb85aa1de760305033f2afa5c7d1516ea7aff130991cc3ab038adaabb2a6", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:21.023607506Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "2b641ea328f7ad3bb75f15484bae2c29b71e96027a9f551b01c21f1524182132"}}
+{:ts "2026-12-18T14:06:21.024126720Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "6d17f2de4acf18aeee203dc94730c7b53b831400c8219c4f1bcf5c24a3d8ac68", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:21.060627180Z", :level :info, :message ":evidence-captured", :context {:type "transition", :hash "7251a93294981ad469fe6e43142e5a824f4b7a64d511c93d38b01c5aa15870f6"}}
+{:ts "2026-12-18T14:06:21.061342498Z", :level :debug, :message ":evidence-register-duplicate-hash", :context {:evidence-hash "09cc6965b0853b24b6b85d7fee7c9ba5eab3ca50e5bf819361a2644d8610eec8", :evidence-type nil, :artifact-kind :invariant-attestation}}
+{:ts "2026-12-18T14:06:21.083825945Z", :level :info, :message "scenario/end", :context {:id "rcc-protected-withdrawal-orders", :outcome :pass, :ctx/scenario-id "rcc-protected-withdrawal-orders", :ctx/run-id "eas-08-suite"}}
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:182)
+expected: (:ok? result)
+  actual: false
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:198)
+expected: (= :accepted (get-in (first (:results result)) [:replay-result :world :research/challenge :responsibility/consent :status]))
+  actual: (not (= :accepted nil))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:205)
+expected: (= {:challenger/opening 500, :challenger/after-post 400, :challenger/closing 400, :reserve/closing 100, :bond/held 0} (get-in forfeit [:replay-result :world :research/challenge :accounting]))
+  actual: (not (= {:challenger/opening 500, :challenger/after-post 400, :challenger/closing 400, :reserve/closing 100, :bond/held 0} {:challenger {:opening 500, :after-post 400, :closing 400}, :reserve {:closing 100}}))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:209)
+expected: (= :held (get-in held [:replay-result :world :research/challenge :workflow/status]))
+  actual: (not (= :held :complete))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:210)
+expected: (= :inconclusive (get-in held [:replay-result :world :research/challenge :challenge/adjudication]))
+  actual: (not (= :inconclusive nil))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:212)
+expected: (nil? (get-in held [:replay-result :world :research/challenge :oracle/challenge-valid?]))
+  actual: (not (nil? true))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:216)
+expected: (= :held (get-in held [:replay-result :world :research/challenge :bond/settlement :disposition]))
+  actual: (not (= :held :refund))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:221)
+expected: (= {:challenger/opening 500, :challenger/after-post 400, :challenger/closing 400, :reserve/closing 0, :bond/held 100} (get-in held [:replay-result :world :research/challenge :accounting]))
+  actual: (not (= {:challenger/opening 500, :challenger/after-post 400, :challenger/closing 400, :reserve/closing 0, :bond/held 100} {:challenger {:opening 500, :after-post 400, :closing 500}, :reserve {:closing 0}}))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:226)
+expected: (:pass? stale-interaction)
+  actual: false
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:227)
+expected: (= [{:seq 4, :action "research-challenge-adjudicate", :error :research-transition-rejected}] (get-in stale-interaction [:replay-result :expected-error-analysis :matched]))
+  actual: (not (= [{:seq 4, :action "research-challenge-adjudicate", :error :research-transition-rejected}] []))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:230)
+expected: (= :rejected (get-in stale-interaction [:replay-result :trace 4 :result]))
+  actual: (not (= :rejected :ok))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:231)
+expected: (:pass? unknown-independence)
+  actual: false
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:232)
+expected: (= [{:seq 4, :action "research-challenge-adjudicate", :error :research-challenge-adjudication-invalid}] (get-in unknown-independence [:replay-result :expected-error-analysis :matched]))
+  actual: (not (= [{:seq 4, :action "research-challenge-adjudicate", :error :research-challenge-adjudication-invalid}] []))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:239)
+expected: (:pass? negative-consent)
+  actual: false
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:240)
+expected: (= [{:seq 7, :action "research-challenge-admit", :error :research-transition-rejected}] (get-in negative-consent [:replay-result :expected-error-analysis :matched]))
+  actual: (not (= [{:seq 7, :action "research-challenge-admit", :error :research-transition-rejected}] []))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:243)
+expected: (= :rejected (get-in negative-consent [:replay-result :trace 7 :result]))
+  actual: (not (= :rejected :ok))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:244)
+expected: (nil? (get-in negative-consent [:replay-result :trace 7 :world :research/challenge]))
+  actual: (not (nil? {:workflow/stage :admitted, :target {:target/root "sha256:d8a94a8dd8160ec13443f7d02239c430fe7987b264c11d3cfd1b8cb5d6f19e08", :target/predecessor-root nil, :target/domain :prf/research, :target/schema "withdrawal-accounting.v1", :target/evidence-root "sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff", :target/round-root "sha256:9f111eca1932765533be36f7b779207b3716f7d2235c5aa53b94d09ba0f6f93b", :target/policy-root "sha256:9a37a3a48c6d9f13a6e4ec6e25592ee35103e61cbe51be38b28e232182b3aa41", :target/subject-root "sha256:65b5b66d4e046002ff6d83ab9022e2297b660ffa73bb6710ce31fe393f4d9255", :schema/version "prf/research-target.v1"}, :challenge {:challenge/policy-root "sha256:9a37a3a48c6d9f13a6e4ec6e25592ee35103e61cbe51be38b28e232182b3aa41", :challenge/round-root "sha256:9f111eca1932765533be36f7b779207b3716f7d2235c5aa53b94d09ba0f6f93b", :challenge/assertion "supported-by-visible-evidence", :challenge/target-root "sha256:d8a94a8dd8160ec13443f7d02239c430fe7987b264c11d3cfd1b8cb5d6f19e08", :challenge/evidence-roots ["sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff"], :challenge/status :pending, :challenge/author-principal #:principal{:kind :opaque-id, :ref "principal/a"}, :challenge/challenger-principal #:principal{:kind :opaque-id, :ref "principal/c"}, :challenge/root "sha256:0b044f3ad96ffddbb255c051659549b6362577e9d60779b31135ea550b170e97", :schema/version "prf/research-finding-challenge.v1"}, :strategy/proposal {:action :challenge, :finding/root "sha256:65b5b66d4e046002ff6d83ab9022e2297b660ffa73bb6710ce31fe393f4d9255", :evidence-roots ["sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff"], :bond? true, :asserted-correctness :supported-by-visible-evidence}, :bond/post {:accepted? true, :state {:state/schema "research-appeal-bond-state.v1", :accounts {"principal/c" {:synthetic-unit 400}}, :reserve {}, :bonds {"eas-research-challenge-1" {:custodied-amount 100, :fee 0, :remaining-custody 100, :application/root "sha256:ad79b79b46c102479598b0ec42fba473045cbf03089f92136d26f88d47044128", :funder #:principal{:kind :opaque-id, :ref "principal/c"}, :bond/schema "prf/application-appeal-bond.v1", :subject/root "sha256:65b5b66d4e046002ff6d83ab9022e2297b660ffa73bb6710ce31fe393f4d9255", :custody/proof-root "sha256:29b75184bd9803aa45b32b105a383b9726ac5718eaa3f9757802471a752b7414", :policy/root "sha256:128b1c4dd538bfd2d10126ff2d258c0729a43484d42877766fd768393a5951c0", :payer #:principal{:kind :opaque-id, :ref "principal/c"}, :policy #:policy{:authority-root "sha256:c9b23fff911a3cd7c0db2efa4f4504bec9a936678acef7fe4bc5d92aa12d533d", :outcomes {:successful :refund, :unsuccessful :forfeit}, :id :research/finding-challenge, :refund-beneficiary #:principal{:kind :opaque-id, :ref "principal/c"}, :asset :synthetic-unit, :forfeiture-destination :reserve/research-challenges, :root "sha256:128b1c4dd538bfd2d10126ff2d258c0729a43484d42877766fd768393a5951c0", :amount 100, :schema "application-appeal-bond-policy.v1", :fee 0, :application-root "sha256:ad79b79b46c102479598b0ec42fba473045cbf03089f92136d26f88d47044128"}, :challenger #:principal{:kind :opaque-id, :ref "principal/c"}, :custody/position-ref "appeal-bond:eas-research-challenge-1", :bond/id "eas-research-challenge-1", :gross-amount 100, :bond/history [{:event :posted, :gross 100, :fee 0, :held 100, :asset :synthetic-unit, :operation/id "eas-post-1"}], :bond/operations [#:operation{:id "eas-post-1", :kind :post, :input-root "sha256:f6d34b567adc055f43c97769aaa4c14ac2dce897c6f0404e153955a7e5513887"}], :bond/status :held, :custody/basis :modeled, :challenge/root "sha256:0b044f3ad96ffddbb255c051659549b6362577e9d60779b31135ea550b170e97", :asset :synthetic-unit, :bond/root "sha256:79dae734aee7eb988cad61cb79e7eb4811c98d18fd293dfa4f84cd3ba1519b3c"}}, :operations {"eas-post-1" {:operation/input-root "sha256:bcc760b450678fcbee641b6e461b39285f2090a31043680be9dc7058657a5b70", :operation/kind :post, :bond/root "sha256:79dae734aee7eb988cad61cb79e7eb4811c98d18fd293dfa4f84cd3ba1519b3c"}}, :state/root "sha256:2015db0babd1a73523f6296b734b7c3214060686dddcf9524196b6132dd7ecc4"}, :bond {:custodied-amount 100, :fee 0, :remaining-custody 100, :application/root "sha256:ad79b79b46c102479598b0ec42fba473045cbf03089f92136d26f88d47044128", :funder #:principal{:kind :opaque-id, :ref "principal/c"}, :bond/schema "prf/application-appeal-bond.v1", :subject/root "sha256:65b5b66d4e046002ff6d83ab9022e2297b660ffa73bb6710ce31fe393f4d9255", :custody/proof-root "sha256:29b75184bd9803aa45b32b105a383b9726ac5718eaa3f9757802471a752b7414", :policy/root "sha256:128b1c4dd538bfd2d10126ff2d258c0729a43484d42877766fd768393a5951c0", :payer #:principal{:kind :opaque-id, :ref "principal/c"}, :policy #:policy{:authority-root "sha256:c9b23fff911a3cd7c0db2efa4f4504bec9a936678acef7fe4bc5d92aa12d533d", :outcomes {:successful :refund, :unsuccessful :forfeit}, :id :research/finding-challenge, :refund-beneficiary #:principal{:kind :opaque-id, :ref "principal/c"}, :asset :synthetic-unit, :forfeiture-destination :reserve/research-challenges, :root "sha256:128b1c4dd538bfd2d10126ff2d258c0729a43484d42877766fd768393a5951c0", :amount 100, :schema "application-appeal-bond-policy.v1", :fee 0, :application-root "sha256:ad79b79b46c102479598b0ec42fba473045cbf03089f92136d26f88d47044128"}, :challenger #:principal{:kind :opaque-id, :ref "principal/c"}, :custody/position-ref "appeal-bond:eas-research-challenge-1", :bond/id "eas-research-challenge-1", :gross-amount 100, :bond/history [{:event :posted, :gross 100, :fee 0, :held 100, :asset :synthetic-unit, :operation/id "eas-post-1"}], :bond/operations [#:operation{:id "eas-post-1", :kind :post, :input-root "sha256:f6d34b567adc055f43c97769aaa4c14ac2dce897c6f0404e153955a7e5513887"}], :bond/status :held, :custody/basis :modeled, :challenge/root "sha256:0b044f3ad96ffddbb255c051659549b6362577e9d60779b31135ea550b170e97", :asset :synthetic-unit, :bond/root "sha256:79dae734aee7eb988cad61cb79e7eb4811c98d18fd293dfa4f84cd3ba1519b3c"}, :effects [#:effect{:type :custody/held-adjustment, :action "add-held", :asset :synthetic-unit, :amount 100, :position-ref "appeal-bond:eas-research-challenge-1", :owner "principal/c", :reason :appeal-bond-posted}]}, :bond/required? true}))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:239)
+expected: (:pass? negative-consent)
+  actual: false
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:240)
+expected: (= [{:seq 7, :action "research-challenge-admit", :error :research-transition-rejected}] (get-in negative-consent [:replay-result :expected-error-analysis :matched]))
+  actual: (not (= [{:seq 7, :action "research-challenge-admit", :error :research-transition-rejected}] []))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:243)
+expected: (= :rejected (get-in negative-consent [:replay-result :trace 7 :result]))
+  actual: (not (= :rejected :ok))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:244)
+expected: (nil? (get-in negative-consent [:replay-result :trace 7 :world :research/challenge]))
+  actual: (not (nil? {:workflow/stage :admitted, :target {:target/root "sha256:c0748ba02b76736dd1f2937568ab98117c714ddd6ea679fffa9d6be0fe13f03c", :target/predecessor-root nil, :target/domain :prf/research, :target/schema "withdrawal-accounting.v1", :target/evidence-root "sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff", :target/round-root "sha256:9f111eca1932765533be36f7b779207b3716f7d2235c5aa53b94d09ba0f6f93b", :target/policy-root "sha256:9a37a3a48c6d9f13a6e4ec6e25592ee35103e61cbe51be38b28e232182b3aa41", :target/subject-root "sha256:a770d3b10d57bd04c4bed0733afeb8895be3364a424394948f8f551b7f9ce55f", :schema/version "prf/research-target.v1"}, :challenge {:challenge/policy-root "sha256:9a37a3a48c6d9f13a6e4ec6e25592ee35103e61cbe51be38b28e232182b3aa41", :challenge/round-root "sha256:9f111eca1932765533be36f7b779207b3716f7d2235c5aa53b94d09ba0f6f93b", :challenge/assertion "supported-by-visible-evidence", :challenge/target-root "sha256:c0748ba02b76736dd1f2937568ab98117c714ddd6ea679fffa9d6be0fe13f03c", :challenge/evidence-roots ["sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff"], :challenge/status :pending, :challenge/author-principal #:principal{:kind :opaque-id, :ref "principal/a"}, :challenge/challenger-principal #:principal{:kind :opaque-id, :ref "principal/c"}, :challenge/root "sha256:28fd50b2610eba32b8816a2921f9a162ff6e2548151953ce215ee4bc19519d81", :schema/version "prf/research-finding-challenge.v1"}, :strategy/proposal {:action :challenge, :finding/root "sha256:a770d3b10d57bd04c4bed0733afeb8895be3364a424394948f8f551b7f9ce55f", :evidence-roots ["sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff"], :bond? true, :asserted-correctness :supported-by-visible-evidence}, :bond/post {:accepted? true, :state {:state/schema "research-appeal-bond-state.v1", :accounts {"principal/c" {:synthetic-unit 400}}, :reserve {}, :bonds {"eas-research-challenge-1" {:custodied-amount 100, :fee 0, :remaining-custody 100, :application/root "sha256:77b6f617b09ed49085cb02041e07242087551cf12541310feb7cd77cf983fa34", :funder #:principal{:kind :opaque-id, :ref "principal/c"}, :bond/schema "prf/application-appeal-bond.v1", :subject/root "sha256:a770d3b10d57bd04c4bed0733afeb8895be3364a424394948f8f551b7f9ce55f", :custody/proof-root "sha256:624473c8707ca3a7dc9fdbe581c36628900fd8591556dcb0cf61dee7ebe731c1", :policy/root "sha256:e14c08bec52ff0228305656e3addc8edf5af6f9b2407da7abd5b6289761601cd", :payer #:principal{:kind :opaque-id, :ref "principal/c"}, :policy #:policy{:authority-root "sha256:c9b23fff911a3cd7c0db2efa4f4504bec9a936678acef7fe4bc5d92aa12d533d", :outcomes {:successful :refund, :unsuccessful :forfeit}, :id :research/finding-challenge, :refund-beneficiary #:principal{:kind :opaque-id, :ref "principal/c"}, :asset :synthetic-unit, :forfeiture-destination :reserve/research-challenges, :root "sha256:e14c08bec52ff0228305656e3addc8edf5af6f9b2407da7abd5b6289761601cd", :amount 100, :schema "application-appeal-bond-policy.v1", :fee 0, :application-root "sha256:77b6f617b09ed49085cb02041e07242087551cf12541310feb7cd77cf983fa34"}, :challenger #:principal{:kind :opaque-id, :ref "principal/c"}, :custody/position-ref "appeal-bond:eas-research-challenge-1", :bond/id "eas-research-challenge-1", :gross-amount 100, :bond/history [{:event :posted, :gross 100, :fee 0, :held 100, :asset :synthetic-unit, :operation/id "eas-post-1"}], :bond/operations [#:operation{:id "eas-post-1", :kind :post, :input-root "sha256:e9819a65ace23605b654b16ba42ce7588160aa2eddced606ab232521b99a3472"}], :bond/status :held, :custody/basis :modeled, :challenge/root "sha256:28fd50b2610eba32b8816a2921f9a162ff6e2548151953ce215ee4bc19519d81", :asset :synthetic-unit, :bond/root "sha256:e0889b831866739c9917d85e3fe0504cac0465f4d385919f55d1d32787716b5f"}}, :operations {"eas-post-1" {:operation/input-root "sha256:b183022744532060586c861f0638b3bb89302cae498ef87ad334dbea1eef6d82", :operation/kind :post, :bond/root "sha256:e0889b831866739c9917d85e3fe0504cac0465f4d385919f55d1d32787716b5f"}}, :state/root "sha256:29bb8c11ff6ba7f1f449ec8b79b1d9c517d1f271b0aeff9a0bc42e02d1b91738"}, :bond {:custodied-amount 100, :fee 0, :remaining-custody 100, :application/root "sha256:77b6f617b09ed49085cb02041e07242087551cf12541310feb7cd77cf983fa34", :funder #:principal{:kind :opaque-id, :ref "principal/c"}, :bond/schema "prf/application-appeal-bond.v1", :subject/root "sha256:a770d3b10d57bd04c4bed0733afeb8895be3364a424394948f8f551b7f9ce55f", :custody/proof-root "sha256:624473c8707ca3a7dc9fdbe581c36628900fd8591556dcb0cf61dee7ebe731c1", :policy/root "sha256:e14c08bec52ff0228305656e3addc8edf5af6f9b2407da7abd5b6289761601cd", :payer #:principal{:kind :opaque-id, :ref "principal/c"}, :policy #:policy{:authority-root "sha256:c9b23fff911a3cd7c0db2efa4f4504bec9a936678acef7fe4bc5d92aa12d533d", :outcomes {:successful :refund, :unsuccessful :forfeit}, :id :research/finding-challenge, :refund-beneficiary #:principal{:kind :opaque-id, :ref "principal/c"}, :asset :synthetic-unit, :forfeiture-destination :reserve/research-challenges, :root "sha256:e14c08bec52ff0228305656e3addc8edf5af6f9b2407da7abd5b6289761601cd", :amount 100, :schema "application-appeal-bond-policy.v1", :fee 0, :application-root "sha256:77b6f617b09ed49085cb02041e07242087551cf12541310feb7cd77cf983fa34"}, :challenger #:principal{:kind :opaque-id, :ref "principal/c"}, :custody/position-ref "appeal-bond:eas-research-challenge-1", :bond/id "eas-research-challenge-1", :gross-amount 100, :bond/history [{:event :posted, :gross 100, :fee 0, :held 100, :asset :synthetic-unit, :operation/id "eas-post-1"}], :bond/operations [#:operation{:id "eas-post-1", :kind :post, :input-root "sha256:e9819a65ace23605b654b16ba42ce7588160aa2eddced606ab232521b99a3472"}], :bond/status :held, :custody/basis :modeled, :challenge/root "sha256:28fd50b2610eba32b8816a2921f9a162ff6e2548151953ce215ee4bc19519d81", :asset :synthetic-unit, :bond/root "sha256:e0889b831866739c9917d85e3fe0504cac0465f4d385919f55d1d32787716b5f"}, :effects [#:effect{:type :custody/held-adjustment, :action "add-held", :asset :synthetic-unit, :amount 100, :position-ref "appeal-bond:eas-research-challenge-1", :owner "principal/c", :reason :appeal-bond-posted}]}, :bond/required? true}))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:239)
+expected: (:pass? negative-consent)
+  actual: false
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:240)
+expected: (= [{:seq 7, :action "research-challenge-admit", :error :research-transition-rejected}] (get-in negative-consent [:replay-result :expected-error-analysis :matched]))
+  actual: (not (= [{:seq 7, :action "research-challenge-admit", :error :research-transition-rejected}] []))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:243)
+expected: (= :rejected (get-in negative-consent [:replay-result :trace 7 :result]))
+  actual: (not (= :rejected :ok))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:244)
+expected: (nil? (get-in negative-consent [:replay-result :trace 7 :world :research/challenge]))
+  actual: (not (nil? {:workflow/stage :admitted, :target {:target/root "sha256:148a732b751628eca1b124a5f91d3c4d5b9c99aeb4e67a5cec2e9b3f220576e9", :target/predecessor-root nil, :target/domain :prf/research, :target/schema "withdrawal-accounting.v1", :target/evidence-root "sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff", :target/round-root "sha256:9f111eca1932765533be36f7b779207b3716f7d2235c5aa53b94d09ba0f6f93b", :target/policy-root "sha256:9a37a3a48c6d9f13a6e4ec6e25592ee35103e61cbe51be38b28e232182b3aa41", :target/subject-root "sha256:9e5e193930a220934fa0ab282a65a7df5bc091f1d68163c6218a7db6053d449e", :schema/version "prf/research-target.v1"}, :challenge {:challenge/policy-root "sha256:9a37a3a48c6d9f13a6e4ec6e25592ee35103e61cbe51be38b28e232182b3aa41", :challenge/round-root "sha256:9f111eca1932765533be36f7b779207b3716f7d2235c5aa53b94d09ba0f6f93b", :challenge/assertion "supported-by-visible-evidence", :challenge/target-root "sha256:148a732b751628eca1b124a5f91d3c4d5b9c99aeb4e67a5cec2e9b3f220576e9", :challenge/evidence-roots ["sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff"], :challenge/status :pending, :challenge/author-principal #:principal{:kind :opaque-id, :ref "principal/a"}, :challenge/challenger-principal #:principal{:kind :opaque-id, :ref "principal/c"}, :challenge/root "sha256:7569617db68c8ca4fe1e02d6edb445f741902eebf569db8b145de5ace56ad87b", :schema/version "prf/research-finding-challenge.v1"}, :strategy/proposal {:action :challenge, :finding/root "sha256:9e5e193930a220934fa0ab282a65a7df5bc091f1d68163c6218a7db6053d449e", :evidence-roots ["sha256:773f9d05596c3d781d70841820e3eb4761f516d19cd36f61a2bb1fc95afabbff"], :bond? true, :asserted-correctness :supported-by-visible-evidence}, :bond/post {:accepted? true, :state {:state/schema "research-appeal-bond-state.v1", :accounts {"principal/c" {:synthetic-unit 400}}, :reserve {}, :bonds {"eas-research-challenge-1" {:custodied-amount 100, :fee 0, :remaining-custody 100, :application/root "sha256:1f8f20665441338fb5731ac6d15b8d999001b61694708044b50295e13005ca45", :funder #:principal{:kind :opaque-id, :ref "principal/c"}, :bond/schema "prf/application-appeal-bond.v1", :subject/root "sha256:9e5e193930a220934fa0ab282a65a7df5bc091f1d68163c6218a7db6053d449e", :custody/proof-root "sha256:7c5d8dca42f5dd347050b85fb412fa21f275dc6bc2115948ff58c928c5c0e7cd", :policy/root "sha256:54488ef10407f6ffebac66d58ffb1660c9380f7ba75151bec6be3c8c47a05cb0", :payer #:principal{:kind :opaque-id, :ref "principal/c"}, :policy #:policy{:authority-root "sha256:c9b23fff911a3cd7c0db2efa4f4504bec9a936678acef7fe4bc5d92aa12d533d", :outcomes {:successful :refund, :unsuccessful :forfeit}, :id :research/finding-challenge, :refund-beneficiary #:principal{:kind :opaque-id, :ref "principal/c"}, :asset :synthetic-unit, :forfeiture-destination :reserve/research-challenges, :root "sha256:54488ef10407f6ffebac66d58ffb1660c9380f7ba75151bec6be3c8c47a05cb0", :amount 100, :schema "application-appeal-bond-policy.v1", :fee 0, :application-root "sha256:1f8f20665441338fb5731ac6d15b8d999001b61694708044b50295e13005ca45"}, :challenger #:principal{:kind :opaque-id, :ref "principal/c"}, :custody/position-ref "appeal-bond:eas-research-challenge-1", :bond/id "eas-research-challenge-1", :gross-amount 100, :bond/history [{:event :posted, :gross 100, :fee 0, :held 100, :asset :synthetic-unit, :operation/id "eas-post-1"}], :bond/operations [#:operation{:id "eas-post-1", :kind :post, :input-root "sha256:636262d81164baedbdcda4c11e135751b5f7538d85e161689ea0a377edc0f973"}], :bond/status :held, :custody/basis :modeled, :challenge/root "sha256:7569617db68c8ca4fe1e02d6edb445f741902eebf569db8b145de5ace56ad87b", :asset :synthetic-unit, :bond/root "sha256:87e4b1793e0cbf4bedb94614e8645dad29e01384262215b1cafd8dbbda43313d"}}, :operations {"eas-post-1" {:operation/input-root "sha256:59371a14fadc80c8a523fe721940342645180eeb76b6889c325bbbc23092c6f5", :operation/kind :post, :bond/root "sha256:87e4b1793e0cbf4bedb94614e8645dad29e01384262215b1cafd8dbbda43313d"}}, :state/root "sha256:a47d3ec1e6a5aebc09cd49f2d2ef04d0097bbda6822e2357e84a9e830b8ac8d9"}, :bond {:custodied-amount 100, :fee 0, :remaining-custody 100, :application/root "sha256:1f8f20665441338fb5731ac6d15b8d999001b61694708044b50295e13005ca45", :funder #:principal{:kind :opaque-id, :ref "principal/c"}, :bond/schema "prf/application-appeal-bond.v1", :subject/root "sha256:9e5e193930a220934fa0ab282a65a7df5bc091f1d68163c6218a7db6053d449e", :custody/proof-root "sha256:7c5d8dca42f5dd347050b85fb412fa21f275dc6bc2115948ff58c928c5c0e7cd", :policy/root "sha256:54488ef10407f6ffebac66d58ffb1660c9380f7ba75151bec6be3c8c47a05cb0", :payer #:principal{:kind :opaque-id, :ref "principal/c"}, :policy #:policy{:authority-root "sha256:c9b23fff911a3cd7c0db2efa4f4504bec9a936678acef7fe4bc5d92aa12d533d", :outcomes {:successful :refund, :unsuccessful :forfeit}, :id :research/finding-challenge, :refund-beneficiary #:principal{:kind :opaque-id, :ref "principal/c"}, :asset :synthetic-unit, :forfeiture-destination :reserve/research-challenges, :root "sha256:54488ef10407f6ffebac66d58ffb1660c9380f7ba75151bec6be3c8c47a05cb0", :amount 100, :schema "application-appeal-bond-policy.v1", :fee 0, :application-root "sha256:1f8f20665441338fb5731ac6d15b8d999001b61694708044b50295e13005ca45"}, :challenger #:principal{:kind :opaque-id, :ref "principal/c"}, :custody/position-ref "appeal-bond:eas-research-challenge-1", :bond/id "eas-research-challenge-1", :gross-amount 100, :bond/history [{:event :posted, :gross 100, :fee 0, :held 100, :asset :synthetic-unit, :operation/id "eas-post-1"}], :bond/operations [#:operation{:id "eas-post-1", :kind :post, :input-root "sha256:636262d81164baedbdcda4c11e135751b5f7538d85e161689ea0a377edc0f973"}], :bond/status :held, :custody/basis :modeled, :challenge/root "sha256:7569617db68c8ca4fe1e02d6edb445f741902eebf569db8b145de5ace56ad87b", :asset :synthetic-unit, :bond/root "sha256:87e4b1793e0cbf4bedb94614e8645dad29e01384262215b1cafd8dbbda43313d"}, :effects [#:effect{:type :custody/held-adjustment, :action "add-held", :asset :synthetic-unit, :amount 100, :position-ref "appeal-bond:eas-research-challenge-1", :owner "principal/c", :reason :appeal-bond-posted}]}, :bond/required? true}))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:272)
+expected: (:pass? quota-deficient)
+  actual: false
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:273)
+expected: (= [{:seq 10, :action "research-challenge-adjudicate", :error :research-challenge-adjudication-invalid}] (get-in quota-deficient [:replay-result :expected-error-analysis :matched]))
+  actual: (not (= [{:seq 10, :action "research-challenge-adjudicate", :error :research-challenge-adjudication-invalid}] []))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:276)
+expected: (= :rejected (get-in quota-deficient [:replay-result :trace 10 :result]))
+  actual: (not (= :rejected :ok))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:277)
+expected: (= {:required 1, :approved 0} (get-in quota-deficient [:replay-result :trace 10 :extra :successor-ratification :ratification/organisation-approval-counts :organisation/b]))
+  actual: (not (= {:required 1, :approved 0} nil))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:281)
+expected: (= :contested-unresolved (get-in quota-deficient [:replay-result :trace 10 :extra :successor-ratification :ratification/status]))
+  actual: (not (= :contested-unresolved nil))
+
+FAIL in (registered-strict-suite-qualifies-positive-and-intended-negative-controls) (research_withdrawal_test.clj:285)
+expected: (= :admitted (get-in quota-deficient [:replay-result :trace 10 :world :research/challenge :workflow/stage]))
+  actual: (not (= :admitted :adjudicated))
+
+Ran 14 tests containing 175 assertions.
+62 failures, 9 errors.
+{:test 14, :pass 104, :fail 62, :error 9, :type :summary}

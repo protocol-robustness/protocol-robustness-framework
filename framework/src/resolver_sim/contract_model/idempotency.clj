@@ -47,6 +47,11 @@
                         {:reason :transition-result-missing-ok
                          :op-key op-key
                          :result result})))
+      (when (and (:ok result) (not (map? (:world result))))
+        (throw (ex-info "apply-once successful result must carry a :world map"
+                        {:reason :transition-result-missing-world
+                         :op-key op-key
+                         :result result})))
       (if (:ok result)
         (-> result
             (update :world mark-applied op-key)

@@ -160,8 +160,18 @@
                               (check-ok? golden))
         theory-required? (and (or (:require-theory? opts) strict?)
                               (:theory scenario)
-                              (nil? theory-check))]
-    (and outcome-ok? halt-ok? checks-ok? (not theory-required?))))
+                              (nil? theory-check))
+        ;; GS-00A: a completed replay is not by itself qualification evidence.
+        ;; Under strict qualification the replay's own verdict must hold (checks
+        ;; not disabled, required invariants positively evaluated, expected
+        ;; errors enforced). Intended negative controls are judged by their
+        ;; expected failure instead.
+        qualification    (:qualification replay-result)
+        replay-qualifies? (or (not strict?)
+                              expected-fail?
+                              (nil? qualification)
+                              (true? (:qualifies? qualification)))]
+    (and outcome-ok? halt-ok? checks-ok? (not theory-required?) replay-qualifies?)))
 
 ;; ---------------------------------------------------------------------------
 ;; Entry construction
