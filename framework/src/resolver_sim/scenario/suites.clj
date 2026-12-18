@@ -171,6 +171,13 @@ OVERLAP WARNING:
    "resource:examples/researcher-incentive/eas-08/withdrawal-quota-deficient-ratification.edn"
    "resource:examples/researcher-incentive/eas-08/rcc/scenarios/protected-withdrawal-orders-rcc05.edn"])
 
+(def ^:private eas-08-operator-accountability-scenario-paths
+  ["resource:examples/researcher-incentive/eas-08/withdrawal-operator-performs-within-deadline.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-operator-timeout-disposition.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-operator-exception-excused.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-operator-insufficient-evidence.edn"
+   "resource:examples/researcher-incentive/eas-08/withdrawal-operator-fallback-fails.edn"])
+
 (def ^:private reference-validation-scenario-ids
   ["S25_profit-maximizer-slash-lifecycle"
    "S62_resolver-throughput-exhaustion"
@@ -276,6 +283,13 @@ OVERLAP WARNING:
                                    :description "Generic replay of withdrawal accounting, challenge closure, and a strict restricted-capital negative control."
                                    :kind :file-path-suite
                                    :ci-tier :reference}
+   :eas-08-operator-accountability
+   {:paths eas-08-operator-accountability-scenario-paths
+    :protocol-id "research-v1"
+    :title "EAS-08 operator accountability and disposition"
+    :description "Generic replay of operator accountability determinations (fulfilled, breach established, excused, undetermined) and record-only dispositions, evaluated independently of owner self-service withdrawal liveness. No economic effects."
+    :kind :file-path-suite
+    :ci-tier :reference}
    :eas-09-researcher-strategies {:paths ["examples/researcher-incentive/eas-09/honest-challenge.edn"
                                           "examples/researcher-incentive/eas-09/spam-challenge.edn"]
                                   :protocol-id "research-v1"

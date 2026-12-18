@@ -9,6 +9,7 @@
             [resolver-sim.research.coalitions :as coalitions]
             [resolver-sim.research.composition :as composition]
             [resolver-sim.research.interactions :as interactions]
+            [resolver-sim.research.operator-accountability :as operator]
             [resolver-sim.benchmark.researcher-reward :as researcher-reward]
             [resolver-sim.research.strategies :as strategies]
             [resolver-sim.research.withdrawal :as withdrawal]
@@ -44,6 +45,13 @@
         reproduction (:research/reproduction world)
         settlement (:research/settlement world)
         challenge (:research/challenge world)
+        operator-check (when (:research/operator-determination world)
+                         (operator/verify
+                          (:research/operator-accountability-policy world)
+                          (get-in world [:research/operator-evidence :observations])
+                          (get-in world [:research/operator-evidence :exceptions])
+                          (:research/operator-determination world)
+                          (:research/operator-disposition world)))
         paid-total (reduce + 0 (vals (:paid settlement {})))
         funded-total (reduce + 0 (map :funded-entitlement (vals (:rows settlement {}))))
         outstanding-total (- funded-total paid-total)
@@ -105,10 +113,23 @@
                  (conj :research-accounting-review-invalid)
                  (and (:research/composition world)
                       (not (get-in world [:research/composition :composition/valid?])))
-                 (conj :research-composition-invalid))]
-    {:ok? (empty? errors)
-     :violations (when (seq errors)
-                   (into {} (map (fn [error] [error {:holds? false}]) errors)))}))
+                 (conj :research-composition-invalid)
+                 ;; Operator accountability. The ids double as the required
+                 ;; invariant names a scenario may declare. They are reported
+                 ;; as checked only once a determination exists, so a run that
+                 ;; never determined accountability cannot satisfy them.
+                 (and operator-check
+                      (not (get-in operator-check [:determination :valid?])))
+                 (conj :operator-determination-bound)
+                 (and operator-check
+                      (not (get-in operator-check [:disposition :valid?])))
+                 (conj :operator-disposition-consistent))]
+    (cond-> {:ok? (empty? errors)
+             :violations (when (seq errors)
+                           (into {} (map (fn [error] [error {:holds? false}]) errors)))}
+      operator-check
+      (assoc :checked #{:operator-determination-bound
+                        :operator-disposition-consistent}))))
 
 (defn runner-post-invariants
   "Return protocol-owned, reproducible terminal checks for benchmark evidence.
@@ -376,6 +397,9 @@
              :research/operator-liveness-policy
              (get-in scenario [:protocol-params :operator-liveness-policy])
              :research/transitions []}
+      (some? (get-in scenario [:protocol-params :operator-accountability-policy]))
+      (assoc :research/operator-accountability-policy
+             (get-in scenario [:protocol-params :operator-accountability-policy]))
       (= "prf/research-coalition-case.v1" (:schema/version scenario))
       (assoc :research/coalition-case
              (select-keys scenario [:case/id :workload/root :incentive-model/root
@@ -966,6 +990,101 @@
                                                                        :composition/valid?]))}
               {:ok false :error :research-composition-invalid :extra result}))
 
+          "research-operator-service-observe"
+          (let [policy (:research/operator-accountability-policy world)
+                issues (operator/policy-issues policy)
+                caller (if (keyword? (:agent event))
+                         (name (:agent event))
+                         (str (:agent event)))]
+            (cond
+              (seq issues)
+              {:ok false :error :research-operator-policy-invalid :extra {:issues issues}}
+
+              (:research/operator-determination world)
+              {:ok false :error :research-operator-determination-final}
+
+              (not= caller (:operator policy))
+              {:ok false :error :research-operator-observation-unauthorised
+               :extra {:caller caller :operator (:operator policy)}}
+
+              (not= :served (:status params))
+              {:ok false :error :research-operator-observation-invalid
+               :extra {:status (:status params)}}
+
+              :else
+              (let [observation (operator/observation
+                                 {:operator (:operator policy) :status :served
+                                  :at (:time event) :source :operator-report})
+                    next (update-in world [:research/operator-evidence :observations]
+                                    (fnil conj []) observation)]
+                {:ok true :world (record-transition
+                                  next :operator/service-observed observation)})))
+
+          "research-operator-exception-admit"
+          (let [policy (:research/operator-accountability-policy world)
+                issues (operator/policy-issues policy)
+                {:keys [exception window evidence-root]} params]
+            (cond
+              (seq issues)
+              {:ok false :error :research-operator-policy-invalid :extra {:issues issues}}
+
+              (:research/operator-determination world)
+              {:ok false :error :research-operator-determination-final}
+
+              (not (and (keyword? exception)
+                        (vector? window) (= 2 (count window)) (every? integer? window)
+                        (or (nil? evidence-root) (string? evidence-root))))
+              {:ok false :error :research-operator-exception-invalid
+               :extra {:exception exception :window window}}
+
+              :else
+              (let [claim (operator/exception-claim
+                           {:operator (:operator policy) :kind exception
+                            :window window :evidence-root evidence-root})
+                    next (update-in world [:research/operator-evidence :exceptions]
+                                    (fnil conj []) claim)]
+                {:ok true :world (record-transition
+                                  next :operator/exception-admitted claim)})))
+
+          "research-operator-disposition"
+          (let [policy (:research/operator-accountability-policy world)
+                issues (operator/policy-issues policy)
+                liveness-policy (:research/operator-liveness-policy world)
+                service (:research/operator-service world)]
+            (cond
+              (seq issues)
+              {:ok false :error :research-operator-policy-invalid :extra {:issues issues}}
+
+              (:research/operator-determination world)
+              {:ok false :error :research-operator-disposition-already-recorded}
+
+              (and liveness-policy (not= (:deadline liveness-policy) (:deadline policy)))
+              {:ok false :error :research-operator-policy-inconsistent
+               :extra {:liveness-deadline (:deadline liveness-policy)
+                       :accountability-deadline (:deadline policy)}}
+
+              :else
+              (let [unavailable (when (= :unavailable (:status service))
+                                  (operator/observation
+                                   {:operator (:operator policy) :status :unavailable
+                                    :at (:observed-at service) :source :operator-timeout}))
+                    observations (cond-> (vec (get-in world [:research/operator-evidence
+                                                             :observations]))
+                                   unavailable (conj unavailable))
+                    claims (vec (get-in world [:research/operator-evidence :exceptions]))
+                    determination (operator/determination
+                                   policy observations claims (:time event))
+                    disposition (operator/disposition policy determination)
+                    next (assoc world
+                                :research/operator-evidence {:observations observations
+                                                             :exceptions claims}
+                                :research/operator-determination determination
+                                :research/operator-disposition disposition)]
+                {:ok true :world (record-transition
+                                  next :operator/disposition-recorded
+                                  {:determination determination
+                                   :disposition disposition})})))
+
           {:ok false :error :unknown-research-action :extra {:action action}})
         (catch Exception e
           ;; The transition error code is pinned by sealed packages and tests.
@@ -986,9 +1105,22 @@
           restricted-stable (or (nil? before-settlement)
                                 (= (:restricted before-settlement)
                                    (:restricted after-settlement)))
-          valid? (and nondecreasing restricted-stable)]
-      {:ok? valid? :violations (when-not valid? {:settlement-transition-invalid
-                                                 {:holds? false}})}))
+          settlement-valid? (and nondecreasing restricted-stable)
+          ;; An operator determination and its disposition are final: no later
+          ;; transition, including a successful fallback, may replace them.
+          operator-stable? (every? (fn [k]
+                                     (or (nil? (get before k))
+                                         (= (get before k) (get after k))))
+                                   [:research/operator-determination
+                                    :research/operator-disposition])
+          valid? (and settlement-valid? operator-stable?)]
+      {:ok? valid? :violations (when-not valid? (cond-> {}
+                                                  (not settlement-valid?)
+                                                  (assoc :settlement-transition-invalid
+                                                         {:holds? false})
+                                                  (not operator-stable?)
+                                                  (assoc :operator-determination-immutable
+                                                         {:holds? false})))}))
   (world-snapshot [_ world]
     (dissoc world :params))
   (available-actions [_ _world _actor] [])
@@ -1017,6 +1149,13 @@
                :research/order-comparison-root (:research/order-comparison-root world))
         (:research/operator-liveness world)
         (assoc :research/operator-liveness (:research/operator-liveness world))
+        (:research/operator-determination world)
+        (assoc :research/operator-accountability
+               {:policy-root (operator/policy-root
+                              (:research/operator-accountability-policy world))
+                :determination (:research/operator-determination world)
+                :disposition (:research/operator-disposition world)
+                :evidence (:research/operator-evidence world)})
         (:research/accounting-review world)
         (assoc :research/accounting-review
                (select-keys (:research/accounting-review world)

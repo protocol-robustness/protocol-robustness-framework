@@ -1,0 +1,55 @@
+{:protocol "research-v1"
+ :schema-version "1.0"
+ :scenario-id "eas-08-operator-fallback-fails"
+ :initial-block-time 1000
+ :protocol-params
+ {:research-case
+  {:gross 80
+   :available 70
+   :restricted 10
+   :claims [{:owner :alice :requested 50}
+            {:owner :bob :requested 30}
+            {:owner :carol :requested 20}]}
+  :operator-liveness-policy
+  {:deadline 1010
+   :fallback :owner-self-service-after-timeout
+   :max-delay 20}
+  :operator-accountability-policy
+  {:operator "operator"
+   :obligation :operator-service-by-deadline
+   :deadline 1010
+   :breach-rule :missed-deadline
+   :recognised-exceptions [:scheduled-maintenance]
+   :disposition-by-outcome {:fulfilled :none
+                            :breach-established :record-only
+                            :excused :none
+                            :undetermined :pending}}}
+ :agents [{:id "operator" :address "research:operator" :strategy "withheld"}
+          {:id "alice" :address "research:alice" :strategy "self-service"}
+          {:id "bob" :address "research:bob" :strategy "self-service"}
+          {:id "carol" :address "research:carol" :strategy "self-service"}]
+ :expectations
+ {:invariants [:operator-determination-bound :operator-disposition-consistent]
+  :terminal [{:path [:research/operator-determination :determination/outcome]
+              :equals :breach-established}
+             {:path [:research/operator-disposition :disposition/status]
+              :equals :record-only}]}
+ :expected-errors
+ [{:seq 3 :action "research-withdrawal-liveness-close"
+   :error :research-operator-liveness-incomplete}]
+ :events
+ [{:seq 0 :time 1000 :agent "operator"
+   :action "research-withdrawal-allocate" :params {}}
+  {:seq 1 :time 1010 :agent "operator"
+   :action "research-withdrawal-operator-timeout"
+   :params {:operator-status :unavailable}}
+  {:seq 2 :time 1015 :agent "alice"
+   :action "research-withdrawal-settle"
+   :params {:owner :alice :recipient :alice :amount 35
+            :authorized? false
+            :settlement-mode :owner-self-service-after-timeout
+            :transfer-result :failed :operation-id "self-service-alice"}}
+  {:seq 3 :time 1030 :agent "alice"
+   :action "research-withdrawal-liveness-close" :params {}}
+  {:seq 4 :time 1040 :agent "operator"
+   :action "research-operator-disposition" :params {}}]}
