@@ -955,3 +955,52 @@ The full protected pro-rata protocol simulation, depositor-consent semantics, bu
 Candidate protocol profiles must be explicitly identified as candidate. General Simulation V1 shall not establish semantic adoption or production qualification.
 
 The amendment shall reuse existing GS-01–04 and SIM-R01–13 work packages. No separate foundation programme is required.
+
+## 30. Amendment — Simplest simulation entry point
+
+This amendment records the minimum executable path that §6 requires and the work packages assume. It adds no interface. It follows §6: an application executes through the existing `SimulationAdapter`, with no parallel simulation interface and no extension registry.
+
+Status: implemented and exercised. Not independently qualified.
+
+### 30.1 Entry point
+
+`resolver-sim.scenario.simulate/simulate` takes an adapter instance, a scenario and optional replay options, and runs `contract-model.replay/replay-events`. The result reports two facts that are never collapsed.
+
+| Field | Meaning | Values |
+|---|---|---|
+| `:execution` | What happened when the events ran | `:status` `:completed`, `:halted` (a halt reason other than an expected-error mismatch) or `:error` (the adapter or replay threw); plus `:outcome`, `:halt-reason`, `:events-processed`, `:events-total`, `:rejected` |
+| `:qualification` | Whether the run may be used as evidence for the declared checks | `:status` `:qualified`, `:not-qualified` or `:not-evaluated`; plus `:reasons`, per-check `:checks`, and the replay's own `:replay-qualification` |
+
+A completed execution is not qualification. The replay kernel's aggregate verdict is retained as `:replay-qualification` for transparency and is not the answer: a run with no declared check can report an aggregate pass.
+
+### 30.2 Declared checks
+
+A run is accountable for the invariants the scenario requires under `[:expectations :invariants]` plus every id the adapter declares through the optional `InvariantCatalog`. Qualification is:
+
+- `:not-evaluated` with reason `:no-checks-declared` when neither declares any check. A completed run with nothing to check proves nothing.
+- `:qualified` only when the replay's own qualification holds and every declared check has positive evidence (`:passed`).
+- `:not-qualified` otherwise. A declared check with no evidence is `:not-evaluated`, an undeclared one is `:unknown`, and a failed one is `:failed`. All fail closed.
+- `:not-evaluated` with reason `:execution-error` when execution threw.
+
+A halted run has no final world. It reports `:last-valid-state` (the state before the halting step) and never `:final-state`.
+
+### 30.3 Strictness
+
+The entry point adds no way to relax the replay kernel. Expected errors are enforced and invariant statuses fail closed. Replay options that disable checking (`:flags`) make the run exploratory, which never qualifies and is reported with its reason (for example `:invariant-checking-disabled`).
+
+### 30.4 Reference applications
+
+| Adapter | Declared invariants | Purpose |
+|---|---|---|
+| `protocols/counter.clj` (`counter-v1`) | `:counter-non-negative` | Smallest meaningful adapter: dispatch, rejection, invariant evidence, action discovery, projection |
+| `protocols/transfer.clj` (`transfer-v1`) | `:conservation`, `:non-negative-balances` | Transfer with exact conservation. `credit-without-debit` is a negative control that breaks conservation to show the run halts and qualification names the failed check |
+
+Neither adapter is registered in the core protocol registry. They are reference applications passed to `simulate` directly, in the manner of `protocols/dummy.clj`. Tests: `scenario/simulate_test.clj`. They assert the specific rejection error or failed check for each negative case, and a mutation that disables the conservation check fails the corruption test.
+
+### 30.5 Not covered
+
+- No manifest or CLI entry. `PRF_MANIFEST_V1.md` shows `prf simulate --manifest`, which this does not implement. The wrapper takes an in-process adapter.
+- No strategic examination, counterfactual or equilibrium analysis (GS-04).
+- No shared financial state or commit path (GS-01). The transfer adapter keeps its own balances and is not a financial transition kernel.
+- No checkpoint or recovery use.
+- No theory evaluation. The wrapper uses replay directly, not `scenario.runner/run-scenario`, so `:theory` blocks and golden checks are not evaluated.
