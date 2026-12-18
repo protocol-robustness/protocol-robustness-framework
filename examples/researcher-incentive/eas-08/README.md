@@ -132,3 +132,29 @@ and bond settlement.
 The composition output and root are included in persisted replay state. The
 reference uses a fixed signed-at value so independent replay can verify exact
 composition-root identity. This timestamp is synthetic fixture data.
+
+## Operator accountability and disposition
+
+Withdrawal completion, operator availability, operator accountability and
+disposition are evaluated independently. A successful owner self-service
+fallback shows withdrawal liveness under the declared assumptions. It neither
+establishes operator performance nor excuses operator failure. The six-event
+`withdrawal-operator-timeout.edn` scenario is unchanged and still qualifies on
+its own.
+
+The `eas-08-operator-accountability` suite adds five scenarios, each with an
+explicit `research-operator-disposition` action:
+
+| Scenario | Accountability | Disposition |
+|---|---|---|
+| `withdrawal-operator-performs-within-deadline.edn` | fulfilled | none |
+| `withdrawal-operator-timeout-disposition.edn` (the six-event scenario extended) | breach-established | record-only |
+| `withdrawal-operator-exception-excused.edn` | excused | none |
+| `withdrawal-operator-insufficient-evidence.edn` | undetermined | pending |
+| `withdrawal-operator-fallback-fails.edn` | breach-established | record-only |
+
+Each scenario requires `:operator-determination-bound` and
+`:operator-disposition-consistent`. Those are reported as checked only once a
+determination exists, so a run that never determined accountability cannot
+qualify. The disposition has no economic effect. See
+`docs/specs/EAS_08_OPERATOR_ACCOUNTABILITY_V1.md`.
