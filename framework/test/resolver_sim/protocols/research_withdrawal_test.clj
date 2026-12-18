@@ -15,6 +15,7 @@
             [resolver-sim.scenario.runner :as scenario-runner]
             [resolver-sim.scenario.suites :as suites]
             [resolver-sim.protocols.registry :as registry]
+            [resolver-sim.research.challenge-reference :as challenge]
             [resolver-sim.protocols.research.extension]))
 
 (def scenario-file "examples/researcher-incentive/eas-08/withdrawal-challenge-run.edn")
@@ -228,6 +229,11 @@
              :error :research-transition-rejected}]
            (get-in stale-interaction [:replay-result :expected-error-analysis :matched])))
     (is (= :rejected (get-in stale-interaction [:replay-result :trace 4 :result])))
+    (is (= :ratification-inputs-invalid
+           (get-in stale-interaction [:replay-result :trace 4 :extra :reason])))
+    (is (= :admitted
+           (get-in stale-interaction [:replay-result :trace 3 :world
+                                      :research/challenge :workflow/stage])))
     (is (:pass? unknown-independence))
     (is (= [{:seq 4 :action "research-challenge-adjudicate"
              :error :research-challenge-adjudication-invalid}]
@@ -235,8 +241,12 @@
     (is (= :admitted
            (get-in unknown-independence [:replay-result :trace 3 :world
                                          :research/challenge :workflow/stage])))
-    (doseq [negative-consent [missing-consent wrong-consent truncated-consent-history]]
+    (doseq [[negative-consent reason]
+            [[missing-consent :responsibility-consent-required]
+             [wrong-consent :invalid-or-unauthorized-signature]
+             [truncated-consent-history :checkpoint-mismatch]]]
       (is (:pass? negative-consent))
+      (is (= reason (get-in negative-consent [:replay-result :trace 7 :extra :reason])))
       (is (= [{:seq 7 :action "research-challenge-admit"
                :error :research-transition-rejected}]
              (get-in negative-consent [:replay-result :expected-error-analysis :matched])))
@@ -285,6 +295,20 @@
     (is (= :admitted
            (get-in quota-deficient [:replay-result :trace 10 :world
                                     :research/challenge :workflow/stage])))))
+
+(deftest reference-policy-root-matches-the-root-fixtures-are-bound-to
+  ;; Consents bind to the target root, which commits the policy. If the policy
+  ;; encoding changes, every signed consent stops verifying, so pin it.
+  (let [fixture (get-in (resource-path/edn-read
+                         "examples/researcher-incentive/eas-08/withdrawal-challenge-forfeit.edn")
+                        [:protocol-params :responsibility-consent])
+        challenge-input {:subject-root "sha256:0000000000000000000000000000000000000000000000000000000000000001"
+                         :responsibility-consent nil}]
+    (is (= challenge/responsibility-policy-root (get-in fixture [:policy :artifact/root])))
+    (is (= challenge/responsibility-validation-root (get-in fixture [:policy :validation-root])))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"consent is required"
+                          (challenge/execute-reference
+                           (assoc challenge-input :stop-after :admitted))))))
 
 (deftest owner-self-service-after-timeout-rejects-another-actor-through-generic-runner
   (let [base (edn/read-string

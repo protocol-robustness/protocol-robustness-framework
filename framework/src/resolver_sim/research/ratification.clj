@@ -644,7 +644,8 @@
                  (conj :duplicate-interaction-root))]
     (when (seq errors)
       (throw (ex-info "Research ratification inputs failed verification"
-                      {:errors errors :contribution-errors per-contribution})))
+                      {:error :ratification-inputs-invalid
+                       :errors errors :contribution-errors per-contribution})))
     (let [approvals (filter #(= :approve (get-in % [:contribution/decision :decision])) contributions)
           dissents (filter #(= :dissent (get-in % [:contribution/decision :decision])) contributions)
           challenges (filter #(= :challenge (:contribution/kind %)) contributions)

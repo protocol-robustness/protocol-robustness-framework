@@ -35,7 +35,7 @@
    :responsibility
    #:responsibility{:scope "research/challenge-adjudication",
                     :root
-                    "sha256:8895616af7ad5afc89c5722a75f083455362e3190365b530d23fe93229521deb",
+                    "sha256:77b702e4d3ab007dc9a365eac0ec77dba38541082c72d37ea2954dd53c828096",
                     :predecessor-root nil,
                     :valid-until 2000,
                     :principal
@@ -43,7 +43,7 @@
                     :role :reviewer,
                     :schema "researcher-responsibility.v1",
                     :activity-root
-                    "sha256:f314ad9a96339243a38f7ccc53107c8895c6a32851a9b1a2a98e7e81301a1fc5",
+                    "sha256:0a48492240df7e5f8fdadf9f88ad410860961b8b981f5385f60533fc6c5964ce",
                     :policy-root
                     "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
                     :obligations
@@ -54,7 +54,7 @@
      :history/predecessor-root
      "sha256:17dcc3ee2c90a791febd967a9516293023594d83fc5d35693b9fb92f1d805ddd",
      :subject/root
-     "sha256:d05a2260156b714a52a6a66f2c2099f3469f06888d12b656e828c0a3f64aeca7",
+     "sha256:4d292013e2bcb04e0749adebff8c4c43f9a765334927fa45ca075ff494bb3f06",
      :purpose :prf/accountability,
      :authorization
      {:schema-version "subject-decision-authorization.v1",
@@ -62,31 +62,31 @@
       {:schema-version "subject-decision.v2",
        :payload-type "application/vnd.prf.subject-decision.v1",
        :payload-hash
-       "sha256:91ecff48fb156771e02a60181ea5063fb8c4817321c6a060088033a895ca9247",
+       "sha256:1927e9c580d4175329548f16bf98340c4f627642af28a5d144871a2a1db1fd69",
        :subject
        {:kind "subject-decision.v2",
         :hash
-        "sha256:91ecff48fb156771e02a60181ea5063fb8c4817321c6a060088033a895ca9247"}},
+        "sha256:1927e9c580d4175329548f16bf98340c4f627642af28a5d144871a2a1db1fd69"}},
       :signature
       {:algorithm "Ed25519",
        :key-id "principal/d",
        :value
-       "5691a3eb8f46fcf2e7fa7e56ab03b9c7366301bbfd17497eac2687283322ae98fa717f7dd9d928c2269b3b7a515e7010e3e397aeb0c12ff98ffb3e02a6619906"}},
+       "6e018879f16de8523b55fc664bbda0896c67ee43ece99c11967f0764629944211da1ffafed483a785c11cbf07b48275fc71090c1acb722958658c1db4bd80a03"}},
      :acceptance/root nil,
      :policy/root
      "sha256:1f77c012fd0c42d48b89bcfd16e4d41b03010942d090641420e3c50eb7bfa22a",
      :artifact/root
-     "sha256:91ecff48fb156771e02a60181ea5063fb8c4817321c6a060088033a895ca9247",
+     "sha256:1927e9c580d4175329548f16bf98340c4f627642af28a5d144871a2a1db1fd69",
      :authority/id "principal/d",
      :artifact/schema "subject-decision.v2",
      :sequence 0,
      :verification/root
-     "sha256:6b33fcad24f88bc7846e553a9216876bc893f20b511becda833b5cde5c444903",
+     "sha256:af1ca8a4b0a7dc63f41b738194a7c817b4d1b1de54288f50c44ed54582aa107e",
      :domain :prf/research,
      :decision :accept}],
    :checkpoint
    {:history/root
-    "sha256:ec7a206b642d3dfe8729c0cd2132a6fc064a4f34adb84f57cfd4de45e2f2a5d9",
+    "sha256:f3898aaa0d71e88af1288e6e2849930f2a8f77100beaa53f419e23a6814f1a7e",
     :sequence 1},
    :as-of 1050}},
  :events

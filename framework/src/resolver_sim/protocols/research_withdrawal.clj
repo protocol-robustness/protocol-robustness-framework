@@ -839,10 +839,12 @@
 
           "research-challenge-settle"
           (let [previous (:research/challenge world)
-                workflow (assoc (challenge/execute-reference (challenge-input))
-                                :accounting-review/root
-                                (get-in world [:research/accounting-review :evidence/root])
-                                :responsibility/consent (:research/responsibility-consent world))
+                workflow (let [reference (challenge/execute-reference (challenge-input))]
+                            ;; The reference carries the verified consent and the
+                            ;; accounting-review root. An EAS-08 world record pins
+                            ;; the flat accounting shape.
+                           (assoc reference :accounting
+                                  (challenge/flat-accounting reference)))
                 same-challenge-roots? (and (= :adjudicated (:workflow/stage previous))
                                            (same-challenge? previous workflow))]
             (if (and same-challenge-roots? (= :settled (:workflow/stage workflow)))
@@ -966,8 +968,14 @@
 
           {:ok false :error :unknown-research-action :extra {:action action}})
         (catch Exception e
-          {:ok false :error :research-transition-rejected
-           :extra {:message (.getMessage e)}}))))
+          ;; The transition error code is pinned by sealed packages and tests.
+          ;; The specific reason travels beside it so a rejection can be
+          ;; asserted for its intended cause, not only as a rejection.
+          (let [data (ex-data e)
+                reason (or (:error data) (:reason data))]
+            {:ok false :error :research-transition-rejected
+             :extra (cond-> {:message (.getMessage e)}
+                      reason (assoc :reason reason))})))))
   (check-invariants-single [_ world] (invariant-result world))
   (check-invariants-transition [_ before after]
     (let [before-settlement (:research/settlement before)

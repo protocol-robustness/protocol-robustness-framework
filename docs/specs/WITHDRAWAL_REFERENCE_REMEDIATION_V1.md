@@ -1,7 +1,10 @@
 # Withdrawal Reference Remediation V1 (status record)
 
-Status: in progress. Not qualified. Changes are uncommitted in the jj working copy
-on top of `integration-dev` at `891aa68a`.
+Status: in progress. Not qualified. Remediation is committed as `zzmptqok`, on top of
+`integration-dev` at `891aa68a`. The admission gate design (step 1) is in the
+section of that name below. Probe scripts are in
+`evidence/withdrawal-remediation-v1/probe-e3-reference*.clj`. Run them from the repo
+root with `clojure -M:test -i docs/specs/evidence/withdrawal-remediation-v1/probe-e3-reference-replay.clj`.
 
 ## Direction decision: the canonical command runner is NOT restored into core
 
@@ -156,16 +159,184 @@ are not rejected at seq 10.
   withdrawal operators (bond settlement and slashing are bound to challenges and staking).
   The accountability position is therefore recorded as outstanding, with no penalty.
 
-### Still unimplemented (classified as missing capability, not defects)
+### Still unimplemented
+
+Reclassified by the admission gate design below. The first, second, fourth and fifth
+items are a regression (lost code), not missing capability. Only operator disposition
+has no prior implementation.
 
 - Responsibility consent record lifecycle (`:status :accepted`, `:history/sequence`,
-  `:decision/root`). No such mechanism exists in `src`.
-- Successor relationship records (3 records, supersession chain, `valid-until 900`). The
-  builder exists in `research/interactions.clj` (`build-relationship`), but the reference
-  does not emit the relationship semantics the test expects.
-- Operator disposition (see above).
-- Admission gates over consent, independence and interaction activity (see regressions).
-- Inconclusive (held) adjudication, which the `withdrawal-challenge-held` expectations need.
+  `:decision/root`). Previously implemented, then lost (see design below).
+- Successor relationship records (3 records, supersession chain, `valid-until 900`).
+  Previously implemented, then lost.
+- Operator disposition (see above). No prior implementation found.
+- Admission gates over consent, independence and interaction activity. Previously
+  implemented, then lost.
+- Inconclusive (held) adjudication. Previously implemented, then lost.
+
+## Admission gate design (step 1)
+
+### Finding: the gap is a regression, not a missing design
+
+The consent, independence and interaction gates, held adjudication, relationship
+records and `:workflow/input-root` were implemented, then lost in a rebase.
+
+- Introduced in `tztzkkwy`/`230c4178` ("Complete generic simulation and EAS-08
+  workflows", 12-10) and carried in `e3fa0c55` (bookmark `agent-c-3`). The file was
+  659 lines. Both commits are ancestors of `integration-dev`.
+- Lost in `rxtkzsox`/`9061656b` ("feat(research): complete accountable withdrawal
+  workflow"). It was authored 12-06 and rebased on 12-11 onto `3b3e7258`, which had
+  the 659-line file. The rebase replaced `research/challenge_reference.clj` with the
+  author's 356-line copy (905 lines of churn). Later commits (`7bfe00df` higher bond,
+  `c58a32a7` no-bond, `de800df1` EAS-11 variants) built on the reduced file. This is
+  the 405-line `integration-dev` version.
+- Scope: this file was clobbered outright. The same commit also changed
+  `ratification/build-policy` (deliberately, with a comment). It now omits
+  `:policy/require-independent?`, `:policy/require-validation?` and
+  `:policy/validation-policy-root` unless the caller passes them ("legacy root"
+  encoding). The EAS-08 consent fixtures were signed when they were always included.
+  The policy root is part of the target root, and the consent is bound to the target
+  root. So every valid consent now fails with `:verification-binding-mismatch`: the
+  verifier reports `:verified? false`, which changes the verification root. See
+  decision 9. The other files in `9061656b` grew, consistent with additive changes.
+- The tests, scenarios and EAS-08 README still describe the original behaviour. That
+  is why the negative controls now fail.
+- `agent-c-2` change `yquvotvu`/`48e45a2a` ("reconcile staged and no-bond challenge
+  paths", never integrated) restores most of it on top of `de800df1`. It makes consent
+  optional (`(when consent ...)`), so a missing consent is admitted. Do not take it
+  wholesale.
+
+Check: `jj file show -r <rev> framework/src/resolver_sim/research/challenge_reference.clj | grep -c responsibility-consent`
+gives 10 at `3b3e7258`/`e3fa0c55`, 0 at `9061656b` and every later integration
+revision, and 7 at `48e45a2a`.
+
+Decision: restore the `e3fa0c55` semantics into the current file. Do not redesign
+them. This settles "don't invent their semantics" for consent lifecycle, relationship
+records and held adjudication. Their semantics are recovered.
+
+### Gates, by stage
+
+Each gate uses existing validators. The reason column is the stable `:error` code the
+reference raises. Every negative control must be asserted against that code, not
+just against rejection.
+
+| stage (adapter action) | gate | validator | failure | reason code |
+|---|---|---|---|---|
+| admit | adjudicator responsibility consent present | (shape) | throw | `:responsibility-consent-required` |
+| admit | consent policy pinned (root, validation root, domain, purpose, schema, scope, reviewer) and responsibility bound to this target's root, role `:reviewer`, principal, validity window at `:as-of` | `subject-decisions/reconstruct-at` with checkpoint, `interactions/accepted-responsibility?` | throw | `:responsibility-consent-invalid` (a truncated history raises `:checkpoint-mismatch` from `reconstruct-at` first) |
+| admit | relationship specs well formed, supersession index valid | `interactions/build-relationship` | throw | `:invalid-independence-relationship-specifications`, `:invalid-relationship-supersession` |
+| admit | bond posted | `bond/post-challenge` | stage `:bond-rejected` | adapter `:research-challenge-admission-failed` |
+| adjudicate | inputs unchanged since admission | `:workflow/input-root` equality (adapter `same-challenge?`) | stage result | `:research-challenge-adjudication-invalid` |
+| adjudicate | adjudicator independent of author and challenger, from relationship records, admitted assessment and `as-of` | `interactions/independence-result` through `ratification/validate-challenge-disposition` | `:adjudication/valid? false` | `:research-challenge-adjudication-invalid` |
+| adjudicate | interaction records bound to the target's activity root | `ratification` interaction-record validation | to be confirmed in step 2 | `:research-transition-rejected` (pinned) |
+| adjudicate | successor ratified under organisation quotas, from the vote plan | `ratification/reconstruct-ratification` / `validate-ratification` | `:adjudication/valid? false` | `:research-challenge-adjudication-invalid` |
+| settle | lifecycle closes (bond disposition, balances, reserve) | existing checks | throw | "did not close" |
+
+Changes from `e3fa0c55`, each a deliberate decision:
+
+1. Consent is checked at admission, not at the start of the run. In `e3fa0c55` it ran
+   before the prior-ratified stage, so `research-ratification-confirm` (Model B) also
+   needed adjudicator consent. Prior ratification does not depend on the adjudicator,
+   so the gate belongs at admission. No current control distinguishes the two.
+2. Staged execution, not projection. The current `stage-view` runs the whole
+   workflow and then projects it. A defect at a later stage therefore fails an
+   earlier one. Example: the quota-deficient successor makes the full run throw "did
+   not close", so admission at seq 9 rejects instead of admitting. That fails the
+   control for the wrong reason. Stages must run in order and return at
+   `:stop-after`. Use early return or stage functions, not the `e3fa0c55`
+   exception-for-control-flow (`stop-at-stage!`). Keep the `stage-view` guarantee
+   that an admission record carries no adjudication data, by construction.
+3. Adjudicate must not throw on a legitimate invalid adjudication. It returns
+   `:adjudication/valid? false` with the successor ratification, so the adapter
+   reports `:research-challenge-adjudication-invalid` and the `:extra` diagnostics the
+   quota control pins. Only settle may throw "did not close".
+4. Adjudication validity covers the successor. For a successful challenge,
+   `:adjudication/valid?` means the disposition is valid and the successor is
+   `:ratified-with-dissent` and valid. Disposition validity alone admits a
+   quota-deficient successor.
+5. Reasons are carried through the adapter. Gate failures are thrown as `ex-info`
+   with `:error`. The adapter catch-all keeps the pinned `:research-transition-rejected`
+   (tests and sealed packages depend on it), but adds `(:error (ex-data e))` as
+   `:extra :reason`. Tests assert that reason. This is the fix for controls that
+   reject for the wrong reason.
+6. `:workflow/input-root` commits every reference input, as in `e3fa0c55`, including
+   adjudication inputs (oracle, adjudication, vote plan). This is what makes
+   `challenge-stage-rejects-changed-adjudication-inputs` reject. It also means
+   admission pins adjudication-time inputs, which is acceptable for a reference
+   replay but is not a model of a live adjudicator.
+7. Preserved from the current file (`de800df1` and `zzmptqok`): `bond-amount`,
+   no-bond path, `require-independent?`, `pending-challenge-policy`, Model A/B
+   (`challenge-after-ratification?`; `e3fa0c55` used `:prior-ratified?` and
+   `:prior-ratification`, and the adapter passes both), organisation quotas, flat
+   accounting keys, and one fixed signing time. The current `fixture-signed-at`
+   replaces the `e3fa0c55` `signed-at` default. Changing it changes decision roots,
+   so pick one and regenerate nothing else.
+8. The hard-coded `independence-check` (always `:admitted :independent`) is removed.
+   It is the independence half of the current gap.
+9. The reference passes `:require-independent?`, `:require-validation? false` and
+   `:validation-policy-root nil` explicitly to `ratification/build-policy`. That
+   reproduces the policy root the consent fixtures were signed under. Do not change
+   the `build-policy` default, since other fixtures depend on the legacy encoding.
+   Do not regenerate the consent fixtures either, since that would hide the
+   compatibility break instead of pinning it. Add a test that the reference policy
+   root equals the fixture's bound value.
+10. Stage order follows the expected errors. In `e3fa0c55`, the Model A prior round
+   (which contains the interaction records) was reconstructed before the admitted
+   stop. A stale interaction root therefore also rejected at admit (seq 3). The
+   control expects only seq 4. In the staged design, admission needs only target,
+   challenge, consent, relationship specs and bond. The challenged-round
+   reconstruction happens at adjudication.
+
+Known limits, unchanged from `e3fa0c55` and recorded rather than fixed: the
+adjudicator is fixed to `principal/d`, and the responsibility policy root and
+validation root are pinned constants. These are reference fixtures, not a general
+consent model.
+
+### Expected rejection per control (acceptance for step 2)
+
+| control | seq, action | adapter error | reference reason | probe result |
+|---|---|---|---|---|
+| missing-consent | 7 admit | `:research-transition-rejected` | `:responsibility-consent-required` | confirmed |
+| wrong-consent | 7 admit | `:research-transition-rejected` | `:invalid-or-unauthorized-signature` | confirmed |
+| truncated-consent-history | 7 admit | `:research-transition-rejected` | `:checkpoint-mismatch` | confirmed |
+| stale-interaction | 4 adjudicate | `:research-transition-rejected` | "Research ratification inputs failed verification" (no `:error` code; step 2 adds one) | right reason, but also rejects at seq 3 (decision 10) |
+| unknown-independence | 4 adjudicate | `:research-challenge-adjudication-invalid` | adjudicator independence `:independence-unknown` | confirmed |
+| quota-deficient | 10 adjudicate | `:research-challenge-adjudication-invalid` | `:organisation/b {:required 1 :approved 0}`, `:contested-unresolved` | matches at seq 10, but seq 8 also rejects (Model B, below) |
+| changed adjudication inputs | 10 adjudicate | `:research-challenge-adjudication-invalid` | input root mismatch | not probed |
+
+Probe (2026-12-18, not committed code). The adapter in the working copy was replayed
+with `challenge/execute-reference` redefined to the `e3fa0c55` file, loaded under
+another namespace, with decision 9 applied. Without decision 9, every valid consent
+failed with `:verification-binding-mismatch`, and only the three consent controls
+passed. With it:
+
+- forfeit, held, unknown-independence and the three consent controls pass for their
+  intended reasons.
+- Remaining failures are reconciliation items, not gate defects:
+  - `research-ratification-confirm` at seq 8 rejects with
+    `:research-prior-ratification-invalid` in challenge-run and quota-deficient. This
+    is the Model B / `:invariants` nesting issue that `zzmptqok` fixed. The restore
+    must keep that fix.
+  - stale-interaction also rejects at seq 3 (decision 10).
+
+The consent fixtures' activity roots differ per scenario. That is correct: each is
+bound to its own scenario's target root under the pinned policy encoding.
+
+### Order of work for step 2
+
+1. Port `relationship-records`, `independence-check` (with relationships,
+   assessment, as-of), `verify-responsibility-consent`, the vote plan, the
+   `:workflow/input-root` and the held/inconclusive path from `e3fa0c55` into the
+   current file.
+2. Pin the policy encoding (decision 9) first. The probe shows nothing else can be
+   checked until consent verifies.
+3. Convert to staged execution with the stage order of decision 10, and fix
+   adjudication validity (decisions 3 and 4). Keep the `zzmptqok` Model B fix.
+4. Add `:reason` to the adapter catch-all (decision 5). Give the ratification
+   input-verification throw an `:error` code.
+5. Strengthen the negative-control assertions to the reason column above.
+6. Run the research-withdrawal tests, the 68-namespace regression comparison and
+   `bb validate`.
 
 ## Pre-simple-simulation checks (status)
 
@@ -191,3 +362,38 @@ are not rejected at seq 10.
    version. `integration-dev` has the "Documentation maintenance" version. Not reverted,
    since it matches the project rules provided. Committing requires choosing one.
    The runner restore stays parked in `pzyzkwrz`.
+
+## Step 2 outcome: admission gates restored
+
+Implemented in `challenge_reference.clj` per the design above. Differences and
+additions found during implementation:
+
+- **Default organisation quotas and mapping removed.** They were added by
+  `zzmptqok` but are absent from the baseline and the recovered e3 reference.
+  Quotas commit into the policy root, hence the target root, so a default
+  changes the bound root of every fixture that omits quotas and breaks its
+  consent. Quotas apply only when a scenario declares them.
+- **Accounting shape.** The reference emits the nested shape pinned by
+  `research_strategy_replay_test` plus `:bond/held-amount`.
+  `challenge/flat-accounting` projects the flat shape pinned by the EAS-08
+  tests; the adapter's `research-challenge-settle` applies it.
+- **Reason codes.** The adapter keeps the pinned `:research-transition-rejected`
+  error and now carries `:extra :reason`. Ratification input failure has code
+  `:ratification-inputs-invalid`. Tests assert the reason per negative control:
+  missing `:responsibility-consent-required`, wrong
+  `:invalid-or-unauthorized-signature`, truncated `:checkpoint-mismatch`, stale
+  `:ratification-inputs-invalid`.
+- **EAS-11 consents re-signed.** All five EAS-11 scenarios carried consents
+  copied from EAS-09, bound to another scenario's target root, so the restored
+  gate rejected them. `scripts/research/resign_eas11_consents.clj` binds each
+  to its own target root and signs it with the fixture reviewer key. Only the
+  `:responsibility-consent` value changes. Outcomes match the baseline.
+- **Pin.** `reference-policy-root-matches-the-root-fixtures-are-bound-to`
+  guards the policy encoding (decision 9).
+
+Verification: every EAS-08 positive path and negative control rejects (or
+completes) for its intended reason; EAS-09 and EAS-11 outcomes equal baseline;
+`research_withdrawal_test` failures drop from 59 to 22. The remaining 22
+failures plus 9 errors are the `ordinary-scenario-command-*` tests, which fail
+identically at baseline because `resolver-sim.io.scenario-runner` is missing.
+`bb lint`: 0 errors, 156 warnings (baseline).
