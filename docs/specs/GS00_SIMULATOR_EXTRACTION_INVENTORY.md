@@ -508,3 +508,145 @@ grep -n "^(defn\|^(defmulti" framework/src/resolver_sim/scenario/runner.clj
 find framework/src/resolver_sim/contract_model -name "*.clj" | wc -l
 find framework/test -name "*.clj" | wc -l
 ```
+
+---
+
+## Reconciliation 2026-12-19
+
+**Scope:** logical decoupling evidence only. No source file under `framework/src` was changed and no namespace was renamed or moved. Verification legend: **[RUN]** = established by executing code; **[READ]** = established by reading source at the cited line.
+
+### R1. Candidate-core changes since 2026-12-16
+
+* `scenario.simulate` (`scenario/simulate.clj`) is new. It requires only `contract-model.replay`, `protocols.protocol`, `scenario.expectations` (lines 21-23) and adds no evidence/Sew edge of its own. All of its coupling is inherited from `replay` and `expectations`. [READ, RUN]
+* `canonical-transition` requires only `hash.canonical` and `hash.reference` (lines 11-12). Clean. [READ]
+* `protocols.counter` and `protocols.transfer` require only `protocols.protocol` and `time.context`. Clean. [READ]
+* `protocols.protocol` has gained `InvariantCatalog` (`invariant-ids`, line 229); `scenario.simulate/declared-checks` uses it. [READ]
+* `state.clj`, `scenario.runner`, `replay.metrics`, `replay.validation`, `replay.frames`, `replay.profile-adapter` ns forms are unchanged. [READ]
+
+### R2. Blocking edge re-verification
+
+| # | Edge (2026-12-16 location) | Current location | Status |
+|---|---|---|---|
+| 1 | `replay.clj:15` require `evidence.config` | `replay.clj:15` (use at 555-560) | unchanged |
+| 2 | `replay.clj:16` require `evidence.capture` | `replay.clj:16` (use 400-402) | unchanged |
+| 3 | `replay.clj:33` require `evidence.chain` | `replay.clj:33` (use 532-533, 580, 586) | unchanged |
+| 4 | `replay.clj:34` require `evidence.timestamping` | `replay.clj:34` (use 570) | unchanged |
+| 5 | `checkpoints.clj:10` require `evidence.chain` | `checkpoints.clj:10`, single use at 1124 | unchanged |
+| 6 | `execution.clj:11` require `evidence.chain` | `execution.clj:12` | moved (+1) |
+| 7 | `execution.clj:12` require `evidence.node` | `execution.clj:13` | moved (+1) |
+| 8 | `execution.clj:13` require `evidence.capture` | `execution.clj:14` | moved (+1) |
+| 9 | `temporal.clj:67-87` Sew action keys in `deadline-action-config` | `temporal.clj:66-87` (use at 103) | unchanged |
+| 10 | `checkpoints.clj:1011` `strategic-checkpoint-actions` | `checkpoints.clj:1009-1011`, used 1023, 1028 | unchanged |
+| 11 | `analysis.clj:101` `"execute_resolution"` | `analysis.clj:101` | unchanged |
+| 12 | `execution.clj:81` `"execute_resolution"` | `execution.clj:82` (`experimental-fault-result`, 76-88) | moved (+1) |
+| 13 | `state.clj:16-123` Sew-keyed descriptors | `state.clj:16-123`; recogniser 130-143 | unchanged |
+| 14 | `state.clj:242` `:sew/runtime` in `state-assurance` | `state.clj:242` | unchanged |
+| 15 | `yield.clj:17` require `protocols.yield` | `yield.clj:17` | unchanged |
+| 16 | `analysis.clj:12-13` yield-metrics, yield-provider-metrics | `analysis.clj:12-13` (use 75-78) | unchanged |
+| 17 | `expectations.clj:13` require `yield.invariants` | `expectations.clj:13` (use 127-168) | unchanged |
+| 18 | `expectations.clj:55-69` `sew/escrow/N`, yield path aliases | same range | unchanged |
+| N1 | (not listed) `execution.clj:15` require `io.event-evidence`, `:17` `util.evidence`, `:21` `yield.risk-monitor` | `execution.clj:15,17,21` | **new** to inventory |
+| N2 | (not listed) `replay.clj:32` require `yield.risk-monitor`; `risk/with-fresh-risk-context` at 473, 534, 796, 994 | `replay.clj:32` | **new** to inventory |
+| N3 | (listed as clean) `flags.clj:133-146` hardcodes `"sew-v1"`/`"yield-v1"` for `:metrics-profile` and the `:world-checkpoint-actions` default | `flags.clj:134-135,142,146` | **new** (flags was recorded clean) |
+| N4 | (listed as clean) `profile_adapter.clj:222` `defmethod simple-execution-plan [:simple "yield-v1"]` | `profile_adapter.clj:222-234` | **new** |
+| N5 | `replay.clj:59-79` deprecated `sew-*` bridges via `preg/get-protocol "sew-v1"` | `replay.clj:59,67,73,79` | known, still present |
+| N6 | `replay.clj:385, 600-601` `requiring-resolve` of `replay.yield` | lazy, no load-time edge | **removed as load edge** (yield.clj is no longer required by replay.clj) |
+| N7 | `definitions.registry` -> `evidence.confidence` | via `definitions.registry` (RUN path) | **new** (reached through `analysis -> definitions.registry`) |
+| N8 | `scenario.runner` requires `io.reasoning-registry`, `io.reasoning-capsule` (lines 28-29) | same | previously "clean"; fails the `io.*` allowlist |
+
+No edge from the listed set was removed outright. The only structural change is that `replay.clj` reaches yield code lazily for `replay-yield-scenario` (N6), but `yield.risk-monitor`, `yield.invariants` and `scenario.yield-metrics` still load eagerly (see R5).
+
+### R3. Application-specific content in the generic core, and available extension points
+
+| Category | Content (file:line) | Existing extension interface | Verdict |
+|---|---|---|---|
+| Temporal rules | `temporal.clj:66-87` six Sew action names with deadline kinds, boundaries, error keywords, `:sew/appeal-window-open` rule id | `TemporalDeadlines/deadline-for` (`protocol.clj:77-80`) already supplies deadlines per kind. `effective-temporal-rules` (`temporal.clj:128-134`) already merges `:temporal-rules` from context | Existing hook suffices for rules; the **action->kind table** needs one new optional hook (for example a `deadline-action-config` entry supplied through the context or a registry capability). Move the table to `protocols/sew`, leave the generic rule reading it from context |
+| Checkpoint policy | `checkpoints.clj:1009-1028` `strategic-checkpoint-actions`; `flags.clj:139-147` defaults to `[]` for non-Sew protocol ids and to the Sew set only when `:world-checkpoint-actions` is nil for `sew-v1` | `:world-checkpoint-actions` replay flag already overrides per scenario/opts | Existing hook; Sew should pass its set through opts/profile. Needs no new interface, only moving the literal and the `"sew-v1"` test out of `flags.clj` |
+| State descriptors | `state.clj:16-123` (Sew, assurance, lab, sim descriptors), `130-143` recogniser, `242-259` Sew-only assurance branch | None. `state.clj` has a closed catalogue | **New optional hook**: `register-model!` (data registry owned by `state`) or a protocol-level descriptor provider. State is a pure-data module, so the smallest change is a registry atom with the generic descriptors left in place |
+| Expectation parsing | `expectations.clj:55-69` `sew/escrow/N` and `:yield-*` path aliases; `:13` and `127-168` yield invariant evaluation | `InvariantCatalog` and `check-invariants-*` exist for invariants; none for path normalisation | Invariants: use adapter `InvariantCatalog` for yield too. Paths: **new optional hook** (path-alias map supplied by the adapter or registry) |
+| Metrics | `analysis.clj:12-13,70-78` yield merge by `:metrics-profile`; `analysis.clj:98-107` `resolution_reverted_on_failure` metrics keyed on `"execute_resolution"`; `flags.clj:134-135` profile defaulting | `EconomicModel` (`metric-vocabulary`, `accum-protocol-metrics`, `summarise-batch`), `AnalysisModule` via `protocol-registry/get-capability :replay/finalize-result` | Existing hooks cover yield merge (route through the `AnalysisModule` capability). The `execute_resolution` metrics need an `EconomicModel`-style hook (the inventory proposed `resolution-action?`); keep the metric key names unchanged for compatibility |
+| Fault injection | `execution.clj:76-88` `experimental-fault-result` reads `[:scenario :fault-injection]`, fixed to kind `:distribution-dependency-failure` and action `"execute_resolution"` | None. It runs ahead of `dispatch-action` | **New optional hook**: let the adapter (or a context-supplied function) answer "inject a fault for this event". The generic part is the `:seq` match and the result shape; the kind and action name belong to the adapter |
+| Yield replay | `replay/yield.clj` whole file; `profile_adapter.clj:222-234` | `simple-execution-plan` is an open multimethod keyed on protocol id | Already extensible by dispatch value; the yield `defmethod` can be defined from the yield package. `replay.yield` is already lazily resolved from `replay.clj` |
+| Risk monitor | `replay.clj:32,473,534,796,994`; `execution.clj:21,1057` | none | `risk/with-fresh-risk-context` and `risk/events` are yield-owned but used around every run. Needs a no-op default context; see step 5 below |
+
+### R4. Deterministic facts versus persistence, evidence and attestation
+
+| Concern | Where | Class |
+|---|---|---|
+| World state roots, `world-state-root`, simulation protocol/dependency/resume-input roots (`checkpoints.clj`, re-exported `replay.clj:107-163`) | commitment | Deterministic fact. Stays in core |
+| Trace, receipts, rejected entries, invariant statuses, halt reasons, outcome (`execution.clj`, `replay-events` at `replay.clj:340-520`) | execution | Deterministic fact. Stays in core |
+| Checkpoint log construction and collision detection (`checkpoints.clj` to about 1000) | commitment | Deterministic fact |
+| Checkpoint retention policy (`apply-checkpoint-policy-*`, 1030-1090) | policy | Deterministic; its action list is application policy (R3) |
+| `proto/world-snapshot` + `hc/project-committable-content` (`execution.clj:143-155`) | commitment projection | Deterministic fact (pure hashing) |
+| `content-store/put-if-absent!`, `atomic-file/write-text!` (`checkpoints.clj:357,567,668,824`) | persistence | Optional sink |
+| `chain/register-evidence!` in the transition path (`execution.clj:169`) | evidence DAG | Optional sink with mandatory mode (see R4a) |
+| `ev/emit-evidence!` (`execution.clj:128`), `evcapture/capture-event-evidence!` (`:143`) | evidence capture | Optional sink |
+| `evidence-node/emit-execution-node!` (`execution.clj:25`, best-effort, logs on failure) | evidence DAG | Optional sink |
+| `emit-invariant-attestation!` (`execution.clj:197-222`), invariant-failure (`:250`), projection evidence (`:278`) | evidence DAG | Optional sink; the **hashes** (`hc/hash-with-intent`) are deterministic and remain computable without a sink |
+| `emit-checkpoint-evidence!` (`checkpoints.clj:1124`) | evidence DAG | Mandatory when `:require-checkpoint-evidence?`; see R4a |
+| `chain/finalize-and-attest!` with `:private-key-path`, `:tsa-url` (`replay.clj:563-584`) | signing, timestamping, attestation | Optional sink |
+| `chain/register-scenario-snapshot!` (`replay.clj:586`), theory diagnostics file write (`replay.clj:555-561`) | persistence | Optional sink |
+| `chain/with-fresh-registry`, `with-fresh-chain-cursor` (`replay.clj:532-533`) | evidence DAG scope | Belongs with the sink |
+
+#### R4a. Injectable sink design and what stays mandatory [READ, design only]
+
+* The seam already exists: `replay-events` is documented as free of chain I/O and signing, and `replay-with-protocol` layers `chain`, `ts`, `evcfg` and risk monitoring around it (`replay.clj:523-590`). The remaining load-time edges come from the per-step calls inside `execution.clj` and the single call in `checkpoints.clj:1124`, plus the eager requires in `replay.clj`.
+* Make the three per-step call families go through one optional sink map in the execution context (for example `:evidence-sink {:register! :capture! :emit-node! :checkpoint!}`), resolved with `requiring-resolve` or injected by `replay-with-protocol`. Defaults are chosen by the entry point, not by the kernel: `replay-with-protocol` installs the evidence-chain sink; `simple-replay`/library use installs none.
+* **Must remain mandatory, with fail-closed behaviour preserved:**
+  1. A run whose flags request evidence (`:evidence-mode` is `:all` or `:essential` **and** the entry point is `replay-with-protocol`, or `:require-checkpoint-evidence?` is true) with no sink installed must throw rather than skip. Today `emit-checkpoint-evidence!` already throws `:required-checkpoint-evidence-failed` when `required?`; keep exactly that, treating a missing sink the same as a failed registration (`checkpoints.clj:1126-1130` checks the returned hash equals the evidence hash).
+  2. The registered-hash equality check on checkpoint evidence stays in core; only the registration function is injected.
+  3. `:required-world-checkpoint-boundaries` and the `::invalid-required-checkpoint-boundaries` pre-check in `replay-events` stay in core and unchanged.
+  4. `scenario.simulate` qualification keeps requiring positive evidence for each declared check (`replay-qualification` `:qualifies?`); a run executed with no sink is exploratory at most, never qualified when evidence is required.
+  5. Verification (`chain/finalize-and-attest!` and downstream hash verification) stays fail-closed: an absent signing key or failed attestation must continue to fail the full path rather than degrade to unsigned success. Only the choice to run that path moves to the caller.
+  6. Best-effort emissions (transition evidence, invariant attestation, node emission) remain best-effort as today; making them injectable must not turn a logged failure into silent success or the reverse.
+* The invariant-attestation, invariant-failure, projection and checkpoint evidence **hash computations** use `hc/hash-with-intent` only; they can stay in core as pure builders so deterministic commitments are available with or without a sink.
+
+### R5. Classpath check [RUN]
+
+Script: `scripts/simulator/standalone_classpath_check.clj`. Run: `clojure -M:test scripts/simulator/standalone_classpath_check.clj` (reports and exits 0) or with `--strict` (exits 1 while violations exist; `SIM_STRICT=1` also works with `-i`). Roots: `scenario.simulate`, `protocols.counter`, `protocols.transfer`. Wall time about 14 s. Exit codes observed: plain run 0, `--strict` run 1.
+
+```
+loaded: 91 resolver-sim namespaces, 36 external namespaces
+:violation-count 38
+:violations-by-category {:benchmark 2, :evidence 7, :io 4, :yield 14, :crypto 11}
+```
+
+First-cut edges (each violation's shortest require path is in the script output):
+
+* `contract-model.replay` directly loads `evidence.capture`, `evidence.chain`, `evidence.config`, `evidence.timestamping`, `yield.risk-monitor`.
+* `contract-model.replay.execution` loads `evidence.node`, `io.event-evidence`; `replay.checkpoints` loads `io.atomic-file`, `io.content-addressed-store`.
+* `evidence.chain` -> `benchmark.signing` -> `buddy.core.*` (11 external crypto namespaces); `evidence.node` -> `benchmark.integrity`, `evidence.reachability`, `io.edn`.
+* `replay.analysis` loads `scenario.yield-metrics` and `scenario.yield-provider-metrics`; `scenario.expectations` loads `yield.invariants` which brings 8 more `yield.*` namespaces.
+* `definitions.registry` loads `evidence.confidence`.
+* Not flagged by the allowlist but present: `pro-rata.*` (via `execution.context`), `economics.progress`, `pro-rata-contract.*`, `execution.api`, `execution.checkpoint`.
+
+Observations: the graph is fully loadable today with counter and transfer, so the inventory's "smoke test does not load" claim is now corrected: the minimal path **loads and works**, it simply drags the evidence, yield and crypto subtrees in. `scenario.runner` is not in this closure.
+
+### R6. Ordered logical-decoupling steps
+
+Each step is one namespace-level, behaviour-preserving change; the guard is the ratchet script plus the named test. Steps 1-2 are the cheapest and reduce the violation count most.
+
+1. `scenario/expectations.clj`: replace the eager `yield.invariants` require with a lazy `requiring-resolve` inside `yield-invariant-registered?`/`holds?` (or an adapter `InvariantCatalog` lookup). Expected effect: removes about 12 `yield.*` violations from the simulate closure. Guard: `bb test:sew`-class expectation tests for yield invariants plus `--strict` count drop.
+2. `contract_model/replay/analysis.clj`: lazy-resolve `scenario.yield-metrics`/`yield-provider-metrics` inside `merge-metrics-for-profile` (only the yield branches), or move behind the `AnalysisModule` capability. Guard: existing yield replay and metrics tests; golden-vector on a counter/transfer run (unchanged result).
+3. `contract_model/replay.clj` and `replay/execution.clj`: make `yield.risk-monitor` a lazy/no-op default (risk context only when `:yield-v1`), keeping `risk/events` behaviour for yield. Guard: yield risk-monitor tests, `--strict` count.
+4. `replay/execution.clj`: introduce the optional `:evidence-sink` from R4a, default preserved, behind `requiring-resolve`. Guard: existing evidence-mode tests (`:all`, `:essential`, `:none`) and a new test asserting a missing sink with required evidence fails closed.
+5. `replay/checkpoints.clj`: inject `chain/register-evidence!` and the content-store/atomic-file backends; keep `emit-checkpoint-evidence!` required-mode semantics. Guard: checkpoint evidence and recovery receipt tests.
+6. `contract_model/replay.clj`: move `chain`, `ts`, `evcfg`, `evcapture` requires into `replay-with-protocol` via lazy resolution (kernel `replay-events` untouched). Guard: `replay-with-protocol` signing/attestation tests; strict classpath check should now report only `definitions.registry` and the remaining yield-free items.
+7. `definitions/registry.clj`: lazy-load `evidence.confidence`. Guard: definitions registry tests.
+8. `replay/temporal.clj` + `replay/flags.clj`: move the deadline action table and the `"sew-v1"` checkpoint/metrics defaults into the Sew adapter, supplied via context `:temporal-rules`/`:world-checkpoint-actions`. Guard: temporal rule tests and Sew replay golden traces (must be byte-identical).
+9. `replay/execution.clj` and `replay/analysis.clj`: replace both `"execute_resolution"` literals with an adapter hook (fault injection and `resolution_reverted_on_failure`). Guard: fault-injection and metrics tests; metric keys unchanged.
+10. `state.clj`: registry for model descriptors with the Sew entries registered from `protocols/sew`. Guard: `state.workbench` tests.
+11. `scenario/expectations.clj`: path-alias hook for `sew/escrow/N` and `:yield-*`. Guard: expectation path tests.
+12. `scenario/runner.clj`: lazy or optional `io.reasoning-*`; `execution.context`: lazy `pro-rata.engine`. Guard: runner tests.
+
+When the strict check reports zero for the six categories (after steps 1-7), flip the script into CI as the ratchet, then continue with 8-12 for application semantics.
+
+### R7. Verification summary
+
+| Claim | Status |
+|---|---|
+| Edge locations in R2 (requires, literals, descriptor ranges) | READ at current line numbers |
+| `simulate`, `counter`, `transfer` load together; closure sizes and violation list in R5 | RUN |
+| `--strict` exits 1 and plain mode exits 0 | RUN |
+| Transitive path for each violation | RUN (breadth-first over ns-form symbols; approximate for macro-generated requires) |
+| Extension interface assessments (R3), sink design (R4a), step ordering (R6) | READ / design; no step executed or tested |
