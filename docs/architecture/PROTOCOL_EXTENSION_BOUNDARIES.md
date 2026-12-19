@@ -75,3 +75,13 @@ A Sew runtime registers itself by requiring
 `resolver-sim.protocols.sew.extension`. The Sew protocol registry also loads
 that bootstrap on `get-protocol "sew-v1"` when it is present on the selected
 classpath. The bootstrap remains outside the core distribution.
+
+The `:with-sew` alias pins the Sew-owned cancellation model and runner to review
+candidate `fee4b2b64cc82535aa4677f66929d85aa6d611c2` and PRF core
+`integration-dev` revision `efafe02cf10a70aff6bdf1743a7858d6883a5630`.
+Prospective party cancellation, certified allocation cancellation, and
+disputed-timeout cancellation use the shared canonical transition boundary with
+separate authority profiles. These are exercised simulation paths; they do not
+establish external-chain atomicity. The extracted runner advertises cancellation
+replay, while legacy simulation and batch entries remain unavailable until
+their phase-source dependencies are extracted.

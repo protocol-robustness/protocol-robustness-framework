@@ -11,6 +11,16 @@ evidence), plus clean-room counterpart
 
 ## Headline answers
 
+* **Current source-owner update (2026-12-19):** the prospective Sew party,
+  disputed-timeout, and certified-allocation cancellation consumers now live in
+  the Sew-owned `packages/sew-protocol-model` package and are selected by the
+  PRF `:with-sew` alias. That alias pins review candidate
+  `Sew-Protocol/prf-sew-model-extensions@fee4b2b64cc82535aa4677f66929d85aa6d611c2`;
+  this is a published source branch, not a released or independently qualified
+  capability. The retrospective `cancellation-operation-admission.v1` gap
+  recorded below remains: it verifies statements about already-applied work and
+  still does not derive a prospective state transition.
+
 * **Timeline (traced):** there are TWO unrelated cancellation surfaces.
   1. *Certified allocation-cancellation surface* —
      `assurance/canonical_force_authorisation.clj` supplies lifecycle binding
@@ -19,7 +29,7 @@ evidence), plus clean-room counterpart
      through the shared transition store. The older `allocation/round_state.clj`
      classifier remains a separate existing consumer.
   2. *Party-cancellation surfaces* — retrospective
-     `cancellation/{operation,admission,ordinary-planner,party-command,
+     Historical `cancellation/{operation,admission,ordinary-planner,party-command,
      party-preconditions,sew-escrow-snapshot,semantic}` remains unchanged.
      Prospective `cancellation/prospective.clj` now signs party intent, issues
      permits, and commits ordinary SEW cancellation through the shared seam.
