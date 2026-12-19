@@ -13,6 +13,7 @@
    in-memory store, runs the canonical commit, and reads the slot back. Authority
    is modeled: it asserts no external custody or production authority."
   (:require [resolver-sim.canonical-transition :as ct]
+            [resolver-sim.economics.financial-effects :as fe]
             [resolver-sim.economics.financial-state :as fs]
             [resolver-sim.hash.canonical :as canonical]
             [resolver-sim.hash.reference :as ref]))
@@ -21,7 +22,10 @@
   (ref/sha256-ref (canonical/domain-hash domain value)))
 
 (def deployment-root (root "PRF_FINANCIAL_DEPLOYMENT_V1" {:application "prf/shared-financial-state"}))
-(def profile-root (root "PRF_FINANCIAL_PROFILE_V1" {:profile "financial-effects.v1"}))
+(def profile-root
+  "The versioned financial profile root: binds the state schema and the schema
+   root of every financial effect contract into each transition."
+  (fe/profile-root))
 (def resource-key (root "PRF_FINANCIAL_RESOURCE_V1" {:ledger "shared-financial-state"}))
 
 (defn new-ledger
@@ -41,10 +45,7 @@
                                         {:actor actor :basis :modeled})}
     {:valid? false}))
 
-(defn commit
-  "Commit `effects` for `operation-id` by `actor`. Returns
-   {:status :committed|:replayed|:rejected :ledger l' ...}. A rejection and an
-   exact replay both leave the ledger unchanged."
+(defn- commit*
   [ledger {:keys [operation-id actor effects expected-version] :as operation}]
   (let [store (atom {:resources {resource-key (dissoc ledger :genesis :log)}})
         derive (fn [state]
@@ -77,6 +78,25 @@
            :error (or (:error data) (:reason data) :commit-rejected)
            :index (:index data)
            :detail (dissoc data :error :reason :index)})))))
+
+(defn commit
+  "Commit `effects` for `operation-id` by `actor`. Returns
+   {:status :committed|:replayed|:rejected :ledger l' ...}. A rejection and an
+   exact replay both leave the ledger unchanged.
+
+   Each effect is validated against its versioned contract and committed WITH
+   its contract id (`financial-effects/versioned`): an unversioned effect is
+   stamped with its type's current contract, and an unknown, mismatched or
+   malformed one is rejected as `:effect-contract-invalid` before anything is
+   applied."
+  [ledger {:keys [effects] :as operation}]
+  (if-not (vector? effects)
+    (commit* ledger operation)
+    (let [checked (fe/versioned effects)]
+      (if (:ok? checked)
+        (commit* ledger (assoc operation :effects (:effects checked)))
+        {:status :rejected :ledger ledger :error :effect-contract-invalid
+         :index (:index checked) :detail {:violations (:violations checked)}}))))
 
 (defn- last-receipt [ledger]
   (when-let [id (:operation-id (last (:log ledger)))]
@@ -122,6 +142,11 @@
                  [(if (:ok? result) next-state state)
                   (cond-> issues
                     (not (:ok? result)) (conj {:operation operation-id :issue :effects-do-not-apply})
+                    (not (and (vector? effects)
+                              (every? :effect/contract effects)
+                              (:ok? (fe/versioned effects))
+                              (= effects (:effects (fe/versioned effects)))))
+                    (conj {:operation operation-id :issue :effect-contract-invalid})
                     (not (and transition receipt)) (conj {:operation operation-id :issue :record-missing})
                     (and verified (not (:valid? verified)))
                     (conj {:operation operation-id :issue :verification-failed
