@@ -9,8 +9,7 @@
    falsification) and expectation evaluation (execution correctness) are
    separate concerns that may have different failure semantics."
   (:require [clojure.string :as str]
-            [resolver-sim.scenario.theory :as theory]
-            [resolver-sim.yield.invariants :as yield-inv]))
+            [resolver-sim.scenario.theory :as theory]))
 
 ;; ---------------------------------------------------------------------------
 ;; Key-relaxed world lookup
@@ -124,8 +123,19 @@
    :not-applicable   :not-applicable
    :evaluation-error :evaluation-error})
 
-(defn- yield-invariant-registered? [inv-kw]
-  (contains? (set (yield-inv/registered-ids)) inv-kw))
+(defn- yield-inv
+  "Resolve a yield.invariants var on demand. The generic expectations kernel
+   must not load the yield domain unless a yield invariant is asked for."
+  [sym]
+  @(requiring-resolve (symbol "resolver-sim.yield.invariants" (name sym))))
+
+(defn- yield-invariant-registered?
+  "Every yield invariant id is in the `yield` namespace; any other id is never
+   the yield domain's, so the domain is not loaded to answer."
+  [inv-kw]
+  (and (keyword? inv-kw)
+       (= "yield" (namespace inv-kw))
+       (contains? (set ((yield-inv 'registered-ids))) inv-kw)))
 
 (defn- invariant-requirement
   "Normalise a declared invariant requirement: a name (keyword/string) or a map
@@ -155,7 +165,7 @@
 
       (and yield? last-world)
       (try
-        (if (yield-inv/holds? inv-kw last-world)
+        (if ((yield-inv 'holds?) inv-kw last-world)
           [(or step-status :passed) nil]
           [:failed "final world check: fail"])
         (catch Exception e

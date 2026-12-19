@@ -13,6 +13,10 @@
 ;; or, when using -i, set the environment variable:  SIM_STRICT=1
 ;;   clojure -M:test -i scripts/simulator/standalone_classpath_check.clj
 ;;
+;; Ratchet against regression without requiring zero:  --max N  (or
+;; SIM_MAX_VIOLATIONS=N) exits 1 when more than N violations exist. The ceiling
+;; is pinned in simulator/standalone_classpath_ratchet_test.clj and only goes down.
+;;
 ;; Each violation includes the shortest require path from a root namespace, so
 ;; the first edge to cut is visible. Read-only: it loads code, writes nothing.
 (ns simulator.standalone-classpath-check
@@ -103,9 +107,19 @@
      :violations-by-category by-cat
      :ok? (empty? violations)}))
 
+(defn- max-violations
+  "Ceiling from `--max N` or SIM_MAX_VIOLATIONS, or nil."
+  []
+  (let [args (vec *command-line-args*)
+        from-args (when-let [i (some #(when (= "--max" (args %)) %) (range (count args)))]
+                    (get args (inc i)))]
+    (some-> (or from-args (System/getenv "SIM_MAX_VIOLATIONS")) parse-long)))
+
 (let [strict? (boolean (or (some #{"--strict"} *command-line-args*)
                            (System/getenv "SIM_STRICT")))
-      report (run)]
-  (pp/pprint report)
+      ceiling (max-violations)
+      report (run)
+      over? (and ceiling (> (:violation-count report) ceiling))]
+  (pp/pprint (assoc report :ceiling ceiling :over-ceiling? (boolean over?)))
   (shutdown-agents)
-  (System/exit (if (and strict? (not (:ok? report))) 1 0)))
+  (System/exit (if (or over? (and strict? (not (:ok? report)))) 1 0)))

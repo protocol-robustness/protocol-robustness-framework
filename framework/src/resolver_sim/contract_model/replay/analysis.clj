@@ -9,8 +9,6 @@
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.scenario.expectations :as expectations]
             [resolver-sim.scenario.theory-result :as theory-result]
-            [resolver-sim.scenario.yield-metrics :as yield-metrics]
-            [resolver-sim.scenario.yield-provider-metrics :as yield-provider-metrics]
             [resolver-sim.time.context :as time-ctx]))
 
 (defn action->transition-id
@@ -67,15 +65,21 @@
      :unexpected (vec (sort-by (juxt :seq :action)
                                (filter #(contains? unexpected-set (rejected-entry-key %)) rejected)))}))
 
+(defn- yield-fn
+  "Resolve a yield metrics function on demand; the generic analysis does not
+   load the yield domain unless a yield metrics profile is selected."
+  [ns-name fn-name]
+  @(requiring-resolve (symbol (str "resolver-sim.scenario." ns-name) fn-name)))
+
 (defn- merge-metrics-for-profile
   [result scenario flags]
   (case (:metrics-profile flags :protocol)
     :base result
     :protocol result
     :yield-provider (-> result
-                        (yield-metrics/merge-yield-metrics)
-                        (yield-provider-metrics/merge-provider-metrics scenario))
-    (yield-metrics/merge-yield-metrics result)))
+                        ((yield-fn "yield-metrics" "merge-yield-metrics"))
+                        ((yield-fn "yield-provider-metrics" "merge-provider-metrics") scenario))
+    ((yield-fn "yield-metrics" "merge-yield-metrics") result)))
 
 (defn- finalize-protocol-evidence
   [scenario result]

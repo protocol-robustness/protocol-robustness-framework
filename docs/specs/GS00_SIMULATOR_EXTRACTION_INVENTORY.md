@@ -650,3 +650,18 @@ When the strict check reports zero for the six categories (after steps 1-7), fli
 | `--strict` exits 1 and plain mode exits 0 | RUN |
 | Transitive path for each violation | RUN (breadth-first over ns-form symbols; approximate for macro-generated requires) |
 | Extension interface assessments (R3), sink design (R4a), step ordering (R6) | READ / design; no step executed or tested |
+
+### R8. Progress on the decoupling order (2026-12-19)
+
+Steps 1 and 2 are done; the others are not started.
+
+| Step | Status | Evidence |
+|---|---|---|
+| 1. `scenario.expectations` loads `yield.invariants` lazily, and only for ids in the `yield` namespace | Done | violations 38 to 25 with step 2 (measured together); yield invariants test unchanged (51 pass, 10 fail, same as before the change) |
+| 2. `contract-model.replay.analysis` resolves yield metrics on demand | Done | see step 1; scenario, contract-model, yield, protocols and economics namespaces rerun with identical results |
+| 3. `risk-monitor` lazy or no-op default | Not started | `risk/with-fresh-risk-context` is a macro, so it cannot be resolved at runtime; needs an injected wrapper |
+| 4-12 | Not started | See R7 |
+
+The ceiling is pinned at 25 in `framework/test/resolver_sim/simulator/standalone_classpath_ratchet_test.clj` (opt-in; starts a JVM). Lower it as each step lands.
+
+**Finding.** `yield/invariants-test` regressed from 1 failure to 10 at the GS-00 foundation remediation commit (`zzmptqok`), not at the decoupling steps: the yield replay path records no per-invariant results, so `:yield/index-monotone` reports `:not-evaluated` under strict qualification. Strictness was not relaxed here. The repair is for the yield replay path to record per-invariant evidence.
