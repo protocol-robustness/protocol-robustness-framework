@@ -49,9 +49,9 @@ Status: **started.** Physical extraction is not started.
 | Item | Evidence |
 |---|---|
 | Inventory reconciled against current code | `GS00_SIMULATOR_EXTRACTION_INVENTORY.md` R1-R7 (edge status and classification read from source) |
-| Minimal standalone classpath check | `scripts/simulator/standalone_classpath_check.clj` (run), 38 violations before and 25 after steps 1-2 (evidence 7, io 4, benchmark 2, yield 1, crypto 11) |
-| Ratchet | `standalone_classpath_ratchet_test` pins the ceiling at 25 |
-| Moved behind lazy resolution | yield invariants (`scenario.expectations`), yield metrics (`replay.analysis`); behavior unchanged |
+| Minimal standalone classpath check | `scripts/simulator/standalone_classpath_check.clj` (run), 38 violations before and 24 after steps 1-3 (evidence 7, io 4, benchmark 2, yield 0, crypto 11) |
+| Ratchet | `standalone_classpath_ratchet_test` pins the ceiling at 24 |
+| Moved behind lazy resolution | yield invariants (`scenario.expectations`), yield metrics (`replay.analysis`), risk-event scope (`replay.run-scope`); behavior unchanged |
 
 Open: evidence/persistence/signing sinks, Sew temporal rules and checkpoint
 policy, state descriptors, expectation path aliases, fault-injection hook. The

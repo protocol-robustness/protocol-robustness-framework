@@ -659,7 +659,7 @@ Steps 1 and 2 are done; the others are not started.
 |---|---|---|
 | 1. `scenario.expectations` loads `yield.invariants` lazily, and only for ids in the `yield` namespace | Done | violations 38 to 25 with step 2 (measured together); yield invariants test unchanged (51 pass, 10 fail, same as before the change) |
 | 2. `contract-model.replay.analysis` resolves yield metrics on demand | Done | see step 1; scenario, contract-model, yield, protocols and economics namespaces rerun with identical results |
-| 3. `risk-monitor` lazy or no-op default | Not started | `risk/with-fresh-risk-context` is a macro, so it cannot be resolved at runtime; needs an injected wrapper |
+| 3. Replay resolves the risk monitor through `contract-model.replay.run-scope` | Done | violations 25 to 24 (yield now 0). The scope is a no-op when the monitor is not loaded and loads it first when a run forbids short circuits, so `:fail-on-short-circuits` cannot pass because the domain was absent. `run_scope_test`; the 70 affected namespaces rerun with identical results |
 | 4-12 | Not started | See R7 |
 
 The ceiling is pinned at 25 in `framework/test/resolver_sim/simulator/standalone_classpath_ratchet_test.clj` (opt-in; starts a JVM). Lower it as each step lands.

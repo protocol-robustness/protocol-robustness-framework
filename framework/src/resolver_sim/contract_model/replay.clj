@@ -29,7 +29,7 @@
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.protocols.registry :as preg]
             [resolver-sim.util.attribution :as attr]
-            [resolver-sim.yield.risk-monitor :as risk]
+            [resolver-sim.contract-model.replay.run-scope :as run-scope]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.evidence.timestamping :as ts]
             [resolver-sim.logging :as log]))
@@ -470,9 +470,9 @@
               ;; events from this run, never stale events left in the shared atom
               ;; by an earlier direct replay-events call. The captured events are
               ;; attached to the result for the post-hoc policy check below.
-              raw-result (risk/with-fresh-risk-context
+              raw-result (run-scope/with-run-scope (set (:fail-on-short-circuits flags))
                            (let [result (run-loop)]
-                             (assoc result :yield/risk-events (risk/events))))
+                             (assoc result :yield/risk-events (run-scope/risk-events))))
               trimmed-result (replay-checkpoints/apply-checkpoint-policy-to-result-strict
                               (:world-checkpoint-policy flags)
                               raw-result
@@ -531,7 +531,7 @@
   ([protocol scenario replay-opts]
    (chain/with-fresh-registry
      (chain/with-fresh-chain-cursor
-       (risk/with-fresh-risk-context
+       (run-scope/with-run-scope nil
          (let [scenario-id (:scenario-id scenario)
                run-id (or (:run-id replay-opts) (:run-id scenario) (str scenario-id "-run"))
                ;; Event evidence is emitted inside replay-events. Bind the
@@ -793,7 +793,7 @@
                                                        (assoc :temporal-evidence nil))
                                          :replay-flags (assoc resolved-flags
                                                               :evidence-mode :all))
-              reproduced (risk/with-fresh-risk-context
+              reproduced (run-scope/with-run-scope nil
                            (resume-from-snapshot
                             protocol
                             (:agents initial-inputs)
@@ -991,7 +991,7 @@
                                                               :temporal-evidence nil))
                                          :replay-flags (assoc resolved-flags
                                                               :evidence-mode :all))
-              reproduced (risk/with-fresh-risk-context
+              reproduced (run-scope/with-run-scope nil
                            (resume-from-snapshot
                             protocol
                             (:agents initial-inputs)

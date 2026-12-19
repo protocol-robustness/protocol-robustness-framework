@@ -13,6 +13,13 @@
   []
   (clojure.core/reset! *risk-events* []))
 
+(defn call-with-fresh-risk-context
+  "Function form of `with-fresh-risk-context`: call `thunk` with a fresh
+   risk-events atom, restoring the outer one on exit."
+  [thunk]
+  (binding [*risk-events* (atom [])]
+    (thunk)))
+
 (defmacro with-fresh-risk-context
   "Execute body with a fresh risk-events atom isolated from surrounding scope.
    The outer atom is restored when body exits.

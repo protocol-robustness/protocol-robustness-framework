@@ -11,8 +11,8 @@
 
 (def ceiling
   "Violations at 2026-12-19 after the yield invariants and yield metrics were
-   made lazy: evidence 7, io 4, benchmark 2, yield 1 (risk-monitor), crypto 11."
-  25)
+   made lazy: evidence 7, io 4, benchmark 2, crypto 11; the risk monitor is resolved through run-scope."
+  24)
 
 (deftest the-simulator-closure-does-not-grow
   (let [out (java.io.File/createTempFile "classpath-check" ".out")

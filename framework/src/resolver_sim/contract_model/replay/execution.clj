@@ -18,7 +18,7 @@
             [resolver-sim.util.attribution :as attr]
             [resolver-sim.time.context :as time-ctx]
             [resolver-sim.logging :as log]
-            [resolver-sim.yield.risk-monitor :as risk]))
+            [resolver-sim.contract-model.replay.run-scope :as run-scope]))
 
 (defn- emit-protocol-execution-node! [node]
   (try
@@ -1048,13 +1048,13 @@
                 checkpoint-log' (:checkpoint-log states-result)
                 diagnostics' (:diagnostics states-result)
                 checkpoint-log'' (checkpoint-evidence-log replay-flags
-                                                           checkpoint-log' event)]
+                                                          checkpoint-log' event)]
             (persist-event-result! options event entry
                                    {:world new-world :trace new-trace :metrics new-metrics})
             ;; Checkpoint evidence remains best-effort by default. Required mode
             ;; aborts the replay if a declared boundary cannot be evidenced.
             (let [forbidden (set (:fail-on-short-circuits replay-flags))
-                  matched (->> (risk/events)
+                  matched (->> (run-scope/risk-events)
                                (mapcat :short-circuits)
                                set
                                (set/intersection forbidden)
