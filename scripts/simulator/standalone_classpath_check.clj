@@ -45,10 +45,16 @@
    [:clerk #"^nextjournal(\.|$)"]
    [:dataframe #"^(tablecloth|tech\.v3)(\.|$)"]])
 
+(def commitment-allowlist
+  "Evidence namespaces that hold deterministic commitments only: no signing,
+   timestamping, persistence or vcs. They may be in the standalone closure."
+  '#{resolver-sim.evidence.chain-registry resolver-sim.evidence.config})
+
 (defn- classify [ns-sym]
   (let [s (str ns-sym)]
-    (some (fn [[k re]] (when (re-find re s) k))
-          (concat forbidden-resolver-sim forbidden-external))))
+    (when-not (contains? commitment-allowlist ns-sym)
+      (some (fn [[k re]] (when (re-find re s) k))
+            (concat forbidden-resolver-sim forbidden-external)))))
 
 (defn- ns->resource [ns-sym]
   (let [base (-> (str ns-sym) (str/replace "-" "_") (str/replace "." "/"))]

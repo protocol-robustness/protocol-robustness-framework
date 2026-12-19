@@ -30,8 +30,7 @@
             [resolver-sim.protocols.registry :as preg]
             [resolver-sim.util.attribution :as attr]
             [resolver-sim.contract-model.replay.run-scope :as run-scope]
-            [resolver-sim.evidence.chain :as chain]
-            [resolver-sim.evidence.timestamping :as ts]
+            [resolver-sim.evidence.chain-registry :as chain-registry]
             [resolver-sim.logging :as log]))
 
 ;; ---------------------------------------------------------------------------
@@ -520,6 +519,12 @@
                          (assoc :checkpoint/coverage coverage))]
             (assoc result :accepted-frames (frames/accepted-frames result))))))))
 
+(defn- attest-var
+  "Resolve an attestation-path var on demand.  requiring-resolve throws when the
+   namespace cannot load; no fallback is provided."
+  [sym]
+  (requiring-resolve sym))
+
 (defn replay-with-protocol
   "Full replay plus evidence-chain, persistence, signing, timestamping and
    risk-monitor integration.
@@ -529,8 +534,8 @@
    Scenario `:options {:minimal true}` or `:options {:flags {...}}` merge the same way."
   ([protocol scenario] (replay-with-protocol protocol scenario {}))
   ([protocol scenario replay-opts]
-   (chain/with-fresh-registry
-     (chain/with-fresh-chain-cursor
+   (chain-registry/with-fresh-registry
+     (chain-registry/with-fresh-chain-cursor
        (run-scope/with-run-scope nil
          (let [scenario-id (:scenario-id scenario)
                run-id (or (:run-id replay-opts) (:run-id scenario) (str scenario-id "-run"))
@@ -561,29 +566,30 @@
                                  :error (.getMessage e)}))))
                (when-not (:skip-finalize replay-opts)
                  (let [signing-key (or (:signing-key replay-opts)
-                                       chain/*signing-key*
+                                       @(attest-var 'resolver-sim.evidence.chain/*signing-key*)
                                        (System/getenv "PRF_SIGNING_KEY"))
                        signing-pw (or (:signing-password replay-opts)
-                                      chain/*signing-password*
+                                      @(attest-var 'resolver-sim.evidence.chain/*signing-password*)
                                       (System/getenv "PRF_SIGNING_PASSWORD"))
                        tsa-url (or (:tsa-url replay-opts)
-                                   ts/*tsa-url*
+                                   @(attest-var 'resolver-sim.evidence.timestamping/*tsa-url*)
                                    (System/getenv "PRF_TSA_URL"))
                        ;; Inner replay is permitted to preserve diagnostic evidence from
                        ;; a dirty checkout. Canonicality is decided separately from the
                        ;; resolved source provenance at the package boundary.
                        allow-dirty? (if (contains? replay-opts :allow-dirty?)
                                       (:allow-dirty? replay-opts)
-                                      (if (nil? chain/*allow-dirty*)
-                                        true
-                                        chain/*allow-dirty*))]
-                   (chain/finalize-and-attest!
+                                      (let [allow-dirty-binding @(attest-var 'resolver-sim.evidence.chain/*allow-dirty*)]
+                                        (if (nil? allow-dirty-binding)
+                                          true
+                                          allow-dirty-binding)))]
+                   ((attest-var 'resolver-sim.evidence.chain/finalize-and-attest!)
                     :run-id run-id
                     :private-key-path signing-key
                     :password signing-pw
                     :tsa-url tsa-url
                     :allow-dirty? allow-dirty?)))
-               (chain/register-scenario-snapshot!)
+               (chain-registry/register-scenario-snapshot!)
                ;; replay-events now captures risk events under its own fresh
                ;; context, so source :risk-events from the result rather than the
                ;; (now outer) live atom, which is empty again after the inner run.

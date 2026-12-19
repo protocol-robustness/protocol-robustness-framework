@@ -9,7 +9,7 @@
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.protocols.registry :as protocol-registry]
             [resolver-sim.scenario.expectations :as expectations]
-            [resolver-sim.evidence.chain :as chain]
+            [resolver-sim.evidence.chain-registry :as chain-registry]
             [resolver-sim.evidence.node :as evidence-node]
             [resolver-sim.evidence.capture :as evcapture]
             [resolver-sim.io.event-evidence]
@@ -166,7 +166,7 @@
                                           :error (.getMessage e)
                                           :data (ex-data e)})
                              nil)))
-        _ (when evidence (chain/register-evidence! evidence))]
+        _ (when evidence (chain-registry/register-evidence! evidence))]
     (assoc result :evidence evidence :event-evidence event-evidence)))
 
 ;; ──────────────────────────────────────────────────────────────────────────────
@@ -217,7 +217,7 @@
               evidence (if evidence-hash
                          (assoc evidence :attestation/evidence-hash evidence-hash)
                          evidence)]
-          (chain/register-evidence! evidence))
+          (chain-registry/register-evidence! evidence))
         (catch Exception e
           (log/error! :invariant-attestation-failed
                       {:step step :error (.getMessage e)}))))))
@@ -247,7 +247,7 @@
                         :projection/step step
                         :projection/world-hash world-hash
                         :projection/projection-hash projection-hash}]
-          (chain/register-evidence! evidence))
+          (chain-registry/register-evidence! evidence))
         (catch Exception e
           (log/error! :projection-evidence-failed
                       {:step step :error (.getMessage e)}))))))
@@ -275,7 +275,7 @@
                       :failure/step step
                       :failure/invariant-ids inv-ids
                       :failure/scenario-id scenario-id}]
-        (chain/register-evidence! evidence))
+        (chain-registry/register-evidence! evidence))
       (catch Exception e
         (log/error! :invariant-failure-evidence-failed
                     {:step step :error (.getMessage e)})))))

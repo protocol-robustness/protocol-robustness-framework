@@ -10,9 +10,12 @@
   (:import (java.util.concurrent TimeUnit)))
 
 (def ceiling
-  "Violations at 2026-12-19 after the yield invariants and yield metrics were
-   made lazy: evidence 7, io 4, benchmark 2, crypto 11; the risk monitor is resolved through run-scope."
-  24)
+  "Violations at 2026-12-20: the signing, timestamping and crypto closure is
+   gone (evidence registry, node and event evidence now use
+   `evidence.chain-registry`). Left: evidence.node, evidence.reachability,
+   evidence.capture, evidence.confidence, benchmark.integrity, io.event-evidence,
+   io.edn, io.atomic-file, io.content-addressed-store."
+  9)
 
 (deftest the-simulator-closure-does-not-grow
   (let [out (java.io.File/createTempFile "classpath-check" ".out")

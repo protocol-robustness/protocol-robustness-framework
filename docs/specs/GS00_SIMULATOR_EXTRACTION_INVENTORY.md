@@ -665,3 +665,35 @@ Steps 1 and 2 are done; the others are not started.
 The ceiling is pinned at 25 in `framework/test/resolver_sim/simulator/standalone_classpath_ratchet_test.clj` (opt-in; starts a JVM). Lower it as each step lands.
 
 **Finding.** `yield/invariants-test` regressed from 1 failure to 10 at the GS-00 foundation remediation commit (`zzmptqok`), not at the decoupling steps: the yield replay path records no per-invariant results, so `:yield/index-monotone` reports `:not-evaluated` under strict qualification. Strictness was not relaxed here. The repair is for the yield replay path to record per-invariant evidence.
+
+### R9. Evidence commitments separated from signing (2026-12-20)
+
+`evidence/chain.clj` mixed the in-memory commitment registry with signing,
+timestamping and forensic finalisation. The registry, chain cursor, link hashing,
+`register-evidence!`, `inject-chain-fields`, `index-artifact-entry`,
+`register-additional-artifact!` and `compute-file-sha256` now live in
+`resolver-sim.evidence.chain-registry`, which requires only evidence.config,
+hash.canonical and logging. `evidence.chain` keeps a delegate for every
+previously public name, so no external caller changed. `replay.clj`,
+`replay/execution.clj`, `replay/checkpoints.clj`, `evidence/node.clj` and
+`io/event_evidence.clj` use the registry; `replay-with-protocol` resolves
+`finalize-and-attest!`, the signing key and password, the TSA url and
+`*allow-dirty*` on demand through `requiring-resolve`, with no catch, so the
+signed, attested path stays mandatory where it is requested and fails loudly if
+its support cannot load.
+
+Result: the standalone closure no longer contains evidence.chain,
+evidence.timestamping, benchmark.signing or any buddy namespace. Violations 24
+to 9 (the checker now treats `evidence.chain-registry` and `evidence.config` as
+commitment-layer namespaces). Test results unchanged on the 82-namespace
+harness (1097 tests, 3401 pass, 3 fail, 13 error before and after; the failures
+and load errors are pre-existing); `evidence.chain-test` 64 tests, 199
+assertions pass.
+
+Remaining (persistence and DAG, the next cut): evidence.node (+reachability,
+benchmark.integrity, io.edn) via `replay.execution`; io.event-evidence via
+`replay.execution`; io.atomic-file and io.content-addressed-store via
+`replay.checkpoints`; evidence.capture directly from `replay`; evidence.confidence
+via `definitions.registry`. These need an evidence sink so a commitments-only
+run does not write nodes, event files or checkpoints, and the sink must label
+such a run as unattested.

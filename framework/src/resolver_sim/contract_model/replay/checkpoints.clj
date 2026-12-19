@@ -7,7 +7,7 @@
             [clojure.java.io :as io]
             [clojure.set :as set]
             [clojure.string :as str]
-            [resolver-sim.evidence.chain :as chain]
+            [resolver-sim.evidence.chain-registry :as chain-registry]
             [resolver-sim.execution.api :as execution-checkpoint]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.hash.reference :as hash-ref]
@@ -1121,7 +1121,7 @@
        (when-not evidence
          (throw (ex-info "Checkpoint evidence could not be built"
                          {:reason :checkpoint/evidence-build-failed})))
-       (let [registered-hash (chain/register-evidence! evidence)]
+       (let [registered-hash (chain-registry/register-evidence! evidence)]
          (when-not (and (string? registered-hash)
                         (= registered-hash (:evidence-hash evidence)))
            (throw (ex-info "Checkpoint evidence was not registered"

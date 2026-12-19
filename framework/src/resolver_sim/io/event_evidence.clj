@@ -15,7 +15,7 @@
             [clojure.set :as set]
             [clojure.string :as str]
             [resolver-sim.evidence.capture :as cap]
-            [resolver-sim.evidence.chain :as chain]
+            [resolver-sim.evidence.chain-registry :as chain-registry]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.util.attribution :as attr]
@@ -296,7 +296,7 @@
                  (assoc :evidence/group-id (:ctx/evidence-group-id resolved-attr)
                         :evidence/layer :targeted-protocol))
                (cap/finalize-evidence)
-               (chain/inject-chain-fields))
+               (chain-registry/inject-chain-fields))
          serialize-start (System/nanoTime)
          out-dir  (str (evcfg/artifact-dir) "/event-evidence")
          filename (evidence-filename e)
@@ -308,7 +308,7 @@
      (record-serialize-latency! serialize-start)
      (record-capture-latency! capture-start)
      (log/info! :evidence-captured {:type (:evidence/type e) :hash (:evidence/hash e)})
-     (chain/register-evidence! (normalize-for-chain e))
+     (chain-registry/register-evidence! (normalize-for-chain e))
      e))
   ([evidence]
    (let [capture-start (System/nanoTime)]
@@ -319,7 +319,7 @@
              group-id (:ctx/evidence-group-id attr/*attribution*)
              evidence (cond-> evidence
                         group-id (assoc :evidence/group-id group-id :evidence/layer :targeted-protocol))
-             evidence (chain/inject-chain-fields evidence)
+             evidence (chain-registry/inject-chain-fields evidence)
              serialize-start (System/nanoTime)
              out-dir  (str (evcfg/artifact-dir) "/event-evidence")
              filename (evidence-filename evidence)
@@ -331,7 +331,7 @@
          (record-serialize-latency! serialize-start)
          (record-capture-latency! capture-start)
          (log/info! :evidence-captured {:type (:evidence/type evidence) :hash (:evidence/hash evidence)})
-         (chain/register-evidence! (normalize-for-chain evidence))
+         (chain-registry/register-evidence! (normalize-for-chain evidence))
          evidence)))))
 
 ;; ── Evidence Links Index ──────────────────────────────────────────────────────
@@ -488,9 +488,9 @@
     (.mkdirs (io/file out-dir))
     (spit f (json/write-str idx {:key-fn qualified-key :indent true}))
     (log/info! :evidence-links-written {:path (.getPath f)})
-    (chain/register-additional-artifact!
-     (chain/index-artifact-entry :evidence-links "evidence-links.json"
-                                 "evidence-links-index.v1" "DIAGNOSTIC"))
+    (chain-registry/register-additional-artifact!
+     (chain-registry/index-artifact-entry :evidence-links "evidence-links.json"
+                                          "evidence-links-index.v1" "DIAGNOSTIC"))
     (.getPath f)))
 
 (defn write-evidence-links-index!
@@ -503,9 +503,9 @@
     (.mkdirs (io/file out-dir))
     (spit f (json/write-str idx {:key-fn qualified-key :indent true}))
     (log/info! :evidence-links-written {:path (.getPath f)})
-    (chain/register-additional-artifact!
-     (chain/index-artifact-entry :evidence-links "evidence-links.json"
-                                 "evidence-index.v1" "DIAGNOSTIC"))
+    (chain-registry/register-additional-artifact!
+     (chain-registry/index-artifact-entry :evidence-links "evidence-links.json"
+                                          "evidence-index.v1" "DIAGNOSTIC"))
     (.getPath f)))
 
 ;; ── Content Hash Verification Helper ──────────────────────────────────────────
@@ -591,14 +591,14 @@
            ;; Check 4: chain-hash-scheme validity
           scheme-errors (keep (fn [a]
                                 (let [scheme (:evidence/chain-hash-scheme a)]
-                                  (when (not= chain/chain-hash-scheme scheme)
+                                  (when (not= chain-registry/chain-hash-scheme scheme)
                                     {:chain-seq (:evidence/chain-seq a)
                                      :reason (str "Unsupported chain-hash-scheme: "
                                                   (pr-str scheme)
-                                                  " (expected " chain/chain-hash-scheme ")")})))
+                                                  " (expected " chain-registry/chain-hash-scheme ")")})))
                               sorted)
           link-hash-errors (keep (fn [a]
-                                   (let [expected (chain/chain-link-hash
+                                   (let [expected (chain-registry/chain-link-hash
                                                    (:evidence/hash a)
                                                    (:evidence/chain-seq a)
                                                    (:evidence/chain-prev-hash a))]
@@ -1054,9 +1054,9 @@
     (.mkdirs (io/file out-dir))
     (spit f (json/write-str (sort-by key idx) {:key-fn qualified-key :indent true}))
     (log/info! :mechanism-index-written {:path (.getPath f)})
-    (chain/register-additional-artifact!
-     (chain/index-artifact-entry :evidence-mechanisms "evidence-mechanisms.json"
-                                 "evidence-index.v1" "DIAGNOSTIC"))
+    (chain-registry/register-additional-artifact!
+     (chain-registry/index-artifact-entry :evidence-mechanisms "evidence-mechanisms.json"
+                                          "evidence-index.v1" "DIAGNOSTIC"))
     (.getPath f)))
 
 ;; ── Coverage Report ───────────────────────────────────────────────────────────
@@ -1228,9 +1228,9 @@
     (.mkdirs (io/file out-dir))
     (spit f (json/write-str report {:key-fn qualified-key :indent true}))
     (log/info! :coverage-report-written {:path (.getPath f)})
-    (chain/register-additional-artifact!
-     (chain/index-artifact-entry :evidence-coverage-report "evidence-coverage-report.json"
-                                 "evidence-index.v1" "DIAGNOSTIC"))
+    (chain-registry/register-additional-artifact!
+     (chain-registry/index-artifact-entry :evidence-coverage-report "evidence-coverage-report.json"
+                                          "evidence-index.v1" "DIAGNOSTIC"))
     (.getPath f)))
 
 ;; ── Wire up capture implementation for protocol layers ──────────────────────

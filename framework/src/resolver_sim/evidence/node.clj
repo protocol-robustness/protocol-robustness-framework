@@ -71,7 +71,7 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [resolver-sim.benchmark.integrity :as integrity]
-            [resolver-sim.evidence.chain :as chain]
+            [resolver-sim.evidence.chain-registry :as chain-registry]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.evidence.reachability :as reach]
             [resolver-sim.hash.canonical :as hc]
@@ -207,7 +207,7 @@
      :evidence/parent-hashes (vec (:parent-hashes node))
      :evidence/bootstrap-root? (boolean (seq (:bootstrap-roots node)))
      :path path
-     :sha256 (chain/compute-file-sha256 path)
+     :sha256 (chain-registry/compute-file-sha256 path)
      :bytes (.length f)
      :mtime-utc (str (java.time.Instant/ofEpochMilli (.lastModified f)))}))
 
@@ -643,9 +643,9 @@
      (let [path (write-node-artifact! node)
            entry (node-artifact-entry node path)
            already-registered? (some #(= path (or (:artifact/path %) (:path %)))
-                                     (:artifacts (chain/registry-snapshot)))]
+                                     (:artifacts (chain-registry/registry-snapshot)))]
        (when-not already-registered?
-         (chain/register-additional-artifact! entry))
+         (chain-registry/register-additional-artifact! entry))
        {:node node
         :artifact-entry entry
         :path path}))))
@@ -663,7 +663,7 @@
          recorded-path (or (:artifact/path artifact-entry)
                            (:path artifact-entry)
                            path)
-         file-hash (chain/compute-file-sha256 path)
+         file-hash (chain-registry/compute-file-sha256 path)
          hash-valid? (= recomputed (:node-hash node))
          artifact-hash-valid? (or (nil? artifact-entry)
                                   (= (:artifact/hash artifact-entry) (:node-hash node)))
@@ -750,7 +750,7 @@
                                             (= (:artifact/hash artifact-entry)
                                                (:node-hash node))
                                             (= (:sha256 artifact-entry)
-                                               (chain/compute-file-sha256 path))))
+                                               (chain-registry/compute-file-sha256 path))))
                                      node-results)
                              true)
          boundary-errors (cond-> []
