@@ -79,12 +79,57 @@ capital in conservation fails 16.
    effect is not evidence that capital moved. Only a committed transition is,
    and authority is modeled (a non-empty actor).
 
-## 6. Not done (GS-01 remainder and later work)
+## 6. Staking and appeal bonds on the shared path (second slice)
+
+`economics/mechanism_ledger.clj` commits `staking` and `appeal-bond` transitions
+through the shared commit path. The kernels stay pure and own the semantics;
+the bridge translates an accepted kernel result into shared-state effects and
+commits them with the successor position in one atomic transition.
+
+| Kernel custody action | Shared-state effect |
+|---|---|
+| `add-held` on post | `:hold` of the net amount from the funder's account (one hold per position or bond) |
+| `add-held` on top-up | `:top-up-hold`, drawn from the funder's spendable capital |
+| `finalize-released` (slash, forfeit) | `:consume-hold` into the policy destination account |
+| `refund-held` (withdraw, refund) | `:consume-hold` into the beneficiary account |
+| restrict, non-slash release | none: only the position changes |
+| bond fee | `:move` to an explicit `:fee-account`; absent, the post is rejected (`:fee-account-required`) |
+
+Two effects were added to the kernel: `:top-up-hold`, and `:mechanism-state`,
+which stores a position with its root and is fenced on the predecessor root
+(`:mechanism-root-mismatch`). A position therefore cannot advance without its
+capital moving, capital cannot move without the position advancing, and a stale
+writer is rejected. Account ids are the principals' `:principal/ref`; opaque
+destinations are used as given.
+
+Reconciliation invariants live with the mechanisms, not the generic kernel:
+`:staking-reconciles` and `:bond-reconciles` (recorded root equals the
+recomputed root, the kernel's conservation errors are empty, and the position's
+remaining stake or custody equals the hold's remainder).
+
+`transact` makes a creating operation replay-stable: whether it opens a hold or
+tops one up depends on the prior value, not on the ledger, so an exact replay
+produces the same intent root.
+
+**Left alone on purpose.** `staking_store.clj` keeps its own store and its
+`application-stake-transition-receipt.v1` receipts; pinned tests and evidence
+depend on their shape. New applications that want shared capital use the
+bridge. Moving the store itself would change those receipts and roots and needs
+a separate decision.
+
+Tests (`mechanism_ledger_test.clj`, 13 tests, 69 assertions) cover post, top-up,
+restriction, slash, release, withdrawal, bond refund and forfeit, fee routing,
+competing stake and bond over one account, atomic rejection, idempotent replay,
+version and root fences, and out-of-band tampering. Mutation checks: removing
+the root fence fails 4 assertions; dropping the hold reconciliation fails 2.
+
+## 7. Not done (GS-01 remainder and later work)
 
 | Item | Note |
 |---|---|
 | Register the kernel's effects as versioned effect contracts and map them to `custody-held-adjustment`, `balance-credit` and `obligation-create` | Needs a decision on versioning the committed effect-schema roots |
-| Integrate `appeal_bond.clj` and `staking_store.clj` as mechanisms over the shared state | Staking has its own CAS store; it should commit through this path |
+| Migrate `staking_store.clj` receipts onto this path | Deliberately kept separate (section 6) |
+| Adapter actions and scenarios for stake and bond over shared accounts | The bridge is tested at the library level only |
 | Protected-capital compatibility fixture (spec section 29) | Must use `framework/packages/capital-lifecycle`, not a competing lifecycle |
 | Claims and entitlements over the shared state | Owned by the withdrawal and allocation code |
 | GS-02 escrow and canonical cancellation, stablecoin prepayment reference | Depends on GS-01 |

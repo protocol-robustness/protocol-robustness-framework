@@ -29,8 +29,9 @@
 (def effect-types
   #{:inflow :outflow :issue :burn :move
     :reserve :release-reservation
-    :hold :consume-hold :release-hold
-    :establish-obligation :discharge-obligation})
+    :hold :top-up-hold :consume-hold :release-hold
+    :establish-obligation :discharge-obligation
+    :mechanism-state})
 
 (defn- fail [error data]
   (throw (ex-info (name error) (assoc data :error error))))
@@ -43,7 +44,7 @@
   {:state/schema schema
    :asset (or asset :synthetic-unit)
    :available accounts
-   :reservations {} :holds {} :obligations {}
+   :reservations {} :holds {} :obligations {} :mechanisms {}
    :external {:inflow 0 :outflow 0 :issued 0 :burned 0}
    :opening-total (reduce + 0 (vals accounts))})
 
@@ -176,6 +177,28 @@
                             (fn [r] (let [left (- (:remaining r) a)]
                                       (assoc r :remaining left
                                              :status (if (zero? left) :consumed :active)))))))
+
+      :top-up-hold
+      (let [a (amount! effect)
+            id (:id effect)
+            hold (get-in state [:holds id])
+            from (account! state (:from effect))]
+        (when-not (= :held (:status hold)) (fail :hold-not-held {:id id}))
+        (-> state
+            (debit! from a)
+            (update-in [:holds id] (fn [h] (-> h (update :amount + a) (update :remaining + a))))))
+
+      :mechanism-state
+      (let [k (str (when (keyword? (:mechanism effect)) (name (:mechanism effect)))
+                   ":" (:id effect))
+            current (get-in state [:mechanisms k])]
+        (when-not (and (keyword? (:mechanism effect)) (some? (:id effect))
+                       (map? (:value effect)) (string? (:root effect)))
+          (fail :invalid-mechanism-state {:key k}))
+        (when-not (= (:expected-root effect) (:root current))
+          (fail :mechanism-root-mismatch {:key k :expected (:expected-root effect)
+                                          :actual (:root current)}))
+        (assoc-in state [:mechanisms k] {:root (:root effect) :value (:value effect)}))
 
       :consume-hold
       (let [a (amount! effect)
