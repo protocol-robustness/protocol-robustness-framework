@@ -67,7 +67,8 @@
        :replay-qualification replay-qualification}
       (let [evaluated (expectations/evaluate-invariants result checks)
             replay-ok? (true? (:qualifies? replay-qualification))
-            qualified? (and replay-ok? (:ok? evaluated))]
+            qualified? (and replay-ok? (:ok? evaluated)
+                            (not= :halted (:status execution)))]
         {:status (if qualified? :qualified :not-qualified)
          :reasons (cond-> (vec (:reasons replay-qualification))
                     (= :halted (:status execution)) (conj :execution-halted)

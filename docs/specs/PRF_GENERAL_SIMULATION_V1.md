@@ -982,7 +982,7 @@ A run is accountable for the invariants the scenario requires under `[:expectati
 - `:not-qualified` otherwise. A declared check with no evidence is `:not-evaluated`, an undeclared one is `:unknown`, and a failed one is `:failed`. All fail closed.
 - `:not-evaluated` with reason `:execution-error` when execution threw.
 
-A halted run has no final world. It reports `:last-valid-state` (the state before the halting step) and never `:final-state`.
+A halted run has no final world. It reports `:last-valid-state` (the state before the halting step) and never `:final-state`. A halted run never qualifies, whatever its checks report; it carries the reason `:execution-halted`. (Corrected 2026-12-19: an earlier version let a halted run with passing checks qualify.)
 
 ### 30.3 Strictness
 

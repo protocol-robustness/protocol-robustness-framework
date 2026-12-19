@@ -22,7 +22,8 @@
 (def ^:private all-checks
   {:financial-conservation :passed :no-negative-positions :passed
    :exclusive-capital-not-overcommitted :passed :holds-reconcile :passed
-   :obligations-reconcile :passed :commit-path-intact :passed})
+   :obligations-reconcile :passed :commit-path-intact :passed
+   :staking-reconciles :passed :bond-reconciles :passed :capital-lifecycle-reconciles :passed :ledger-replay-verifies :passed})
 
 (def ^:private mixed-mechanisms
   [(event 0 "reserve" {:id "r1" :account "alice" :amount 60 :purpose :escrow})
