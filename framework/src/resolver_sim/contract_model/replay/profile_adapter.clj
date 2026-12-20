@@ -21,12 +21,13 @@
 
 (def prohibited-simple-options
   "Options that the simple replay profile must reject."
-  #{:evidence-mode :signing-key :signing-password :tsa-url
+  #{:evidence-mode :evidence-persistence :signing-key :signing-password :tsa-url
     :skip-finalize :allow-dirty?})
 
 (def option-type
   "Classify a replay option for error reporting."
   {:evidence-mode    :profile-flag
+   :evidence-persistence :profile-flag
    :signing-key      :persistence
    :signing-password :persistence
    :tsa-url          :timestamping
@@ -60,7 +61,7 @@
 (def prohibited-simple-flags
   "Flag keys that the simple replay profile must not allow callers to override.
    These would re-enable evidence, persistence, telemetry, or checkpoint I/O."
-  #{:evidence-mode :include-telemetry-evidence? :world-checkpoint-policy
+  #{:evidence-mode :evidence-persistence :include-telemetry-evidence? :world-checkpoint-policy
     :world-checkpoint-actions
     :require-checkpoint-evidence?
     :projection-mode})

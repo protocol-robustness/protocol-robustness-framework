@@ -49,11 +49,11 @@ Status: **started.** Physical extraction is not started.
 | Item | Evidence |
 |---|---|
 | Inventory reconciled against current code | `GS00_SIMULATOR_EXTRACTION_INVENTORY.md` R1-R7 (edge status and classification read from source) |
-| Minimal standalone classpath check | `scripts/simulator/standalone_classpath_check.clj` (run), 38 violations before and 9 after (evidence 4, io 4, benchmark 1; no yield, signing, timestamping or crypto) |
-| Ratchet | `standalone_classpath_ratchet_test` pins the ceiling at 9 |
-| Moved behind lazy resolution | yield invariants (`scenario.expectations`), yield metrics (`replay.analysis`), risk-event scope (`replay.run-scope`), commitment registry separated from signing and timestamping (`evidence.chain-registry`, inventory R9); behavior unchanged |
+| Minimal standalone classpath check | `scripts/simulator/standalone_classpath_check.clj` (run), 38 violations before and 0 after (commitment-layer namespaces allowlisted: chain-registry, config, capture, confidence) |
+| Ratchet | `standalone_classpath_ratchet_test` pins the ceiling at 0 |
+| Moved behind lazy resolution | yield invariants (`scenario.expectations`), yield metrics (`replay.analysis`), risk-event scope (`replay.run-scope`), commitment registry separated from signing and timestamping (inventory R9), evidence persistence opt-in via `:evidence-persistence` with `simulate` defaulting to unattested in-memory commitments (R10) |
 
-Open: evidence/persistence/signing sinks, Sew temporal rules and checkpoint
+Open: Sew temporal rules and checkpoint
 policy, state descriptors, expectation path aliases, fault-injection hook. The
 mandatory evidence requirements and fail-closed verification are untouched;
 each later step must keep them (see R4 in the inventory).

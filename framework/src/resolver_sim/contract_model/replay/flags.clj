@@ -25,6 +25,7 @@
    :require-event-id?        false
    :include-telemetry-evidence? false
    :evidence-mode              :all
+   :evidence-persistence       :persisted
    :yield-dt-validation?       false
    :fail-on-short-circuits     #{}})
 
@@ -95,6 +96,24 @@
       (contains? (get-in scenario [:options :flags]) k) from-scenario
       (some? from-minimal)               from-minimal
       :else                              default)))
+
+(def evidence-persistence-values
+  "Allowed :evidence-persistence values.  :persisted writes artifacts to disk
+   (default); :memory derives and registers commitments in memory only."
+  #{:persisted :memory})
+
+(defn validate-evidence-persistence!
+  "Fail closed on an unknown :evidence-persistence value, and on :memory when
+   the flags require checkpoint evidence that cannot be persisted.  Returns flags."
+  [flags]
+  (let [mode (:evidence-persistence flags)]
+    (when-not (contains? evidence-persistence-values mode)
+      (throw (ex-info "Unknown evidence persistence mode"
+                      {:reason :invalid-evidence-persistence :value mode})))
+    (when (and (= :memory mode) (:require-checkpoint-evidence? flags))
+      (throw (ex-info "In-memory evidence persistence cannot satisfy required checkpoint evidence"
+                      {:reason :evidence-persistence-required-by-policy})))
+    flags))
 
 (defn resolve-replay-flags
   "Merge explicit `replay-opts`, scenario `:options`, and defaults.
@@ -177,13 +196,18 @@
                             :require-checkpoint-evidence?
                             (boolean (flag-lookup scenario replay-opts
                                                   :require-checkpoint-evidence? false))
+                            :evidence-persistence
+                            (keyword (name (or (flag-lookup scenario replay-opts :evidence-persistence
+                                                            :persisted)
+                                               :persisted)))
                             :evidence-mode
                             (keyword (name (or (flag-lookup scenario replay-opts :evidence-mode
                                                             (if (or (:minimal replay-opts) (= profile :minimal)) :none :all))
                                                :all)))})]
-       (if (= profile :replay/simple)
-         (merge resolved simple-forced-flags)
-         resolved)))))
+       (validate-evidence-persistence!
+        (if (= profile :replay/simple)
+          (merge resolved simple-forced-flags)
+          resolved))))))
 
 (defn runner-opts-from-flags
   "Map replay flags to `scenario.runner` theory opts."

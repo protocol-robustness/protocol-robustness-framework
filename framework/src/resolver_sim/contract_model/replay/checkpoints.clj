@@ -11,8 +11,6 @@
             [resolver-sim.execution.api :as execution-checkpoint]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.hash.reference :as hash-ref]
-            [resolver-sim.io.atomic-file :as atomic-file]
-            [resolver-sim.io.content-addressed-store :as content-store]
             [resolver-sim.logging :as log]
             [resolver-sim.protocols.protocol :as proto])
   (:import [java.io RandomAccessFile]
@@ -317,6 +315,12 @@
 (declare load-execution-world-checkpoint-lineage
          validate-execution-world-checkpoint-successor)
 
+(defn- io-fn
+  "Resolve a durable-store function on demand so that the io namespaces are only
+   loaded by callers that persist.  No fallback: a load failure throws."
+  [sym]
+  (requiring-resolve sym))
+
 (defn persist-execution-world-checkpoint!
   "Build and durably retain an operational replay world in the existing CAS.
 
@@ -354,7 +358,7 @@
                              :validation validation})))
         verify (fn [candidate]
                  (:valid? (validate-execution-world-checkpoint protocol nil candidate)))
-        result (content-store/put-if-absent!
+        result ((io-fn 'resolver-sim.io.content-addressed-store/put-if-absent!)
                 store
                 {:hash-reference (:simulation/execution-world-checkpoint-root artifact)
                  :artifact artifact
@@ -369,7 +373,7 @@
   [store protocol checkpoint-root]
   (let [verify (fn [artifact]
                  (:valid? (validate-execution-world-checkpoint protocol nil artifact)))
-        artifact (content-store/resolve-durable-artifact store checkpoint-root verify)]
+        artifact ((io-fn 'resolver-sim.io.content-addressed-store/resolve-durable-artifact) store checkpoint-root verify)]
     (if artifact
       {:checkpoint/status :available
        :checkpoint/root checkpoint-root
@@ -555,7 +559,7 @@
 (defn load-simulation-event-result
   "Load one durable, rooted simulation event result projection."
   [store result-root]
-  (content-store/resolve-durable-artifact store result-root
+  ((io-fn 'resolver-sim.io.content-addressed-store/resolve-durable-artifact) store result-root
                                           valid-simulation-event-result?))
 
 (defn persist-simulation-event-result!
@@ -564,7 +568,7 @@
   (let [artifact (build-simulation-event-result (proto/protocol-id protocol)
                                                 event trace-entry)
         result-root (:simulation/event-result-root artifact)
-        stored (content-store/put-if-absent!
+        stored ((io-fn 'resolver-sim.io.content-addressed-store/put-if-absent!)
                 store {:hash-reference result-root
                        :artifact artifact
                        :verify valid-simulation-event-result?})]
@@ -665,7 +669,7 @@
                       (:execution/recovery-receipt-root receipt)
                       :recovery/generation (:recovery/generation receipt)
                       :recovery/fence-root (:recovery/fence-root receipt)}]
-            (atomic-file/write-text! head-file (str (pr-str head) "\n"))
+            ((io-fn 'resolver-sim.io.atomic-file/write-text!) head-file (str (pr-str head) "\n"))
             {:recovery/head head
              :recovery/head-path (.getPath head-file)}))))))
 
@@ -821,7 +825,7 @@
                       :recovery-fence-root (:fence-root recovery-authority)
                       :result-inventory-root inventory-root})
             root (:execution/recovery-receipt-root receipt)
-            stored (content-store/put-if-absent!
+            stored ((io-fn 'resolver-sim.io.content-addressed-store/put-if-absent!)
                     store {:hash-reference root
                            :artifact receipt
                            :verify #(-> (execution-checkpoint/validate-recovery-receipt %)
@@ -843,7 +847,7 @@
 (defn load-simulation-recovery-receipt
   "Load a durable simulation receipt and revalidate its retained event results."
   [store checkpoint-root receipt-root]
-  (let [receipt (content-store/resolve-durable-artifact
+  (let [receipt ((io-fn 'resolver-sim.io.content-addressed-store/resolve-durable-artifact)
                  store receipt-root
                  #(-> (execution-checkpoint/validate-recovery-receipt %)
                       :valid?))

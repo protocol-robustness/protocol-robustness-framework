@@ -206,3 +206,18 @@
                                      :protocol-params {:balances {"alice" 3 "bob" 0}}))]
       (is (= :qualified (get-in result [:qualification :status])))
       (is (= {:balances {"alice" 2 "bob" 1} :total 3} (:final-state result))))))
+
+(deftest simulate-reports-which-evidence-a-run-carries
+  (let [scn (scenario "evidence-label" [(event 0 "increment" {:by 1})])
+        default (simulate/simulate counter/protocol scn)
+        persisted (simulate/simulate counter/protocol scn
+                                     {:flags {:evidence-persistence :persisted}})]
+    (testing "the default run keeps commitments in memory and is labelled unattested"
+      (is (= {:persistence :memory :attestation :unattested}
+             (get-in default [:execution :evidence]))))
+    (testing "a caller can ask for persisted evidence; it is still not attested"
+      (is (= {:persistence :persisted :attestation :unattested}
+             (get-in persisted [:execution :evidence]))))
+    (testing "the evidence mode does not change what qualifies"
+      (is (= (get-in default [:qualification :status])
+             (get-in persisted [:qualification :status]))))))

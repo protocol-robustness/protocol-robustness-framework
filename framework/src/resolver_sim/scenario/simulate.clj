@@ -42,12 +42,16 @@
                   (sort (proto/invariant-ids adapter)))]
     (into required (remove named) catalog)))
 
-(defn- execution-summary [scenario result]
+(defn- execution-summary [scenario result persistence]
   (let [halt-reason (:halt-reason result)
         ;; :expected-error-mismatch is reported after every event ran; it is a
         ;; qualification matter, not a halt.
         halted? (and (some? halt-reason) (not= :expected-error-mismatch halt-reason))]
     {:status (if halted? :halted :completed)
+     ;; What evidence this run carries. `simulate` registers commitments in
+     ;; memory and attests nothing; an attested, persisted record comes from
+     ;; replay-with-protocol.
+     :evidence {:persistence persistence :attestation :unattested}
      :outcome (:outcome result)
      :halt-reason halt-reason
      :events-processed (:events-processed result 0)
@@ -114,7 +118,9 @@
    qualification :not-evaluated. It is never thrown to the caller."
   ([adapter scenario] (simulate adapter scenario {}))
   ([adapter scenario opts]
-   (let [base {:simulation/schema result-schema
+   (let [opts (update opts :flags #(merge {:evidence-persistence :memory} %))
+         persistence (get-in opts [:flags :evidence-persistence])
+         base {:simulation/schema result-schema
                :protocol (proto/protocol-id adapter)
                :scenario-id (:scenario-id scenario)}
          outcome (try
@@ -128,7 +134,7 @@
                               :reasons [:execution-error]
                               :checks {}})
        (let [result (:result outcome)
-             execution (execution-summary scenario result)
+             execution (execution-summary scenario result persistence)
              [state-key state] (state-entry adapter execution result)]
          (cond-> (assoc base
                         :execution execution

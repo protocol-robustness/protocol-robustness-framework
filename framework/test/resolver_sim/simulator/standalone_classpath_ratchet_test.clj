@@ -10,12 +10,13 @@
   (:import (java.util.concurrent TimeUnit)))
 
 (def ceiling
-  "Violations at 2026-12-20: the signing, timestamping and crypto closure is
-   gone (evidence registry, node and event evidence now use
-   `evidence.chain-registry`). Left: evidence.node, evidence.reachability,
-   evidence.capture, evidence.confidence, benchmark.integrity, io.event-evidence,
-   io.edn, io.atomic-file, io.content-addressed-store."
-  9)
+  "Zero at 2026-12-20: the closure of scenario.simulate with the reference
+   adapters contains no evidence persistence, signing, timestamping, crypto,
+   io, benchmark, yield or Sew namespace. The commitment layer
+   (evidence.chain-registry, evidence.config, evidence.capture,
+   evidence.confidence) is allowlisted in the checker because it derives and
+   registers commitments only."
+  0)
 
 (deftest the-simulator-closure-does-not-grow
   (let [out (java.io.File/createTempFile "classpath-check" ".out")

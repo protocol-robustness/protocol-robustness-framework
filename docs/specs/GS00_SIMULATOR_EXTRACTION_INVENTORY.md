@@ -697,3 +697,35 @@ benchmark.integrity, io.edn) via `replay.execution`; io.event-evidence via
 via `definitions.registry`. These need an evidence sink so a commitments-only
 run does not write nodes, event files or checkpoints, and the sink must label
 such a run as unattested.
+
+### R10. Evidence persistence made opt-in; standalone closure at zero (2026-12-20)
+
+New replay flag `:evidence-persistence` (`:persisted`, the default and unchanged
+behavior, or `:memory`).
+
+- `:persisted` resolves the persistence code on demand: the event-evidence file
+  capture (`io.event-evidence`), node persistence (`evidence.node`) and
+  checkpoint storage (`io.atomic-file`, `io.content-addressed-store`).
+- `:memory` derives and registers the same commitments in the in-memory
+  registry (`evidence.capture/commit-event-evidence!`: the same evidence build,
+  chain link and registration, no file writes) and loads no persistence code.
+  Registered commitments are identical across the two modes (tested). Node
+  emission is skipped, so the execution-node hash in trace extensions is nil in
+  `:memory`.
+- Fail closed: `:memory` with `:require-checkpoint-evidence?` throws
+  `:evidence-persistence-required-by-policy`; an unknown value throws
+  `:invalid-evidence-persistence`. Known gap: checkpoint persistence for a
+  caller that passes a store still persists; there is no further policy check
+  beyond the flag.
+- `scenario.simulate` defaults to `:memory` and reports
+  `[:execution :evidence] = {:persistence :memory :attestation :unattested}`.
+  Qualification is unchanged by the mode. An attested record comes only from
+  `replay-with-protocol`, which still resolves signing, timestamping and
+  attestation on demand and fails loudly if they cannot load. This is the
+  distinction between commitments-only and attested runs.
+
+Standalone closure (`standalone_classpath_check.clj`): 0 violations, from 38.
+Allowlisted as commitment-layer namespaces (they derive and register
+commitments only; no persistence, signing or timestamping): `evidence.chain-registry`,
+`evidence.config`, `evidence.capture`, `evidence.confidence`. The ratchet
+ceiling is 0.

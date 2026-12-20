@@ -48,7 +48,8 @@
 (def commitment-allowlist
   "Evidence namespaces that hold deterministic commitments only: no signing,
    timestamping, persistence or vcs. They may be in the standalone closure."
-  '#{resolver-sim.evidence.chain-registry resolver-sim.evidence.config})
+  '#{resolver-sim.evidence.chain-registry resolver-sim.evidence.config
+     resolver-sim.evidence.capture resolver-sim.evidence.confidence})
 
 (defn- classify [ns-sym]
   (let [s (str ns-sym)]

@@ -16,8 +16,10 @@
        -> capture-event-evidence!
    
    See also resolver-sim.io.event-evidence for durable persistence."
-  (:require [resolver-sim.evidence.config :as evcfg]
+  (:require [resolver-sim.evidence.chain-registry :as chain-registry]
+            [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.hash.canonical :as hc]
+            [resolver-sim.logging :as log]
             [resolver-sim.util.attribution :as attr]))
 
 ;; ── Required Fields ──────────────────────────────────────────────────────────
@@ -185,3 +187,85 @@
    positional (legacy) or pre-built evidence map."
   [& args]
   (apply *capture-event-evidence!* args))
+
+(defn normalize-for-chain
+  "Add chain-compatible keys from namespaced evidence fields."
+  [evidence]
+  (cond-> evidence
+    (:evidence/hash evidence) (assoc :evidence-hash (:evidence/hash evidence))
+    (:evidence/type evidence) (assoc :artifact-kind (:evidence/type evidence))))
+
+(defn validate-attribution!
+  "Log a warning if required attribution keys are missing.
+   Only warns when a scenario context is active (scenario-id present) —
+   direct function calls outside the scenario runner have no run-id."
+  [resolved-attr]
+  (when (and (map? resolved-attr)
+             (:ctx/scenario-id resolved-attr)
+             (nil? (:ctx/run-id resolved-attr)))
+    (log/warn! "capture-event-evidence! called without :ctx/run-id in attribution — evidence will be orphaned"
+               {:resolved-attr (dissoc resolved-attr :ctx/scenario-id)})))
+
+(defn prepare-event-evidence
+  "Build finalized event-evidence.v1 content without assigning chain position,
+   writing bytes, or registering canonical reachability. This is the preparation
+   boundary used by durable staged capture; callers must still arrange an
+   immutable chain or publication anchor separately."
+  [reason pre post inputs calc ctx-or-opts]
+  (let [hash-opts? (and (map? ctx-or-opts)
+                        (or (:world-before ctx-or-opts)
+                            (:world-after ctx-or-opts)))
+        resolved-attr (cond
+                        (and (map? ctx-or-opts) (:attribution-context ctx-or-opts))
+                        (attr/get-attribution (:attribution-context ctx-or-opts))
+                        (and (map? ctx-or-opts) (not hash-opts?)) ctx-or-opts
+                        (map? reason) (attr/get-attribution reason)
+                        :else (attr/current-attribution))
+        _ (validate-attribution! resolved-attr)
+        importance (if (map? ctx-or-opts) (or (:importance ctx-or-opts) :core) :core)
+        before-hash (hc/hash-with-intent {:hash/intent :world-structure} pre)
+        after-hash (hc/hash-with-intent {:hash/intent :world-structure} post)]
+    (-> (evidence-base {:type reason :importance importance :ctx resolved-attr})
+        (cap-fields {:scenario/id (:ctx/scenario-id resolved-attr)
+                     :run/id (:ctx/run-id resolved-attr)
+                     :trial/id (:ctx/trial-id resolved-attr)
+                     :event/seq (:ctx/event-index resolved-attr 0)
+                     :replay/seed (:ctx/replay-seed resolved-attr)
+                     :oracle/cursor (:ctx/oracle-cursor resolved-attr)
+                     :oracle/mode (:ctx/oracle-mode resolved-attr)
+                     :oracle/fixture-id (:ctx/oracle-fixture-id resolved-attr)})
+        (assoc :inputs inputs :pre-state pre :post-state post)
+        (cond-> calc (assoc :calculation calc))
+        (cap-field :world/before-hash before-hash)
+        (cap-field :world/after-hash after-hash)
+        (cond-> (and (map? ctx-or-opts) (:world-before ctx-or-opts))
+          (assoc :world/before-full-hash (hc/hash-with-intent {:hash/intent :world-structure} (:world-before ctx-or-opts)))
+          (and (map? ctx-or-opts) (:world-after ctx-or-opts))
+          (assoc :world/after-full-hash (hc/hash-with-intent {:hash/intent :world-structure} (:world-after ctx-or-opts)))
+          (:ctx/evidence-group-id resolved-attr)
+          (assoc :evidence/group-id (:ctx/evidence-group-id resolved-attr)
+                 :evidence/layer :targeted-protocol))
+        (finalize-evidence))))
+
+(defn commit-event-evidence!
+  "In-memory event-evidence commitment (evidence-persistence :memory).
+   Builds the same finalized evidence as the persisting capture, links it into
+   the chain cursor and registers it in the in-memory chain registry.  Writes no
+   files and does not load resolver-sim.io.event-evidence."
+  ([reason pre post inputs] (commit-event-evidence! reason pre post inputs nil nil))
+  ([reason pre post inputs calc] (commit-event-evidence! reason pre post inputs calc nil))
+  ([reason pre post inputs calc ctx-or-opts]
+   (let [e (-> (prepare-event-evidence reason pre post inputs calc ctx-or-opts)
+               (chain-registry/inject-chain-fields))]
+     (chain-registry/register-evidence! (normalize-for-chain e))
+     e))
+  ([evidence]
+   (when (map? evidence)
+     (validate-attribution! (attr/current-attribution))
+     (let [evidence (require-fields evidence)
+           group-id (:ctx/evidence-group-id attr/*attribution*)
+           evidence (cond-> evidence
+                      group-id (assoc :evidence/group-id group-id :evidence/layer :targeted-protocol))
+           evidence (chain-registry/inject-chain-fields evidence)]
+       (chain-registry/register-evidence! (normalize-for-chain evidence))
+       evidence))))

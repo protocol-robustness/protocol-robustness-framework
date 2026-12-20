@@ -10,9 +10,7 @@
             [resolver-sim.protocols.registry :as protocol-registry]
             [resolver-sim.scenario.expectations :as expectations]
             [resolver-sim.evidence.chain-registry :as chain-registry]
-            [resolver-sim.evidence.node :as evidence-node]
             [resolver-sim.evidence.capture :as evcapture]
-            [resolver-sim.io.event-evidence]
             [resolver-sim.hash.canonical :as hc]
             [resolver-sim.util.evidence :as ev]
             [resolver-sim.util.attribution :as attr]
@@ -20,15 +18,24 @@
             [resolver-sim.logging :as log]
             [resolver-sim.contract-model.replay.run-scope :as run-scope]))
 
-(defn- emit-protocol-execution-node! [node]
-  (try
-    (evidence-node/emit-execution-node!
-     node)
-    (catch Exception e
-      (log/error! :protocol-execution-node-failed
-                  {:execution/id (:execution-id node)
-                   :error (.getMessage e)})
-      nil)))
+(defn- persistence-fn
+  "Resolve a persistence-layer function on demand.  No fallback: a load failure throws."
+  [sym]
+  (requiring-resolve sym))
+
+(defn- memory-evidence-persistence? [flags]
+  (= :memory (:evidence-persistence flags :persisted)))
+
+(defn- emit-protocol-execution-node! [flags node]
+  (when-not (memory-evidence-persistence? flags)
+    (let [emit! (persistence-fn 'resolver-sim.evidence.node/emit-execution-node!)]
+      (try
+        (emit! node)
+        (catch Exception e
+          (log/error! :protocol-execution-node-failed
+                      {:execution/id (:execution-id node)
+                       :error (.getMessage e)})
+          nil)))))
 
 ;; ---------------------------------------------------------------------------
 ;; Action Dispatch with Evidence
@@ -580,7 +587,7 @@
                 execution-node
                 (when (and (:execution/node protocol-execution)
                            (evidence-mode-allows? flags :execution-node))
-                  (emit-protocol-execution-node! (:execution/node protocol-execution)))
+                  (emit-protocol-execution-node! flags (:execution/node protocol-execution)))
                 protocol-trace-extensions
                 (cond-> (:execution/trace-extensions protocol-execution)
                   (keyword? (:execution/node-hash-trace-key protocol-execution))
@@ -750,6 +757,8 @@
      :reasons reasons
      :required (:statuses required)}))
 
+(declare run-simulation-loop*)
+
 (defn run-simulation-loop
   "INTERNAL KERNEL — execute the core simulation loop from a given world state
    and event sequence.
@@ -757,6 +766,17 @@
    This is an internal function. Prefer `replay-events` or `replay-with-protocol`
    in `resolver-sim.contract-model.replay` for the public API.  `resume-from-snapshot`
    and this kernel form the low-level entry points for counterfactual and forked replays."
+  [protocol context scenario-id events world trace metrics options]
+  (let [flags (or (:replay-flags options) replay-flags/default-replay-flags)]
+    (if (memory-evidence-persistence? flags)
+      (binding [evcapture/*capture-event-evidence!* evcapture/commit-event-evidence!]
+        (run-simulation-loop* protocol context scenario-id events world trace metrics options))
+      (let [persisting-capture (persistence-fn 'resolver-sim.io.event-evidence/capture-event-evidence!)]
+        (binding [evcapture/*capture-event-evidence!* @persisting-capture]
+          (run-simulation-loop* protocol context scenario-id events world trace metrics options))))))
+
+(defn- run-simulation-loop*
+  "Kernel body for run-simulation-loop; evidence persistence is bound by the wrapper."
   [protocol context scenario-id events world trace metrics options]
   (let [{:keys [expected-errors-set strict-expected-errors?
                 allow-open-entities? allow-open-disputes?
