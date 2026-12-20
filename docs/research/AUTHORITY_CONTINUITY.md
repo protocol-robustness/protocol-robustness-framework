@@ -151,4 +151,4 @@ Recovery must not silently bypass the configuration-head lineage. It creates a s
 
 PRF should retain C3's predecessor-bound, derived-successor, single-head activation model. Add successor acceptance narrowly for authority-continuity mutations. This is the smallest design that obtains TUF's key continuity benefit without turning every configuration activation into two independent governance votes.
 
-Relevant implementation references: `src/resolver_sim/benchmark/configuration_transition_authorization.clj`, `src/resolver_sim/benchmark/configuration_activation_publication.clj`, `src/resolver_sim/benchmark/governed_authority_state.clj`, and `src/resolver_sim/benchmark/governed_authority_derived_finalization.clj`.
+Relevant implementation references: `framework/src/resolver_sim/benchmark/configuration_transition_authorization.clj`, `framework/src/resolver_sim/benchmark/configuration_activation_publication.clj`, `framework/src/resolver_sim/benchmark/governed_authority_state.clj`, and `framework/src/resolver_sim/benchmark/governed_authority_derived_finalization.clj`.

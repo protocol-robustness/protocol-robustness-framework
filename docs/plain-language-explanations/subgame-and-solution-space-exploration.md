@@ -33,7 +33,7 @@ In game theory, **subgame perfect equilibrium (SPE)** means: at **every** such r
 
 The codebase does not claim a full formal SPE proof. It produces **SPE proxy evidence**: bounded, replay-based checks that are strong enough to support design review, not a theorem.
 
-For implementation detail, see `docs/testing/subgame-validation.md` and `src/resolver_sim/scenario/subgame_counterfactual.clj`.
+For implementation detail, see `docs/testing/subgame-validation.md` and `framework/src/resolver_sim/scenario/subgame_counterfactual.clj`.
 
 ---
 

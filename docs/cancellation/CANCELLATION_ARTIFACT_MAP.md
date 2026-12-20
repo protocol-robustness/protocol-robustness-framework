@@ -4,10 +4,10 @@
 
 Scope: answer, per candidate cancellation identity, what already exists in this
 repository, what it means, and where genuine gaps are. Every claim cites a file
-and line. Companion work: `src/resolver_sim/cancellation/statement_boundary.clj`
+and line. Companion work: `framework/src/resolver_sim/cancellation/statement_boundary.clj`
 (M1 guard — operation/STATEMENT classification), and
-`test/resolver_sim/cancellation/dispute_separation_test.clj` +
-`test/resolver_sim/cancellation/admission_transplant_test.clj` (M2/M-follow-up
+`test/resolver_sim/cancellation/dispute_separation_test.clj` *(pre-extraction path; not in this checkout)* +
+`test/resolver_sim/cancellation/admission_transplant_test.clj` *(pre-extraction path; not in this checkout)* (M2/M-follow-up
 evidence), plus clean-room counterpart
 `prf-clean-room/resources/exploration/cancellation-provisional-v1.edn`.
 
@@ -36,11 +36,11 @@ evidence), plus clean-room counterpart
   distinct implemented path in `cancellation/prospective.clj`.
 * **`canonical-cancellation.v1` does not exist** anywhere in this repository
   (`grep -rn "canonical-cancellation.v1"` → only a *test comment*,
-  `test/resolver_sim/cancellation/role_substitution_probe.clj:275`, stating
+  `test/resolver_sim/cancellation/role_substitution_probe.clj:275` *(pre-extraction path; not in this checkout)*, stating
   that `:record-party-agreement` is "never canonical-cancellation.v1").
   It is therefore neither a usable action identity nor an execution fact.
 * The **actual operation identity** is `cancellation-operation.v1`
-  (`src/resolver_sim/cancellation/operation.clj:8`). Per
+  (`src/resolver_sim/cancellation/operation.clj:8` *(pre-extraction path; not in this checkout)*). Per
   `docs/architecture/STABILITY_AFTER.md` ("Cancellation statement boundary"),
   its root is "a content-addressed, self-consistent statement only; it does
   not establish reference resolution, authority, admission, or authoritative
@@ -120,7 +120,7 @@ prospective-authorization claim whatsoever.
 
 ## Transplant evidence upgrade (follow-up #4)
 
-`test/resolver_sim/cancellation/admission_transplant_test.clj` now proves
+`test/resolver_sim/cancellation/admission_transplant_test.clj` *(pre-extraction path; not in this checkout)* now proves
 rejection through the PUBLIC entry point `admission/admit`, beyond root
 inequality:
 * edited agreement content served under the original snapshot root →

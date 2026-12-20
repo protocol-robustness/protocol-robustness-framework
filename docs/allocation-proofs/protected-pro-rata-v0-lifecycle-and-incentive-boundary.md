@@ -76,7 +76,7 @@ one code-bearing execution caller. This describes constructor and setter
 requirements; it is not evidence that the selected plan has completed them.
 
 The plan's `prf/configuration-executor` artifact resolves to Solidity
-`SewConfigurationExecutor` under `src/integrations/sew/`. Its constructor
+`SewConfigurationExecutor` under `src/integrations/sew/` *(pre-extraction path; not in this checkout)*. Its constructor
 accepts PRF chain-instance genesis, `IPrfAuthority`, and the PRF verifier
 registry; it has no SEW token, Governor, or Timelock constructor dependency.
 The local PRF authority adapter implements the interface it consults. Thus
@@ -87,7 +87,7 @@ ownership and capability; do not count it as an active SEW protocol deployment
 or conceal the source-boundary ambiguity.
 
 The separate candidate environment
-`config/pro-rata-v2-entitlement/environments/local-revised.edn` also contains
+`config/pro-rata-v2-entitlement/environments/local-revised.edn` *(pre-extraction path; not in this checkout)* also contains
 literal sentinel values in bootstrap actions (including an all-zero genesis
 seal argument and a repeated-`0x55` local authority policy root). These are
 fixture inputs, not derived canonical roots or evidence that an authorized
@@ -256,9 +256,9 @@ fixed refund beneficiary. The remaining 30 represents unfilled demand and
 never enters custody in this fixture.
 
 Relevant existing EVM test suites are
-`test/SourceBoundProRataEntitlementRatificationControllerV1.t.sol`,
-`test/ProductionProRataAllocatorV2Withdrawal.t.sol`, and
-`test/OnchainShortfallReserveV3.t.sol`. The capital-lifecycle document records
+`test/SourceBoundProRataEntitlementRatificationControllerV1.t.sol` *(pre-extraction path; not in this checkout)*,
+`test/ProductionProRataAllocatorV2Withdrawal.t.sol` *(pre-extraction path; not in this checkout)*, and
+`test/OnchainShortfallReserveV3.t.sol` *(pre-extraction path; not in this checkout)*. The capital-lifecycle document records
 its Foundry test names and commands, but its Clojure/Rust kernels are not
 connected to these runtimes. This note maps test/source evidence; it does not
 claim those tests were rerun during this documentation change.
@@ -307,7 +307,7 @@ it **authorized, unpaid** unless a distinct settlement evidence path is
 verified. It must not show the obligation as a received payout.
 
 The obligation constructor in
-`src/resolver_sim/benchmark/researcher_reward.clj` verifies the exact proposal
+`framework/src/resolver_sim/benchmark/researcher_reward.clj` verifies the exact proposal
 and eligibility roots and requires `:authority/authorized?`, an authority ID,
 and an authority root. That is a validated semantic input to an immutable
 obligation; it is not a signature check or an independently authenticated

@@ -135,7 +135,7 @@ over the allocation result, replacing the former not-evaluated stub.
 
 ## Verification note
 
-- `test/resolver_sim/pro_rata/exact_verifier_test.clj` — 13 tests / 127 assertions:
+- `framework/test/resolver_sim/pro_rata/exact_verifier_test.clj` — 13 tests / 127 assertions:
   independence (generic verifier alias only + no FQ allocator reference), reconstruction-without-
   claimed-result, frozen corpus reconstruction, locked corpus identity,
   supported-domain-covers-evaluator-path, unsupported-never-narrower,
@@ -150,6 +150,6 @@ over the allocation result, replacing the former not-evaluated stub.
   supplemental corpus `a6d723b27f154d6981cc41a7837ef7a9278ed3265eb98e4a480871845c5b97c1`,
   and verification input `ee2401b91c694d66990b96114555485b5d8efc9944351c8a9339b64806b4339f`.
   Malformed/tampered fixture coverage and proof qualification remain open.
-- `test/resolver_sim/economics/payoffs_test.clj` — updated coverage assertions.
+- `framework/test/resolver_sim/economics/payoffs_test.clj` — updated coverage assertions.
 - Full battery across the seven touched suites:
   211 tests / 732 assertions / 0 failures / 0 errors.

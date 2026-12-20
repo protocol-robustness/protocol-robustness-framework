@@ -179,8 +179,8 @@ Three Clojure namespaces implement policy logic:
 | Namespace | File | Purpose |
 |---|---|---|
 | `resolver-sim.evidence.attestation-policy` | `framework/src/resolver_sim/evidence/attestation_policy.clj` | Attestation rule matching and evaluation |
-| `resolver-sim.protocols.sew.yield.policy` | `protocols_src/resolver_sim/protocols/sew/yield/policy.clj` | Yield distribution and fee capture |
-| `resolver-sim.protocols.sew.yield.risk-policy` | `protocols_src/resolver_sim/protocols/sew/yield/risk_policy.clj` | Dynamic APY/liquidity risk adjustment |
+| `resolver-sim.protocols.sew.yield.policy` | `protocols_src/resolver_sim/protocols/sew/yield/policy.clj` *(pre-extraction path; not in this checkout)* | Yield distribution and fee capture |
+| `resolver-sim.protocols.sew.yield.risk-policy` | `protocols_src/resolver_sim/protocols/sew/yield/risk_policy.clj` *(pre-extraction path; not in this checkout)* | Dynamic APY/liquidity risk adjustment |
 
 ### 4.1 Attestation Policy
 
@@ -304,9 +304,9 @@ that produced the evidence.
 | Output policy configuration | `examples/config/forensic/output-policy.edn` |
 | Attestation policy source | `framework/src/resolver_sim/evidence/attestation_policy.clj` |
 | Attestation policy tests | `framework/test/resolver_sim/evidence/attestation_policy_test.clj` |
-| Yield policy source | `protocols_src/resolver_sim/protocols/sew/yield/policy.clj` |
-| Yield policy tests | `protocols_src/test/resolver_sim/protocols/sew/yield/policy_test.clj` |
-| Risk policy source | `protocols_src/resolver_sim/protocols/sew/yield/risk_policy.clj` |
+| Yield policy source | `protocols_src/resolver_sim/protocols/sew/yield/policy.clj` *(pre-extraction path; not in this checkout)* |
+| Yield policy tests | `protocols_src/test/resolver_sim/protocols/sew/yield/policy_test.clj` *(pre-extraction path; not in this checkout)* |
+| Risk policy source | `protocols_src/resolver_sim/protocols/sew/yield/risk_policy.clj` *(pre-extraction path; not in this checkout)* |
 | Forensic attestations spec | `docs/forensic/FORENSIC_ATTESTATIONS_SPEC_V1.md` |
 | S105 policy cascade scenario | `scenarios/S105_policy-response-cascade.json` |
-| Replay dedupe policy tests | `protocols_src/test/resolver_sim/protocols/sew/replay_dedupe_policy_test.clj` |
+| Replay dedupe policy tests | `protocols_src/test/resolver_sim/protocols/sew/replay_dedupe_policy_test.clj` *(pre-extraction path; not in this checkout)* |

@@ -37,7 +37,7 @@ Key numbers at baseline (escrow=10,000 wei, fee=1.5%, bond=7%, slash=2.5×, dete
 Breakeven formula: `d* = (escrow - fee) / (bond-loss + escrow - fee)` = **70%**
 
 These numbers are computed by `stochastic/economics.clj:breakeven-detection` and verified
-by `test/resolver_sim/stochastic/calibration_test.clj` (156 assertions).
+by `framework/test/resolver_sim/stochastic/calibration_test.clj` (156 assertions).
 
 ### Governance capacity finding (Phase AA)
 
@@ -158,8 +158,8 @@ bb trace:diff \
 ## 5) Expected outputs
 
 For each comparison run:
-- `results/trace-compare/<pair>/comparison.json`
-- `results/trace-compare/<pair>/comparison.md`
+- `results/trace-compare/<pair>/comparison.json` *(pre-extraction path; not in this checkout)*
+- `results/trace-compare/<pair>/comparison.md` *(pre-extraction path; not in this checkout)*
 
 Expected report contents:
 - outcome + events processed,
@@ -216,10 +216,10 @@ Use this checklist to challenge the claim quickly.
 
 ### D. Where tests live
 - replay + protocol behavior:
-  - `test/resolver_sim/protocols/sew/replay_test.clj`
+  - `test/resolver_sim/protocols/sew/replay_test.clj` *(pre-extraction path; not in this checkout)*
 - expectation/theory evaluation:
-  - `test/resolver_sim/scenario/expectations_test.clj`
-  - `test/resolver_sim/scenario/equilibrium_test.clj`
+  - `framework/test/resolver_sim/scenario/expectations_test.clj`
+  - `framework/test/resolver_sim/scenario/equilibrium_test.clj`
 - canonical execution docs:
   - `docs/testing/RUNNING_TESTS.md`
   - `docs/testing/TEST_SUITE.md`

@@ -83,12 +83,12 @@ derive both bounds from the declared governance calibration and slash rate
 ## Clojure model references
 
 - `appeal-ev` — EV(appeal) vs EV(no-appeal), breakeven, decision margin
-  (`src/resolver_sim/economics/terminal_payoff.clj`)
+  (`framework/src/resolver_sim/economics/terminal_payoff.clj`)
 - `appeal-indifference-threshold` — per-regime verdict (`:safe`,
   `:correct-blocked`, `:wrong-incentivized`, `:both`)
-  (`src/resolver_sim/economics/terminal_payoff.clj`)
+  (`framework/src/resolver_sim/economics/terminal_payoff.clj`)
 - `appeal-calibration-window` — safe appeal-bond/slash window and bps bounds
-  (`src/resolver_sim/economics/terminal_payoff.clj`)
+  (`framework/src/resolver_sim/economics/terminal_payoff.clj`)
 - Scenarios: `S-DR-097` (well-calibrated), `S-DR-098` (under-deterred),
   `S-DR-099` (correct-blocked)
 - Equilibrium check: `:appeal-decision-rationality`

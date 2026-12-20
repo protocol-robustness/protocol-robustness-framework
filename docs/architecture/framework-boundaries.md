@@ -145,7 +145,7 @@ clear contributor demand exists.
 
 ## Research vs Stable Boundary
 
-> Merged from `docs/architecture/RESEARCH_BOUNDARY.md`.
+> Merged from `docs/architecture/RESEARCH_BOUNDARY.md` *(pre-extraction path; not in this checkout)*.
 
 ### Stable framework (reusable public-good substrate)
 
@@ -178,7 +178,7 @@ Protocol replay uses **claimable** for withdrawal rights and **`*-boundary` inva
 (principal/yield/fee/bond caps). Those accounting checks are unrelated to theory
 falsification unless explicitly wired into `:falsifies-if` or expectations.
 
-See `docs/CDRS-v1.1-THEORY-SCHEMA.md` — **Claim boundaries**.
+See `docs/CDRS-v1.1-THEORY-SCHEMA.md` *(pre-extraction path; not in this checkout)* — **Claim boundaries**.
 
 ### Accounting-specific boundary
 

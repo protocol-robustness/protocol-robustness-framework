@@ -61,7 +61,7 @@ negative-test inputs.
 
 ### Expected files
 
-- Add `test/resolver_sim/support/integrity_fixtures.clj`, or extend the
+- Add `test/resolver_sim/support/integrity_fixtures.clj` *(pre-extraction path; not in this checkout)*, or extend the
   repository's existing shared test support if one is already established.
 - Reuse existing canonical hashing APIs; do not add a second serialization or
   hash implementation.
@@ -92,17 +92,17 @@ negative-test inputs.
 
 ### Problem
 
-`runnable-bundle-root?` in `src/resolver_sim/run/criteria.clj` accepts a root
+`runnable-bundle-root?` in `framework/src/resolver_sim/run/criteria.clj` accepts a root
 when `:bundle/id` equals `:bundle/hash`, but it does not recompute the hash over
 the current bundle content. `structurally-valid?` consequently treats altered
 persisted content as runnable.
 
 ### Expected files
 
-- Update `src/resolver_sim/run/bundle_root.clj`
-- Update `src/resolver_sim/run/criteria.clj`
-- Update `test/resolver_sim/run/bundle_root_test.clj`
-- Add/extend `test/resolver_sim/run/criteria_test.clj` if that namespace exists
+- Update `framework/src/resolver_sim/run/bundle_root.clj`
+- Update `framework/src/resolver_sim/run/criteria.clj`
+- Update `framework/test/resolver_sim/run/bundle_root_test.clj`
+- Add/extend `test/resolver_sim/run/criteria_test.clj` *(pre-extraction path; not in this checkout)* if that namespace exists
 
 ### Design decisions
 
@@ -158,17 +158,17 @@ Every payload mutation causes `:runnable? false` with a stable error code.
 ### Problem
 
 `authenticated-related-claims?` in
-`protocols_src/resolver_sim/protocols/sew/related_claims.clj` checks mutable
+`protocols_src/resolver_sim/protocols/sew/related_claims.clj` *(pre-extraction path; not in this checkout)* checks mutable
 assurance labels but does not recompute the relationship hash or validate the
 claimed provenance/address binding.
 
 ### Expected files
 
-- Update `protocols_src/resolver_sim/protocols/sew/related_claims.clj`
-- Update `protocols_src/test/resolver_sim/protocols/sew/related_claims_test.clj`
+- Update `protocols_src/resolver_sim/protocols/sew/related_claims.clj` *(pre-extraction path; not in this checkout)*
+- Update `protocols_src/test/resolver_sim/protocols/sew/related_claims_test.clj` *(pre-extraction path; not in this checkout)*
 - Review direct callers of related-claims authentication
-- Review `protocols_src/resolver_sim/protocols/sew/resolution.clj` and
-  `protocols_src/resolver_sim/protocols/sew/accounting.clj` for the documented
+- Review `protocols_src/resolver_sim/protocols/sew/resolution.clj` *(pre-extraction path; not in this checkout)* and
+  `protocols_src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* for the documented
   lower-level provenance boundary
 
 ### Design decisions
@@ -235,7 +235,7 @@ current positions.
 - Update `yield_runtime_src/resolver_sim/yield/invariants.clj`
 - Confirm/reuse `canonical-hash-safe` from
   `yield_runtime_src/resolver_sim/yield/modules/liquid_lending.clj`
-- Update `test/resolver_sim/yield/pro_rata_accounting_test.clj`
+- Update `framework/test/resolver_sim/yield/pro_rata_accounting_test.clj`
 
 ### Implementation steps
 
@@ -284,9 +284,9 @@ governs deadline and earliest-execution behavior.
 
 ### Expected files
 
-- Inspect/update `src/resolver_sim/contract_model/replay/temporal.clj`
+- Inspect/update `framework/src/resolver_sim/contract_model/replay/temporal.clj`
 - Inspect/update the Sew temporal/action integration that emits guard context
-- Update `test/resolver_sim/contract_model/replay_temporal_test.clj`
+- Update `framework/test/resolver_sim/contract_model/replay_temporal_test.clj`
 - Update only the relevant conceptual documentation if the canonical guard
   identity intentionally changes
 
@@ -337,11 +337,11 @@ from referenced inputs.
 Concept definitions and the registry now live in the `concepts` package of
 `protocol-robustness/prf-extensions`; use these paths within that repository.
 
-- Update `src/resolver_sim/benchmark/review/three_member_certificate.clj`
-- Update `src/resolver_sim/benchmark/researcher_position.clj`
+- Update `framework/src/resolver_sim/benchmark/review/three_member_certificate.clj`
+- Update `framework/src/resolver_sim/benchmark/researcher_position.clj`
 - Inspect/update review-round and canonical-index validators as needed
-- Update `test/resolver_sim/benchmark/review/three_member_certificate_test.clj`
-- Update `test/resolver_sim/benchmark/researcher_integration_test.clj`
+- Update `framework/test/resolver_sim/benchmark/review/three_member_certificate_test.clj`
+- Update `framework/test/resolver_sim/benchmark/researcher_integration_test.clj`
 - Update `prf-extensions/concepts/resources/concepts/definitions/framework/review_certificate.edn`
   only if the schema or documented capability changes
 
@@ -426,10 +426,10 @@ stability, and equality is incorrectly excluded.
 
 ### Expected files
 
-- Update `src/resolver_sim/sim/stochastic_equilibrium.clj`
-- Update `src/resolver_sim/benchmark/game_theory_validation.clj`
+- Update `framework/src/resolver_sim/sim/stochastic_equilibrium.clj`
+- Update `framework/src/resolver_sim/benchmark/game_theory_validation.clj`
 - Update the relevant trace/property dispatcher
-- Update `test/resolver_sim/sim/stochastic_equilibrium_test.clj`
+- Update `framework/test/resolver_sim/sim/stochastic_equilibrium_test.clj`
 - Add integration coverage for the declared evaluation route
 - Update `docs/conceptual/incentive-property-semantics.md`
 
@@ -480,7 +480,7 @@ protocol-independent framework boundary.
 ### Expected files
 
 - Update `config/architecture/protocol-boundaries.edn`
-- Update `test/resolver_sim/architecture/core_distribution_boundary_test.clj`
+- Update `framework/test/resolver_sim/architecture/core_distribution_boundary_test.clj`
 - Inspect build configuration and JAR packaging tests
 - Update `docs/architecture/PROTOCOL_EXTENSION_BOUNDARIES.md`
 

@@ -24,14 +24,14 @@ or producer-supplied `verified` label cannot establish those claims by itself.
 
 Relevant implementation paths:
 
-- `src/resolver_sim/evidence/node.clj`
-- `src/resolver_sim/evidence/forensic_graph.clj`
-- `src/resolver_sim/evidence/graph_producer.clj`
-- `src/resolver_sim/evidence/forensic_adapter.clj`
-- `src/resolver_sim/evidence/deployment_bound.clj`
-- `src/resolver_sim/evidence/investigation_dispatcher.clj`
-- `src/resolver_sim/benchmark/packs/partial_fill/pro_rata_execution_evidence.clj`
-- `src/resolver_sim/benchmark/packs/partial_fill/evidence.clj`
+- `framework/src/resolver_sim/evidence/node.clj`
+- `framework/src/resolver_sim/evidence/forensic_graph.clj`
+- `framework/src/resolver_sim/evidence/graph_producer.clj`
+- `framework/src/resolver_sim/evidence/forensic_adapter.clj`
+- `framework/src/resolver_sim/evidence/deployment_bound.clj`
+- `framework/src/resolver_sim/evidence/investigation_dispatcher.clj`
+- `framework/src/resolver_sim/benchmark/packs/partial_fill/pro_rata_execution_evidence.clj`
+- `framework/src/resolver_sim/benchmark/packs/partial_fill/evidence.clj`
 
 ## Producer and adapter boundary
 

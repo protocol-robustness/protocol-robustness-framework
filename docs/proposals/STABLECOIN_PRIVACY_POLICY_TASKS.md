@@ -53,7 +53,7 @@ and leave activation blocked; do not invent a new authority store.
 ## L2 — Immutable privacy policy and evaluation contracts
 
 Dependencies: L1's identity/binding decisions. Own
-`src/resolver_sim/privacy/policy.clj`, focused contract tests, and required
+`framework/src/resolver_sim/privacy/policy.clj`, focused contract tests, and required
 schema/artifact/hash registry additions. Follow the repository's naming rules if
 the inventory identifies a more appropriate existing namespace.
 
@@ -69,7 +69,7 @@ No real credentials or personal data appear in fixtures or receipts.
 
 ## L3 — Trusted policy resolution
 
-Dependencies: L1 binding seam and L2. Own `src/resolver_sim/privacy/resolution.clj`,
+Dependencies: L1 binding seam and L2. Own `framework/src/resolver_sim/privacy/resolution.clj`,
 focused tests, and the approved binding adapter. Do not modify risk policy V4.
 
 Resolve only from the trusted observed head through retained bindings and policy
@@ -85,7 +85,7 @@ fixture adapter and explicitly report the production integration as blocked.
 
 ## L4 — Privacy evaluator and Sentinel composition
 
-Dependencies: L2 and L3. Own `src/resolver_sim/privacy/evaluation.clj` and focused
+Dependencies: L2 and L3. Own `src/resolver_sim/privacy/evaluation.clj` *(pre-extraction path; not in this checkout)* and focused
 tests; reuse Sentinel and canonical report provenance without changing defaults.
 
 Implement pure explicit-rule matching: default deny, deny overrides, all applicable

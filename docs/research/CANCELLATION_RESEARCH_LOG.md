@@ -28,17 +28,17 @@ distinct paths:
 #### Core cancellation implementation
 - `packages/sew-protocol-model/src/.../sew/state_machine.clj` — `set-sender-agree-to-cancel`,
   `set-recipient-agree-to-cancel`, `both-agreed-to-cancel?`, `auto-cancel-due?`
-- `protocols_src/.../sew/lifecycle.clj:495-597` — `sender-cancel`, `recipient-cancel`,
+- `protocols_src/.../sew/lifecycle.clj:495-597` *(pre-extraction path; not in this checkout)* — `sender-cancel`, `recipient-cancel`,
   `auto-cancel-disputed-escrow`
-- `protocols_src/.../sew/resolution.clj:720-752` — `automate-timed-actions` dispatcher
+- `protocols_src/.../sew/resolution.clj:720-752` *(pre-extraction path; not in this checkout)* — `automate-timed-actions` dispatcher
   (auto-cancel as priority 3)
-- `protocols_src/.../sew/snapshot.clj` — cancellation strategy frozen at escrow creation
-- `protocols_src/.../sew/actions.clj:18-19` — action vocabulary mapping
-- `protocols_src/.../sew/advisory.clj:61-65` — action suggestions to agents
+- `protocols_src/.../sew/snapshot.clj` *(pre-extraction path; not in this checkout)* — cancellation strategy frozen at escrow creation
+- `protocols_src/.../sew/actions.clj:18-19` *(pre-extraction path; not in this checkout)* — action vocabulary mapping
+- `protocols_src/.../sew/advisory.clj:61-65` *(pre-extraction path; not in this checkout)* — action suggestions to agents
 
 #### Invariants
-- `protocols_src/.../sew/invariants/escrow.clj` — `cancellation-mutex?` ensures terminal
-  states reject cancellation. Registered at `protocols_src/.../sew/invariants.clj` as
+- `protocols_src/.../sew/invariants/escrow.clj` *(pre-extraction path; not in this checkout)* — `cancellation-mutex?` ensures terminal
+  states reject cancellation. Registered at `protocols_src/.../sew/invariants.clj` *(pre-extraction path; not in this checkout)* as
   `:cancellation-mutex` (category `:state-machine`).
 - Mapped to evidence invariant `no-double-settlement` in reference validation suite.
 - Solidity parity (`test_CancellationMutex` in Foundry): **Pending** (not yet validated).
@@ -56,18 +56,18 @@ distinct paths:
 - **S-DR-055** — `sender-cancel-refund` — DR coverage
 
 #### Test files
-- `protocols_src/test/.../sew/state_machine_test.clj` — unit tests for cancel state machine
-- `test/.../replay_batch_test.clj` — batch auto-cancel no-conflict
-- `test/.../phase_z_scenarios_test.clj` — cascade liveness auto-cancel
-- `test/.../projection_test.clj` — cancellation-strategy appears in projections
-- `test/.../scenario_fixture_parity_test.clj` — fixture parity for S04, S06, S22
-- `test/.../equilibrium_test.clj` — deviation-bundle gating exists but no cancellation-specific tests
+- `protocols_src/test/.../sew/state_machine_test.clj` *(pre-extraction path; not in this checkout)* — unit tests for cancel state machine
+- `test/.../replay_batch_test.clj` *(pre-extraction path; not in this checkout)* — batch auto-cancel no-conflict
+- `test/.../phase_z_scenarios_test.clj` *(pre-extraction path; not in this checkout)* — cascade liveness auto-cancel
+- `test/.../projection_test.clj` *(pre-extraction path; not in this checkout)* — cancellation-strategy appears in projections
+- `test/.../scenario_fixture_parity_test.clj` *(pre-extraction path; not in this checkout)* — fixture parity for S04, S06, S22
+- `test/.../equilibrium_test.clj` *(pre-extraction path; not in this checkout)* — deviation-bundle gating exists but no cancellation-specific tests
 
 ### Game-Theoretic Gap Analysis
 
 #### Gap 1: Cancellation actions excluded from strategic action set
 
-In `protocols_src/.../sew/trace_metadata.clj:93-96`, the `strategic-actions` set is:
+In `protocols_src/.../sew/trace_metadata.clj:93-96` *(pre-extraction path; not in this checkout)*, the `strategic-actions` set is:
 
 ```clojure
 (def strategic-actions
@@ -76,7 +76,7 @@ In `protocols_src/.../sew/trace_metadata.clj:93-96`, the `strategic-actions` set
 
 Missing: `"sender-cancel"`, `"recipient-cancel"`, `"auto-cancel-disputed"`.
 
-This propagates to `src/.../scenario/subgame_counterfactual.clj:58-59`:
+This propagates to `src/.../scenario/subgame_counterfactual.clj:58-59` *(pre-extraction path; not in this checkout)*:
 
 ```clojure
 (def ^:private strategic-actions
@@ -100,7 +100,7 @@ No cancellation-related alternatives at all. The checklist proposes deviations l
 
 #### Gap 3: No cancellation-specific equilibrium validators
 
-In `protocols_src/.../sew/equilibrium.clj`, the `equilibrium-concept-validators` map includes:
+In `protocols_src/.../sew/equilibrium.clj` *(pre-extraction path; not in this checkout)*, the `equilibrium-concept-validators` map includes:
 `:subgame-perfect-equilibrium`, `:bounded-public-state-epsilon-spe`,
 `:bounded-backward-induction-spe`, `:resolver-reputation-spe`,
 `:resolver-reputation-profile-matrix`
@@ -168,9 +168,9 @@ From `docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md`:
   (e.g. `"sender_cancel"` alternatives: `["raise_dispute" "wait"]`).
 - `node-type-by-action` and `node-type-alternatives` maps need entries for cancel actions.
 - The Sew equilibrium validators registry (`equilibrium-concept-validators`) in
-  `protocols_src/.../sew/equilibrium.clj:619-627` is where new cancellation-specific
+  `protocols_src/.../sew/equilibrium.clj:619-627` *(pre-extraction path; not in this checkout)* is where new cancellation-specific
   validators would be registered.
-- The generic equilibrium framework in `src/.../scenario/equilibrium.clj` has
+- The generic equilibrium framework in `src/.../scenario/equilibrium.clj` *(pre-extraction path; not in this checkout)* has
   `deviation-bundle-gated-concepts` (`#{:dominant-strategy-equilibrium :nash-equilibrium}`)
   — a cancellation-specific concept could be added with similar gating.
 
@@ -184,7 +184,7 @@ From `docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md`:
   nodes could be classified as proper subgames when all relevant state is public.
 - The `remediation/RESEARCH_QUALITY_REMEDIATION.md` lists "Address open cancellation
   game theory checklist items" as an open item.
-- `docs/testing/RUNNING_TESTS.md:380-385` references the cancellation checklist as
+- `docs/testing/RUNNING_TESTS.md:380-385` *(pre-extraction path; not in this checkout)* references the cancellation checklist as
   "Cancellation game-theory next steps".
 
 ### Open questions
@@ -236,13 +236,13 @@ Three contracts implement cancellation:
 
 | Contract | Path | Role |
 |---|---|---|
-| `BaseEscrow.sol` | `contracts/core/BaseEscrow.sol:637-743` | `senderCancel`, `recipientCancel`, `autoCancelDisputedEscrow`, `resolveDisputeByTimeout` |
-| `EscrowVault.sol` | `contracts/core/EscrowVault.sol` | Concrete vault, inherits all cancel functions from `BaseEscrow` |
-| `DefaultCancellationStrategy.sol` | `contracts/modules/DefaultCancellationStrategy.sol` | Mutual-consent only strategy |
-| `BuyerOnlyCancellationStrategy.sol` | `contracts/modules/BuyerOnlyCancellationStrategy.sol` | Buyer-unilateral strategy |
-| `ICancellationStrategy.sol` | `contracts/interfaces/ICancellationStrategy.sol` | Interface: `canCancel`, `canCancelUnilaterally`, `onCancelAttempt` |
-| `StateManagementLibrary.sol` | `contracts/libraries/StateManagementLibrary.sol` | State transition helpers for REFUNDED, DISPUTED, RELEASED, RESOLVED |
-| `SettlementOps.sol` | `contracts/ops/SettlementOps.sol` | Computes auto-cancel eligibility |
+| `BaseEscrow.sol` | `contracts/core/BaseEscrow.sol:637-743` *(pre-extraction path; not in this checkout)* | `senderCancel`, `recipientCancel`, `autoCancelDisputedEscrow`, `resolveDisputeByTimeout` |
+| `EscrowVault.sol` | `contracts/core/EscrowVault.sol` *(pre-extraction path; not in this checkout)* | Concrete vault, inherits all cancel functions from `BaseEscrow` |
+| `DefaultCancellationStrategy.sol` | `contracts/modules/DefaultCancellationStrategy.sol` *(pre-extraction path; not in this checkout)* | Mutual-consent only strategy |
+| `BuyerOnlyCancellationStrategy.sol` | `contracts/modules/BuyerOnlyCancellationStrategy.sol` *(pre-extraction path; not in this checkout)* | Buyer-unilateral strategy |
+| `ICancellationStrategy.sol` | `contracts/interfaces/ICancellationStrategy.sol` *(pre-extraction path; not in this checkout)* | Interface: `canCancel`, `canCancelUnilaterally`, `onCancelAttempt` |
+| `StateManagementLibrary.sol` | `contracts/libraries/StateManagementLibrary.sol` *(pre-extraction path; not in this checkout)* | State transition helpers for REFUNDED, DISPUTED, RELEASED, RESOLVED |
+| `SettlementOps.sol` | `contracts/ops/SettlementOps.sol` *(pre-extraction path; not in this checkout)* | Computes auto-cancel eligibility |
 
 ### Cancellation functions in Solidity
 
@@ -444,9 +444,9 @@ However, this is a **state inconsistency** that could:
 
 **Simulation source re-read for comparison:**
 - `packages/sew-protocol-model/src/.../sew/state_machine.clj:232-242` — `:set-raise-dispute-status` clears counterparty
-- `protocols_src/.../sew/invariants/escrow.clj:19-29` — `cancellation-mutex?` predicate
-- `protocols_src/.../sew/invariants.clj:39` — `cancellation-mutex?` wrapper
-- `docs/protocol/invariant-parity.md:12` — maps `cancellation-mutex` to `test_CancellationMutex` (Pending)
+- `protocols_src/.../sew/invariants/escrow.clj:19-29` *(pre-extraction path; not in this checkout)* — `cancellation-mutex?` predicate
+- `protocols_src/.../sew/invariants.clj:39` *(pre-extraction path; not in this checkout)* — `cancellation-mutex?` wrapper
+- `docs/protocol/invariant-parity.md:12` *(pre-extraction path; not in this checkout)* — maps `cancellation-mutex` to `test_CancellationMutex` (Pending)
 
 ### Findings
 
@@ -622,7 +622,7 @@ to our changes (expects `TransferNotFinalized` but gets `NoClaimableBalance`).
 - `~/Code/sew-protocol/test/foundry/core/EscrowStateMachine.t.sol` — two new test functions
 
 **Documentation:**
-- `docs/protocol/invariant-parity.md` — updated `:cancellation-mutex` status to Validated
+- `docs/protocol/invariant-parity.md` *(pre-extraction path; not in this checkout)* — updated `:cancellation-mutex` status to Validated
 - `docs/research/CANCELLATION_RESEARCH_LOG.md` — this session log
 
 ### Tools used
@@ -775,8 +775,8 @@ Registered in `data/fixtures/suites/manifest.edn`.
 ### Files changed this session
 
 **Clojure source (extended infrastructure):**
-- `protocols_src/.../sew/trace_metadata.clj:93` — added `"sender-cancel"`, `"recipient-cancel"` to strategic-actions
-- `src/.../scenario/subgame_counterfactual.clj:61-75` — added cancel alternatives, node types
+- `protocols_src/.../sew/trace_metadata.clj:93` *(pre-extraction path; not in this checkout)* — added `"sender-cancel"`, `"recipient-cancel"` to strategic-actions
+- `src/.../scenario/subgame_counterfactual.clj:61-75` *(pre-extraction path; not in this checkout)* — added cancel alternatives, node types
 
 **Documentation (new):**
 - `docs/research/CANCELLATION_HYPOTHESES_AND_MATRIX.md` — hypotheses + strategy matrix design
@@ -907,10 +907,10 @@ specific agent/action/wealth configurations.
 
 **Clojure source:**
 - `protocols_src/.../sew.clj:953-979, 1000-1008` — cancellation tags, metrics vocab, accumulation
-- `protocols_src/.../sew/equilibrium.clj` — `check-cancellation-dominance` validator + registration
+- `protocols_src/.../sew/equilibrium.clj` *(pre-extraction path; not in this checkout)* — `check-cancellation-dominance` validator + registration
 
 **Tests:**
-- `test/.../scenario/equilibrium_test.clj` — 3 cancellation-dominance unit tests
+- `test/.../scenario/equilibrium_test.clj` *(pre-extraction path; not in this checkout)* — 3 cancellation-dominance unit tests
 
 **Documentation:**
 - `docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md` — updated 2 items to completed
@@ -1160,7 +1160,7 @@ Created `docs/testing/CANCELLATION_SHIPPING_GATES.md` with 5 gates:
 - `data/fixtures/traces/s22-status-leak-agree-cancel-over-dispute.trace.json`
 
 **Clojure source (enhanced validator):**
-- `protocols_src/.../sew/equilibrium.clj` — evidence-basis labeling in check-cancellation-dominance
+- `protocols_src/.../sew/equilibrium.clj` *(pre-extraction path; not in this checkout)* — evidence-basis labeling in check-cancellation-dominance
 
 **Documentation (new):**
 - `docs/testing/CANCELLATION_SHIPPING_GATES.md` — 5 shipping gates defined
@@ -1216,7 +1216,7 @@ This meant ALL scenario-driven cancels used the mutual-consent path, even when
 
 ### Extortion scenarios created (H3 confirmed)
 
-Two new scenarios registered in `protocols_src/.../cancellation_extended.clj`:
+Two new scenarios registered in `protocols_src/.../cancellation_extended.clj` *(pre-extraction path; not in this checkout)*:
 
 | Scenario | Strategy | Result | Cancellation-dominance |
 |---|---|---|---|
@@ -1259,12 +1259,12 @@ s-extortion-unilateral-cancel-dual        : eq: :pass  | mech: :pass    (NEW)
 ### Files changed this session
 
 **Clojure source (bug fix):**
-- `protocols_src/.../sew.clj:286-298` — cancel dispatchers now read cancellation strategy
+- `protocols_src/.../sew.clj:286-298` *(pre-extraction path; not in this checkout)* — cancel dispatchers now read cancellation strategy
   from snapshot instead of passing hardcoded nil
 
 **Clojure source (new scenarios):**
-- `protocols_src/.../cancellation_extended.clj` — 4 new scenarios defined
-- `protocols_src/.../invariant_scenarios.clj` — registered new namespace + scenarios
+- `protocols_src/.../cancellation_extended.clj` *(pre-extraction path; not in this checkout)* — 4 new scenarios defined
+- `protocols_src/.../invariant_scenarios.clj` *(pre-extraction path; not in this checkout)* — registered new namespace + scenarios
 
 **Trace fixtures (new):**
 - `data/fixtures/traces/s-extortion-unilateral-cancel.trace.json`

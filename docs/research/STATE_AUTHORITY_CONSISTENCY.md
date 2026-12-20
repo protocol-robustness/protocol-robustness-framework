@@ -150,4 +150,4 @@ This vocabulary removes the false question “is authority current?” Authority
 - Do not add wall-clock expiry to fences unless there is a concrete operational need. Head-currentness already solves the stale-decision race; time expiry solves a different risk and adds liveness failure modes.
 - If PRF later uses replicated or distributed authorization storage, define the linearization point explicitly. A local CAS alone is not a Zanzibar external-consistency proof across replicas.
 
-Relevant implementation references: `src/resolver_sim/benchmark/governed_authority_resolution.clj`, `src/resolver_sim/benchmark/governed_authority_state.clj`, `src/resolver_sim/benchmark/governed_authority_derived_finalization.clj`, and `src/resolver_sim/benchmark/configuration_activation_publication.clj`.
+Relevant implementation references: `framework/src/resolver_sim/benchmark/governed_authority_resolution.clj`, `framework/src/resolver_sim/benchmark/governed_authority_state.clj`, `framework/src/resolver_sim/benchmark/governed_authority_derived_finalization.clj`, and `framework/src/resolver_sim/benchmark/configuration_activation_publication.clj`.

@@ -336,7 +336,7 @@ tests without a live XTDB instance.
 
 ## Appendix A: Namespace → Layer Map
 
-> Merged from `docs/architecture/layers.md`.
+> Merged from `docs/architecture/layers.md` *(pre-extraction path; not in this checkout)*.
 
 ### Layer definitions
 
@@ -390,7 +390,7 @@ tests without a live XTDB instance.
 
 ## Appendix B: Namespace Semantics (Conceptual vs Implementation)
 
-> Merged from `docs/architecture/namespaces.md`.
+> Merged from `docs/architecture/namespaces.md` *(pre-extraction path; not in this checkout)*.
 
 A recurring source of confusion:
 
@@ -406,7 +406,7 @@ These are intentionally different concerns. The public conceptual system boundar
 
 ## Appendix C: Generalisation Matrix
 
-> Merged from `docs/overview/GENERALISATION_MATRIX.md`.
+> Merged from `docs/overview/GENERALISATION_MATRIX.md` *(pre-extraction path; not in this checkout)*.
 
 | Area | Generalisation Level | Reusability | Sew-Specificness | Notes |
 |---|---|---|---|---|

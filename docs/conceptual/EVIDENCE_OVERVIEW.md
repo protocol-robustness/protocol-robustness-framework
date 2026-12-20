@@ -118,7 +118,7 @@ Derived artifacts sit **downstream** of the canonical DAG and chain. They refere
 
 **Key files:**
 - `framework/src/resolver_sim/evidence/summary.clj` — evidence summaries
-- `framework/src/resolver_sim/evidence/links.clj` — cross-linking and indexing
+- `framework/src/resolver_sim/evidence/links.clj` *(pre-extraction path; not in this checkout)* — cross-linking and indexing
 
 **Key docs:**
 - `docs/evidence/EVIDENCE_DAG_OVERVIEW.md` (see "Derived Research Views" section)
@@ -248,14 +248,14 @@ The pinned `prf-extensions` concept bundle defines evidence at the stakeholder/a
 - **`:consensus/evidence`** — Consensus evidence: what facts were available to the decision process. Roles (evidence-submitter, examiner, keeper), entities (submission, deadline, registry), failure modes (missing, contradictory, late, ignored).
 - **`:forensic/evidence-chain`** — Forensic evidence chain: how evidence binds into a self-verifiable chain. Five forensic-grade criteria, roles (producer, verifier, signer, TSA), failure modes (tampered hash, broken signature, broken cursor, unverifiable timestamp, unreconciled).
 
-The general glossary (`docs/concepts/GLOSSARY.md`) provides a quick-reference mapping of evidence, evaluation, and protocol terms.
+The general glossary (`docs/concepts/GLOSSARY.md` *(pre-extraction path; not in this checkout)*) provides a quick-reference mapping of evidence, evaluation, and protocol terms.
 
 ## Guide to Evidence Documentation
 
 | Document | Type | Audience |
 |----------|------|----------|
-| `docs/concepts/GLOSSARY.md` | General glossary | Everyone |
-| `docs/concepts/EVIDENCE_OVERVIEW.md` | **This document** — conceptual overview | Everyone new to evidence |
+| `docs/concepts/GLOSSARY.md` *(pre-extraction path; not in this checkout)* | General glossary | Everyone |
+| `docs/concepts/EVIDENCE_OVERVIEW.md` *(pre-extraction path; not in this checkout)* | **This document** — conceptual overview | Everyone new to evidence |
 | `docs/evidence/README.md` | Adversarial simulation evidence index | Researchers, reviewers |
 | `docs/evidence/EVIDENCE_DAG_OVERVIEW.md` | DAG architecture, navigation, boundaries | Researchers, implementers |
 | `docs/evidence/EVIDENCE_CHAIN_PRODUCTION_PLAN.md` | Production-readiness gaps, tiers | Engineers |

@@ -81,11 +81,11 @@ replacing, behavioural and invariant testing.
 
 ## Key files
 
-- `protocols_src/resolver_sim/protocols/sew/accounting.clj` — corrected `update-ledger-index`
+- `protocols_src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* — corrected `update-ledger-index`
   doc comment (index is authoritative; seed is inert).
 - `scripts/scenarios/check_direct_writes.clj` — gate rework (canonical vs escape-hatch,
   exact-var annotated allowlist, private-mutator + completeness-clearing verification).
-- `test/resolver_sim/scripts/check_direct_writes_test.clj` — new negative / invariant
+- `framework/test/resolver_sim/scripts/check_direct_writes_test.clj` — new negative / invariant
   regression coverage.
 - `notebooks/not_admitted.clj` — §10 live-vs-replay block, §10 allowlist note, §17
   `claim-deferred` note, §19 summary.
