@@ -33,7 +33,8 @@ first. Record each move in `docs/archive/README.md`, and record any document
 that is kept although its subject moved in
 `docs/research/DOCUMENTATION_GAP_REGISTER.md`.
 
-Run `python3 -I scripts/check_doc_links.py` after changing Markdown. It must
+`bb validate` runs `bb docs:links` first (`scripts/check_doc_links.py`), so a dead link
+fails the validation pipeline. Run `bb docs:links` after changing Markdown. It must
 report zero dead links outside the known-gap register. A new dead link is a
 regression; fix it or record it in the register, and keep the `KNOWN_GAPS`
 allowlist in `scripts/check_doc_links.py` in step with the register.
