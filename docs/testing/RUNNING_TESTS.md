@@ -92,7 +92,7 @@ and neither acquires the global lock.
 
 ### Unified artifact keep flag: `KEEP_TEST_ARTIFACTS`
 
-Every parallel runner — `scripts/parallel-test-runner`, `scripts/parallel-suite-runner`,
+Every parallel runner — the `scripts.parallel-test-runner` and `scripts.parallel-suite-runner` namespaces (run with `-m`),
 the Sew package's `scripts.run-sew-tests`, and the temp-evidence helpers in `framework/test/resolver_sim/test_util.clj` —
 uses one keep flag:
 
@@ -502,8 +502,8 @@ Not the same as invariant trace fixtures under `data/fixtures/traces/`.
 |----------|---------|
 | `data/params/PHASES.md` | Modes, `:fixed-or` shorthand, roll consumption order, `:oracle-roll-trace` |
 | `data/params/control-oracle-*.edn` | Checked-in control param files (load via `io/params`) |
-| `test/.../oracle_fixture_test.clj` | Validation, merge, control EDN loads, full-trial `resolve-dispute` trace |
-| `test/.../reproducibility_test.clj` | Static/fixed modes, per-kind cursors, exhaustion, trace shape |
+| `framework/test/resolver_sim/stochastic/oracle_fixture_test.clj` | Validation, merge, control EDN loads, full-trial `resolve-dispute` trace |
+| `framework/test/resolver_sim/stochastic/reproducibility_test.clj` | Static/fixed modes, per-kind cursors, exhaustion, trace shape |
 
 ```bash
 # Run only oracle fixture unit tests

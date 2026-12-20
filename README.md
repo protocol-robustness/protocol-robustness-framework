@@ -7,6 +7,8 @@
   <a href="https://github.com/protocol-robustness/protocol-robustness-framework/actions/workflows/reference-validation-v1.yml"><img alt="Reference" src="https://img.shields.io/github/checks-status/protocol-robustness/protocol-robustness-framework/main?label=Reference"></a>
 </p>
 
+New here? Start with [`docs/START_HERE.md`](docs/START_HERE.md): what PRF is, what it is not, and where to read next.
+
 An open, protocol-agnostic framework for **high-assurance protocol execution, adversarial evaluation, and independent verification**.
 
 PRF is designed for systems where correctness depends not only on individual calls, but on the interaction of **state, authority, ordering, concurrency, economic rules, and evidence over time**.

@@ -4,7 +4,7 @@ Primary project framing and status live in the root `../README.md`.
 
 Last reviewed: 2026-12-20.
 
-**Start with [`SYSTEM_OVERVIEW.md`](SYSTEM_OVERVIEW.md)** for the current
+**New to PRF? Read [`START_HERE.md`](START_HERE.md) first.** Then **[`SYSTEM_OVERVIEW.md`](SYSTEM_OVERVIEW.md)** for the current
 core/extension boundary, and the **repository map** in
 [`research/REPOSITORY_LAYOUT.md`](research/REPOSITORY_LAYOUT.md) for which
 repository owns what (including repositories PRF does not pin). Much of the older material in
