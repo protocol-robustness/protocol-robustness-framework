@@ -24,6 +24,7 @@ marked **not consumed** has no pin in `deps.edn` or
 | [`prf-extensions`](https://github.com/protocol-robustness/prf-extensions) | First-party extension packages (`force-authorisation`, `held-custody`, `repairability-report`), adapters, concept bundles. | `:with-concepts` pin (`concepts/`); packages through `:extension/*` aliases that use sibling-checkout paths, not immutable pins. | Incubating; not release-qualified. |
 | [`prf-notebooks`](https://github.com/protocol-robustness/prf-notebooks) | Clerk notebook source, notebook authoring guides, notebook qualification records. | `:notebooks`, `:clerk`, `:build-clerk`, `:observability` aliases. | Presentation surface; not independent protocol evidence. |
 | [`Sew-Protocol/prf-sew-model-extensions`](https://github.com/Sew-Protocol/prf-sew-model-extensions) | Sew model, runner, runtime, slashing/pro-rata economics, Sew qualification material (`qualification/`), and frozen copies of Sew docs removed from PRF (`migration/prf-docs/`). | `:with-sew` alias (five pinned packages). | Unpublished candidate packages. |
+| [`prf-pro-rata-evm`](https://github.com/protocol-robustness/prf-pro-rata-evm) | Independent Solidity settlement implementation for pro-rata entitlement claims (deployment-scoped claim profile, unadopted). Owns its EVM verification tests; normative allocation semantics stay in `prf-pro-rata-allocation`. | **Not consumed** by a pin; does not import `prf-evm`. | Local implementation candidate; not released, deployed, or qualified. |
 | [`prf-evm`](https://github.com/protocol-robustness/prf-evm) | Solidity genesis, governance-authorisation, configuration-transition, verifier-registry and proof-admission contracts, with Foundry conformance. | **Not consumed** by a pin; referenced by `docs/deployments/` and `docs/allocation-proofs/`. | Experimental / pre-production. |
 | [`protocol-deployments`](https://github.com/protocol-robustness/protocol-deployments) | Deployment composition and governance/deployment configuration for PRF, Sew and shared infrastructure; consumes deployable packages from `prf-evm` and the Sew Solidity source repository; never compiles their source. | **Not consumed**; referenced by `docs/cli/` and `docs/deployments/`. | Independent; see its `docs/architecture.md`. |
 | [`prf-site`](https://github.com/protocol-robustness/prf-site) | Public product/demo site. Holds published copies of some `examples/partial-fill/` evidence documents under `public/evidence/`. | **Not consumed.** | Standalone; edit PRF-owned Markdown here, not the site copies. |
@@ -43,6 +44,7 @@ named by `protocol-deployments`; PRF does not depend on it directly.
 | PRF's pro-rata host integration, evidence, policy, EVM conformance inputs | this repository (`framework/src/resolver_sim/pro_rata/`, `pro-rata/`) |
 | Canonical encodings, hashing, roots | `prf-canonical` |
 | SP1 guests, Rust witness kernel, proof scripts | `prf-coprocessor` |
+| Entitlement-table settlement contract (EVM candidate) | `prf-pro-rata-evm` |
 | Solidity genesis, verifier-registry, proof-admission contracts | `prf-evm` |
 | Deployment composition and per-environment configuration | `protocol-deployments` |
 | Public website | `prf-site` |
@@ -96,6 +98,7 @@ prf-canonical  <-  prf-pro-rata-allocation  <-  PRF (this repository)  ->  prf-c
                                                  |-- prf-sew-model-extensions (:with-sew)
                                                  `-- prf-notebooks         (:notebooks and related)
 prf-evm  ->  protocol-deployments  (artifact packages; no PRF pin)
+prf-pro-rata-evm  (standalone; owns EVM entitlement settlement; no PRF pin; does not import prf-evm)
 prf-site                            (standalone; republishes selected PRF evidence)
 ```
 

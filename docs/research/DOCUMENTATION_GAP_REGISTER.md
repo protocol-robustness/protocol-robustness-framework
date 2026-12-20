@@ -31,7 +31,7 @@ this register; the checker fails on any other dead link in current docs.
 | Cross-repository ownership table and `prf-evm` / `protocol-deployments` / `prf-site` relationship note | Done 2026-12-20 in `REPOSITORY_LAYOUT.md`. | Removed from this list. |
 | `docs/notebooks/README.md` | Authoring guides moved to `prf-notebooks`; PRF keeps the registry and host helpers. | Done for pin and pointer; confirm registry in `data/notebooks.edn` matches the pinned revision. |
 | `docs/extensions/` ADR-0006 number | `extension-repo-separation.md` is titled ADR-0006, which collides with `ADR-0006-with-bounty-composition.md`. | Renumber the extension decision record (for example ADR-0007) after owner agrees. |
-| Path-note banner set (30 documents, 2026-12-20) | Two Sew documents were archived (`archive/sew/`). `docs/findings/APPEAL_EV_CALIBRATION.md` stays, because `evaluation/scenarios/edn/S-DR-098` and `S-DR-099` cite it. The other 27 are PRF-owned, so their paths should be refreshed rather than archived. | Refresh the paths in each; re-check the `APPEAL_EV_CALIBRATION` consumers when the scenarios move. |
+| Path-note banner set (30 documents, 2026-12-20) | Two Sew documents were archived (`archive/sew/`). `docs/findings/APPEAL_EV_CALIBRATION.md` stays, because `evaluation/scenarios/edn/S-DR-098` and `S-DR-099` cite it. The other 27 are PRF-owned and each has 2 to 14 live referrers (for example `ARCHITECTURE.md`, `REPLAY_ENGINE_ARCHITECTURE.md`), so archiving would break them. | Refresh the paths in each, one batch at a time. |
 
 ## Owner decisions
 
