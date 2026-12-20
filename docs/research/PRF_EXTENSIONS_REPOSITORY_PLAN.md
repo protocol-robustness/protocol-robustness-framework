@@ -1,10 +1,12 @@
 # PRF first-party extensions repository plan
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); open gaps: [`DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 > **Superseded for current status (2026-12-20).** This plan predates the
 > extraction. Treat the revisions, branch names and local paths below as a
 > point-in-time record. Current ownership: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md);
 > current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); extraction
-> status of the packages: `docs/EXTRACTION_STATUS.md` in the
+> status of the packages: `docs/EXTRACTION_STATUS.md` *(pre-extraction path; not in this checkout)* in the
 > [`prf-extensions`](https://github.com/protocol-robustness/prf-extensions) repository.
 
 
@@ -129,11 +131,11 @@ consumer explicitly commits the bundle root into its own artifact.
 - Created the separate `prf-extensions` repository and configured its `origin`
   remote. The initial source candidate is present on `main`; the newer local
   package candidate is not. This is source publication, not a package release
-  or qualification. See that repository's `docs/EXTRACTION_STATUS.md`.
+  or qualification. See that repository's `docs/EXTRACTION_STATUS.md` *(pre-extraction path; not in this checkout)*.
 - Copied force-authorisation scope verification, held-custody, a dependency-free
   repairability report renderer, and three declarative concept bundles with
   mappings. The source migration is recorded in
-  that repository's `docs/INITIAL_EXTRACTION_PLAN.md`.
+  that repository's `docs/INITIAL_EXTRACTION_PLAN.md` *(pre-extraction path; not in this checkout)*.
 - Added independent consumer tests, public API boundary checks, package
   manifests, manifest validation, and a package dependency composition check.
 - Added concept bundle validation against the PRF loader. The extracted
@@ -193,7 +195,7 @@ consumer explicitly commits the bundle root into its own artifact.
    with local overrides; this is not clean-consumer qualification. The package
    README records the local test command and these limits. Keep the model in
    PRF until both dependencies can be fetched without local source overrides.
-   See `docs/architecture/SEW_STANDALONE_BOUNDARY_AUDIT.md` for the remaining
+   See `docs/archive/sew/architecture/SEW_STANDALONE_BOUNDARY_AUDIT.md` for the remaining
    source ownership and profile closure.
 6. **PRF migration:** do not remove the in-core concept catalogue or switch PRF
    consumers until pinned artifacts resolve and historical roots remain

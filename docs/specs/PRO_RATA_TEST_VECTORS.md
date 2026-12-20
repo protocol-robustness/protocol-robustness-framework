@@ -1,5 +1,7 @@
 # Pro-Rata Test Vectors
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 The pro-rata test-vector emitters turn the Clojure reference model into canonical JSON artifacts for regression and future Solidity/Foundry parity tests.
 
 ## Source of truth
@@ -26,7 +28,7 @@ Useful functions:
 - `write-slash-allocation-vectors!`
 - `write-golden-vectors!`
 
-By default, writer functions emit generated artifacts under `results/test-vectors/pro-rata/`. Committed golden fixtures live in `framework/resources/test-vectors/pro-rata/`.
+By default, writer functions emit generated artifacts under `results/test-vectors/pro-rata/` *(pre-extraction path; not in this checkout)*. Committed golden fixtures live in `framework/resources/test-vectors/pro-rata/`.
 
 ## Canonical schemas
 

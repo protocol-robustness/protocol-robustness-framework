@@ -1,5 +1,7 @@
 # Composition Semantic Collision Audit — DS4
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: Audit (analysis, no code change)
 Scope: meanings, not implementation
 Series: Terra checkpoint candidate 2
@@ -41,7 +43,7 @@ reintroduces exactly the collision this audit exists to expose.
 - **System B (semantic sequence family)** — `composition/v1.clj:128-137`:
   "Sequence order is material; vector order is semantic." A component here is a
   *semantic identity keyword* in an ordered sequence.
-- **System C / D consumers** — e.g. `evidence/confidence.clj:405-417` (bound
+- **System C / D consumers** — e.g. `evidence/confidence.clj:405-417` *(pre-extraction path; not in this checkout)* (bound
   confidence records bound by `:subject-hash`); `benchmark/research_command.clj:454-456`
   (components are command `:command/hash` values).
 
@@ -251,7 +253,7 @@ The intended future algebra named in the task is `combine` / `concatenate` /
 
 ### `combine`
 **Does not exist as an operator anywhere.** The only `combine-*` symbol is
-`combine-finality` in Sew finality (`protocols_src/.../finality.clj:152`),
+`combine-finality` in Sew finality (`protocols_src/.../finality.clj:152` *(pre-extraction path; not in this checkout)*),
 unrelated. There is no `combine` in the composition package, no planned
 `combine`, and no doc describing a `combine` operation distinct from
 `combination`.
@@ -277,7 +279,7 @@ implemented**:
 - `command_lineage.clj:7-11`: frozen pending `prop-consecutive-injective`,
   which "must add a distinct no-collapse / no-alias / no-reuse condition" and
   must be designed *downstream* of these semantics.
-- `framework/test/resolver_sim/hash/concat_properties_test.clj:299,310,406`: `prop-
+- `framework/test/resolver_sim/hash/concat_properties_test.clj:299,310,406` *(pre-extraction path; not in this checkout)*: `prop-
   consecutive-injective` and the `:consecutive-composition` purpose are *defined
   in the property harness* but are not a production algebra.
 - `ADR-0005:549-551`: sequential steps are a typed pipeline; a future DAG can be

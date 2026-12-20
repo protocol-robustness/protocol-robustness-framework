@@ -5,10 +5,10 @@
 This candidate records the source boundary consumed by the
 `force-authorisation` and `held-custody` packages. It
 contains three versioned facades and the shared adapter interface: the general extension API at
-`src/resolver_sim/extensions/api/v1.clj`, the portable pro-rata API at
-`src/resolver_sim/extensions/api/pro_rata/v1.clj`, and the narrow protocol
-capability registry API at `src/resolver_sim/extensions/api/protocol/v1.clj`.
-The common protocol interfaces live at `src/resolver_sim/protocols/protocol.clj`.
+`framework/src/resolver_sim/extensions/api/v1.clj`, the portable pro-rata API at
+`framework/src/resolver_sim/extensions/api/pro_rata/v1.clj`, and the narrow protocol
+capability registry API at `framework/src/resolver_sim/extensions/api/protocol/v1.clj`.
+The common protocol interfaces live at `framework/src/resolver_sim/protocols/protocol.clj`.
 Neither implementation is copied or forked into this directory.
 
 Status: in-tree source candidate. The dependency manifest pins the external

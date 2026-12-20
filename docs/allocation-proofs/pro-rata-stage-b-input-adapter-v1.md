@@ -6,8 +6,8 @@ and canonical hashing. It adds no evidence graph or qualification ontology.
 
 Implementation:
 
-- `src/resolver_sim/allocation/bounded_source_snapshot.clj`
-- `test/resolver_sim/allocation/bounded_source_snapshot_test.clj`
+- `framework/src/resolver_sim/allocation/bounded_source_snapshot.clj`
+- `framework/test/resolver_sim/allocation/bounded_source_snapshot_test.clj`
 - `scripts/forensic/pro28_receipts.py` remains the existing locally mined
   settlement reconstruction path; no second receipt verifier is introduced.
 

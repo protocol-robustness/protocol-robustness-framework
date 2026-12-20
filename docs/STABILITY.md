@@ -1,5 +1,7 @@
 # Stability Policy
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`research/REPOSITORY_LAYOUT.md`](research/REPOSITORY_LAYOUT.md); current pins: [`research/EXTRACTED_REPOSITORIES.md`](research/EXTRACTED_REPOSITORIES.md); open gaps: [`research/DOCUMENTATION_GAP_REGISTER.md`](research/DOCUMENTATION_GAP_REGISTER.md).
+
 This project is under active development. Not all code is stable.
 
 **Status after extraction:** the manifest was re-baselined on 2026-12-15 to
@@ -86,7 +88,7 @@ The following are experimental:
 - prototype scenarios
 - unfinished temporal/yield/governance refactors
 - **attestation integration into equilibrium** (`scenario/equilibrium.clj` `:strict-attestation` mode) — the gating logic exists but `verify-attestation` has no production caller that populates `:attestation {:status ...}` in result maps. The bridge between the verification pipeline and the equilibrium evaluator is not wired.
-- **registry-backed attestation in sharing/chain** — `benchmark/sharing/verify-attestation` is a standalone signature-only verifier that bypasses the attestor registry. `evidence/chain/verify-registry-signature` is internal to chain.clj and not connected to the attestation module. Integration of registry-backed attestation into the evidence chain is not yet implemented.
+- **registry-backed attestation in sharing/chain** — `benchmark/sharing/verify-attestation` is a standalone signature-only verifier that bypasses the attestor registry. `evidence/chain/verify-registry-signature` *(pre-extraction path; not in this checkout)* is internal to chain.clj and not connected to the attestation module. Integration of registry-backed attestation into the evidence chain is not yet implemented.
 - **revocation persistence** — revocations live in an in-memory atom; there is no on-disk persistence, no replay log, and no evidence-chain integration for revocation records.
 
 Experimental surfaces may change without migration support.
@@ -95,7 +97,7 @@ Experimental surfaces may change without migration support.
 
 These areas have defined specifications but are not yet implemented:
 
-- **Phase 5 attestation integration** — wire `verify-attestation` into `scenario/equilibrium` (`:strict-attestation` mode), `benchmark/sharing`, `evidence/chain` (`verify-registry-signature`), and evidence-node provenance. The data model, verification pipeline, and registry validation are complete; the integration call sites are not.
+- **Phase 5 attestation integration** — wire `verify-attestation` into `scenario/equilibrium` (`:strict-attestation` mode), `benchmark/sharing`, `evidence/chain` *(pre-extraction path; not in this checkout)* (`verify-registry-signature`), and evidence-node provenance. The data model, verification pipeline, and registry validation are complete; the integration call sites are not.
 
 ## Bug fixes
 

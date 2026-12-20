@@ -1,5 +1,7 @@
 # Evidence Chain Architecture
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Overview
 
 The evidence chain binds protocol-level evidence records into a self-hashed,
@@ -182,7 +184,7 @@ evidence-registry-atom (merged: transition + index entries)
 | `framework/src/resolver_sim/io/event_evidence.clj` | Evidence capture, disk persistence, normalization |
 | `framework/src/resolver_sim/contract_model/replay.clj` | `replay-with-protocol` — scenario replay + snapshot capture |
 | `framework/src/resolver_sim/evidence/capture.clj` | Evidence finalization, hash computation |
-| `protocols_src/test/.../dispute_resolution_coverage_test.clj` | Coverage test with aggregation, reconciliation, aggregate cursor |
+| `protocols_src/test/.../dispute_resolution_coverage_test.clj` *(pre-extraction path; not in this checkout)* | Coverage test with aggregation, reconciliation, aggregate cursor |
 
 ## Evidence Types
 

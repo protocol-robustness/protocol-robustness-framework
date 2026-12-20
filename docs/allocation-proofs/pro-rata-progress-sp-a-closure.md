@@ -45,12 +45,12 @@ path now, but it must not be extended. New work adds a typed event to
 
 ## Verification note
 
-- `test/resolver_sim/pro_rata/progress_test.clj`
+- `framework/test/resolver_sim/pro_rata/progress_test.clj`
   `normative-typed-events-never-touch-the-legacy-path` asserts no event in
   `event-types` yields a legacy-marked snapshot.
 - `untyped-events-are-legacy-compat-with-visible-marker` asserts untyped/unknown
   events and the legacy `:redistribution-pass` remap are marked compat-only.
-- `test/resolver_sim/allocation/realized_statement_test.clj`
+- `framework/test/resolver_sim/allocation/realized_statement_test.clj`
   `progress-observation-does-not-alter-realized-statement-root` asserts the
   statement root and all six sub-roots are invariant across observer variants
   on the existing allocation → statement surface.

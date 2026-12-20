@@ -1,5 +1,7 @@
 # Base Sepolia finality qualification boundary
 
+> **Path note (2026-12-20).** Paths marked *pre-extraction path; not in this checkout* no longer exist here, and other paths may predate the repository split. Current layout: [`../../../docs/research/REPOSITORY_LAYOUT.md`](../../../docs/research/REPOSITORY_LAYOUT.md); current pins: [`../../../docs/research/EXTRACTED_REPOSITORIES.md`](../../../docs/research/EXTRACTED_REPOSITORIES.md); open gaps: [`../../../docs/research/DOCUMENTATION_GAP_REGISTER.md`](../../../docs/research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Classification: demonstration-only; no Base Sepolia finality qualification
 has been performed. This is not a pre-mainnet release.**
 
@@ -87,13 +89,13 @@ Two read-only observations are retained in the `protocol-deployments`
 repository. The token/source observation at block `50091313` has hash
 `0x6f025c552b5df58108ae1bd753a511d3f87c0804005abcf948a2e0541816334c` and is
 recorded at
-`config/pro-95-base-sepolia-demo/observations/usdc-read-only-20261025.json`.
+`config/pro-95-base-sepolia-demo/observations/usdc-read-only-20261025.json` *(pre-extraction path; not in this checkout)*.
 The later balance preflight selected block `50204763`, hash
 `0x0472d6d8d50c6e5b6f9370340ec2c0a197c154df69165a0238a97bd387e2d4c8`; both
 `https://sepolia.base.org` and `https://base-sepolia-rpc.publicnode.com`
 returned that block hash and zero deployer ETH, zero payer USDC, and nonce
 zero. Its raw requests and responses are retained at
-`config/pro-95-base-sepolia-demo/observations/usdc-funding-preflight-20261025-50204763.json`
+`config/pro-95-base-sepolia-demo/observations/usdc-funding-preflight-20261025-50204763.json` *(pre-extraction path; not in this checkout)*
 (SHA-256
 `b9889d3d187a9a0d09d0a358261d76089138e698d0e611b1a4b76d1e825b90fc`).
 Allowance was not observed. The selected block was below both endpoints' heads

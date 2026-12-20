@@ -1,5 +1,7 @@
 # Research authority and method-verification inventory
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); open gaps: [`DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 This inventory records the existing PRF machinery used for the bounded
 research-policy approval and conclusion-verification paths.
 
@@ -41,7 +43,7 @@ The bounded API is exposed through `resolver-sim.research.api` as
 threshold-satisfying receipt says only that the exact research policy was
 approved under the supplied group policy. The receipt explicitly sets
 `:approval/operational-authority?` to false. The committed Ed25519 keys under
-`test/fixtures/signing-keys/research-policy-approvers/` are test-only keys and
+`test/fixtures/signing-keys/research-policy-approvers/` *(pre-extraction path; not in this checkout)* are test-only keys and
 must never be treated as real researcher identities or authority.
 
 ## Conclusion and method verification
@@ -78,6 +80,6 @@ theorem support.
 ## Verification
 
 The focused deterministic fixtures and negative cases live in
-`test/resolver_sim/research/policy_approval_test.clj` and
-`test/resolver_sim/benchmark/research_conclusion_test.clj`. They are included in
+`framework/test/resolver_sim/research/policy_approval_test.clj` and
+`framework/test/resolver_sim/benchmark/research_conclusion_test.clj`. They are included in
 the standard unit-test namespace inventory.

@@ -1,5 +1,7 @@
 # PRF core extraction readiness
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); open gaps: [`DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 Status: preparation only; no independent `prf-core` repository or release exists.
 
 > **Layout note:** this is a point-in-time readiness assessment written before
@@ -91,7 +93,7 @@ a checked migration fixture and update every consumer classpath and build.
 
 This section records what has changed since the assessment above. It does not
 restate revisions. For current package status, read
-[`docs/EXTRACTION_STATUS.md`](https://github.com/protocol-robustness/prf-extensions/blob/main/docs/EXTRACTION_STATUS.md)
+[`docs/EXTRACTION_STATUS.md` *(pre-extraction path; not in this checkout)*](https://github.com/protocol-robustness/prf-extensions/blob/main/docs/EXTRACTION_STATUS.md)
 in the `prf-extensions` repository.
 
 - **Packages exist as source.** `force-authorisation`, `held-custody` and

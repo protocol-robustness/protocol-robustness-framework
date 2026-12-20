@@ -7,7 +7,7 @@ the existing raw receipt records. It does not create another evidence graph.
 Implementation:
 
 - `scripts/forensic/ethereum_receipt_inclusion.py`
-- `test/forensic_python/test_ethereum_receipt_inclusion.py`
+- `framework/test/forensic_python/test_ethereum_receipt_inclusion.py`
 - fixed synthetic fixture in `test/forensic_python/fixtures/pro95-stage-c-*`
 
 ## Checks performed
@@ -61,7 +61,7 @@ explicit policy, and must keep L1 output finalization as a separate claim.
 
 ## Reproduction and current limit
 
-Install `test/forensic_python/requirements.txt`, then run:
+Install `framework/test/forensic_python/requirements.txt`, then run:
 
 ```sh
 python3 -m pytest -q test/forensic_python/test_ethereum_receipt_inclusion.py

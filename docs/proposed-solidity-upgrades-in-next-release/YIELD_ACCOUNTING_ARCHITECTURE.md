@@ -19,15 +19,15 @@ The yield engine now uses a **fully data-driven architecture** (previously refer
 
    
 2. **Workflow Yield Position / Accrual**
-   - **Location**: `src/resolver_sim/protocols/sew/lifecycle.clj` *(pre-extraction path; not in this checkout)*
+   - **Location**: `src/resolver_sim/protocols/sew/lifecycle.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*
    - **Role**: Maps global indices to specific `workflow-id` positions. Tracks `unrealized` vs `realized` yield.
    
 3. **Actor Entitlement Allocation**
-   - **Location**: `src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* (via `policy.clj`)
+   - **Location**: `src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* (via `policy.clj`)
    - **Role**: Computes the distribution of accrued yield to actors (Buyer/Seller/Resolver) based on `settlement` or `incentive` policies at the moment of dispute resolution.
    
 4. **Claimable / Withdrawable Balances**
-   - **Location**: `src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* (`:claimable-v2`)
+   - **Location**: `src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* (`:claimable-v2`)
    - **Role**: The executable delivery layer. Funds are tagged by domain for forensic auditability before `withdrawEscrow` is called.
 
 ## Domain Vocabulary

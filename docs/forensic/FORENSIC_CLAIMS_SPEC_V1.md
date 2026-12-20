@@ -1,5 +1,7 @@
 # FORENSIC_CLAIMS_SPEC_V1
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: Draft V1
 
 ## 1. Purpose
@@ -46,7 +48,7 @@ filenames across runs.
 The `claims/` directory may contain results from both:
 
 1. **Forensic-grade claims** (defined in
-   `protocols_src/resolver_sim/evidence/forensic_claims.clj`) — automated
+   `protocols_src/resolver_sim/evidence/forensic_claims.clj` *(pre-extraction path; not in this checkout)*) — automated
    audit claims about the evidence chain itself.
 2. **Protocol claims** — domain claims maintained with the protocol package
    that owns their definitions.
@@ -176,7 +178,7 @@ The planned implementation phases are:
 
 ## 7. References
 
-- `protocols_src/resolver_sim/evidence/forensic_claims.clj` — 6 forensic
+- `protocols_src/resolver_sim/evidence/forensic_claims.clj` *(pre-extraction path; not in this checkout)* — 6 forensic
   claim definitions
 - `framework/src/resolver_sim/evidence/forensic_adapter.clj` — ForensicEvidenceAdapter
   protocol (produces derived diagnostic artifacts)
@@ -184,7 +186,7 @@ The planned implementation phases are:
   registry (dynamic var)
 - `framework/src/resolver_sim/evidence/chain.clj` — `forensic-status`,
   `finalize-and-attest!`, `verify-registry-hash`
-- `schemas/claim.v1.json` — Claim definition JSON Schema
+- `framework/schemas/claim.v1.json` — Claim definition JSON Schema
 - `docs/forensic/CAPABILITIES.md` — Forensic bundle workflow layout
 - `scripts/forensic/run.py` — Forensic run orchestrator
 - `scripts/forensic/verify.py` — Bundle verification

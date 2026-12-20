@@ -61,7 +61,7 @@ Three problems justify the proposal.
 2. **Two force-authorisation worlds exist.** The benchmark
    `researcher_force_authorisation.clj` (three-member, policy/instance split,
    Ed25519) and the older protocol-independent
-   `evidence/force_authorisation.clj` *(pre-extraction path; not in this checkout)* + `assurance/force_authorisation.clj`
+   `evidence/force_authorisation.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* + `assurance/force_authorisation.clj`
    (scope-hash, single-use lifecycle) use overlapping terminology with
    incompatible shapes. This is an unresolved authority-model fork.
 3. **"Three-member consensus" is a meaningful claim, not a knob.** If every
@@ -263,7 +263,7 @@ Target end-state:
 - eventual removal only after all historical artefacts remain independently
   verifiable.
 
-Routing the `evidence/force_authorisation.clj` *(pre-extraction path; not in this checkout)* implementation through the
+Routing the `evidence/force_authorisation.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* implementation through the
 researcher implementation may be part of migration, but routing alone is not
 enough: the two systems commit different semantics, lifecycle states, scope
 definitions, and consumption evidence. Those must be reconciled, not papered
@@ -353,7 +353,7 @@ implementation-stage and intentionally left open here:
 - `framework/src/resolver_sim/run/force_authorisation_policy.clj`,
   `framework/src/resolver_sim/benchmark/researcher_force_authorisation.clj` (canonical
   force-authorisation model).
-- `src/resolver_sim/evidence/force_authorisation.clj` *(pre-extraction path; not in this checkout)*,
+- `src/resolver_sim/evidence/force_authorisation.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*,
   `framework/src/resolver_sim/assurance/force_authorisation.clj` (legacy world).
 - `docs/remediation/CRITICAL_HIGH_GAPS_REMEDIATION_PLAN.md` (WP5
   recomputable-certificate rule).

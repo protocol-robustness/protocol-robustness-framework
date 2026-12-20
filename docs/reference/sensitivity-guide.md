@@ -1,5 +1,7 @@
 # Sensitivity & Sentinel Developer Guide
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Architecture
 
 Three classification levels per artifact:
@@ -357,5 +359,5 @@ The attestation bundle verifier checks `:sentinel/decision` from the sensitivity
 | `commands/scenario_safety.clj` | Secret scanning (private keys, tokens, JWTs) |
 | `commands/scenario_orchestration.clj` | Pipeline phases: scan-sensitivity, build-attestation-bundle |
 | `run/bundle_root.clj` | Bundle root with lightweight sensitivity summary and report-reference |
-| `evidence/attestation_bundle.clj` | Attestation bundle with sensitivity-report/ref (semantic + byte hash) |
+| `evidence/attestation_bundle.clj` *(pre-extraction path; not in this checkout)* | Attestation bundle with sensitivity-report/ref (semantic + byte hash) |
 | `commands/scenario_inventory.clj` | Artifact registry declaring report as CORE |

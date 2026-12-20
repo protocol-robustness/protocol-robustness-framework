@@ -77,7 +77,7 @@ permission to spend funds.
 ## Accounting-reduction artifact chain
 
 The current accounting contract lives in
-`src/resolver_sim/accounting/reductions.clj` and is exposed as
+`framework/packages/accounting-reductions/clj/src/resolver_sim/accounting/reductions.clj` and is exposed as
 `resolver-sim.accounting.reductions`:
 
 ```text
@@ -157,7 +157,7 @@ execution adapters ──→ rooted research/accounting work contracts
 ### Current direct and transitive namespace dependency audit
 
 The focused source-level dependency guard is
-`test/resolver_sim/research/repository_boundary_dependency_test.clj`. It
+`framework/test/resolver_sim/research/repository_boundary_dependency_test.clj`. It
 parses candidate `ns` forms and also walks the transitive internal Clojure
 source closure for the accounting, researcher-network, pilot-method, and pilot
 adapter roots. This is still not a whole build-system/hermetic dependency

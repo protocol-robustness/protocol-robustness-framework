@@ -1,5 +1,7 @@
 # Allocation lifecycle contract (cancellation-window.v1)
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 This document records the compatibility contract for the allocation round
 lifecycle as it is carried across execution layers: the PRF vocabulary, the
 independent Rust kernel, and the Solidity coordinator. It mirrors the
@@ -77,7 +79,7 @@ values under `round-lifecycle`, always present:
 | `cancellation-possible` | bool |
 | `cancellation-blocking-reasons` | ordered reason strings |
 | `lifecycle-assertion-status` | `passing` (open/closed) \| `failing` (invalid) |
-| `evidence-status` | `evidence/derived-state` |
+| `evidence-status` | `evidence/derived-state` *(pre-extraction path; not in this checkout)* |
 | `assurance` | `independent-replay` |
 
 The projection is always derived from committed evidence (the observed

@@ -1,5 +1,7 @@
 # Running Simulations & Tests
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Quick Start
 
 ### Canonical test entrypoint (recommended)
@@ -74,10 +76,10 @@ lock:
 |---|---|---|---|
 | `bb test` | `results/test-artifacts` | Yes | — (serial target execution) |
 | `bb test:parallel:all` | `results/test-artifacts` (per-target subdirs) | Yes | — (target-level parallel; reference-validation serialized) |
-| `bb test:concurrent` | `results/test-artifacts-<timestamp>` | No | Anything |
+| `bb test:concurrent` | `results/test-artifacts-<timestamp>` *(pre-extraction path; not in this checkout)* | No | Anything |
 | `bb backstop` | `results/test-artifacts` | Yes | — (serial only) |
-| `bb backstop:concurrent` | `results/backstop-artifacts` | No | Anything |
-| `bb backstop:fast:concurrent` | `results/backstop-fast-artifacts` | No | Anything |
+| `bb backstop:concurrent` | `results/backstop-artifacts` *(pre-extraction path; not in this checkout)* | No | Anything |
+| `bb backstop:fast:concurrent` | `results/backstop-fast-artifacts` *(pre-extraction path; not in this checkout)* | No | Anything |
 | `bb test:quick:concurrent` | `/tmp/parallel-test-*` (noop) | No | Anything |
 
 For example, to run the full validation gate and backstop in parallel:
@@ -204,8 +206,8 @@ bb trace:structural-diff --baseline results/a.json --candidate results/b.json
 ```
 
 Outputs:
-- `results/trace-compare/example/comparison.json`
-- `results/trace-compare/example/comparison.md`
+- `results/trace-compare/example/comparison.json` *(pre-extraction path; not in this checkout)*
+- `results/trace-compare/example/comparison.md` *(pre-extraction path; not in this checkout)*
 
 The report includes:
 - outcome + events processed
@@ -253,10 +255,10 @@ clojure -M:run -- -p data/params/phase-i-all-mechanisms.edn   # 1D profitability
 ```
 
 Outputs:
-- `results/profitability-surfaces/<timestamp>/surface.csv`
-- `results/profitability-surfaces/<timestamp>/surface.json`
-- `results/profitability-surfaces/<timestamp>/regions.json`
-- `results/profitability-surfaces/<timestamp>/promotions.json`
+- `results/profitability-surfaces/<timestamp>/surface.csv` *(pre-extraction path; not in this checkout)*
+- `results/profitability-surfaces/<timestamp>/surface.json` *(pre-extraction path; not in this checkout)*
+- `results/profitability-surfaces/<timestamp>/regions.json` *(pre-extraction path; not in this checkout)*
+- `results/profitability-surfaces/<timestamp>/promotions.json` *(pre-extraction path; not in this checkout)*
 
 For the expanded promotion backlog, run the multi-epoch sweep:
 

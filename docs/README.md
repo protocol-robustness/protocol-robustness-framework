@@ -1,5 +1,7 @@
 # Documentation Index
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`research/REPOSITORY_LAYOUT.md`](research/REPOSITORY_LAYOUT.md); current pins: [`research/EXTRACTED_REPOSITORIES.md`](research/EXTRACTED_REPOSITORIES.md); open gaps: [`research/DOCUMENTATION_GAP_REGISTER.md`](research/DOCUMENTATION_GAP_REGISTER.md).
+
 Primary project framing and status live in the root `../README.md`.
 
 Last reviewed: 2026-12-20.
@@ -58,7 +60,7 @@ document itself, not necessarily the maturity of the implementation it covers.
 
 **Path note for the rest of the tree:** many documents under subdirectories
 predate the extraction and still show old source roots (`src/`, `test/`,
-`protocols_src/resolver_sim/protocols/sew`, `extensions/`, `benchmarks/`,
+`protocols_src/resolver_sim/protocols/sew` *(pre-extraction path; not in this checkout)*, `extensions/`, `benchmarks/`,
 `resources/`, `notebooks/`). Treat those as historical paths unless the
 document has been explicitly refreshed. Current roots are `framework/src`,
 `framework/test`, `yield_runtime_src`, `framework/resources`,

@@ -223,7 +223,7 @@ clojure -M:run -- --invariants --scenario scenarios/yield/Y03_partial-liquidity-
 | Shortfall invariant | `yield_runtime_src/resolver_sim/yield/invariants.clj` | `:yield/shortfall-splits` (line 41) |
 | Y03 scenario JSON | `scenarios/yield/Y03_partial-liquidity-shortfall-affected.json` | Events + expected-outcome |
 | Y06 scenario JSON | `scenarios/yield/Y06_liquidity-shortage-deposit-blocked.json` | Events + expected-outcome |
-| Generator (builds shortfall scenarios) | `src/resolver_sim/generators/yield/scenario.clj` | `build-shortfall-scenario` (line 45), `build-liquidity-shortage-scenario` (line 60) |
+| Generator (builds shortfall scenarios) | `framework/src/resolver_sim/generators/yield/scenario.clj` | `build-shortfall-scenario` (line 45), `build-liquidity-shortage-scenario` (line 60) |
 
 ---
 

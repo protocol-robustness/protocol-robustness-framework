@@ -227,7 +227,7 @@ As of 2026-06-27, the `attestations/` directory is created empty by
   emit pipeline
 - `framework/src/resolver_sim/evidence/chain.clj` — `finalize-and-attest!`,
   `register-additional-artifact!`
-- `schemas/attestation.v1.json` — Attestation JSON Schema
+- `framework/schemas/attestation.v1.json` — Attestation JSON Schema
 - `docs/forensic/FORENSIC_CLAIMS_SPEC_V1.md` — Claim evaluation result spec
 - `docs/forensic/CAPABILITIES.md` — Forensic bundle workflow layout
 - `scripts/forensic/run.py` — Forensic run orchestrator

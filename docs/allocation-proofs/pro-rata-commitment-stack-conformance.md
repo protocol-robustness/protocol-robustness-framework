@@ -1,6 +1,6 @@
 # Pro-rata commitment-stack composition conformance
 
-`test/fixtures/pro-rata/commitment-stack/all-active-modeled-v1.edn` is a
+`framework/test/fixtures/pro-rata/commitment-stack/all-active-modeled-v1.edn` is a
 nonempty, all-active **composition conformance** vector. It checks that the
 existing Clojure builders compose consistently across:
 

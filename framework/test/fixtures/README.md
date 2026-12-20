@@ -1,5 +1,7 @@
 # Key Management
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../../../docs/research/REPOSITORY_LAYOUT.md`](../../../docs/research/REPOSITORY_LAYOUT.md); current pins: [`../../../docs/research/EXTRACTED_REPOSITORIES.md`](../../../docs/research/EXTRACTED_REPOSITORIES.md); open gaps: [`../../../docs/research/DOCUMENTATION_GAP_REGISTER.md`](../../../docs/research/DOCUMENTATION_GAP_REGISTER.md).
+
 This directory stores public keys and the canonical mapping of researcher identities to those keys (`owners.json`).
 
 ## Trust Model
@@ -10,4 +12,4 @@ This directory stores public keys and the canonical mapping of researcher identi
 ## Maintaining Keys
 1. Add new `.pub` file to `keys/`.
 2. Update `keys/owners.json` with the new key's fingerprint.
-3. Run `scripts/lint_keys.sh` to verify consistency.
+3. Run `scripts/lint_keys.sh` *(pre-extraction path; not in this checkout)* to verify consistency.

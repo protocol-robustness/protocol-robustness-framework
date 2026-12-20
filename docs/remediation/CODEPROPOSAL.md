@@ -1,5 +1,7 @@
 # Code Proposal: Remove or Upgrade
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Results of a systematic scan for code that does not meet research-grade standards.
 Each item is classified as **REMOVE** (dead/stale), **UPGRADE** (fixable with effort),
 or **DOCUMENT** (acceptable with clear scope notes).
@@ -10,13 +12,13 @@ or **DOCUMENT** (acceptable with clear scope notes).
 
 | Item | Location | Reason | Action |
 |------|----------|--------|--------|
-| `result_display.clj` | `src/resolver_sim/sim/result_display.clj` | Zero external references. Logging/display was replaced by `fixtures.clj` runner. | Delete file; move any referenced helpers inline if needed |
-| `appeal_outcomes.clj` | `src/resolver_sim/sim/appeal_outcomes.clj` | **293 lines, zero callers.** Contains `Math/random` fallback (line 74). Return value `{:appeal-outcomes ...}` is never consumed. | Delete file. The `subjective` probability constants (15%/30%/50%) were never param-driven. |
+| `result_display.clj` | `framework/src/resolver_sim/sim/result_display.clj` | Zero external references. Logging/display was replaced by `fixtures.clj` runner. | Delete file; move any referenced helpers inline if needed |
+| `appeal_outcomes.clj` | `src/resolver_sim/sim/appeal_outcomes.clj` *(pre-extraction path; not in this checkout)* | **293 lines, zero callers.** Contains `Math/random` fallback (line 74). Return value `{:appeal-outcomes ...}` is never consumed. | Delete file. The `subjective` probability constants (15%/30%/50%) were never param-driven. |
 | `delegation.clj` | `Sew-Protocol/prf-sew-model-extensions/extensions/sew-research-models/src/resolver_sim/protocols/sew/research_models/delegation.clj` | No `:passed?` output or falsifiable claim; current tests cover basic registry and ring structure. | Delete file |
-| `panel_decision.clj` | `src/resolver_sim/protocols/sew/research_models/panel_decision.clj` | No `:passed?`, no test, no callers outside directory. | Delete file |
+| `panel_decision.clj` | `src/resolver_sim/protocols/sew/research_models/panel_decision.clj` *(pre-extraction path; not in this checkout)* | No `:passed?`, no test, no callers outside directory. | Delete file |
 | `resolver_ring.clj` | `Sew-Protocol/prf-sew-model-extensions/extensions/sew-research-models/src/resolver_sim/protocols/sew/research_models/resolver_ring.clj` | Same as above. | Delete file |
-| `make-module-snapshot` | `src/resolver_sim/protocols/sew/types.clj:186` | Deprecated alias for `make-escrow-snapshot`. Still exported but unused externally. | Remove alias; move any internal refs to the canonical name. |
-| `:yield-scenarios` suite alias | `src/resolver_sim/scenario/suites.clj:37` | Deprecated alias for `:sew-yield-scenarios`. Still in the deprecation map. | Remove mapping entry. |
+| `make-module-snapshot` | `src/resolver_sim/protocols/sew/types.clj:186` *(pre-extraction path; not in this checkout)* | Deprecated alias for `make-escrow-snapshot`. Still exported but unused externally. | Remove alias; move any internal refs to the canonical name. |
+| `:yield-scenarios` suite alias | `src/resolver_sim/scenario/suites.clj:37` *(pre-extraction path; not in this checkout)* | Deprecated alias for `:sew-yield-scenarios`. Still in the deprecation map. | Remove mapping entry. |
 | `include-legacy-derived-top-levels?` | `scenario/theory_result.clj`, `theory.clj` | Deprecated opt-in for flat diagnostic copies. Default false, but still wired. | Remove the option and the `attach-legacy-derived-top-levels` function. |
 
 ---
@@ -35,7 +37,7 @@ or **DOCUMENT** (acceptable with clear scope notes).
 | `contigent_bribery.clj` | `research_models/contingent_bribery.clj` | Has `:passed?` (good) but untested. | Add test or move to `research_models/`. |
 | ~~Financial mock proofs~~ | ~~`financial/solvency.clj:17,34`~~ | ~~`"mock — real proofs not yet implemented"` — produces pass/fail structured output but the underlying proof layer is a placeholder.~~ | ~~DONE: `:class :analytic` added. Live SHA-256 commitment chain since June 2026. No mock code remains.~~ |
 | Trial router incomplete | `sim/trial_router.clj` | Only `:uniform-random` mode implemented; capacity/reputation weighting is interface-only. | Document the limitation in the namespace docstring. No action required — interface completeness is not a research-grade issue. |
-| XTDB integration tests | `test/resolver_sim/db/telemetry_integration_test.clj` | Requires live XTDB on `localhost:5432`; not in default unit path. | Add `:integration` tag and exclude from `test.sh`; document that a local XTDB instance is required. |
+| XTDB integration tests | `framework/test/resolver_sim/db/telemetry_integration_test.clj` | Requires live XTDB on `localhost:5432`; not in default unit path. | Add `:integration` tag and exclude from `test.sh`; document that a local XTDB instance is required. |
 | `result_display.clj` unused functions | `sim/result_display.clj` | `scenario-entry-ok?`, `yield-expectation-failed?`, `scenario-references-yield?`, `suite-report-lines` — zero references. | Remove unreachable code paths. |
 
 ---
@@ -45,9 +47,9 @@ or **DOCUMENT** (acceptable with clear scope notes).
 | Item | Location | Status | Documentation needed |
 |------|----------|--------|---------------------|
 | DummyProtocol in registry | `protocols/registry.clj` | Valid test double. | Document that it is for test harness only, not evidence packs. |
-| Archive docs | `docs/archive/WEAKNESS_ANALYSIS.md`, `ASSESSMENT_RESOLUTION.md`, `PHASE_J_SPECIFICATION.md`, `phase-i-automatic-detection.md` | Contain "production-ready / 92% confidence" language — citation hazard. | Add a disclaimer to each file: "This document is archived. Claims herein predate the June 2026 research-grade audit and should not be cited without qualification." |
+| Archive docs | `docs/archive/WEAKNESS_ANALYSIS.md` *(pre-extraction path; not in this checkout)*, `ASSESSMENT_RESOLUTION.md`, `PHASE_J_SPECIFICATION.md`, `phase-i-automatic-detection.md` | Contain "production-ready / 92% confidence" language — citation hazard. | Add a disclaimer to each file: "This document is archived. Claims herein predate the June 2026 research-grade audit and should not be cited without qualification." |
 | `:single-simulation-evidence` labels | `sim/stochastic_equilibrium.clj` | Already documented as exploratory. The namespace docstring explicitly marks which evidence levels are single-simulation. | No action needed — already best practice. |
-| S43–S47+ fixture backlog | `docs/archive/testing/FIXTURE_BACKLOG_DIFF_SEMANTICS.md` | Proposed scenarios not implemented. | No action needed — tracked as backlog. |
+| S43–S47+ fixture backlog | `docs/archive/testing/FIXTURE_BACKLOG_DIFF_SEMANTICS.md` *(pre-extraction path; not in this checkout)* | Proposed scenarios not implemented. | No action needed — tracked as backlog. |
 | Cancellation game theory gap | `docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md` | Open checklist. | No action needed — tracked as open checklist. |
 
 ---

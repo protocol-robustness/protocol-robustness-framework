@@ -1,9 +1,11 @@
 # ADR-0003: Canonical Scenario Generation Boundary (Clojure vs Python)
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 - Status: **Accepted**
 - Date: 2026-05-02
 - Deciders: PRF maintainers
-- Related: `docs/architecture/interface-contract.md`, `docs/architecture.md` *(note: `docs/architecture.md` was removed in the 2026-05-21 consolidation; the system diagram it contained is now in `docs/architecture/interface-contract.md` §System Diagram)*
+- Related: `docs/architecture/interface-contract.md` *(pre-extraction path; not in this checkout)*, `docs/architecture.md` *(pre-extraction path; not in this checkout)* *(note: `docs/architecture.md` *(pre-extraction path; not in this checkout)* was removed in the 2026-05-21 consolidation; the system diagram it contained is now in `docs/architecture/interface-contract.md` *(pre-extraction path; not in this checkout)* §System Diagram)*
 
 ---
 
@@ -90,7 +92,7 @@ For PRs touching scenario generation/adversarial semantics:
 - `framework/src/resolver_sim/generators/equilibrium.clj`
 - `framework/src/resolver_sim/scenario/equilibrium.clj`
 
-Python modules (e.g. `python/sew_sim/generator.py`) are non-canonical and must not
+Python modules (e.g. `python/sew_sim/generator.py` *(pre-extraction path; not in this checkout)*) are non-canonical and must not
 define independent protocol-stateful validity semantics.
 
 ---

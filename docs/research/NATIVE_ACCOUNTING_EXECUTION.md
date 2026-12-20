@@ -338,7 +338,7 @@ coordinator durably ingests partition, before HTTP acknowledgement
 
 ### Performance pilot (measurement only)
 
-`test/resolver_sim/research/native_accounting_performance.clj` is an opt-in
+`framework/test/resolver_sim/research/native_accounting_performance.clj` is an opt-in
 measurement driver. It compares direct serial execution, partitioned execution
 through local runner/coordinator HTTP endpoints, and (when the existing SSH
 tunnel variables are present) a split local/remote-runner execution. It checks
@@ -458,7 +458,7 @@ assertions with zero failures/errors. The local native-accounting process
 suite passed 8 tests / 38 assertions; changed test namespaces lint cleanly.
 
 The current staged remote content set was 82 manifest files plus
-`src/resolver_sim/definitions/passive_registries.clj`, identified for this
+`framework/src/resolver_sim/definitions/passive_registries.clj`, identified for this
 qualification by the sorted per-file SHA-256 content-set hash:
 
 ```text

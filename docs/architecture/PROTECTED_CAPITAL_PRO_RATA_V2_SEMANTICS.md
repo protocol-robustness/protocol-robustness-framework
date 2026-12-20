@@ -1,5 +1,7 @@
 # Protected-capital pro-rata V2 production semantics
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 > **Ownership (2026-12-20).** This PRF copy is the normative freeze bound by path in
 > [`canonical-artifacts/canonical-artifacts.v1.edn`](canonical-artifacts/canonical-artifacts.v1.edn),
 > so it stays here. Allocation arithmetic is owned by
@@ -1088,7 +1090,7 @@ and EVM commitment table are projections of the same ordered canonical set;
 there is no independently populated second list of recipients or amounts.
 
 The conformance bundle at
-`etc/conformance/vectors/source-bound-entitlement-v1.json` exposes field-level
+`etc/conformance/vectors/source-bound-entitlement-v1.json` *(pre-extraction path; not in this checkout)* exposes field-level
 intermediate roots, ordered members, leaves, commitments, nine words, and the
 full encoding. It includes reordering, rounding, alternate salts, beneficiary
 substitution, and duplicate rejection. Runtime, chain observation, current

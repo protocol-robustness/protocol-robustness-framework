@@ -1,5 +1,7 @@
 # Cross-repository provenance — accounting review remediation
 
+> **Path note (2026-12-20).** Paths marked *pre-extraction path; not in this checkout* no longer exist here, and other paths may predate the repository split. Current layout: [`../../../docs/research/REPOSITORY_LAYOUT.md`](../../../docs/research/REPOSITORY_LAYOUT.md); current pins: [`../../../docs/research/EXTRACTED_REPOSITORIES.md`](../../../docs/research/EXTRACTED_REPOSITORIES.md); open gaps: [`../../../docs/research/DOCUMENTATION_GAP_REGISTER.md`](../../../docs/research/DOCUMENTATION_GAP_REGISTER.md).
+
 This file records the immutable source identities used to qualify the accounting
 review across the three repositories. It is intentionally **not** copied into the
 retained bundle, so it can be updated without changing the bundle manifest.
@@ -9,7 +11,7 @@ retained bundle, so it can be updated without changing the bundle manifest.
 | Repository | Identity | Notes |
 | --- | --- | --- |
 | PRF (this repo) | reviewed commit `4cccc824` (change `pqmnmstp`); remediation working change `xvummzyu` on top of `4cccc824` | v1 substrate and frozen `evidence/` bundle remain untouched; v2 generation is `evidence-v2/` |
-| `prf-evm` | `b1f7c10469d64326009f03fc3bd8fb40a296fe72` (`archive/pre-split-2026-10-06-38-gb1f7c10`) | boundary overlay `test/AccountingReviewBoundary.t.sol` + `test/fixtures/accounting-review/*` |
+| `prf-evm` | `b1f7c10469d64326009f03fc3bd8fb40a296fe72` (`archive/pre-split-2026-10-06-38-gb1f7c10`) | boundary overlay `test/AccountingReviewBoundary.t.sol` *(pre-extraction path; not in this checkout)* + `test/fixtures/accounting-review/*` |
 | `prf-site` | `dc026a7163545e14350db4009430d1c701476f6c` + related uncommitted accounting-review updates | Next.js demo `app/demos/partial-fill-accounting/`, verifier scripts |
 
 The `prf-evm` and `prf-site` working trees were modified locally for verification

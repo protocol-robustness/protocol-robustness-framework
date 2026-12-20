@@ -1,5 +1,7 @@
 # ATTESTATION_RESOLVER_SPEC_V1
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: Draft V1
 
 ## 1. Purpose
@@ -239,7 +241,7 @@ constructed as:
 
 ### 6.3 Attestation Bundles
 
-Attestation bundles (`docs/specs/ATTESTATION_BUNDLE_SPEC_V1`) embed
+Attestation bundles (`docs/specs/ATTESTATION_BUNDLE_SPEC_V1` *(pre-extraction path; not in this checkout)*) embed
 attestation records alongside their references. The resolver's registry
 lookup step is replaced by bundle-local lookup when verifying bundles.
 

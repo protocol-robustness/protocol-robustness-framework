@@ -1,5 +1,7 @@
 # Benchmark Pack Spec V1
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Registry Format
 
 ### Global Registry (`evaluation/benchmarks/registry.edn`)
@@ -14,7 +16,7 @@
             :pack/registry <path>} ...]}
 ```
 
-### Pack Registry (`evaluation/benchmarks/packs/<protocol>/registry.edn`)
+### Pack Registry (`evaluation/benchmarks/packs/<protocol>/registry.edn` *(pre-extraction path; not in this checkout)*)
 
 ```clojure
 {:registry/spec :spec/pack-registry-v1
@@ -72,7 +74,7 @@ reference.
 ### `:benchmark/suite-pinned-version`
 
 Optional. Should be set when the scenario suite has a versioned
-manifest (`suites/<suite-name>/manifest.edn`) and the benchmark
+manifest (`suites/<suite-name>/manifest.edn` *(pre-extraction path; not in this checkout)*) and the benchmark
 expects a specific manifest version. Only set when both conditions
 are met — not as a general-purpose version field. Omission is
 documented by the absence of a versioned manifest for that suite.

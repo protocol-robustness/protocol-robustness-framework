@@ -1,5 +1,7 @@
 # Adapter Authoring Guide
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 This guide explains how to add protocol adapters while preserving a clear
 boundary between reusable framework infrastructure and protocol-owned semantics.
 
@@ -81,7 +83,7 @@ now lives in `Sew-Protocol/prf-sew-model-extensions` and is selected through
 source to edit in this checkout.
 
 For an in-repository adapter, start with a namespace under
-`framework/src/resolver_sim/protocols/<name>/`. For an external adapter, create
+`framework/src/resolver_sim/protocols/<name>/` *(pre-extraction path; not in this checkout)*. For an external adapter, create
 a package with its own `deps.edn` and depend on the versioned
 `resolver-sim.extensions.api.protocol.v1` facade.
 Implement every `SimulationAdapter` method from

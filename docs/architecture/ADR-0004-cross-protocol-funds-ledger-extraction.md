@@ -1,5 +1,7 @@
 # ADR-0004: Cross-Protocol Use-of-Funds Ledger Extraction (Scope 2)
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: Historical draft. Scope 2 was superseded by the protocol/extension
 extraction: the Sew funds-ledger implementation moved to the Sew-owned
 packages, while the reusable `AnalysisModule/io-projection` contract remains in
@@ -15,7 +17,7 @@ The repository now exposes a Sew implementation of a read-only funds ledger via
 
 Current shape is intentionally reusable, but computation is Sew-scoped in:
 
-- `src/resolver_sim/protocols/sew/projection.clj`
+- `src/resolver_sim/protocols/sew/projection.clj` *(pre-extraction path; not in this checkout)*
 
 This ADR defines a **Scope-2 extraction** design: create shared helpers and
 adapter hook points, without forcing full multi-adapter implementation yet.
@@ -36,7 +38,7 @@ mapping contract.
 
 ### New shared module (proposed)
 
-`src/resolver_sim/scenario/funds_ledger.clj`
+`src/resolver_sim/scenario/funds_ledger.clj` *(pre-extraction path; not in this checkout)*
 
 Responsibilities:
 
@@ -111,10 +113,10 @@ The shared module validates/normalizes and emits final `:funds-ledger-view`.
 
 ## Impacted Files (planned)
 
-- New: `src/resolver_sim/scenario/funds_ledger.clj`
-- Update: `src/resolver_sim/protocols/sew/projection.clj`
+- New: `src/resolver_sim/scenario/funds_ledger.clj` *(pre-extraction path; not in this checkout)*
+- Update: `src/resolver_sim/protocols/sew/projection.clj` *(pre-extraction path; not in this checkout)*
 - Update: `framework/src/resolver_sim/protocols/dummy.clj` (optional pilot)
-- New tests: `test/resolver_sim/scenario/funds_ledger_test.clj`
+- New tests: `test/resolver_sim/scenario/funds_ledger_test.clj` *(pre-extraction path; not in this checkout)*
 - Update docs: `docs/overview/REUSABLE_COMPONENTS.md`, `docs/overview/USE_OF_FUNDS.md`
 
 ## Risks

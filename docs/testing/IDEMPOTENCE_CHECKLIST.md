@@ -1,5 +1,7 @@
 # Idempotence Checklist (Sew Protocol Model)
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 This checklist tracks operations that should be idempotent (or replay-idempotent), current status, and hardening plan.
 
 ## Two idempotence models
@@ -73,7 +75,7 @@ Optional event params (kebab-case internal, snake_case on wire):
 | `event-id` / `event_id` | Logical transaction identifier; gates replay-boundary dedupe |
 | `hop-id` / `hop_id` | Escalation hop scope when the same `event-id` spans multiple levels |
 
-See `docs/architecture/interface-contract.md` for wire mapping.
+See `docs/architecture/interface-contract.md` *(pre-extraction path; not in this checkout)* for wire mapping.
 
 ---
 

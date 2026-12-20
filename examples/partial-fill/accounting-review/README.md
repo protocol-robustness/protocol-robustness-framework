@@ -1,5 +1,7 @@
 # Partial Fill V3: verification, acceptance and accounting ratification
 
+> **Path note (2026-12-20).** Paths marked *pre-extraction path; not in this checkout* no longer exist here, and other paths may predate the repository split. Current layout: [`../../../docs/research/REPOSITORY_LAYOUT.md`](../../../docs/research/REPOSITORY_LAYOUT.md); current pins: [`../../../docs/research/EXTRACTED_REPOSITORIES.md`](../../../docs/research/EXTRACTED_REPOSITORIES.md); open gaps: [`../../../docs/research/DOCUMENTATION_GAP_REGISTER.md`](../../../docs/research/DOCUMENTATION_GAP_REGISTER.md).
+
 This optional accounting consumer uses the existing V3 execution unchanged.
 The actual requests are Alice 50, Bob 30 and Carol 20. Seventy units are
 allocated as 35/21/14; a separate 10-unit fixture refund goes to Carol after
@@ -124,7 +126,7 @@ liabilities and critical operation state. The captured run is retained as
 
 To reproduce in an owning `prf-evm` checkout at the pinned revision, copy
 `evm-input.json`, `accounting-ratification.edn` and
-`accounting-ratification-realized.edn` into `test/fixtures/accounting-review/`
+`accounting-ratification-realized.edn` into `test/fixtures/accounting-review/` *(pre-extraction path; not in this checkout)*
 and the retained `AccountingReviewBoundary.t.sol` into `test/`, then run:
 
 ```sh

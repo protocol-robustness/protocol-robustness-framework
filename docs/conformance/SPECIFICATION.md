@@ -1,5 +1,7 @@
 # Conformance Framework — Normative Specification
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: normative for `:conformance/core-version 1`.  This document defines the
 protocol.  It uses the key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT,
 SHOULD, SHOULD NOT, RECOMMENDED, MAY in accordance with RFC 2119.
@@ -174,7 +176,7 @@ mode; a request for a disallowed class MUST fail closed (throw or reject).
 - A claim MUST be derived **independently from the bundled evidence only** —
   never from the supplied claim.
 - The claim parity core is exactly the fields:
-  `evaluation/mode`, `claim/class`, `claim/status`, `reconciliation/root`,
+  `evaluation/mode` *(pre-extraction path; not in this checkout)*, `claim/class`, `claim/status`, `reconciliation/root`,
   `environment/root`.
 - The claim `json-root` MUST be the canonical-JSON root of the **parity core**.
   Informational metadata (`claim/scope`, `claim/does-not-establish`) MUST NOT

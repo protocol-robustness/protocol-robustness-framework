@@ -203,7 +203,7 @@ leak into programme identity.
 
 ## Verification note
 
-- `test/resolver_sim/pro_rata/programme_test.clj` — 12 tests / 94 assertions:
+- `framework/test/resolver_sim/pro_rata/programme_test.clj` — 12 tests / 94 assertions:
   plan freezing, operational exclusion, plan-root stability across settings,
   `verify-programme-plan` (incl. idempotency), stage-vector legality, exact-set
   reconciliation (missing/unexpected/duplicate/deviated-id), runner receipt

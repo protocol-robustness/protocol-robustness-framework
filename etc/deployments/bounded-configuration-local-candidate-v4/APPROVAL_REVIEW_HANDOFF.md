@@ -23,7 +23,7 @@ remain unchanged as historical review material.
 
 The lock covers 930 files and independently verifies against the current
 checkout. It refreshes nine file digests from the frozen v1 source baseline,
-including `src/resolver_sim/hash/canonical.clj`, and adds the project dependency
+including `framework/src/resolver_sim/hash/canonical.clj`, and adds the project dependency
 declarations and local accounting dependency loaded by the deployment
 classpath. The canonical package roots still reproduce from these artifacts.
 Review the changed sources and complete package before approval. The source lock

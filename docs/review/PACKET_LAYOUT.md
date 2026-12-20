@@ -1,11 +1,13 @@
 # EF review packet layout
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 This packet is a self-contained technical-review artifact. Everything a reviewer
 needs — the reviewed binary, its inputs, the generated evidence, the assurance
 documentation, and the read-only verifier — is inside the packet directory.
 
 The packet is **self-hosting**: the packaged jar computes its own canonical
-`sha256:<hex>` references, and the packaged `bin/verify-review-packet.sh`
+`sha256:<hex>` references, and the packaged `bin/verify-review-packet.sh` *(pre-extraction path; not in this checkout)*
 revalidates the whole packet using only the packet contents.
 
 All root-relative references below are relative to the packet directory.
@@ -33,18 +35,18 @@ All root-relative references below are relative to the packet directory.
 
 | Path | Meaning |
 |---|---|
-| `bin/prf-runner-sew-0.1.0-uber.jar` | The reviewed binary (source-only uberjar, `clojure.main` as `Main-Class`). Run it with `-m resolver-sim.cli.main` for the CLI. |
-| `bin/verify-review-packet.sh` | Self-contained packet verifier. From inside the packet: `bash bin/verify-review-packet.sh .` Revalidates canonical refs, manifest paths/digests/outcomes, distribution provenance, and every evidence bundle. |
+| `bin/prf-runner-sew-0.1.0-uber.jar` *(pre-extraction path; not in this checkout)* | The reviewed binary (source-only uberjar, `clojure.main` as `Main-Class`). Run it with `-m resolver-sim.cli.main` for the CLI. |
+| `bin/verify-review-packet.sh` *(pre-extraction path; not in this checkout)* | Self-contained packet verifier. From inside the packet: `bash bin/verify-review-packet.sh .` Revalidates canonical refs, manifest paths/digests/outcomes, distribution provenance, and every evidence bundle. |
 
 ## `docs/`
 
 | Path | Meaning |
 |---|---|
-| `docs/REVIEW_GUIDE.md` | Primary review guide: scope, evidence architecture, what each example establishes, limits, and inspection procedure. |
-| `docs/SCENARIO_REVIEW_HIGHLIGHTS.md` | Concise, derived review priorities (claims, custody, finality, value-at-risk). Derived summaries are **not** authoritative evidence. |
-| `docs/BENCHMARK_ASSURANCE_SPEC_V1.md` | Benchmark assurance contract: what a benchmark evidence bundle asserts and how it is verified. |
+| `docs/REVIEW_GUIDE.md` *(pre-extraction path; not in this checkout)* | Primary review guide: scope, evidence architecture, what each example establishes, limits, and inspection procedure. |
+| `docs/SCENARIO_REVIEW_HIGHLIGHTS.md` *(pre-extraction path; not in this checkout)* | Concise, derived review priorities (claims, custody, finality, value-at-risk). Derived summaries are **not** authoritative evidence. |
+| `docs/BENCHMARK_ASSURANCE_SPEC_V1.md` *(pre-extraction path; not in this checkout)* | Benchmark assurance contract: what a benchmark evidence bundle asserts and how it is verified. |
 | `docs/specs/SEW_CUSTODY_EXPOSURE_V1.md` | Custody-at-settlement-deadline evidence profile spec instantiated by the force-authorisation benchmark. |
-| `docs/PACKET_LAYOUT.md` | This file. |
+| `docs/PACKET_LAYOUT.md` *(pre-extraction path; not in this checkout)* | This file. |
 
 ## `inputs/`
 
@@ -65,10 +67,10 @@ independently verifiable run:
 
 | Directory | Example | Semantic outcome |
 |---|---|---|
-| `evidence/scenario-rejected/` | `S-DR-084` late evidence rejected | pass |
-| `evidence/scenario-pro-rata/` | `Y06` multi-party pro-rata shortfall | pass |
-| `evidence/scenario-semantic-failure/` | `S-NC-001` freeze during active dispute | fail (expected, unsuppressed invariant violation) |
-| `evidence/benchmark-force-authorisation/` | `force-authorisation-custody-v1` | benchmark (inconclusive conclusion) |
+| `evidence/scenario-rejected/` *(pre-extraction path; not in this checkout)* | `S-DR-084` late evidence rejected | pass |
+| `evidence/scenario-pro-rata/` *(pre-extraction path; not in this checkout)* | `Y06` multi-party pro-rata shortfall | pass |
+| `evidence/scenario-semantic-failure/` *(pre-extraction path; not in this checkout)* | `S-NC-001` freeze during active dispute | fail (expected, unsuppressed invariant violation) |
+| `evidence/benchmark-force-authorisation/` *(pre-extraction path; not in this checkout)* | `force-authorisation-custody-v1` | benchmark (inconclusive conclusion) |
 
 Each bundle is verified with `verify-scenario --run-root <dir>` or
 `verify-benchmark --run-root <dir>`.
@@ -94,10 +96,10 @@ Each bundle is verified with `verify-scenario --run-root <dir>` or
 | `manifest/run-enrichment.json` | Run enrichment record. |
 | `manifest/sensitivity-report.json` | Sensitivity profile of the run. |
 | `evidence/` | Content-addressed evidence. |
-| `evidence/content-registry.json` | Content registry: every file in the bundle with sha256 and role, plus its `content_root`. |
-| `evidence/finalizations/run/evidence-finalization.json` | Run-level evidence finalization (terminal commitment). |
-| `evidence/reports/run-evidence-reconciliation.json` | Reconciliation report tying scenario finalizations to the run finalization. |
-| `evidence/attestation-bundle/` | Attestation verification bundle: `manifest.edn`, per-claim files under `claims/`, and registry snapshots under `registries/`. |
+| `evidence/content-registry.json` *(pre-extraction path; not in this checkout)* | Content registry: every file in the bundle with sha256 and role, plus its `content_root`. |
+| `evidence/finalizations/run/evidence-finalization.json` *(pre-extraction path; not in this checkout)* | Run-level evidence finalization (terminal commitment). |
+| `evidence/reports/run-evidence-reconciliation.json` *(pre-extraction path; not in this checkout)* | Reconciliation report tying scenario finalizations to the run finalization. |
+| `evidence/attestation-bundle/` *(pre-extraction path; not in this checkout)* | Attestation verification bundle: `manifest.edn`, per-claim files under `claims/`, and registry snapshots under `registries/`. |
 | `inputs/scenarios/<hash>-<name>.edn` | Content-addressed snapshot of the scenario input actually run. |
 | `scenarios/<slug>/` | Per-scenario execution tree (one subdirectory). |
 | `scenarios/<slug>/execution/` | Execution artifacts: `execution-dag.json` (execution DAG), `pre-run-commitment.json`, `replay-output.json` (the persisted `bundle-root.v2`), `runner-finalization.json`. |
@@ -105,7 +107,7 @@ Each bundle is verified with `verify-scenario --run-root <dir>` or
 | `scenarios/<slug>/summaries/` | Reviewer summaries: `trace-summary.json`, `metrics.json`, `claimable-classification.json`, `mechanism-summary.json`, `schema-map.json`, `trace-plain.md`. |
 | `scenarios/<slug>/state/world-final.json` | Final world state (redacted for public profile). |
 
-### Benchmark bundle layout (`evidence/benchmark-force-authorisation/`)
+### Benchmark bundle layout (`evidence/benchmark-force-authorisation/` *(pre-extraction path; not in this checkout)*)
 
 | Path | Meaning |
 |---|---|
@@ -154,7 +156,7 @@ Each bundle is verified with `verify-scenario --run-root <dir>` or
 2. The packaged jar replays the inputs into `evidence/` bundles.
 3. Each bundle's `manifest/artifacts.json` is the authoritative inventory; the
    jar recomputes and validates every committed hash.
-4. `bin/verify-review-packet.sh` verifies the whole packet: canonical refs
+4. `bin/verify-review-packet.sh` *(pre-extraction path; not in this checkout)* verifies the whole packet: canonical refs
    (`SHA256SUMS`) and every scenario/benchmark bundle.
 5. `completion.json` only attests lifecycle completion — scenario/benchmark
    outcomes (pass/fail/inconclusive) are recorded separately and reported in

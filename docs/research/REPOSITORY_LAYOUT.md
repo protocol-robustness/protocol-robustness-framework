@@ -1,5 +1,7 @@
 # Repository map, layout and ownership
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); open gaps: [`DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 This is the entry point for answering "where does this live?". It has two
 parts: the **repository map** (which repository owns what) and the **in-tree
 layout** (what each top-level directory of this checkout is for). Immutable
@@ -26,7 +28,7 @@ marked **not consumed** has no pin in `deps.edn` or
 | [`Sew-Protocol/prf-sew-model-extensions`](https://github.com/Sew-Protocol/prf-sew-model-extensions) | Sew model, runner, runtime, slashing/pro-rata economics, Sew qualification material (`qualification/`), and frozen copies of Sew docs removed from PRF (`migration/prf-docs/`). | `:with-sew` alias (five pinned packages). | Unpublished candidate packages. |
 | [`prf-pro-rata-evm`](https://github.com/protocol-robustness/prf-pro-rata-evm) | Independent Solidity settlement implementation for pro-rata entitlement claims (deployment-scoped claim profile, unadopted). Owns its EVM verification tests; normative allocation semantics stay in `prf-pro-rata-allocation`. | **Not consumed** by a pin; does not import `prf-evm`. | Local implementation candidate; not released, deployed, or qualified. |
 | [`prf-evm`](https://github.com/protocol-robustness/prf-evm) | Solidity genesis, governance-authorisation, configuration-transition, verifier-registry and proof-admission contracts, with Foundry conformance. | **Not consumed** by a pin; referenced by `docs/deployments/` and `docs/allocation-proofs/`. | Experimental / pre-production. |
-| [`protocol-deployments`](https://github.com/protocol-robustness/protocol-deployments) | Deployment composition and governance/deployment configuration for PRF, Sew and shared infrastructure; consumes deployable packages from `prf-evm` and the Sew Solidity source repository; never compiles their source. | **Not consumed**; referenced by `docs/cli/` and `docs/deployments/`. | Independent; see `docs/architecture.md` in the `protocol-deployments` repository. |
+| [`protocol-deployments`](https://github.com/protocol-robustness/protocol-deployments) | Deployment composition and governance/deployment configuration for PRF, Sew and shared infrastructure; consumes deployable packages from `prf-evm` and the Sew Solidity source repository; never compiles their source. | **Not consumed**; referenced by `docs/cli/` and `docs/deployments/`. | Independent; see `docs/architecture.md` *(pre-extraction path; not in this checkout)* in the `protocol-deployments` repository. |
 | [`prf-site`](https://github.com/protocol-robustness/prf-site) | Public product/demo site. Holds published copies of some `examples/partial-fill/` evidence documents under `public/evidence/`. | **Not consumed.** | Standalone; edit PRF-owned Markdown here, not the site copies. |
 
 The Sew Solidity contracts (`sew-protocol`) are a Sew-owned source repository

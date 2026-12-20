@@ -1,5 +1,7 @@
 # EVIDENCE_COMMITMENT_ROOT_SPEC_V1
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: Draft V1
 
 ## 1. Purpose
@@ -196,10 +198,10 @@ Timestamp is excluded from the canonical hash.
 
 | Document | Location |
 |---|---|
-| Commitment root construction | External runner package; historical reference was `src/resolver_sim/io/scenario_runner.clj:974-1000` |
-| Commitment root registry definition | `framework/src/resolver_sim/definitions/passive_registries.clj:560-568` |
+| Commitment root construction | External runner package; historical reference was `src/resolver_sim/io/scenario_runner.clj:974-1000` *(pre-extraction path; not in this checkout)* |
+| Commitment root registry definition | `framework/src/resolver_sim/definitions/passive_registries.clj:560-568` *(pre-extraction path; not in this checkout)* |
 | Node emission (`emit-execution-node!`) | `framework/src/resolver_sim/evidence/node.clj` |
-| Evidence chain root hash | `framework/src/resolver_sim/evidence/chain.clj:890` |
+| Evidence chain root hash | `framework/src/resolver_sim/evidence/chain.clj:890` *(pre-extraction path; not in this checkout)* |
 | Commitment root tests (19 tests) | `framework/test/resolver_sim/evidence/commitment_root_test.clj` |
 | Attestation resolver spec | `docs/specs/ATTESTATION_RESOLVER_SPEC_V1.md` |
 | Evidence DAG overview | `docs/evidence/EVIDENCE_DAG_OVERVIEW.md` |

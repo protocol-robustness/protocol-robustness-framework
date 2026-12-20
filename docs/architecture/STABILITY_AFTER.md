@@ -1,5 +1,7 @@
 # Stability-after (derived-not-declared authority)
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## The rule
 
 **Broad rule.** Authority attaches after **independent derivation or
@@ -163,19 +165,19 @@ treated as reference implementations for pattern 1 and pattern 2.
 ### Evidence acceptance — pattern 1 (composed-stage derivation)
 
 - `acceptance-report` derives `:accepted?` from the **complete, normalized
-  five-stage set** (`evidence/acceptance.clj:63-69`).
+  five-stage set** (`evidence/acceptance.clj:63-69` *(pre-extraction path; not in this checkout)*).
 - Missing/nil stages explicitly fail with `:stage-missing` and `:valid? false`
-  (`evidence/acceptance.clj:34-48`); there is no silent pass.
+  (`evidence/acceptance.clj:34-48` *(pre-extraction path; not in this checkout)*); there is no silent pass.
 - No supplied acceptance verdict can substitute for stage validity.
 - Content integrity and publisher/authenticity stages remain semantically
   distinct: content validity never implies publisher authenticity, and a
   tampered artifact yields `:content-hash-mismatch` regardless of other
-  stages (`framework/test/resolver_sim/evidence/acceptance_test.clj:42-61`).
+  stages (`framework/test/resolver_sim/evidence/acceptance_test.clj:42-61` *(pre-extraction path; not in this checkout)*).
 
 ### Settlement custody attribution — pattern 2 (authoritative-state recomputation)
 
 - Attribution is recomputed from authoritative world state; nothing is copied
-  from per-settlement declarations (`protocols_src/.../sew/invariants.clj`).
+  from per-settlement declarations (`protocols_src/.../sew/invariants.clj` *(pre-extraction path; not in this checkout)*).
 - Claimed adjustments must exist and bind the correct settlement.
 - Custody delta must equal the filled amount.
 - Claimed and observed adjustment sets must be complete/equal.
@@ -248,7 +250,7 @@ benchmark evidence/report surface.
 - `issue-certificate` never issues identity or a signer attestation for a
   rejected proposal; existing regression
   `issue-certificate-fails-closed-for-rejected-proposal`
-  (`framework/test/resolver_sim/allocation/cli_test.clj:63`).
+  (`framework/test/resolver_sim/allocation/cli_test.clj:63` *(pre-extraction path; not in this checkout)*).
 - Pro-rata fairness is evaluated by closed-form checks from scenario runs;
   its ordinary claim result is explicitly `:assurance/evidence`. The narrow
   proof-profile admission path independently recomputes statements and the
@@ -325,7 +327,7 @@ benchmark evidence/report surface.
   registry/policy, never bundle-supplied key material. The reusable invariant is:
   cryptographic signer identity + externally-rooted trust registry +
   policy-derived authorization for this role/scope = publisher/provenance
-  admission. `evaluate-envelopes` (`evidence/finalization_signing.clj`) is a
+  admission. `evaluate-envelopes` (`evidence/finalization_signing.clj` *(pre-extraction path; not in this checkout)*) is a
   positive-control realization of this invariant for *finalization* evidence;
   the benchmark evidence path does not yet route `:evidence/signature` through an
   admission boundary of this shape. The future `admit-report` boundary is
@@ -368,10 +370,10 @@ benchmark evidence/report surface.
     committed hash recomputes (`verify-evidence-bundle!`).
 11. An acceptance verdict requires every stage valid; a missing/nil stage is
     an explicit `:stage-missing` failure, never a pass
-    (`evidence/acceptance.clj`).
+    (`evidence/acceptance.clj` *(pre-extraction path; not in this checkout)*).
 12. A settlement's custody attribution must recompute from world state; a
     double-attributed adjustment is a cross-settlement violation
-    (`protocols_src/.../sew/invariants.clj`).
+    (`protocols_src/.../sew/invariants.clj` *(pre-extraction path; not in this checkout)*).
 
 ## Related
 

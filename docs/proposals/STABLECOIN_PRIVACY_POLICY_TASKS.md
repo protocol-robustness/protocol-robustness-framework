@@ -85,7 +85,7 @@ fixture adapter and explicitly report the production integration as blocked.
 
 ## L4 — Privacy evaluator and Sentinel composition
 
-Dependencies: L2 and L3. Own `src/resolver_sim/privacy/evaluation.clj` *(pre-extraction path; not in this checkout)* and focused
+Dependencies: L2 and L3. Own `src/resolver_sim/privacy/evaluation.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* and focused
 tests; reuse Sentinel and canonical report provenance without changing defaults.
 
 Implement pure explicit-rule matching: default deny, deny overrides, all applicable

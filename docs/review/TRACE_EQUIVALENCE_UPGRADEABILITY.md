@@ -1,5 +1,7 @@
 # Trace-Equivalence Harness — Maturity & Upgradeability Contract
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: Phase 0 (claim correctness and coverage). Companion to
 `EQUIVALENCE_ATTESTATION.md` and `etc/trace-solidity-manifest.edn`.
 
@@ -153,9 +155,9 @@ python3 etc/generate-equivalence-attestation.py --sew-repo <sew-repo>
   cannot be skipped; results bind the subject root).
 - **Trace-domain validators** (`resolver-sim.trace.conformance.validators` +
   `vocabulary`): `:trace-fixture-v2-schema` (structural, mirrors
-  `etc/conformance/schemas/trace-fixture-v2.schema.json`) and
+  `etc/conformance/schemas/trace-fixture-v2.schema.json` *(pre-extraction path; not in this checkout)*) and
   `:trace-fixture-v2-semantics` (action/role/version/alias rules). The committed
-  v2 JSON Schema is at `etc/conformance/schemas/trace-fixture-v2.schema.json`.
+  v2 JSON Schema is at `etc/conformance/schemas/trace-fixture-v2.schema.json` *(pre-extraction path; not in this checkout)*.
 - **Observed capability satisfaction** (`conformance.capability`): a capability
   is satisfied only by a SUCCESSFUL receipt for the current subject set
   (declared → resolved → exercised); stale declarations or bypassed validators
@@ -195,7 +197,7 @@ python3 etc/generate-equivalence-attestation.py --sew-repo <sew-repo>
   is emitted only when coverage is complete AND the reconciliation passed.
 - **Adoption**: `clojure -M:conformance-reconcile` maps the trace pipeline's
   conformance + replay receipts onto the plan steps (by subject id) and emits
-  `results/conformance/trace-reconciliation.json`; `reconcile.py` reads it and
+  `results/conformance/trace-reconciliation.json` *(pre-extraction path; not in this checkout)*; `reconcile.py` reads it and
   binds the root into the claim. Current result: **pass** — 10 included / 8
   excluded, 0 violations.
 
@@ -263,7 +265,7 @@ python3 etc/generate-equivalence-attestation.py --sew-repo <sew-repo>
 ## Phase G4-close, G5b, G5c, G6 (delivered)
 
 - **G4-close**: committed final classifications
-  (`etc/conformance/adoptions/final-classifications.edn`) with adopters,
+  (`etc/conformance/adoptions/final-classifications.edn` *(pre-extraction path; not in this checkout)*) with adopters,
   generic-namespace, and `:decision-status :promoted` for the shared
   abstractions. `dependency-boundary-test` machine-checks that no generic
   conformance namespace imports a trace/benchmark namespace.
@@ -276,7 +278,7 @@ python3 etc/generate-equivalence-attestation.py --sew-repo <sew-repo>
     committed/informational split; `:environment/root` bound into plans,
     reconciliation, coverage, and evidence-bound claims. Only committed fields
     enter the root.
-  - Committed production registry snapshot (`etc/conformance/registry.v1.edn`)
+  - Committed production registry snapshot (`etc/conformance/registry.v1.edn` *(pre-extraction path; not in this checkout)*)
     + `registry/reconcile-registry-snapshot` (missing/unexpected/mismatched/
     status) — an unexpected namespace registration cannot silently alter the
     production root.
@@ -311,7 +313,7 @@ python3 etc/generate-equivalence-attestation.py --sew-repo <sew-repo>
   identity, environment, universe) were migrated to **canonical-JSON sha256
   roots** so bundles are offline-verifiable from their serialized form and
   reproducible byte-for-byte in Python. Committed parity fixtures
-  (`etc/conformance/fixtures/`) for valid + tampered-claim + tampered-reconciliation.
+  (`etc/conformance/fixtures/` *(pre-extraction path; not in this checkout)*) for valid + tampered-claim + tampered-reconciliation.
   Cross-language parity test proves both implementations derive the **identical
   claim root** and both reject tampered evidence.
 - **G7b — adversarial invariants**: claim monotonicity, no-laundering-through-
@@ -331,7 +333,7 @@ evidence produces a stronger claim.
 
 ## G9 — Core maturation and externalisation (delivered)
 
-- **Maturity record** (`etc/conformance/maturity.edn`): core declared
+- **Maturity record** (`etc/conformance/maturity.edn` *(pre-extraction path; not in this checkout)*): core declared
   `:feature-complete` at `:conformance/core-version 1` with the three profiles,
   seven supported guarantees, and the four deferred features plus their
   promotion triggers committed.
@@ -355,15 +357,15 @@ evidence produces a stronger claim.
   in-memory form — previously bundles reported `:pass` with `claimable? false`
   offline.  The bundle environment envelope, plan, and reconciliation now bind
   the SAME environment root.
-- **Canonicalisation + crypto vectors** (`etc/conformance/vectors/`): committed
+- **Canonicalisation + crypto vectors** (`etc/conformance/vectors/` *(pre-extraction path; not in this checkout)*): committed
   preimages (exact canonical bytes), claim/environment/registry roots, and an
   ed25519 vector set (public key, test-only private key, valid signature, and
   the six decision classes); `vectors-test` locks them.
-- **Implementation-neutral corpus** (`etc/conformance/corpus/`): manifest +
+- **Implementation-neutral corpus** (`etc/conformance/corpus/` *(pre-extraction path; not in this checkout)*): manifest +
   cases across valid, invalid/{claim,reconciliation,version,environment,
   identity,schema}; `corpus-test` asserts every case's expected classification
   AND that Clojure and Python agree on every bundle case.
-- **Release artifact** (`etc/conformance/release.v1.edn`, generated by
+- **Release artifact** (`etc/conformance/release.v1.edn` *(pre-extraction path; not in this checkout)*, generated by
   `scripts/gen_release.clj`): binds source revision, profiles, registry,
   schemas, issues, corpus, vectors, and both verifier artifacts under a single
   reproducible release root; `release-test` proves reproducibility.
@@ -391,7 +393,7 @@ evidence produces a stronger claim.
 - **Clean-room package** (`docs/conformance/CLEAN_ROOM_PACKAGE.md`): the exact
   allowed/forbidden input set for an independent implementer, with the nine
   acceptance gates and an independence attestation requirement.
-- **Private holdout corpus** (`etc/conformance/holdout/`, 21 cases): kept out
+- **Private holdout corpus** (`etc/conformance/holdout/` *(pre-extraction path; not in this checkout)*, 21 cases): kept out
   of the public corpus root and the release artifact; `scripts/holdout_gate.mjs`
   drives all three verifiers (one batch JVM for Clojure).
 - **Protected-property mutation testing** (`scripts/mutation_test.mjs`):
@@ -412,7 +414,7 @@ evidence produces a stronger claim.
   properties, gate results, defects found, independence achieved (honestly
   marked NOT clean-room: same author), residual risks, and the completion
   gates that remain.
-- **External-assurance release** (`etc/conformance/assurance.v1.edn`):
+- **External-assurance release** (`etc/conformance/assurance.v1.edn` *(pre-extraction path; not in this checkout)*):
   references `release.v1.edn`, verifier artifact roots, public/holdout corpus
   roots, mutation/fuzz/resource-safety/ambiguity-log roots; verdict
   `:assurance-partial-awaiting-clean-room`.
@@ -460,8 +462,8 @@ equivalence adopts them without renaming or restructuring the existing system.
 | Derivation receipts | `conformance.derivation` | Generic boundary receipts (`input/root → output/root` under a named transformation) linked into chains, so "invalid at export" is distinguishable from "stale sync copy" from "unsupported at replay". |
 | Conformance profile | `conformance.profile` | Committed descriptor unifying fixture contract, vocabulary registry, actions, roles, projections, invariants, comparison policy, required components, verdict policy. Identifies registered executable implementations by id only. |
 
-**Committed data (single source of truth):** `etc/conformance/claims.edn` and
-`etc/conformance/profiles/sew-trace-equivalence.v1.edn`. Non-Clojure tooling
+**Committed data (single source of truth):** `etc/conformance/claims.edn` *(pre-extraction path; not in this checkout)* and
+`etc/conformance/profiles/sew-trace-equivalence.v1.edn` *(pre-extraction path; not in this checkout)*. Non-Clojure tooling
 reads them via `scripts/edn.py` (minimal EDN reader); the authoritative
 interpretation lives in the Clojure namespaces.
 

@@ -1,5 +1,7 @@
 # Bounded configuration closure
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 The actionable follow-up is now in
 [Remaining bounded configuration work](BOUNDED_CONFIGURATION_REMAINING_PLAN.md).
 The assessment below records the original gaps and subsequent implementation;
@@ -116,7 +118,7 @@ must not implicitly authorize a public-chain deployment.
 ## Implemented follow-up
 
 The additive generic schema, local policy, strict validators and transition
-checks now exist in `src/resolver_sim/authority_state.clj`, with pinned vectors
+checks now exist in `framework/src/resolver_sim/authority_state.clj`, with pinned vectors
 and a [schema specification](../architecture/canonical-artifacts/AUTHORITY_STATE_V1.md).
 The existing demo package roots and candidate status are preserved.
 
@@ -128,7 +130,7 @@ version, intended approval principal and local scope. Content checks do not
 authenticate approval. No approval was issued.
 
 The shared registry fixture corpus is pinned at
-`etc/conformance/fixtures/verifier-registry-equivalence.v1.json`. Clojure
+`etc/conformance/fixtures/verifier-registry-equivalence.v1.json` *(pre-extraction path; not in this checkout)*. Clojure
 recomputes the document and roots; the Solidity test reads the same corpus.
 Both implementations passed empty, single, multi-entry, reordered and
 inactive cases.

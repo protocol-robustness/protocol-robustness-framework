@@ -1,10 +1,12 @@
 # Anchored Summary
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`research/REPOSITORY_LAYOUT.md`](research/REPOSITORY_LAYOUT.md); current pins: [`research/EXTRACTED_REPOSITORIES.md`](research/EXTRACTED_REPOSITORIES.md); open gaps: [`research/DOCUMENTATION_GAP_REGISTER.md`](research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Status: Superseded session note.**
 
 This file previously contained a running “anchored summary” for Sew dispute
 resolution work (Sessions 5–6), including fixes to
-`protocols_src/resolver_sim/protocols/sew/resolution.clj` and the DR-A–DR-M
+`protocols_src/resolver_sim/protocols/sew/resolution.clj` *(pre-extraction path; not in this checkout)* and the DR-A–DR-M
 adversarial scenario families.
 
 That implementation and those scenarios are no longer owned by this

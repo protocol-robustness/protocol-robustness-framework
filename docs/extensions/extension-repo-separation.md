@@ -1,9 +1,11 @@
 # ADR-0006: Hybrid Extension Repository Architecture
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 > **Status note (2026-12-20).** This decision record is retained in place. The
 > shared first-party extensions repository it proposes now exists as
 > [`prf-extensions`](https://github.com/protocol-robustness/prf-extensions); its own
-> `docs/EXTRACTION_STATUS.md` and `docs/PACKAGE_CONTRACT.md` are the current
+> `docs/EXTRACTION_STATUS.md` *(pre-extraction path; not in this checkout)* and `docs/PACKAGE_CONTRACT.md` *(pre-extraction path; not in this checkout)* are the current
 > source for package status. Source paths below (`packages/`, `extensions/`) describe
 > the pre-extraction layout. The ADR number collides with
 > [`ADR-0006-with-bounty-composition.md`](../architecture/ADR-0006-with-bounty-composition.md);

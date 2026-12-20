@@ -1,5 +1,7 @@
 # Solidity Equivalence Core (`solidity-equivalence-core-v1`)
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: **Canonical** · Version 1 · Profile root `31d07038dcde86ac6f34b229fded0fce98b679c2bd83130b607f0b9a2a27e19f`
 
 ## 1. Overview
@@ -40,7 +42,7 @@ The profile is not free-standing; it is committed into an equivalence scope:
   schema root, and the source/replica implementation commits.
 - **Trace stamping** — every exported CDRS v0.2 trace carries an
   `:invariant_profile` block with this profile's id, version, and content root
-  (`protocols_src/.../sew/io/trace_export.clj:412`), so a trace can be
+  (`protocols_src/.../sew/io/trace_export.clj:412` *(pre-extraction path; not in this checkout)*), so a trace can be
   validated against the exact invariant profile that produced it.
 - **Replay** — Forge `TraceEquivalenceTest.sol` evaluates the Solidity-side
   check for each invariant; the Clojure sim evaluates the corresponding
@@ -158,4 +160,4 @@ excluded.
 | `etc/trace-solidity-manifest.edn` | Binding scope, trace set, coverage, exclusions |
 | `docs/framework/invariant-parity.md` | Broader simulation↔Solidity invariant parity table |
 | `docs/specs/SOLIDITY_SHADOW_REGISTRY_SPEC_V1.md` | Shadow-registry of simulation↔Solidity differences |
-| `protocols_src/.../sew/io/trace_export.clj` | Trace exporter that stamps `:invariant_profile` |
+| `protocols_src/.../sew/io/trace_export.clj` *(pre-extraction path; not in this checkout)* | Trace exporter that stamps `:invariant_profile` |

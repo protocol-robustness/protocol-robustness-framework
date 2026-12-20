@@ -1,5 +1,7 @@
 # Production Readiness Assessment
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Current state of the forensic runner system against production requirements.
 Identifies gaps, stubbed features, and priorities for closing.
 
@@ -64,7 +66,7 @@ Identifies gaps, stubbed features, and priorities for closing.
 
 | Protection | Detail | Risk Resolved |
 |---|---|---|
-| **File lock** (`fcntl.flock`) | Exclusive lock on `results/.forensic-run.lock` — auto-releases on process death | Prevents concurrent orchestrator runs |
+| **File lock** (`fcntl.flock`) | Exclusive lock on `results/.forensic-run.lock` *(pre-extraction path; not in this checkout)* — auto-releases on process death | Prevents concurrent orchestrator runs |
 | **Per-run workspace** (`PRF_ARTIFACT_DIR`) | Each run gets an isolated `workspace/` dir inside its bundle. The Clojure pipeline writes all artifacts there instead of the shared `results/test-artifacts/`. Config bridge in `resolver-sim.evidence.config/artifact-dir` checks env var first. | Closes the critical gap even if the file lock were released |
 | **Private tmpfs** (`--private-tmpfs`) | `unshare --user --map-root-user -m` mounts an isolated tmpfs | OS-level filesystem isolation |
 | Quorum runs are sequential | `quorum.py` runs N executions sequentially (no parallelism) | Acceptable by design |

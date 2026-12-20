@@ -1,5 +1,7 @@
 # Cancellation Research: Current Status and Gaps
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); open gaps: [`DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 ## Summary
 
 The cancellation game-theory framework has been built across 6 sessions covering the
@@ -13,36 +15,36 @@ evidence-strength labeling, and shipping gates.
 
 | File | Change | Session |
 |---|---|---|
-| `protocols_src/.../sew/trace_metadata.clj:93` | Added `sender-cancel`, `recipient-cancel` to strategic-actions | 4 |
-| `src/.../scenario/subgame_counterfactual.clj:61-75` | Cancel alternatives, node types, node classification | 4 |
-| `protocols_src/.../sew.clj:953-1022` | Cancel event tags, metrics vocabulary, accumulation | 5 |
-| `protocols_src/.../sew/equilibrium.clj:603-675` | `check-cancellation-dominance` validator + registration | 5-6 |
+| `protocols_src/.../sew/trace_metadata.clj:93` *(pre-extraction path; not in this checkout)* | Added `sender-cancel`, `recipient-cancel` to strategic-actions | 4 |
+| `src/.../scenario/subgame_counterfactual.clj:61-75` *(pre-extraction path; not in this checkout)* | Cancel alternatives, node types, node classification | 4 |
+| `protocols_src/.../sew.clj:953-1022` *(pre-extraction path; not in this checkout)* | Cancel event tags, metrics vocabulary, accumulation | 5 |
+| `protocols_src/.../sew/equilibrium.clj:603-675` *(pre-extraction path; not in this checkout)* | `check-cancellation-dominance` validator + registration | 5-6 |
 | `data/fixtures/suites/cancellation-equilibrium-validation.edn` | Suite definition with S06, S04, S17, S22 | 4 |
 | `data/fixtures/suites/manifest.edn` | Suite registration | 4 |
-| `data/fixtures/traces/s04.trace.json` | Theory block added | 6 |
-| `data/fixtures/traces/s06.trace.json` | Theory block added | 6 |
-| `data/fixtures/traces/s17.trace.json` | Theory block added | 6 |
-| `data/fixtures/traces/s22.trace.json` | Theory block added | 6 |
-| `test/.../scenario/equilibrium_test.clj` | 3 cancellation-dominance unit tests | 5 |
+| `data/fixtures/traces/s04.trace.json` *(pre-extraction path; not in this checkout)* | Theory block added | 6 |
+| `data/fixtures/traces/s06.trace.json` *(pre-extraction path; not in this checkout)* | Theory block added | 6 |
+| `data/fixtures/traces/s17.trace.json` *(pre-extraction path; not in this checkout)* | Theory block added | 6 |
+| `data/fixtures/traces/s22.trace.json` *(pre-extraction path; not in this checkout)* | Theory block added | 6 |
+| `test/.../scenario/equilibrium_test.clj` *(pre-extraction path; not in this checkout)* | 3 cancellation-dominance unit tests | 5 |
 
 ### Solidity codebase (sew-protocol, 3 files)
 
 | File | Change | Session |
 |---|---|---|
-| `contracts/libraries/StateManagementLibrary.sol:68-73` | Counterparty status cleared on dispute raise (S22 fix) | 3 |
-| `contracts/core/BaseEscrow.sol:1579-1580` | Statuses cleared to NONE in `_cancelAndRefund` | 3 |
-| `test/foundry/core/EscrowStateMachine.t.sol:288-362` | `test_cancellation_mutex_terminal_states` + `test_status_leak_agree_cancel_over_dispute` | 3 |
+| `contracts/libraries/StateManagementLibrary.sol:68-73` *(pre-extraction path; not in this checkout)* | Counterparty status cleared on dispute raise (S22 fix) | 3 |
+| `contracts/core/BaseEscrow.sol:1579-1580` *(pre-extraction path; not in this checkout)* | Statuses cleared to NONE in `_cancelAndRefund` | 3 |
+| `test/foundry/core/EscrowStateMachine.t.sol:288-362` *(pre-extraction path; not in this checkout)* | `test_cancellation_mutex_terminal_states` + `test_status_leak_agree_cancel_over_dispute` | 3 |
 
 ### Documentation (7 files)
 
 | File | Purpose | Session |
 |---|---|---|
-| `docs/research/CANCELLATION_RESEARCH_LOG.md` | Full work log, 6 sessions | 1-6 |
+| `docs/archive/sew/research/CANCELLATION_RESEARCH_LOG.md` | Full work log, 6 sessions | 1-6 |
 | `docs/research/CANCELLATION_HYPOTHESES_AND_MATRIX.md` | H1-H3 + strategy matrix + payoff vectors | 4 |
 | `docs/research/CANCELLATION_RESEARCH_STATUS.md` | This file — current status and gaps | 6 |
 | `docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md` | Checklist with 10/11 items done | 1-6 |
 | `docs/testing/CANCELLATION_SHIPPING_GATES.md` | 5 shipping gates with measurable thresholds | 6 |
-| `docs/protocol/invariant-parity.md` | Updated `:cancellation-mutex` to Validated | 3 |
+| `docs/protocol/invariant-parity.md` *(pre-extraction path; not in this checkout)* | Updated `:cancellation-mutex` to Validated | 3 |
 
 ### All changes verified
 

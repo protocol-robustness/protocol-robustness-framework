@@ -1,5 +1,7 @@
 # Cancellation Shipping Gate Criteria
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Purpose
 
 Define measurable thresholds that must be met before cancellation analysis can be
@@ -66,7 +68,7 @@ a positive extortion equilibrium within the production parameter band.
 
 **Enforcement:**
 - CI runs Foundry tests matching cancellation patterns.
-- Update `docs/protocol/invariant-parity.md` when new parity tests are added.
+- Update `docs/protocol/invariant-parity.md` *(pre-extraction path; not in this checkout)* when new parity tests are added.
 
 ## Gate 5: Multi-trace evidence for deviation-tested claims
 

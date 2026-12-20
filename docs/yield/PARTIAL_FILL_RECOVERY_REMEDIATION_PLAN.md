@@ -1,5 +1,7 @@
 # Partial-fill recovery and parallel qualification remediation plan
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Goal
 
 Close the evidence gaps around short-lived and partially restored liquidity
@@ -43,7 +45,7 @@ qualification, and public-chain qualification remain separate claims.
   enumerate strategy profiles, calculate best responses, or establish an
   equilibrium. Candidate actions remain model inputs, not protocol permissions.
 - The EVM workspace now retains a passing Anvil same-block run under
-  `evidence/partial-fill-v3-anvil-same-block/`. It covers one claim-only order,
+  `evidence/partial-fill-v3-anvil-same-block/` *(pre-extraction path; not in this checkout)*. It covers one claim-only order,
   with a competing duplicate; the test factory runtime is injected with
   `anvil_setCode` at a deterministic test address to reproduce addresses
   committed by the frozen proof. Recovery interleavings remain unqualified.
@@ -128,7 +130,7 @@ transaction-order assumptions. Preserve the stated `anvil_setCode` test-harness
 boundary; this is not public deployment or proof qualification.
 
 **Exit evidence:** retained fixed-order evidence under
-`evidence/partial-fill-v3-anvil-same-block/` already contains raw receipts,
+`evidence/partial-fill-v3-anvil-same-block/` *(pre-extraction path; not in this checkout)* already contains raw receipts,
 transaction indexes, prefix transitions, and terminal reconciliation. If a
 recovery interleaving cannot be exercised by the current contract lifecycle,
 mark it as model-only and identify the missing source or protocol capability

@@ -1,5 +1,7 @@
 # Contributing
 
+> **Path note (2026-12-20).** Paths marked *pre-extraction path; not in this checkout* no longer exist here, and other paths may predate the repository split. Current layout: [`docs/research/REPOSITORY_LAYOUT.md`](docs/research/REPOSITORY_LAYOUT.md); current pins: [`docs/research/EXTRACTED_REPOSITORIES.md`](docs/research/EXTRACTED_REPOSITORIES.md); open gaps: [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](docs/research/DOCUMENTATION_GAP_REGISTER.md).
+
 Thank you for considering contributing to this project. Contributions of all kinds are welcome, including bug reports, feature suggestions, documentation improvements, scenarios, benchmarks, research findings, and code changes.
 
 This repository contains:
@@ -131,7 +133,7 @@ Any code, scenario, fixture, benchmark, or documentation that models behavior no
  :scenario/kind   :mitigation-validation}
 ```
 
-See [`docs/concepts/protocol-alignment.md`](docs/conceptual/protocol-alignment.md) for the full status convention and [`docs/findings/`](docs/findings/) for recorded protocol design gaps.
+See [`docs/concepts/protocol-alignment.md` *(pre-extraction path; not in this checkout)*](docs/conceptual/protocol-alignment.md) for the full status convention and [`docs/findings/`](docs/findings/) for recorded protocol design gaps.
 
 The following rules apply:
 

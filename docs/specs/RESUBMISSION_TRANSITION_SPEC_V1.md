@@ -1,5 +1,7 @@
 # RESUBMISSION TRANSITION SPEC V1
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: Active V1
 
 ## 1. Purpose
@@ -10,7 +12,7 @@ command to canonical state-after, the pinned projection over which state roots
 are computed, and the transaction-ordering evidence that binds the transition.
 
 A conformant implementation MUST reproduce every root and canonical-byte hex
-in the companion fixtures under `etc/conformance/fixtures/`:
+in the companion fixtures under `etc/conformance/fixtures/` *(pre-extraction path; not in this checkout)*:
 
 - `resubmission-transition-v1.edn` — successful genesis admit (chain-state-projection.v1 v1)
 - `resubmission-transition-rejection-v1.edn` — rejected duplicate-content submission (state unchanged)
@@ -429,7 +431,7 @@ behavior.
 
 An independent implementation (e.g., Rust, Go, Haskell) must:
 
-1. **Read the fixture EDN files** from `etc/conformance/fixtures/`.
+1. **Read the fixture EDN files** from `etc/conformance/fixtures/` *(pre-extraction path; not in this checkout)*.
    2. **Reproduce the chain-state projection**: apply the 9 required fields in
       encoded-byte ordering, include the conditional disposition-status field only when
       the source state contains the key, and exclude all other source keys.

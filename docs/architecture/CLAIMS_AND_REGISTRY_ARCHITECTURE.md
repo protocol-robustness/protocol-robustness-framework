@@ -1,5 +1,7 @@
 # Claims and Registry Architecture
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Status:** Canonical companion to the claim, evidence, attestation, and benchmark specifications.
 
 This document describes how the framework gives evidence-derived conclusions stable identifiers, definitions, hashes, dependencies, and validation rules. It also distinguishes the two implemented evaluation paths: evidence-node claims and benchmark claims.
@@ -194,5 +196,5 @@ For a claim presented to an external reviewer, verify:
 - `docs/specs/ATTESTOR_REGISTRY_SPEC_V1.md`
 - `docs/specs/BUNDLE_VERIFICATION_SPEC.md`
 - `docs/architecture/EVIDENCE_CHAIN_ARCHITECTURE.md`
-- `docs/architecture/BENCHMARK_EXECUTION_ARCHITECTURE.md`
+- `docs/architecture/BENCHMARK_EXECUTION_ARCHITECTURE.md` *(pre-extraction path; not in this checkout)*
 - `evaluation/benchmarks/README.md`

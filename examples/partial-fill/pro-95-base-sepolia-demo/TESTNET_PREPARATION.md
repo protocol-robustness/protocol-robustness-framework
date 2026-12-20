@@ -1,5 +1,7 @@
 # Base Sepolia testnet preparation checklist
 
+> **Path note (2026-12-20).** Paths marked *pre-extraction path; not in this checkout* no longer exist here, and other paths may predate the repository split. Current layout: [`../../../docs/research/REPOSITORY_LAYOUT.md`](../../../docs/research/REPOSITORY_LAYOUT.md); current pins: [`../../../docs/research/EXTRACTED_REPOSITORIES.md`](../../../docs/research/EXTRACTED_REPOSITORIES.md); open gaps: [`../../../docs/research/DOCUMENTATION_GAP_REGISTER.md`](../../../docs/research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Scope: isolated public-testnet demonstration only. This is not a pre-mainnet
 release, production readiness, or full PRO-95 qualification.** Testnet
 transactions are public and persistent. Use a dedicated test-only wallet and
@@ -80,7 +82,7 @@ test recipients.
    both queried endpoints reported zero deployer ETH, zero payer USDC, and
    nonce zero at that block, while allowance was not observed. Its raw
    artifact is retained in `protocol-deployments` at
-   `config/pro-95-base-sepolia-demo/observations/usdc-funding-preflight-20261025-50204763.json`
+   `config/pro-95-base-sepolia-demo/observations/usdc-funding-preflight-20261025-50204763.json` *(pre-extraction path; not in this checkout)*
    (SHA-256
    `b9889d3d187a9a0d09d0a358261d76089138e698d0e611b1a4b76d1e825b90fc`);
    both records are referenced in `stage-c-evidence-status.edn`. The matching

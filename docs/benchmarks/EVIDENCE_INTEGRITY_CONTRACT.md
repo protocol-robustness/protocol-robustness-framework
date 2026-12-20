@@ -1,5 +1,7 @@
 # Evidence Bundle Integrity Contract
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 The `:evidence/hash` field (computed under the `:bundle-root` hash intent,
 `BUNDLE_ROOT_V1`) is the single source of truth for benchmark evidence
 integrity. This document describes the writer → verifier → report contract and
@@ -149,7 +151,7 @@ invariant is:
         publisher / provenance admission
 ```
 
-`evaluate-envelopes` (`evidence/finalization_signing.clj`) is a positive-control
+`evaluate-envelopes` (`evidence/finalization_signing.clj` *(pre-extraction path; not in this checkout)*) is a positive-control
 realization of this invariant for *finalization* evidence (pinned
 `trusted-registry` + `policy`). The benchmark evidence path does not yet route
 `:evidence/signature` through an admission boundary of this shape.

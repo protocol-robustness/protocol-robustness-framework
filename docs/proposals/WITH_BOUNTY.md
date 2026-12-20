@@ -68,13 +68,13 @@ introduces a second representation of an existing concept.
 | Frozen transitive resolution, resolution root | `framework/src/resolver_sim/extensions/resolution.clj` |
 | Lockfile | `framework/src/resolver_sim/extensions/lockfile.clj` |
 | Invocation + envelope | `framework/src/resolver_sim/extensions/execution.clj`, `envelope.clj` |
-| Base composition pipeline | `src/resolver_sim/composition/{contract,combination,compiler,plan,execution}.clj` *(pre-extraction path; not in this checkout)* |
+| Base composition pipeline | `src/resolver_sim/composition/{contract,combination,compiler,plan,execution}.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* |
 | Eligibility / amount schemas | `framework/src/resolver_sim/economics/schemas.clj` (`core-schemas`) |
 | Effect schema + validation + adapter support | `framework/src/resolver_sim/economics/effects.clj` |
 | Parameter attribution | `framework/src/resolver_sim/util/attribution.clj` (reused, not redefined) |
 | Base application plan (v1/v2 precedent) | `framework/src/resolver_sim/economics/slash_distribution_application_plan.clj` |
 | Bounty payable + backing lifecycle | `framework/src/resolver_sim/economics/bounty_payable.clj`, `bounty_payable_backing.clj` |
-| Sew application of plans | `protocols_src/resolver_sim/protocols/sew/apply_slash_distribution.clj` *(pre-extraction path; not in this checkout)* |
+| Sew application of plans | `protocols_src/resolver_sim/protocols/sew/apply_slash_distribution.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* |
 | Held-custody canonical path | `resolver-sim.accounting.held-adjustment`, `sew/accounting.clj` (`add-held`) |
 | Domain hashing | `framework/src/resolver_sim/hash/canonical.clj` |
 
@@ -382,8 +382,8 @@ The first vertical slice stays narrow:
    receipt; no Sew mutation, no custody reservation, no released attestation).
 
    Implemented as the Stage A thin proof:
-   `src/resolver_sim/economics/with_bounty/{policy,identity,composition}.clj` *(pre-extraction path; not in this checkout)* +
-   `test/resolver_sim/economics/with_bounty/{fixture,fixtures,proof,stage_a_test}.clj` *(pre-extraction path; not in this checkout)*.
+   `src/resolver_sim/economics/with_bounty/{policy,identity,composition}.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* +
+   `test/resolver_sim/economics/with_bounty/{fixture,fixtures,proof,stage_a_test}.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*.
 
 ### Stage B — immediately after review: minimum complete vertical slice
 
@@ -398,9 +398,9 @@ Implemented:
 
 - `framework/src/resolver_sim/economics/effects.clj` — `:prf.effect/obligation-create.v2`
   (ADR-0006 D1) + `normalize-v1-obligation-create` migration.
-- `src/resolver_sim/economics/with_bounty/{policy,identity,composition}.clj` *(pre-extraction path; not in this checkout)* —
+- `src/resolver_sim/economics/with_bounty/{policy,identity,composition}.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* —
   Stage A policy/identity/receipt.
-- `src/resolver_sim/economics/with_bounty/{application_plan,transition_evidence}.clj` *(pre-extraction path; not in this checkout)*
+- `src/resolver_sim/economics/with_bounty/{application_plan,transition_evidence}.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*
   — composition plan and bound transition evidence.
 - `framework/src/resolver_sim/economics/with_bounty/evaluation.clj` — pure evaluation.
 - `framework/src/resolver_sim/economics/with_bounty/verification.clj` — per-artifact
@@ -409,7 +409,7 @@ Implemented:
   preflight fail-before-mutation, canonical `add-held` reservation, payable +
   backing + claimable, idempotent application.
 - Tests: `test/resolver_sim/economics/with_bounty/*`,
-  `test/resolver_sim/protocols/sew/with_bounty_test.clj` *(pre-extraction path; not in this checkout)*, and
+  `test/resolver_sim/protocols/sew/with_bounty_test.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*, and
   `Sew-Protocol/prf-sew-model-extensions/extensions/sew-bounty/test/resolver_sim/protocols/sew/with_bounty_contract_test.clj`.
 
 The slice stays narrow: one base type (slash distribution as committed base

@@ -76,7 +76,7 @@ one code-bearing execution caller. This describes constructor and setter
 requirements; it is not evidence that the selected plan has completed them.
 
 The plan's `prf/configuration-executor` artifact resolves to Solidity
-`SewConfigurationExecutor` under `src/integrations/sew/` *(pre-extraction path; not in this checkout)*. Its constructor
+`SewConfigurationExecutor` under `src/integrations/sew/` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*. Its constructor
 accepts PRF chain-instance genesis, `IPrfAuthority`, and the PRF verifier
 registry; it has no SEW token, Governor, or Timelock constructor dependency.
 The local PRF authority adapter implements the interface it consults. Thus
@@ -87,7 +87,7 @@ ownership and capability; do not count it as an active SEW protocol deployment
 or conceal the source-boundary ambiguity.
 
 The separate candidate environment
-`config/pro-rata-v2-entitlement/environments/local-revised.edn` *(pre-extraction path; not in this checkout)* also contains
+`config/pro-rata-v2-entitlement/environments/local-revised.edn` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* also contains
 literal sentinel values in bootstrap actions (including an all-zero genesis
 seal argument and a repeated-`0x55` local authority policy root). These are
 fixture inputs, not derived canonical roots or evidence that an authorized
@@ -256,9 +256,9 @@ fixed refund beneficiary. The remaining 30 represents unfilled demand and
 never enters custody in this fixture.
 
 Relevant existing EVM test suites are
-`test/SourceBoundProRataEntitlementRatificationControllerV1.t.sol` *(pre-extraction path; not in this checkout)*,
-`test/ProductionProRataAllocatorV2Withdrawal.t.sol` *(pre-extraction path; not in this checkout)*, and
-`test/OnchainShortfallReserveV3.t.sol` *(pre-extraction path; not in this checkout)*. The capital-lifecycle document records
+`test/SourceBoundProRataEntitlementRatificationControllerV1.t.sol` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*,
+`test/ProductionProRataAllocatorV2Withdrawal.t.sol` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*, and
+`test/OnchainShortfallReserveV3.t.sol` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*. The capital-lifecycle document records
 its Foundry test names and commands, but its Clojure/Rust kernels are not
 connected to these runtimes. This note maps test/source evidence; it does not
 claim those tests were rerun during this documentation change.
@@ -343,7 +343,7 @@ must then be explicitly approved and committed. Adding a reward after proof
 generation would change the proved operation and is not permitted.
 
 The Sew bounty escrow route is not a shortcut for this integration.
-`docs/architecture/sew-bounty-escrow-route-v1.md` labels its adapter model-only;
+`docs/archive/sew/architecture/sew-bounty-escrow-route-v1.md` labels its adapter model-only;
 the inspected `withdrawEscrow` flow aggregates the recipient/workflow claimable
 balance and does not attribute the transfer to a bounty category. Existing
 `obligation-settlement.v1` covers a direct native-transfer example, not that

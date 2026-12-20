@@ -1,5 +1,7 @@
 # Adding Your Own Game-Theoretic Validation
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 This guide shows how to add **new game-theoretic checks** to this repository without breaking architecture boundaries. The included validators and examples are extension templates, not a comprehensive game-theoretic validation supplied by PRF.
 
 Each protocol author is responsible for defining and justifying the model their claim needs: players and utilities, information sets and beliefs, legal strategy space, continuation behavior, search bounds, parameter calibration, and coverage criterion. A passing included or newly-added check establishes only its declared, bounded model and workload.
@@ -70,7 +72,7 @@ If uncertain, start as single-trace `:inconclusive` with `:basis :multi-trace-re
 - protocol-specific validators in the owning protocol package (for Sew:
   `Sew-Protocol/prf-sew-model-extensions`)
 - `framework/test/resolver_sim/scenario/equilibrium_test.clj`
-- `docs/CDRS-v1.1-THEORY-SCHEMA.md`
+- `docs/CDRS-v1.1-THEORY-SCHEMA.md` *(pre-extraction path; not in this checkout)*
 
 ### Steps
 
@@ -91,7 +93,7 @@ If uncertain, start as single-trace `:inconclusive` with `:basis :multi-trace-re
    - one `:fail`
    - one `:inconclusive` (or `:not-applicable` if relevant)
 
-5. **Document the field semantics** in `docs/CDRS-v1.1-THEORY-SCHEMA.md`.
+5. **Document the field semantics** in `docs/CDRS-v1.1-THEORY-SCHEMA.md` *(pre-extraction path; not in this checkout)*.
 
 ---
 

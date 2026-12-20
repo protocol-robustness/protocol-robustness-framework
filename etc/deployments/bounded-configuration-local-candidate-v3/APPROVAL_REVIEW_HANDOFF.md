@@ -23,7 +23,7 @@ unchanged as historical review material.
 
 The lock covers 926 files and independently verifies against the current
 checkout. It refreshes nine file digests from the frozen v1 source baseline,
-including `src/resolver_sim/hash/canonical.clj`; the canonical package roots
+including `framework/src/resolver_sim/hash/canonical.clj`; the canonical package roots
 still reproduce from these artifacts. Review those changed sources and the
 complete package before approval. The source lock is review material, not an
 authenticated trust root. The approver must independently select the source

@@ -1,5 +1,7 @@
 # Evidence Registry
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Status: Proposed
 
 ## 1. Current State
@@ -143,7 +145,7 @@ Entry point: (build-evidence-registry! dir)
 | Component | Phase 1 Change | Rationale |
 |-----------|---------------|-----------|
 | `io/event_evidence.clj` | None | Registry reads, never writes |
-| `evidence/chain.clj` | None | Registry reads test-artifacts.json, doesn't modify it |
+| `evidence/chain.clj` *(pre-extraction path; not in this checkout)* | None | Registry reads test-artifacts.json, doesn't modify it |
 | `sim/fixtures.clj` | Optional post-run hook | Can invoke builder after scenario finalization |
 | `replay.clj` | None | Registry is post-processing only |
 | `invariants.clj` | Deferred to Phase 3 | Invariant linking needs separate design |
@@ -156,7 +158,7 @@ Entry point: (build-evidence-registry! dir)
 |------|------|
 | `framework/src/resolver_sim/evidence/registry.clj` | `build-evidence-registry!` — scanner, builder, writer |
 | `framework/src/resolver_sim/evidence/registry_validation.clj` | `validate-evidence-registry!` — check runner |
-| `bb.edn` or `scripts/evidence.clj` | Task alias |
+| `bb.edn` or `framework/src/resolver_sim/scripts/evidence.clj` | Task alias |
 | `framework/test/resolver_sim/evidence/registry_test.clj` | Tests for builder and validator |
 
 ### Excluded from Phase 1

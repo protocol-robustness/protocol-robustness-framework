@@ -109,7 +109,7 @@ contract and production integration gaps.
 | Signed remote disclosure decisions | `framework/src/resolver_sim/sensitivity/sentinel_client.clj`, `contract.clj` | Reuse verification; a policy allow cannot replace a required Sentinel decision |
 | Classification derivation and report provenance | `framework/src/resolver_sim/sensitivity/report.clj`, `propagation.clj` | Bind the canonical report and exact artifact; do not invent a parallel classifier |
 | Current configuration and atomic activation | `framework/src/resolver_sim/configuration_head.clj` | Reuse head validation and transition fencing where applicable; policy owner authorization remains external |
-| Current policy resolution example | `src/resolver_sim/risk/admission.clj:resolve-current` *(pre-extraction path; not in this checkout)* | Follow retained-body/root validation; do not add privacy fields to risk policy or silently redefine configuration V4 |
+| Current policy resolution example | `src/resolver_sim/risk/admission.clj:resolve-current` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* | Follow retained-body/root validation; do not add privacy fields to risk policy or silently redefine configuration V4 |
 | Hashes and evidence artifacts | `resolver-sim.hash.canonical`, `resolver-sim.evidence.artifact` | Reuse canonical hashes, register new artifact kinds/intents through existing registries |
 | Extension boundary | `docs/architecture/EXTENSION_CORE_API_V1.md` | Keep domain rules in an in-repository extension; any missing core facade access requires a reviewed additive API change |
 

@@ -304,7 +304,7 @@ discoverable alongside other evidence artifacts.
 
 ### 6.4 Legacy DAG Persistence
 
-The forensic execution DAG is written to `results/runs/{run-id}/execution-dag.json` *(pre-extraction path; not in this checkout)*
+The forensic execution DAG is written to `results/runs/{run-id}/execution-dag.json` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*
 and included in evidence packs as `execution-dag.json`. It is a single JSON
 file, not a collection of EDN files.
 
@@ -457,10 +457,10 @@ hundreds per run). Properties relevant to scaling:
 ## 12. References
 
 - `framework/src/resolver_sim/evidence/node.clj` — Canonical evidence DAG implementation
-- `src/resolver_sim/evidence/node_test.clj` *(pre-extraction path; not in this checkout)* — DAG tests (hashing, validation, navigation)
-- `src/resolver_sim/evidence/commitment_root_test.clj` *(pre-extraction path; not in this checkout)* — Commitment root pattern tests
+- `src/resolver_sim/evidence/node_test.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* — DAG tests (hashing, validation, navigation)
+- `src/resolver_sim/evidence/commitment_root_test.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* — Commitment root pattern tests
 - `framework/src/resolver_sim/forensic/execution_dag.clj` — Run-plan execution DAG
-- `src/resolver_sim/io/scenario_runner.clj` *(pre-extraction path; not in this checkout)* — Orchestration (DAG creation in run-and-report)
+- `src/resolver_sim/io/scenario_runner.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* — Orchestration (DAG creation in run-and-report)
 - `framework/src/resolver_sim/run/bundle_root.clj` — Bundle root construction
 - `framework/src/resolver_sim/run/criteria.clj` — Bundle root validation criteria
 - `framework/src/resolver_sim/evidence/chain.clj` — Evidence chain (artifact registry, cursors)

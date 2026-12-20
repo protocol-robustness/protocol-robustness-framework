@@ -81,7 +81,7 @@ replacing, behavioural and invariant testing.
 
 ## Key files
 
-- `protocols_src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* — corrected `update-ledger-index`
+- `protocols_src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* — corrected `update-ledger-index`
   doc comment (index is authoritative; seed is inert).
 - `scripts/scenarios/check_direct_writes.clj` — gate rework (canonical vs escape-hatch,
   exact-var annotated allowlist, private-mutator + completeness-clearing verification).

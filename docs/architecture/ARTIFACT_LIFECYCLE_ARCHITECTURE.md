@@ -1,5 +1,7 @@
 # Artifact Lifecycle Architecture
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Status:** Canonical companion to the evidence architecture and generated-document guidance.
 
 This document distinguishes versioned inputs and baselines from generated local output, per-run evidence, portable benchmark bundles, and CI uploads. It is intended to prevent accidental edits to generated material and overstatement of what an artifact proves.
@@ -14,8 +16,8 @@ This document distinguishes versioned inputs and baselines from generated local 
 | Reference expected outputs | `suites/*/expected/` plus `.sha256` files | Yes | Updated only as part of a deliberate reference-baseline change | Verification baseline for public/reference suites. |
 | Generated documentation | `docs/scenarios.md`, generated state-machine docs | Yes | Regenerated from source definitions and committed | Human-readable derived project reference. |
 | Local execution output | `results/`, `target/`, `suites/*/actual/` | No | Replaceable and normally ignored | Development diagnostics and transient test products. |
-| Run-scoped artifacts | `results/runs/<run-id>/` and current artifact directories | No | Created per invocation; inspect/export before cleanup | Evidence navigation and scenario-specific output. |
-| Benchmark evidence bundles | Default `results/evidence/latest.edn` or caller-selected output | No by default | Generated, optionally signed/exported | Reproducible scoped benchmark evidence. |
+| Run-scoped artifacts | `results/runs/<run-id>/` *(pre-extraction path; not in this checkout)* and current artifact directories | No | Created per invocation; inspect/export before cleanup | Evidence navigation and scenario-specific output. |
+| Benchmark evidence bundles | Default `results/evidence/latest.edn` *(pre-extraction path; not in this checkout)* or caller-selected output | No by default | Generated, optionally signed/exported | Reproducible scoped benchmark evidence. |
 | CI artifacts | GitHub Actions artifact storage | No | Retention controlled by CI platform/workflow | Review outputs of a particular workflow run. |
 
 The `.gitignore` policy is the primary enforcement boundary: `results/`, build output, suite `actual/`/`reports/`, root-level forensic artifact roots, and demo-generated output are ignored. Do not bypass this policy with force-add unless a review process has explicitly identified a curated artifact to preserve.
@@ -128,7 +130,7 @@ sequenceDiagram
     Bundle->>Reviewer: scoped result evidence hash and provenance
 ```
 
-Benchmark execution writes an EDN bundle to the selected output path (default `results/evidence/latest.edn` in the benchmark CLI). It includes the resolved manifest, repository/environment context, results, metrics, claim outcomes, concept coverage, a run manifest, certification, and `:evidence/hash`.
+Benchmark execution writes an EDN bundle to the selected output path (default `results/evidence/latest.edn` *(pre-extraction path; not in this checkout)* in the benchmark CLI). It includes the resolved manifest, repository/environment context, results, metrics, claim outcomes, concept coverage, a run manifest, certification, and `:evidence/hash`.
 
 An optional signature attests to the evidence hash. Export creates a deterministic tar.gz containing selected bundle sections; IPFS publication adds distribution metadata. Neither signature nor publication validates the workload’s semantic claims beyond the cryptographic commitment to the exported/hash content.
 
@@ -137,7 +139,7 @@ An optional signature attests to the evidence hash. Export creates a determinist
 CI workflows can upload ignored local output so it is available for a specific workflow review:
 
 - `results/test-artifacts/` as test artifacts;
-- `results/ci-bundle/` as an evidence bundle;
+- `results/ci-bundle/` *(pre-extraction path; not in this checkout)* as an evidence bundle;
 - suite-specific `actual/` output where configured;
 - coverage and reference-validation outputs in their respective workflows.
 
@@ -149,7 +151,7 @@ There are two currently implemented naming families:
 
 | Family | Locations | Used by |
 |---|---|---|
-| Results-root convention | `results/test-artifacts/`, `results/runs/`, `results/evidence/`, `results/ci-bundle/` | Test runner, Babashka scenario/evidence tasks, CI workflow paths, and much contributor documentation. |
+| Results-root convention | `results/test-artifacts/`, `results/runs/`, `results/evidence/` *(pre-extraction path; not in this checkout)*, `results/ci-bundle/` *(pre-extraction path; not in this checkout)* | Test runner, Babashka scenario/evidence tasks, CI workflow paths, and much contributor documentation. |
 | Evidence-config convention | `prf-artifacts/`, `prf-runs/`, `prf-bundles/` | Top-level paths declared in `config/evidence.json` and consumers that resolve those values directly. |
 
 The project currently contains both conventions. Callers must inspect the invoked task/configuration instead of assuming all tools write to the same root. This is an implementation/configuration inconsistency that should be resolved before claiming one universal artifact location. See the **Known issue** in the final section.
@@ -178,9 +180,9 @@ The project currently contains both conventions. Callers must inspect the invoke
 ## 10. Related documents
 
 - `docs/reference/GENERATED_DOCUMENTS.md` — tracked generated documentation and fixtures.
-- `schemas/README.md` — JSON schema catalogue.
+- `framework/schemas/README.md` — JSON schema catalogue.
 - `docs/architecture/EVIDENCE_CHAIN_ARCHITECTURE.md` — evidence-chain integrity model.
 - `docs/architecture/EVIDENCE_DAG_ARCHITECTURE.md` — evidence DAG topology.
-- `docs/architecture/BENCHMARK_EXECUTION_ARCHITECTURE.md` — benchmark bundle lifecycle.
+- `docs/architecture/BENCHMARK_EXECUTION_ARCHITECTURE.md` *(pre-extraction path; not in this checkout)* — benchmark bundle lifecycle.
 - `docs/evidence/RESEARCHER_EVIDENCE_PACK.md` — researcher-facing reproduction workflow.
 - `docs/operations/LOCAL_SERVICES.md` — local service and forensic-runtime guidance.

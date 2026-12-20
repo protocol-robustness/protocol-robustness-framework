@@ -48,8 +48,8 @@ Relevant code and current focused tests:
 
 - `yield_runtime_src/resolver_sim/yield/modules/liquid_lending.clj`
 - `yield_runtime_src/resolver_sim/yield/invariants.clj`
-- `test/resolver_sim/yield/deferred_class_test.clj`
-- `docs/conceptual/settlement-lifecycle.md`, §3.6
+- `framework/test/resolver_sim/yield/deferred_class_test.clj`
+- `docs/archive/sew/conceptual/settlement-lifecycle.md`, §3.6
 
 ## Required semantics
 

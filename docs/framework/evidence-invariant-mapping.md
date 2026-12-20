@@ -1,11 +1,13 @@
 # Evidence ↔ simulator invariant mapping
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Reference Validation Suite v1 uses **evidence invariant IDs** (kebab-case strings in
 `evaluation/suites/reference-validation-v1/manifest.edn`). The Sew simulator uses **canonical
 invariant IDs** (keywords in `resolver-sim.protocols.sew.invariants/canonical-ids`).
 
 The authoritative mapping lives in
-`src/resolver_sim/sim/reference_validation_evidence.clj`. CI calls
+`src/resolver_sim/sim/reference_validation_evidence.clj` *(pre-extraction path; not in this checkout)*. CI calls
 `verify-evidence-invariants!` after each simulator-backed replay:
 
 1. Replay outcome must be `:pass` (all transition checks ran on successful steps).

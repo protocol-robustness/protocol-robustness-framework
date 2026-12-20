@@ -1,5 +1,7 @@
 # PRF concept extraction rebase review packet
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Status:** evidence handoff for source integration. Independent review approved implementation candidate `fa7fc26e…` for source integration only. This packet is not a staging-admission record.
 
 ## Candidate identity and scope
@@ -11,16 +13,16 @@
 - Implementation candidate: Jujutsu commit `fa7fc26e4e6c096e2a5ca0b9cd1a653a49ebce7b`
 - Local candidate bookmark: `agent-c-2-concepts-refresh-20261202`
 - Staging preparation: the single-revision candidate was first built on `a492d31468047d806d136ed821bba939f48c7f56` (after queue item 187), then rebased without conflicts onto the newer `agent-c-staging` commit `f3eff9c518c4981fc54a3c31c1e9977a7e08f8af` (after the Sew test cleanup landed). The current single-revision candidate is one commit above `f3eff9c5`; its patch remains the concept extraction and review packet. The final local candidate commit is reported in the staging handoff and JJQ item.
-- The configured JJQ preflight found formatting differences in `src/resolver_sim/concepts/registry.clj`; these were corrected with the repository formatter. The changes are indentation-only.
+- The configured JJQ preflight found formatting differences in `framework/src/resolver_sim/concepts/registry.clj`; these were corrected with the repository formatter. The changes are indentation-only.
 - Candidate was produced by selectively duplicating only the concept extraction and its follow-up. The prior candidate and previous workspace state were preserved under backup bookmarks. The overlap in `scripts/build.clj` was resolved by retaining both the Sew source-packaging helper and concept-corpus packaging functions. This work did not move staging or integration.
-- The implementation removes legacy `data/concepts`, `data/concept-mappings`, and `data/concept-bundles` paths from PRF and loads the extracted package. The follow-up updates stale documentation paths and removes dead code / fixes the missing test namespace require.
+- The implementation removes legacy `data/concepts` *(pre-extraction path; not in this checkout)*, `data/concept-mappings` *(pre-extraction path; not in this checkout)*, and `data/concept-bundles` *(pre-extraction path; not in this checkout)* paths from PRF and loads the extracted package. The follow-up updates stale documentation paths and removes dead code / fixes the missing test namespace require.
 
 ## Dependency and provenance
 
-- PRF pins `protocol-robustness/prf-extensions` commit `0078ab6c8e4b07d281629ce78a20a76fa8624bd4` in `deps.edn` and `resources/prf/concept-catalogue-lock.edn`.
+- PRF pins `protocol-robustness/prf-extensions` commit `0078ab6c8e4b07d281629ce78a20a76fa8624bd4` in `deps.edn` and `framework/resources/prf/concept-catalogue-lock.edn`.
 - Extension PR #1 merged to `main` at `754c1705c79e77800f0d31bb5c75d03a4306f7f9`; its second parent is pinned commit `0078ab6c…`, so the pin is reachable from main.
 - The legacy-order snapshot cites PRF integration commit `84ca777e0fca16030c40f158cf593b2a45184c73`. The historical catalogue root is `sha256:5dee6023ad4c3820391603e2f427b5a275f2114c3c0b78cf169b5fcef7a63cec`; the lock marks historical-root equivalence false.
-- The 50 concept IDs were extracted in order from `data/concepts/registry.edn` at that source commit. Their LF-joined sequence digest is `231e482d0bc38656751da4008ac82cf9c26a34c7a82499989e5c2c2c49f9bd33`, matching the extension validator's fixed expected digest.
+- The 50 concept IDs were extracted in order from `data/concepts/registry.edn` *(pre-extraction path; not in this checkout)* at that source commit. Their LF-joined sequence digest is `231e482d0bc38656751da4008ac82cf9c26a34c7a82499989e5c2c2c49f9bd33`, matching the extension validator's fixed expected digest.
 - The extracted catalogue contains 3 bundles and 50 concepts at root `sha256:96b8e0d5d7a7dc71ad83100481475b7caadc5291fec274fc751dc6efc6b9ed10`.
 
 ## Qualification status

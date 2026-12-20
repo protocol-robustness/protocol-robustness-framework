@@ -1,5 +1,7 @@
 # Documentation gap register
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); open gaps: [`DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 Status: living register, opened 2026-12-20. Each row is a documentation gap
 that is known and deliberately deferred. Remove a row when its fix lands.
 Rows listed in the `KNOWN_GAPS` allowlist in
@@ -13,7 +15,7 @@ this register; the checker fails on any other dead link in current docs.
 | `docs/architecture/RESERVATION_GAP_AUDIT.md` | `/home/user/Code/prf-evm/src/...` (7 line-anchored links) and `/tmp/prf-reservation-*` | Absolute local paths from an audit run. Should cite `prf-evm` by repository and revision, not by checkout. | PRF architecture; re-cite against `prf-evm` |
 | `docs/architecture/SEW_PROTOCOL_MODEL_CROSSWALK.md` | `../../../sew-protocol/contracts/...` | Sew Solidity source is owned by the Sew repository. Re-point to that repository. | Sew repository |
 | `docs/evidence/detailed/F3, F7, F10 *.md` | `results/evidence/f*-run.json` | Raw run outputs are not retained in this checkout. Either retain or cite the retained bundle. | Evidence |
-| `evaluation/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md` | `src/resolver_sim/...`, `protocols_src/...` | Sew implementation moved to `prf-sew-model-extensions`. | Sew repository |
+| `evaluation/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md` | `src/resolver_sim/` *(pre-extraction path; not in this checkout)*..., `protocols_src/...` | Sew implementation moved to `prf-sew-model-extensions`. | Sew repository |
 | `framework/test/integration/cartesi/README_CARTESI.md` | `../README.md`, `REPO_ORGANIZATION_PLAN.md` | Target plan document does not exist in the tree. | Cartesi integration owner |
 
 ## Documents that describe moved or superseded subjects but are still live
@@ -31,7 +33,8 @@ this register; the checker fails on any other dead link in current docs.
 | Cross-repository ownership table and `prf-evm` / `protocol-deployments` / `prf-site` relationship note | Done 2026-12-20 in `REPOSITORY_LAYOUT.md`. | Removed from this list. |
 | `docs/notebooks/README.md` | Authoring guides moved to `prf-notebooks`; PRF keeps the registry and host helpers. | Done for pin and pointer; confirm registry in `data/notebooks.edn` matches the pinned revision. |
 | `docs/extensions/` ADR-0006 number | `extension-repo-separation.md` is titled ADR-0006, which collides with `ADR-0006-with-bounty-composition.md`. | Renumber the extension decision record (for example ADR-0007) after owner agrees. |
-| Path-note banner set (30 documents, 2026-12-20) | Two Sew documents were archived (`archive/sew/`). `docs/findings/APPEAL_EV_CALIBRATION.md` stays, because `evaluation/scenarios/edn/S-DR-098` and `S-DR-099` cite it. The other 27 are PRF-owned, so they were refreshed rather than archived. Each dead path was repointed to a file that exists at the same relative path, or marked *pre-extraction path; not in this checkout*. Several 'pre-extraction' references are still in the text as historical citations. | None for now. Revisit when a referenced file is restored or moved. |
+| Stale-path triage (completed 2026-12-20) | Every current document was scanned. Each dead backticked path is either repointed (suffix-matched) or marked *pre-extraction path; not in this checkout*, and every affected document has a path-note banner. Four Sew-owned documents were archived under `docs/archive/sew/`. Remaining known gaps are the dead links listed above. | Re-run `bb docs:links` after any change. |
+| (superseded) Path-note banner set (30 documents, 2026-12-20) | Two Sew documents were archived (`archive/sew/`). `docs/findings/APPEAL_EV_CALIBRATION.md` stays, because `evaluation/scenarios/edn/S-DR-098` *(pre-extraction path; not in this checkout)* and `S-DR-099` cite it. The other 27 are PRF-owned, so they were refreshed rather than archived. Each dead path was repointed to a file that exists at the same relative path, or marked *pre-extraction path; not in this checkout*. Several 'pre-extraction' references are still in the text as historical citations. | None for now. Revisit when a referenced file is restored or moved. |
 
 ## Owner decisions
 
@@ -51,7 +54,7 @@ Resolved 2026-12-20 with user approval:
 
 ## Merged-in provenance references
 
-`docs/architecture/ARCHITECTURE.md` cites `docs/architecture/layers.md`,
-`namespaces.md` and `docs/overview/GENERALISATION_MATRIX.md` as merged sources.
+`docs/architecture/ARCHITECTURE.md` cites `docs/architecture/layers.md` *(pre-extraction path; not in this checkout)*,
+`namespaces.md` and `docs/overview/GENERALISATION_MATRIX.md` *(pre-extraction path; not in this checkout)* as merged sources.
 Those files no longer exist; the merged content remains in the same document.
 Treat the citations as provenance only. Owner: PRF architecture.

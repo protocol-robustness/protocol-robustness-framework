@@ -1,5 +1,7 @@
 # Evidence Artifact Contract (Generated)
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Source of truth: current emitted artifacts under `results/test-artifacts`, CDRS schemas under `schemas/`, and semantic registry hash.
 
 Definitions hash: `743884729`
@@ -7,9 +9,9 @@ Definitions hash: `743884729`
 ## Canonical Artifact Set
 
 - `results/test-artifacts/test-summary.json`
-- `results/test-artifacts/coverage.json`
-- `results/test-artifacts/findings.json`
-- `results/test-artifacts/issues.json`
+- `results/test-artifacts/coverage.json` *(pre-extraction path; not in this checkout)*
+- `results/test-artifacts/findings.json` *(pre-extraction path; not in this checkout)*
+- `results/test-artifacts/issues.json` *(pre-extraction path; not in this checkout)*
 
 ## Required Provenance Fields (run-level)
 

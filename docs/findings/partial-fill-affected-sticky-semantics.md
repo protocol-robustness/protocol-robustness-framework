@@ -91,7 +91,7 @@ behavior, not a spec. Corrected to reflect intended semantics (full-fill →
   - `:618` and `:2094` now sticky OR of prior + `partial-fill? settlement`;
     `:status` decoupled via the same event basis.
   - `:1499` deferred-successor now sticky OR of predecessor + `(pos? deferred)`.
-- `test/resolver_sim/yield/partial_fill_test.clj`:
+- `framework/test/resolver_sim/yield/partial_fill_test.clj`:
   - Corrected `test-batch-partial-fill-deterministic-ordering`.
   - Added: full-fill-not-a-partial-fill-event; sticky-through-later-full-
     resolution; haircut-only; zero-liquidity; fresh-defaults-false.

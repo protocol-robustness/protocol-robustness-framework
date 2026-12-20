@@ -1,5 +1,7 @@
 # Attestation Signature Verification Implementation Plan
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Objective
 
 Implement cryptographic attestation verification so a bundle is eligible for
@@ -123,7 +125,7 @@ not alter evidence-chain signing or trust key paths embedded in attestations.
 **Files**
 
 - Update `framework/src/resolver_sim/evidence/attestation_bundle.clj`
-- Add `src/resolver_sim/evidence/attestation_registry_trust.clj` if keeping
+- Add `src/resolver_sim/evidence/attestation_registry_trust.clj` *(pre-extraction path; not in this checkout)* if keeping
   bundle I/O concerns separate
 - Extend `framework/test/resolver_sim/evidence/attestation_bundle_test.clj`
 

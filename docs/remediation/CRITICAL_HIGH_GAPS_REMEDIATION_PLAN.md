@@ -61,7 +61,7 @@ negative-test inputs.
 
 ### Expected files
 
-- Add `test/resolver_sim/support/integrity_fixtures.clj` *(pre-extraction path; not in this checkout)*, or extend the
+- Add `test/resolver_sim/support/integrity_fixtures.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*, or extend the
   repository's existing shared test support if one is already established.
 - Reuse existing canonical hashing APIs; do not add a second serialization or
   hash implementation.
@@ -102,7 +102,7 @@ persisted content as runnable.
 - Update `framework/src/resolver_sim/run/bundle_root.clj`
 - Update `framework/src/resolver_sim/run/criteria.clj`
 - Update `framework/test/resolver_sim/run/bundle_root_test.clj`
-- Add/extend `test/resolver_sim/run/criteria_test.clj` *(pre-extraction path; not in this checkout)* if that namespace exists
+- Add/extend `test/resolver_sim/run/criteria_test.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* if that namespace exists
 
 ### Design decisions
 
@@ -158,17 +158,17 @@ Every payload mutation causes `:runnable? false` with a stable error code.
 ### Problem
 
 `authenticated-related-claims?` in
-`protocols_src/resolver_sim/protocols/sew/related_claims.clj` *(pre-extraction path; not in this checkout)* checks mutable
+`protocols_src/resolver_sim/protocols/sew/related_claims.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* checks mutable
 assurance labels but does not recompute the relationship hash or validate the
 claimed provenance/address binding.
 
 ### Expected files
 
-- Update `protocols_src/resolver_sim/protocols/sew/related_claims.clj` *(pre-extraction path; not in this checkout)*
-- Update `protocols_src/test/resolver_sim/protocols/sew/related_claims_test.clj` *(pre-extraction path; not in this checkout)*
+- Update `protocols_src/resolver_sim/protocols/sew/related_claims.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*
+- Update `protocols_src/test/resolver_sim/protocols/sew/related_claims_test.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)*
 - Review direct callers of related-claims authentication
-- Review `protocols_src/resolver_sim/protocols/sew/resolution.clj` *(pre-extraction path; not in this checkout)* and
-  `protocols_src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* for the documented
+- Review `protocols_src/resolver_sim/protocols/sew/resolution.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* and
+  `protocols_src/resolver_sim/protocols/sew/accounting.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* for the documented
   lower-level provenance boundary
 
 ### Design decisions

@@ -1,5 +1,7 @@
 # SPEDS Production-Readiness Plan
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Current State
 
 **10 source namespaces** (1,778 lines), **2 test files** (7 tests), **17 notebooks**, **3 scripts**.
@@ -21,7 +23,7 @@
 
 1. **`story_data.clj:9-11`** — fully-qualified calls use `resolver_sim.notebooks.speds.data/...` (doesn't exist; should be `resolver-sim.notebook-support.speds.data/...`). Will throw `ClassNotFoundException` when `build-story-data` is called.
 2. **Makefile `speds-check`, `speds-issues`, `speds-findings`** — script paths reference `scripts/` but files are at `scripts/scenarios/`. `speds-findings` runs the issues script (wrong target).
-3. **Consistency check script** — hardcoded path `src/resolver_sim/notebooks/speds/story.clj` (doesn't exist; should be `notebook_support/speds/story.clj`).
+3. **Consistency check script** — hardcoded path `src/resolver_sim/notebooks/speds/story.clj` *(pre-extraction path; not in this checkout)* (doesn't exist; should be `notebook_support/speds/story.clj`).
 4. **No SPEDS tests in any `bb test:*` target** — tests exist but can't be run through the standard pipeline.
 
 ---
@@ -53,7 +55,7 @@
 | # | Item | Effort | Depends On |
 |---|------|--------|------------|
 | 5 | **Silent-swallow audit** — `data.clj` loaders catch *all* exceptions and return nil/[] with no logging. Replace with structured error reporting: at minimum `log/warn` on failures, optionally return `{:error msg :data {}}` or use `ex-info` for recoverable failures. | 1–2 h | — |
-| 6 | **Schema validation for output artifacts** — define Malli schemas for findings bundle (`speds.findings.v1`) and issues bundle (`speds-issues-v1`). Validate on write. Add schema files under `schemas/speds/`. | 2–3 h | — |
+| 6 | **Schema validation for output artifacts** — define Malli schemas for findings bundle (`speds.findings.v1`) and issues bundle (`speds-issues-v1`). Validate on write. Add schema files under `schemas/speds/` *(pre-extraction path; not in this checkout)*. | 2–3 h | — |
 | 7 | **Nil/edge-case hardening** — audit all public functions in `findings.clj`, `issues.clj`, `story.clj` for nil input handling. Add `when-let`, `some->`, or early returns. | 1 h | — |
 | 8 | **Script robustness** — add exit codes, basic arg validation, and `try/catch` with `(System/exit 1)` to the 3 scripts. | 1 h | — |
 | 9 | **`config.clj` profile loading** — replace load-time side-effect `(def profile (active-profile))` with a zero-arg function `(profile)` so environment changes are reflected without restart. | 15 min | — |
@@ -69,7 +71,7 @@
 |---|------|--------|------------|
 | 11 | **Test the remaining 8 namespaces** — add test coverage for `speds.core` (renderer smoke tests with valid/nil/missing args), `speds.data` (loaders with missing files, corrupt JSON, empty results), `speds.semantics` (purpose mappings), `speds.config` (profile resolution). Target: basic smoke tests, not exhaustive. | 4–6 h | P1#5 |
 | 12 | **Add error-path tests** — corrupt files, missing directories, nil inputs, edge-case scenarios (zero scenarios, no traces, no golden reports). | 2–3 h | P1#5, #7 |
-| 13 | **Path consolidation** — move hardcoded paths in `findings.clj:14`, `issues.clj:16` to use `config/artifact-paths`. Remove duplication with `evcfg/artifact-path`. | 1 h | — |
+| 13 | **Path consolidation** — move hardcoded paths in `findings.clj:14`, `issues.clj:16` to use `config/artifact-paths` *(pre-extraction path; not in this checkout)*. Remove duplication with `evcfg/artifact-path`. | 1 h | — |
 | 14 | **Deprecation cleanup** — remove `:definitions_hash` (underscore form) from findings bundle if migration period is over, or document the sunset date. | 30 min | — |
 | 15 | **Add SPEDS tests to CI** — include `bb test:speds` in `bb validate` or the CI pipeline config. | 15 min | P0#4 |
 | 16 | **Report writer tests** — add round-trip tests for `save-findings!`/`load-findings` and `save-issues!`/`load-issues` using temp dirs. | 1 h | — |

@@ -20,7 +20,7 @@ candidate artifacts and handoffs remain preserved as historical records.
 
 The source lock contains 931 sorted file identities and includes the new PRF
 authority-continuity follow-up patch. It also refreshes the digest for
-`src/resolver_sim/shortfall/allocation_binding.clj`, which had diverged from the
+`framework/src/resolver_sim/shortfall/allocation_binding.clj`, which had diverged from the
 previous lock. The PRF patch rechecks authority-state continuity when sealing
 genesis and binds statement admission to the configuration executor's chain
 instance at construction and admission. The canonical protocol-genesis,

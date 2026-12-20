@@ -1,5 +1,7 @@
 # G9c / G10a — Clean-Room Verifier Challenge
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 An independent implementer builds a conforming verifier from the normative
 specification and the public corpus, without importing PRF execution code.
 
@@ -104,7 +106,7 @@ Submit:
 
 A verifier can overfit the public corpus.  Until submission, a small **private
 holdout set** is maintained out of band (see the holdout cases listed in
-`docs/conformance/ASSURANCE_PLAN.md`).  Passing the public corpus demonstrates
+`docs/conformance/ASSURANCE_PLAN.md` *(pre-extraction path; not in this checkout)*).  Passing the public corpus demonstrates
 conformance work; passing the holdout corpus demonstrates that the
 specification, not the cases, was understood.  The holdout set is excluded from
 the public corpus root and from the release artifact.

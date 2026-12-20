@@ -1,5 +1,7 @@
 # PRF / Sew technical review guide
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Scope
 
 This packet presents the canonical Protocol Robustness Framework (PRF) execution
@@ -33,7 +35,7 @@ verify-benchmark --run-root <completed-root>
 ```
 
 Each is invoked as `java -jar prf-runner-sew-0.1.0-uber.jar -m resolver-sim.cli.main
-<command> [args]`. The packet's `bin/verify-review-packet.sh` runs them for you.
+<command> [args]`. The packet's `bin/verify-review-packet.sh` *(pre-extraction path; not in this checkout)* runs them for you.
 
 
 ## Ownership boundary
@@ -296,7 +298,7 @@ spanning four suites:
 | ef-review-v1 | 5 | EF review scenarios (see review corpus) |
 
 Each trace is assigned a concrete destination path in the Solidity repo
-(`test/foundry/traces/v2/`) and verified by `bb trace:solidity:verify`.
+(`test/foundry/traces/v2/` *(pre-extraction path; not in this checkout)*) and verified by `bb trace:solidity:verify`.
 
 ## Limits and maturity
 

@@ -1,5 +1,7 @@
 # Build reference
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## JAR Variants
 
 | JAR | Contents | Entry point | Use case |
@@ -23,7 +25,7 @@ Outputs are `target/prf.jar`, `target/prf-runnable.jar`, and
 `prf.jar` is a library and must not be invoked with `java -jar`. The runnable
 variants carry the CLI `Main-Class` contract. The Sew variant resolves its
 protocol implementation from the immutable `:with-sew` dependency set rather
-than from an in-repository `protocols_src/resolver_sim/protocols/sew` tree.
+than from an in-repository `protocols_src/resolver_sim/protocols/sew` *(pre-extraction path; not in this checkout)* tree.
 
 ## Portable Usage
 
@@ -69,7 +71,7 @@ Classpath resource paths used for JAR portability:
 The scenario directory `*scenario-dir*` defaults to `evaluation/scenarios/edn` (bare
 filesystem path). The `evaluation/scenarios/` directory is included in `:paths` and in
 the JAR build (`scripts/build.clj`), so the same set of files serves both
-development and packaged use — no separate `resources/scenarios/` copy
+development and packaged use — no separate `resources/scenarios/` *(pre-extraction path; not in this checkout)* copy
 is needed.
 
 External paths use `file:` prefix or bare filesystem paths. The resolution

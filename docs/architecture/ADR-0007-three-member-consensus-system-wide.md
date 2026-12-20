@@ -1,5 +1,7 @@
 # ADR-0007: Three-Member Consensus System-Wide
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: Proposed
 Date: 2026-08-05
 Scope: a single canonical three-member decision standard for genuine
@@ -75,7 +77,7 @@ Rationale:
 
 - The benchmark model (`researcher_force_authorisation.clj` +
   `force_authorisation_policy.clj`) and the legacy
-  `evidence/force_authorisation.clj` +
+  `evidence/force_authorisation.clj` *(pre-extraction path; not in this checkout)* +
   `assurance/force_authorisation.clj` world commit different semantics,
   lifecycle states, scope definitions, and consumption evidence. They cannot
   be merged by routing alone.

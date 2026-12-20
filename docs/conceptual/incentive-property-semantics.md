@@ -1,5 +1,7 @@
 # Incentive Property — Concept Ownership / Coverage Matrix
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Status:** Ownership and coverage audit for the incentive-property layer.
 
 This document maps every **implemented** incentive-relevant property (mechanism
@@ -33,7 +35,7 @@ Each row records four orthogonal dimensions so that future audits are easier:
 | Column | Meaning |
 |--------|---------|
 | **kind** | `mechanism-property` (a proposition the mechanism is asserted to satisfy) vs `equilibrium-concept` (a solution concept used to analyse incentive properties) |
-| **semantic owner** | The concept that defines the proposition's meaning. `framework/incentive` is the umbrella / explanatory home; it is **not** claimed as the canonical owner of equilibrium concepts. `[unresolved]` marks an explicit, unresolved cell. |
+| **semantic owner** | The concept that defines the proposition's meaning. `framework/incentive` *(pre-extraction path; not in this checkout)* is the umbrella / explanatory home; it is **not** claimed as the canonical owner of equilibrium concepts. `[unresolved]` marks an explicit, unresolved cell. |
 | **implemented evaluator** | The predicate/validator actually dispatched (`check-…`), i.e. the `:property` keyword the evaluator is registered under. |
 | **alias-of** | When set, the row shares the underlying predicate with another concept and must label results with its own keyword. |
 
@@ -55,7 +57,7 @@ silently passes.
    used to test it.** A check whose technique is "algebraic conservation" is not
    therefore owned by `:concept/conservation` unless that concept defines the
    full end-to-end invariant the check implements.
-2. **`framework/incentive` is the umbrella explanatory concept / semantic home**
+2. **`framework/incentive` *(pre-extraction path; not in this checkout)* is the umbrella explanatory concept / semantic home**
    for incentive properties. It is **not** asserted as the canonical owner of
    equilibrium concepts (dominant strategy, Nash, SPE, …); those are solution
    concepts used to *analyse* incentive properties and are recorded as such.
@@ -71,10 +73,10 @@ silently passes.
 
 | Property | kind | semantic owner | wired? | implemented? | evaluator |
 |----------|------|----------------|--------|--------------|-----------|
-| `incentive-compatibility` | mechanism-property | `framework/incentive-compatibility` | yes | yes | `check-incentive-compatibility` |
-| `individual-rationality` | mechanism-property | `framework/incentive` (umbrella) | yes | yes | `check-individual-rationality` |
-| `collusion-resistance` | mechanism-property | `framework/incentive` (umbrella) | yes | yes | `check-collusion-resistance` |
-| `sybil-resistance` | mechanism-property | `framework/incentive` (umbrella) | yes | yes | `check-sybil-resistance` |
+| `incentive-compatibility` | mechanism-property | `framework/incentive-compatibility` *(pre-extraction path; not in this checkout)* | yes | yes | `check-incentive-compatibility` |
+| `individual-rationality` | mechanism-property | `framework/incentive` *(pre-extraction path; not in this checkout)* (umbrella) | yes | yes | `check-individual-rationality` |
+| `collusion-resistance` | mechanism-property | `framework/incentive` *(pre-extraction path; not in this checkout)* (umbrella) | yes | yes | `check-collusion-resistance` |
+| `sybil-resistance` | mechanism-property | `framework/incentive` *(pre-extraction path; not in this checkout)* (umbrella) | yes | yes | `check-sybil-resistance` |
 | `budget-balance` | mechanism-property | `concept/conservation` | yes | yes | `check-budget-balance` |
 | `budget-balance-detailed` | mechanism-property | `concept/conservation` | yes | yes | `check-budget-balance-detailed` |
 | `stake-flow-conservation` | mechanism-property | `concept/conservation` | yes | yes | `check-stake-flow-conservation` |
@@ -83,9 +85,9 @@ silently passes.
 | `force-refund-path-integrity` | mechanism-property | **[unresolved]** | yes | yes | `check-force-refund-path-integrity` |
 | `force-reversal-path-integrity` | mechanism-property | **[unresolved]** | yes | yes | `check-force-reversal-path-integrity` |
 | `pending-lifecycle-integrity` | mechanism-property | **[unresolved]** | yes | yes | `check-pending-lifecycle-integrity` |
-| `coalition-aggregate-payoff` | mechanism-property | `framework/incentive` (umbrella) | **no** | yes | `coalition-aggregate-payoff` (multi-epoch helper) |
-| `grim-trigger-stability` | mechanism-property | `framework/incentive` (umbrella) | **no** | yes | `evaluate-grim-trigger-stability` (multi-epoch) |
-| `incentive-margin` | mechanism-property | `framework/incentive` (umbrella) | **yes** | yes | `incentive-margin` (terminal-payoff helper, included in observe payload by check-incentive-compatibility) |
+| `coalition-aggregate-payoff` | mechanism-property | `framework/incentive` *(pre-extraction path; not in this checkout)* (umbrella) | **no** | yes | `coalition-aggregate-payoff` (multi-epoch helper) |
+| `grim-trigger-stability` | mechanism-property | `framework/incentive` *(pre-extraction path; not in this checkout)* (umbrella) | **no** | yes | `evaluate-grim-trigger-stability` (multi-epoch) |
+| `incentive-margin` | mechanism-property | `framework/incentive` *(pre-extraction path; not in this checkout)* (umbrella) | **yes** | yes | `incentive-margin` (terminal-payoff helper, included in observe payload by check-incentive-compatibility) |
 
 ### Semantics (pass / inconclusive / fail / not-applicable)
 
@@ -123,26 +125,26 @@ statement that `:concept/conservation` covers them, is the required resolution.)
 ## Equilibrium / Solution Concepts
 
 The following are **solution concepts used to analyse incentive properties**.
-Their **semantic home** is `framework/incentive` as umbrella explanatory concept;
+Their **semantic home** is `framework/incentive` *(pre-extraction path; not in this checkout)* as umbrella explanatory concept;
 this is **not** a claim that SPE/Nash/dominant-strategy are themselves incentive
 properties owned by that concept.
 
 | Concept | kind | semantic owner | wired? | implemented? | evaluator | alias-of |
 |---------|------|----------------|--------|--------------|-----------|----------|
-| `dominant-strategy-equilibrium` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-dominant-strategy-equilibrium` | — |
-| `empirical-strategy-dominance` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-dominant-strategy-equilibrium` | `dominant-strategy-equilibrium` |
-| `nash-equilibrium` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-nash-equilibrium` | — |
-| `bounded-nash-diagnostic` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-nash-equilibrium` | `nash-equilibrium` |
-| `bayesian-nash-equilibrium` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes (always `:inconclusive`) | `check-bayesian-nash-equilibrium` | — |
-| `subgame-perfect-equilibrium` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-subgame-perfect-equilibrium` | — |
-| `trace-conditioned-epsilon-spe` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-subgame-perfect-equilibrium` | `subgame-perfect-equilibrium` |
-| `bounded-public-state-epsilon-spe` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-bounded-public-state-epsilon-spe` | — |
-| `bounded-backward-induction-spe` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-bounded-backward-induction-spe` | — |
-| `resolver-reputation-spe` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-resolver-reputation-spe` | — |
-| `resolver-reputation-profile-matrix` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-resolver-reputation-profile-matrix` | — |
-| `cancellation-dominance` | equilibrium-concept | `framework/incentive` (semantic home) | yes | yes | `check-cancellation-dominance` | — |
-| `folk-theorem-cooperation-region` | equilibrium-concept | `framework/incentive` (semantic home) | **no** | yes | `evaluate-grim-trigger-deterrence` (multi-epoch; **deprecated** alias of `repeated-game/grim-trigger-deterrence`) | — |
-| `repeated-game/grim-trigger-deterrence` | equilibrium-concept | `framework/incentive` (semantic home) | **no** | yes | `evaluate-grim-trigger-deterrence` (multi-epoch) | — |
+| `dominant-strategy-equilibrium` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-dominant-strategy-equilibrium` | — |
+| `empirical-strategy-dominance` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-dominant-strategy-equilibrium` | `dominant-strategy-equilibrium` |
+| `nash-equilibrium` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-nash-equilibrium` | — |
+| `bounded-nash-diagnostic` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-nash-equilibrium` | `nash-equilibrium` |
+| `bayesian-nash-equilibrium` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes (always `:inconclusive`) | `check-bayesian-nash-equilibrium` | — |
+| `subgame-perfect-equilibrium` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-subgame-perfect-equilibrium` | — |
+| `trace-conditioned-epsilon-spe` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-subgame-perfect-equilibrium` | `subgame-perfect-equilibrium` |
+| `bounded-public-state-epsilon-spe` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-bounded-public-state-epsilon-spe` | — |
+| `bounded-backward-induction-spe` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-bounded-backward-induction-spe` | — |
+| `resolver-reputation-spe` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-resolver-reputation-spe` | — |
+| `resolver-reputation-profile-matrix` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-resolver-reputation-profile-matrix` | — |
+| `cancellation-dominance` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | yes | yes | `check-cancellation-dominance` | — |
+| `folk-theorem-cooperation-region` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | **no** | yes | `evaluate-grim-trigger-deterrence` (multi-epoch; **deprecated** alias of `repeated-game/grim-trigger-deterrence`) | — |
+| `repeated-game/grim-trigger-deterrence` | equilibrium-concept | `framework/incentive` *(pre-extraction path; not in this checkout)* (semantic home) | **no** | yes | `evaluate-grim-trigger-deterrence` (multi-epoch) | — |
 
 ### Semantics (pass / inconclusive / fail)
 
@@ -267,10 +269,10 @@ to inconclusive/unsupported rather than silently passing.
 - **Catalog drift fixed** — removed the duplicate `:trace-conditioned-epsilon-spe`
   entry; added `:catalogued?` / `:wired?` / `:implemented?` / `:alias-of` metadata to
   every catalog entry; corrected `budget-balance` source to `:sew`.
-- **New concept** — `framework/incentive-compatibility` created as the semantic owner
+- **New concept** — `framework/incentive-compatibility` *(pre-extraction path; not in this checkout)* created as the semantic owner
   of the `:incentive-compatibility` property and the
   `:outcomes/incentive-compatibility-root` projection, resolving the previously
-  dangling reference in `framework/incentive.edn`.
+  dangling reference in `framework/incentive.edn` *(pre-extraction path; not in this checkout)*.
 - **Explicitly unresolved** — `force-refund-path-integrity`,
   `force-reversal-path-integrity`, `pending-lifecycle-integrity` marked `[unresolved]`
   rather than forced into `:concept/conservation`.

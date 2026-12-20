@@ -1,5 +1,7 @@
 # PostgreSQL Admission Store — Operations
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 The authoritative resubmission admission store is backed by PostgreSQL. This
 document describes local development, migrations, the transaction/locking
 model, multi-instance assumptions, deployment ordering, backup/recovery policy,
@@ -50,7 +52,7 @@ bb postgres:migrate             # apply forward-only migrations (idempotent)
 
 Configuration is injected via environment variables (defaults are loopback dev
 values). Copy `tooling/config/compose.postgres.env.example` to an untracked
-`tooling/config/compose.postgres.env` and override with
+`tooling/config/compose.postgres.env` *(pre-extraction path; not in this checkout)* and override with
 `docker compose --env-file tooling/config/compose.postgres.env`. Never commit real
 credentials.
 

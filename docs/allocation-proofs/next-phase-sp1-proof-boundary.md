@@ -1,5 +1,7 @@
 # Next phase: real SP1 proving + local Solidity verification
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Scope
 
 The next phase qualifies SP1 proof generation and local on-chain proof
@@ -57,9 +59,9 @@ depend on its shared `allocation-kernel` core. The next phase:
    kernel entry point with `sp1_main!`, and commits the same public values.
 2. Replaces the mock prover in `allocation-sp1-host` with the real SP1
    `ProverClient`.
-3. Adds `scripts/prove.sh` that produces a Groth16/PLONK proof and the generated
+3. Adds `scripts/prove.sh` *(pre-extraction path; not in this checkout)* that produces a Groth16/PLONK proof and the generated
    verifier contract.
-4. Adds `contracts/test/SP1AllocationProofVerifier.t.sol` gating proof
+4. Adds `contracts/test/SP1AllocationProofVerifier.t.sol` *(pre-extraction path; not in this checkout)* gating proof
    verification, replacing `MockAllocationProofVerifier` in the verification
    path.
 5. Extends `scripts/conformance/conformance.sh` with the third equality (SP1 guest public

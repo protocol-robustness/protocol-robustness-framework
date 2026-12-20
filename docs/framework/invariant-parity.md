@@ -1,9 +1,11 @@
 # Invariant Parity: Sew Protocol
 
-This document maps the Clojure-based simulation invariants (defined in `src/resolver_sim/protocols/sew/invariants.clj`) to their equivalent testing implementations in Foundry.
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
+This document maps the Clojure-based simulation invariants (defined in `src/resolver_sim/protocols/sew/invariants.clj` *(pre-extraction path; not in this checkout)*) to their equivalent testing implementations in Foundry.
 
 For Reference Validation v1 **evidence** invariant IDs (claim layer), see
-`docs/protocol/evidence-invariant-mapping.md`.
+`docs/protocol/evidence-invariant-mapping.md` *(pre-extraction path; not in this checkout)*.
 
 | Simulation Invariant ID | Foundry/Solidity Test Equivalent | Status |
 | :--- | :--- | :--- |

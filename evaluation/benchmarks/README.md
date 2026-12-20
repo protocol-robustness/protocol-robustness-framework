@@ -1,5 +1,7 @@
 # Benchmarks
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../../docs/research/REPOSITORY_LAYOUT.md`](../../docs/research/REPOSITORY_LAYOUT.md); current pins: [`../../docs/research/EXTRACTED_REPOSITORIES.md`](../../docs/research/EXTRACTED_REPOSITORIES.md); open gaps: [`../../docs/research/DOCUMENTATION_GAP_REGISTER.md`](../../docs/research/DOCUMENTATION_GAP_REGISTER.md).
+
 This directory is the canonical source for benchmark definitions, registries,
 packs, scenarios, scoring policies, runner configuration, and public-claims.
 
@@ -151,7 +153,7 @@ benchmarks/
 All files in this tree are maintained (canonical, intentionally committed).
 
 Generated run artefacts (benchmark projections, execution logs) previously at
-`benchmarks/outputs/` are written to `results/benchmarks/`. `results/` is
+`benchmarks/outputs/` are written to `results/benchmarks/` *(pre-extraction path; not in this checkout)*. `results/` is
 **git-ignored** (`results/` in `.gitignore`), so these are local, transient
 outputs — they are **not** committed, tracked, or authoritative. If a specific
 run should become a reference output or admitted evidence, it must be exported,

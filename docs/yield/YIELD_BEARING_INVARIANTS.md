@@ -1,8 +1,10 @@
 # Yield-Bearing Asset Invariants
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 > **Ownership note.** The portable yield runtime lives in `yield_runtime_src`.
 > Sew-specific invariant integration is owned by the external Sew package and
-> selected through `:with-sew`. The `src/resolver_sim/protocols/sew/...` path
+> selected through `:with-sew`. The `src/resolver_sim/protocols/sew/` *(pre-extraction path; not in this checkout)*... path
 > below is historical.
 
 Yield-bearing scenarios extend the Sew protocol invariants with yield-specific

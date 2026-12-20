@@ -1,5 +1,7 @@
 # PRO-95 Base Sepolia demonstration package
 
+> **Path note (2026-12-20).** Paths marked *pre-extraction path; not in this checkout* no longer exist here, and other paths may predate the repository split. Current layout: [`../../../docs/research/REPOSITORY_LAYOUT.md`](../../../docs/research/REPOSITORY_LAYOUT.md); current pins: [`../../../docs/research/EXTRACTED_REPOSITORIES.md`](../../../docs/research/EXTRACTED_REPOSITORIES.md); open gaps: [`../../../docs/research/DOCUMENTATION_GAP_REGISTER.md`](../../../docs/research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Demonstration only. Not a pre-mainnet release.** This package demonstrates
 the Stage B signed-input adapter using synthetic requests and generated demo
 keys. It does not establish production source authenticity or completeness,
@@ -70,12 +72,12 @@ authority separation. A read-only token/source observation at block
 `50091313`, hash
 `0x6f025c552b5df58108ae1bd753a511d3f87c0804005abcf948a2e0541816334c`,
 is retained in `protocol-deployments` at
-`config/pro-95-base-sepolia-demo/observations/usdc-read-only-20261025.json`.
+`config/pro-95-base-sepolia-demo/observations/usdc-read-only-20261025.json` *(pre-extraction path; not in this checkout)*.
 A separate balance preflight at block `50204763`, hash
 `0x0472d6d8d50c6e5b6f9370340ec2c0a197c154df69165a0238a97bd387e2d4c8`,
 found zero deployer ETH, zero payer USDC and nonce zero at both queried RPCs;
 allowance was not observed. Its raw request/response artifact is
-`config/pro-95-base-sepolia-demo/observations/usdc-funding-preflight-20261025-50204763.json`
+`config/pro-95-base-sepolia-demo/observations/usdc-funding-preflight-20261025-50204763.json` *(pre-extraction path; not in this checkout)*
 (SHA-256 `b9889d3d187a9a0d09d0a358261d76089138e698d0e611b1a4b76d1e825b90fc`).
 Both records are read-only observations, not independent trust or finality
 evidence. The older single-provider preflight remains available at

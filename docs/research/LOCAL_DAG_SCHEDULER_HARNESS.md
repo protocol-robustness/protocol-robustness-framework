@@ -1374,4 +1374,4 @@ same-implementation reproduction with canonical input, source-bound implementati
 identity, structured output, post-execution comparison and generic forensic linkage.
 The affine qualification semantics remain frozen. See
 [the candidate audit and evidence boundaries](REAL_ENGINE_REPRODUCTION.md) and
-`resources/research/interaction-reproduction.edn` for the recorded real-engine fixture.
+`framework/resources/research/interaction-reproduction.edn` for the recorded real-engine fixture.

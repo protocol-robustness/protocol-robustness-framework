@@ -1,5 +1,7 @@
 # Fair end-to-end allocation provability — architectural contract
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Status:** architectural contract for `:claim/pro-rata-fairness-end-to-end`.
 
 This is the contract that governs moving fair pro-rata allocation from
@@ -22,7 +24,7 @@ fill ratio within rounding tolerance, validated via evidence-root
 verifiability, invariant compliance, and complete allocation reporting.
 
 The claim is declared in
-`src/resolver_sim/benchmark/strategic_claim_validation.clj` and evaluated by
+`framework/src/resolver_sim/benchmark/strategic_claim_validation.clj` and evaluated by
 closed-form checks in `yield_runtime_src/resolver_sim/yield/partial_fill.clj`. Until the
 provability path (Change 5, below) is green, a claim `:pass` remains
 evidence-scoped post-hoc validation — its
@@ -147,12 +149,12 @@ churn.
 now registered (domain tags `ALLOCATION_ACTIVATION_V1` +
 `ALLOCATION_ACTIVATION_POLICY_V1`) together with its producer and verifier:
 
-- **`src/resolver_sim/allocation/activation.clj`** — `build-receipt` produces
+- **`framework/src/resolver_sim/allocation/activation.clj`** — `build-receipt` produces
   `:activated` receipts for passing proofs and `:prohibited` receipts (binding
   the rejection classification) for rejected proofs;
   `valid-activated-receipt?` is the authorization boundary: a receipt is valid
   only when activated, the proof was passing, and the root recomputes.
-- **Acceptance test** (`test/resolver_sim/allocation/activation_test.clj`):
+- **Acceptance test** (`framework/test/resolver_sim/allocation/activation_test.clj`):
   mutates a genuinely produced kernel proof so verification rejects it, then
   demonstrates the activation path cannot emit/accept a valid receipt — and a
   forged `:activated` status on a rejected proof's receipt is still invalid
@@ -160,14 +162,14 @@ now registered (domain tags `ALLOCATION_ACTIVATION_V1` +
 
 This follows the `realised-parameter-set-root` lesson in reverse: the receipt
 entered the production contract *with* its producer and verifier, not before.
-The Solidity coordinator (`contracts/allocation/AllocationCoordinator.sol`)
+The Solidity coordinator (`contracts/allocation/AllocationCoordinator.sol` *(pre-extraction path; not in this checkout)*)
 remains the on-chain activation gate; wiring it to this receipt is out of scope
 until proof verification is green.
 
 This mirrors the existing distinction enforced elsewhere in the codebase
 between a *decision being computed* and a *decision authorizing an
 irreversible effect*. The Solidity coordinator
-(`contracts/allocation/AllocationCoordinator.sol`) remains the activation gate
+(`contracts/allocation/AllocationCoordinator.sol` *(pre-extraction path; not in this checkout)*) remains the activation gate
 and is out of scope until this receipt exists.
 
 ---
@@ -206,7 +208,7 @@ usable by any future client besides agent-c.
 
 The statement is **implemented and reachable on the producer side**:
 
-- `src/resolver_sim/allocation/realized_statement.clj` — the
+- `framework/src/resolver_sim/allocation/realized_statement.clj` — the
   `realized-allocation-statement.v1` builder: computes the six roots
   (allocation-context, request-set, allocation-policy, realized-results,
   fail-action-policy, round-lifecycle), commits the statement root under

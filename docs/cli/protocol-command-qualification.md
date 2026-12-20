@@ -1,5 +1,7 @@
 # Command implementation qualification — 2026-10-18
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 This records command-interface checks for the existing workloads. It does not
 promote allocator, coprocessor, proof or deployment release qualification.
 
@@ -138,7 +140,7 @@ one error:
   before treating that suite as green; no economic rule was changed here.
 - `proof-admission-test/issuer-derives-and-signs-only-verified-bundle-identity`
   reads an absent, untracked artifact at
-  `results/allocation/a-vs-b-plus-c/realized-statement/sp1-proof-artifact.json`.
+  `results/allocation/a-vs-b-plus-c/realized-statement/sp1-proof-artifact.json` *(pre-extraction path; not in this checkout)*.
   Restore its appropriately qualified fixture or make the test self-contained.
   No replacement was substituted for that missing integration fixture.
 

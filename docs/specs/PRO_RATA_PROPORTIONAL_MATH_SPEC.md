@@ -1,5 +1,7 @@
 # Pro-Rata / Proportional Allocation Mathematical Specification and Verification
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 This document presents the formal mathematical specification, proofs of key invariants, and implementation verification steps for the canonical pro-rata / proportional allocation function (`largest-remainder-alloc`) in the simulation and settlement engine.
 
 ## 1. The Pro-Rata Allocation Problem
@@ -179,7 +181,7 @@ evidence envelope hash:
 ### 5.3 Slash Pro-Rata Evidence
 
 Built by `build-prorata-slash-evidence` in
-`protocols_src/.../evidence/slashing.clj` (line 174). Produces both the
+`protocols_src/.../evidence/slashing.clj` *(pre-extraction path; not in this checkout)* (line 174). Produces both the
 evidence record and the allocation result artifact in a single call.
 
 Evidence linking model (fraud slash chain):

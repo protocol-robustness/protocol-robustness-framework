@@ -1,5 +1,7 @@
 # Forensic Bundle Workflow
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 The forensic bundle workflow produces scenario-execution bundles with recorded
 inputs, provenance, self-hashes, optional signatures, and verification tools.
 These properties support reproducibility and tamper detection; they do not by
@@ -329,6 +331,6 @@ semantically parsed (Phase A — inventory only).
 - `docs/forensic/FORENSIC_PREFLIGHT_SPEC_V1.md`
 - `docs/forensic/FORENSIC_HARDENING.md`
 - `docs/forensic/PRODUCTION_GAPS.md`
-- `docs/RUN_REQUEST_SPEC_V1.md`
-- `docs/RUN_BUNDLE_ROOT_SPEC_V1.md`
-- `docs/RUN_OVERVIEW_SPEC_V1.md`
+- `docs/RUN_REQUEST_SPEC_V1.md` *(pre-extraction path; not in this checkout)*
+- `docs/RUN_BUNDLE_ROOT_SPEC_V1.md` *(pre-extraction path; not in this checkout)*
+- `docs/RUN_OVERVIEW_SPEC_V1.md` *(pre-extraction path; not in this checkout)*

@@ -1,5 +1,7 @@
 # Pro-rata repository ownership map
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); open gaps: [`DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 > **Pin note.** This is a point-in-time ownership inventory. For current
 > immutable revisions, use
 > [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md), `deps.edn`, and
@@ -19,8 +21,8 @@ and follow-up work; it does not authorize changing canonical identities.
 | `pro-rata/contract-source/` | Independent Clojure reference implementation for allocation plus effect/state/transition projections | Independent conformance/reference code. It is not the extracted allocator implementation. Keep it independent while it is the oracle; later package it with the relevant frozen vectors or replace it only after equivalent independent conformance exists. |
 | `pro-rata/contract-tests/` | Tests and runner for the independent contract implementation | PRF conformance integration for now; likely co-locate with the reference contract material when that boundary is resolved. |
 | `framework/src/resolver_sim/pro_rata/` | PRF host integration, execution/progress, protocol application, evidence, policy, EVM, assurance, evaluation, and publication code | PRF. This directory is intentionally broader than the portable allocation package and should not move wholesale. Separate sub-boundaries only where a consumer exists and ownership is explicit. |
-| `test/resolver_sim/pro_rata/` | PRF integration, protocol, EVM, assurance, evidence, and package parity tests | PRF. Portable allocator tests belong in its repo; tests that exercise PRF adapters and downstream contracts remain here. |
-| `resources/test-vectors/pro-rata/`, `test/fixtures/pro-rata/`, `data/fixtures/pro-rata/` | PRF policy/application/evidence fixtures and vectors | PRF unless a vector is normative for the portable allocation API. Normative allocation vectors should have one owner and be consumed by pinned revision. |
+| `test/resolver_sim/pro_rata/` *(pre-extraction path; not in this checkout)* | PRF integration, protocol, EVM, assurance, evidence, and package parity tests | PRF. Portable allocator tests belong in its repo; tests that exercise PRF adapters and downstream contracts remain here. |
+| `resources/test-vectors/pro-rata/` *(pre-extraction path; not in this checkout)*, `test/fixtures/pro-rata/` *(pre-extraction path; not in this checkout)*, `data/fixtures/pro-rata/` *(pre-extraction path; not in this checkout)* | PRF policy/application/evidence fixtures and vectors | PRF unless a vector is normative for the portable allocation API. Normative allocation vectors should have one owner and be consumed by pinned revision. |
 | `profiles/pro-rata*.edn`, `profiles/components.edn`, `scripts/profile_view.clj` | PRF source composition profiles and generator | PRF. These profiles select framework, Sew, bounty, runtime, and verifier components. They are not allocation-library profiles. |
 | `pro-rata/evm-v2-conformance/`, `examples/assured-operations/pro-rata-conformance/` | EVM V2 conformance inputs and assurance integration | PRF / EVM and assurance boundaries. Do not move into the portable allocation package based on shared terminology. |
 | `examples/use-cases/pro-rata-allocation/`, `evaluation/scenarios/`, external `prf-notebooks` | PRF demos and applied scenarios | PRF examples/scenarios and the external notebook repository. They should consume the extracted package through pinned dependencies where they use portable allocation. |

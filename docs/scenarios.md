@@ -1,5 +1,7 @@
 # Scenarios and Evaluation Inputs
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`research/REPOSITORY_LAYOUT.md`](research/REPOSITORY_LAYOUT.md); current pins: [`research/EXTRACTED_REPOSITORIES.md`](research/EXTRACTED_REPOSITORIES.md); open gaps: [`research/DOCUMENTATION_GAP_REGISTER.md`](research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Status:** Canonical navigation for PRF-owned scenarios, suites, benchmarks,
 and their evidence classification. The former Sew S01–S23 index and F1–F12
 failure-mode narratives are archived at
@@ -21,7 +23,7 @@ inputs from protocol-owned scenario packages:
 
 The `scenarios/` path at the repository root is a compatibility symlink to
 `evaluation/scenarios/`. Protocol-specific source no longer lives under
-`protocols_src/resolver_sim/protocols/sew/`; that source was extracted.
+`protocols_src/resolver_sim/protocols/sew/` *(pre-extraction path; not in this checkout)*; that source was extracted.
 
 Do not infer that a scenario file is runnable merely because it is present.
 Resolve the applicable protocol, suite, benchmark, and verification profile

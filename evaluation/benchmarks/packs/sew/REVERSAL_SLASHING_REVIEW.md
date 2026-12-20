@@ -5,7 +5,7 @@
 [`sew/reversal-slashing-v1`](reversal-slashing-v1.edn) is the canonical
 executable benchmark for Sew reversal-reviewer slashing. Its registered suite
 is `:suite/sew-reversal-slashing-v1`; the authoritative scenario list is in
-[`src/resolver_sim/scenario/suites.clj`](../../../src/resolver_sim/scenario/suites.clj).
+[`framework/src/resolver_sim/scenario/suites.clj`](../../../src/resolver_sim/scenario/suites.clj).
 
 The benchmark evaluates simulator behavior. It does not by itself establish a
 production guarantee. Treat a claim as demonstrated only when a completed,
@@ -43,7 +43,7 @@ The same mapping is machine-readable in the benchmark manifest under
 ## What the benchmark checks
 
 The registered benchmark claims resolve to benchmark-scoped evaluators in
-[`src/resolver_sim/benchmark/claims.clj`](../../../src/resolver_sim/benchmark/claims.clj).
+[`framework/src/resolver_sim/benchmark/claims.clj`](../../../src/resolver_sim/benchmark/claims.clj).
 For each claim, the evaluator verifies that every registered coverage scenario
 was present, replayed successfully, passed its declared expectations, and
 produced the required accounting invariants. The checks include

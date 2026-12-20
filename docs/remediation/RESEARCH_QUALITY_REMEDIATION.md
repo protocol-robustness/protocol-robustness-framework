@@ -1,5 +1,7 @@
 # Research Quality Remediation Plan
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Tracked issues from the June 2026 research-grade audit. Each item has a priority,
 estimated effort, and a clear success criterion. Items marked with a check are
 completed.
@@ -44,7 +46,7 @@ These phases produce pass/fail banners but do not exercise `resolve-dispute` or 
 **Effort**: ~1 day.
 
 ### P1.3 Unify pass thresholds
-- [ ] Create a single policy document: `docs/testing/THRESHOLD_POLICY.md`.
+- [ ] Create a single policy document: `docs/testing/THRESHOLD_POLICY.md` *(pre-extraction path; not in this checkout)*.
 - [ ] Move all hardcoded gates to `data/params/*.edn`:
   - Phase C: 6 sub-phases with 0.70-0.80 gates.
   - Phase E: 6 sub-phases with mixed gates (67%-100%).
@@ -120,7 +122,7 @@ These phases produce pass/fail banners but do not exercise `resolve-dispute` or 
 **Effort**: ~1 day.
 
 ### P3.4 Fixture backlog
-- [ ] Implement S43–S47+ from `docs/archive/testing/FIXTURE_BACKLOG_DIFF_SEMANTICS.md`.
+- [ ] Implement S43–S47+ from `docs/archive/testing/FIXTURE_BACKLOG_DIFF_SEMANTICS.md` *(pre-extraction path; not in this checkout)*.
 - [ ] Address open cancellation game theory checklist items from `CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md`.
 
 **Effort**: ~1 week.

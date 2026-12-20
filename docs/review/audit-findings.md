@@ -1,5 +1,7 @@
 # Idempotency Audit Findings
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Date:** 2026-07-24
 **Scope:** Idempotency implementation across Sew protocol model, evidence chain, attestation registry, and replay engine.
 
@@ -11,7 +13,7 @@ Idempotency is implemented via **two cleanly separated models**:
 1. **Business-logic** — state guards in lifecycle/resolution (always active)
 2. **Replay-boundary** — `apply-once` in `contract-model.idempotency` (activated by `event-id`)
 
-The archived F-004 bug (`force-reversal-slash` not idempotent) has been **fixed**. Most concerns from `docs/archive/idepotence_analysis.md` have been addressed.
+The archived F-004 bug (`force-reversal-slash` not idempotent) has been **fixed**. Most concerns from `docs/archive/idepotence_analysis.md` *(pre-extraction path; not in this checkout)* have been addressed.
 
 **Overall assessment:** Sound architecture with well-documented design. Minor gaps in checklist completeness and cross-layer verification.
 
@@ -101,7 +103,7 @@ There is no test that verifies the interaction between business-logic idempotenc
 
 | Severity | Low |
 |----------|-----|
-| File | `docs/archive/idepotence_analysis.md` |
+| File | `docs/archive/idepotence_analysis.md` *(pre-extraction path; not in this checkout)* |
 | Status | Partially superseded |
 
 The archived `idepotence_analysis.md` (note misspelled filename) proposes 5 phases. Phase 1 (concurrency controls) and Phase 2 (logging) were implemented for evidence but not for other functions. Phase 3 (concurrency tests) was done for evidence but not for Sew operations. Phase 4 (non-deterministic elements) is partially addressed by the replay design. Phase 5 (state management audit) lacks evidence of completion.

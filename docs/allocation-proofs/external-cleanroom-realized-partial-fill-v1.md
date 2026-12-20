@@ -1,5 +1,7 @@
 # External clean-room replication — realized partial-fill v1
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Purpose
 
 This protocol defines the first external assurance exercise for PRF pro-rata.
@@ -140,7 +142,7 @@ and a new engagement identity; it must not silently amend this engagement.
 ## Current package status
 
 The draft handoff manifest is at
-`etc/conformance/cleanroom/realized-partial-fill-v1/manifest.edn`. It records
+`etc/conformance/cleanroom/realized-partial-fill-v1/manifest.edn` *(pre-extraction path; not in this checkout)*. It records
 public inputs, the portable-contract release root, and only the blinded
 reference sealing commitment. The package is not frozen: holdout inputs remain
 private staging and reference expected outputs are sealed as

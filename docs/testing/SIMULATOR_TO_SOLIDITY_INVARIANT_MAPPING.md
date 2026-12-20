@@ -1,5 +1,7 @@
 # Simulator → Solidity Invariant Mapping
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 > **Ownership note.** The Sew simulator implementation and its invariant source
 > now live in `Sew-Protocol/prf-sew-model-extensions`. The mapping below is a
 > retained protocol reference; update it in the Sew-owned repository when the
@@ -26,12 +28,12 @@ This mapping applies to a specific sew-protocol revision. Because the contract s
 
 | Canonical invariant ID (simulator) | Solidity equivalent/assertion | Current coverage |
 |---|---|---|
-| `:solvency` | Vault balance must cover principal + fees (`EscrowVaultAnalytics.getAccountingBreakdown`) | `test/foundry/invariants/StateInvariants.t.sol` → `invariant_solvency` + `test/foundry/halmos/HalmosEscrowProperties.t.sol` → `check_solvency_after_create` |
+| `:solvency` | Vault balance must cover principal + fees (`EscrowVaultAnalytics.getAccountingBreakdown`) | `test/foundry/invariants/StateInvariants.t.sol` *(pre-extraction path; not in this checkout)* → `invariant_solvency` + `test/foundry/halmos/HalmosEscrowProperties.t.sol` *(pre-extraction path; not in this checkout)* → `check_solvency_after_create` |
 | `:terminal-states-unchanged` | Released/refunded/resolved escrows are absorbing | `StateInvariants.t.sol` → `invariant_terminal_states_absorbing`; Halmos mirror: `check_released_state_absorbing` |
 | `:fees-monotone` / `:fees-non-negative` | Fees do not decrease between non-withdraw actions; never negative | `StateInvariants.t.sol` → `invariant_fees_monotone`; Halmos mirror: `check_fees_monotone_after_create` |
 | `:pending-settlement-consistent` | Pending settlement only coexists with `DISPUTED` | `StateInvariants.t.sol` → `invariant_pending_settlement_consistency`; Halmos mirror: `check_pending_settlement_consistent_after_resolution` |
 | `:single-resolution-payout-consistent` | Single-sided payout semantics on terminal escrows | `StateInvariants.t.sol` → `invariant_single_sided_claimable_terminal`; Halmos mirror: `check_single_sided_claimable_after_release_execution` |
-| `:no-double-finalize` | Contract state machine disallows second terminalization path | Covered structurally by `EscrowStateMachine` and resolver/appeal flow tests (`test/foundry/core/EscrowStateMachine.t.sol`, `test/foundry/core/AppealWindowEnforcement.t.sol`) |
+| `:no-double-finalize` | Contract state machine disallows second terminalization path | Covered structurally by `EscrowStateMachine` and resolver/appeal flow tests (`test/foundry/core/EscrowStateMachine.t.sol` *(pre-extraction path; not in this checkout)*, `test/foundry/core/AppealWindowEnforcement.t.sol` *(pre-extraction path; not in this checkout)*) |
 | `:time-no-action-after-finality` | Attempts to mutate terminal escrows fail | Covered via state-machine and edge-case suites in `test/foundry/core/*` plus invariant absorbing checks |
 | `:appeal-window` guards | `executePendingSettlement` must fail pre-deadline | `ResolverInvariants.t.sol` → `invariant_appeal_window_enforced`; Halmos mirror: `check_appeal_window_enforced` |
 

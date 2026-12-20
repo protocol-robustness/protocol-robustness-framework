@@ -1,5 +1,7 @@
 # Held Custody Accounting and Force-Authorisation
 
+> **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 > **Ownership note.** The executable held-custody package is maintained in
 > `prf-extensions/packages/held-custody`; Sew-specific adapter behavior is in
 > the Sew-owned packages. Shared accounting projections and verification
@@ -58,7 +60,7 @@ views to match the materialized world.
 
 The `:held/account` dimension classifies held value into a recognized controlled
 vocabulary derived from the reason-derived `held-position-policy`
-(`protocols_src/.../sew/accounting.clj`):
+(`protocols_src/.../sew/accounting.clj` *(pre-extraction path; not in this checkout)*):
 
 | Held account class | Reasons |
 |---|---|
@@ -223,7 +225,7 @@ After execution, the custody state is verifiable through existing PRF-core primi
 | Artifacts | `assurance/custody/rebuild-held-custody-artifacts` | Content-addressed artifact map |
 | Verification | `assurance/custody/held-custody-closed-form-checks` | Two-arity: hash, delta, non-negative, predecessor, sequence + ledger↔artifact bijection/order, reason-position policy, attribution shape/requirement |
 
-When the settlement uses force-authorisation, `assurance/force_authorisation/verify-authorisation-usable` validates the authorisation scope against the resulting custody movement, and `evidence/force_authorisation/valid-envelope?` verifies evidence ordering.
+When the settlement uses force-authorisation, `assurance/force_authorisation/verify-authorisation-usable` validates the authorisation scope against the resulting custody movement, and `evidence/force_authorisation/valid-envelope?` *(pre-extraction path; not in this checkout)* verifies evidence ordering.
 
 See `SEW_CUSTODY_EXPOSURE_V1.md` in the EF review packet for the complete evidence profile and reviewable claims.
 
@@ -290,8 +292,8 @@ Collecting `IERC20.balanceOf` values and binding them to a chain block, vault ad
 | Grant, revoke, and force-authorised execution actions | External Sew package adapter and `prf-extensions/packages/held-custody` |
 | Pending-settlement finalization | External Sew package `resolver-sim.protocols.sew.resolution` |
 | Custody and force-authorisation invariants | External Sew package invariants; shared force-authorisation primitives in `framework/src/resolver_sim/assurance/` |
-| Ledger tests | `protocols_src/test/resolver_sim/protocols/sew/accounting_test.clj` |
-| Grant/execute/revoke/expiry and related-claims tests | `protocols_src/test/resolver_sim/protocols/sew/force_authorisation_test.clj` |
+| Ledger tests | `protocols_src/test/resolver_sim/protocols/sew/accounting_test.clj` *(pre-extraction path; not in this checkout)* |
+| Grant/execute/revoke/expiry and related-claims tests | `protocols_src/test/resolver_sim/protocols/sew/force_authorisation_test.clj` *(pre-extraction path; not in this checkout)* |
 
 ## Related documents
 

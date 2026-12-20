@@ -92,12 +92,12 @@ following must be specified and tested:
 
 * `framework/test/resolver_sim/cancellation/statement_boundary_test.clj` — closed-shape
   envelope + assurance vocabulary.
-* `test/resolver_sim/cancellation/admission_transplant_test.clj` *(pre-extraction path; not in this checkout)* — public-entry
+* `test/resolver_sim/cancellation/admission_transplant_test.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* — public-entry
   rejection of transplanted agreements/effects.
-* `test/resolver_sim/cancellation/dispute_separation_test.clj` *(pre-extraction path; not in this checkout)* — pending-vs-
+* `test/resolver_sim/cancellation/dispute_separation_test.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* — pending-vs-
   disputed structural separation.
 * Future: cross-surface coordination suite under
-  `test/resolver_sim/cancellation/cross_surface_test.clj` *(pre-extraction path; not in this checkout)* (first M6 deliverable).
+  `test/resolver_sim/cancellation/cross_surface_test.clj` *(pre-extraction path; not in this checkout)* *(pre-extraction path; not in this checkout)* (first M6 deliverable).
 
 ## 6. First follow-on design artifact
 
