@@ -39,7 +39,7 @@ Resolved 2026-12-20 with user approval:
 
 1. `PROTECTED_CAPITAL_PRO_RATA_V2_SEMANTICS.md`: PRF is the normative owner, because the canonical-artifact registry binds it by path. `prf-pro-rata-allocation` owns allocation arithmetic and holds a stale copy. Both copies carry an ownership banner. Moving the file would break the registry, so it stays in place.
 2. `CANONICAL_HASH_SPEC_V1_BINARY_ENCODING_ABI.md`: `prf-canonical` is the owner, as the registry names it. The PRF copy is byte-identical and carries a banner.
-3. Trace-equivalence generator and manifests: stay in PRF (`etc/`, `scripts/`, `evaluation/conformance/`), where the live tooling is. This default was not explicitly confirmed by the user.
+3. Trace-equivalence generator and manifests: stay in PRF (`etc/`, `scripts/`, `evaluation/conformance/`), where the live tooling is. Confirmed by the user.
 4. `docs/allocation-proofs/` stays in PRF; it is PRF's pro-rata evidence and cites PRF artifacts.
 
 ## Missing documents (to create)
