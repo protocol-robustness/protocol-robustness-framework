@@ -146,7 +146,7 @@ tooling/config/compose.postgres.env
 # Generated outputs
 outputs/
 
-# Notebook screenshot export (see docs/notebooks/SCREENSHOT_EXPORT.md)
+# Notebook screenshot export (see docs/archive/notebooks/SCREENSHOT_EXPORT.md)
 shots/
 
 # Archived notebooks and docs

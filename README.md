@@ -30,8 +30,8 @@ Extracted repository ownership and immutable source pins are recorded in
 [`docs/research/EXTRACTED_REPOSITORIES.md`](docs/research/EXTRACTED_REPOSITORIES.md).
 `make setup-coprocessor` explicitly prepares the pinned coprocessor checkout in
 the managed user cache; notebook and ordinary Clojure evaluation never clone it.
-For a quick map of the repository's top-level areas and the remaining extraction
-boundaries, see [`docs/research/REPOSITORY_LAYOUT.md`](docs/research/REPOSITORY_LAYOUT.md).
+For the repository map (which repository owns what), the in-tree layout, and the
+remaining extraction boundaries, see [`docs/research/REPOSITORY_LAYOUT.md`](docs/research/REPOSITORY_LAYOUT.md).
 For the current system/extension overview, start with
 [`docs/SYSTEM_OVERVIEW.md`](docs/SYSTEM_OVERVIEW.md).
 

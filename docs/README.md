@@ -2,9 +2,12 @@
 
 Primary project framing and status live in the root `../README.md`.
 
+Last reviewed: 2026-12-20.
+
 **Start with [`SYSTEM_OVERVIEW.md`](SYSTEM_OVERVIEW.md)** for the current
-core/extension boundary and the map of functionality that has moved to
-first-party extensions or external repositories. Much of the older material in
+core/extension boundary, and the **repository map** in
+[`research/REPOSITORY_LAYOUT.md`](research/REPOSITORY_LAYOUT.md) for which
+repository owns what (including repositories PRF does not pin). Much of the older material in
 this tree describes the former monorepo layout; use the status notes below and
 the ownership map in
 [`research/EXTRACTED_REPOSITORIES.md`](research/EXTRACTED_REPOSITORIES.md)
@@ -16,7 +19,8 @@ before relying on a path or command.
 |---|---|
 | System overview (narrative) | `SYSTEM_OVERVIEW.md` |
 | System overview (technical / architecture) | `architecture/ARCHITECTURE.md` |
-| Extension and external repository ownership | `research/EXTRACTED_REPOSITORIES.md`, `research/REPOSITORY_LAYOUT.md` |
+| **Repository map: which repository owns what, and where it lives** | `research/REPOSITORY_LAYOUT.md` |
+| Immutable dependency pins for extracted repositories | `research/EXTRACTED_REPOSITORIES.md` |
 | Versioned extension source APIs | `architecture/EXTENSION_CORE_API_V1.md` |
 | Extension package and capability model | `architecture/ADR-0005-framework-extension-packages.md` |
 | Shared first-party extension repository decision | `extensions/extension-repo-separation.md` |
@@ -53,16 +57,6 @@ These are the documents directly under `docs/`. The status labels describe the
 document itself, not necessarily the maturity of the implementation it covers.
 
 **Path note for the rest of the tree:** many documents under subdirectories
-predate the extraction and still show old source roots (`src/`, `test/`,
-`protocols_src/resolver_sim/protocols/sew`, `extensions/`, `benchmarks/`,
-`resources/`, `notebooks/`). Treat those as historical paths unless the
-document has been explicitly refreshed. Current roots are `framework/src`,
-`framework/test`, `yield_runtime_src`, `framework/resources`,
-`evaluation/benchmarks`, `evaluation/scenarios`, `evaluation/suites`, and the
-external repositories in `research/EXTRACTED_REPOSITORIES.md`. Do not use an
-old path as evidence that a capability still lives in this checkout.
-
-## Path note for the rest of the tree: many documents under subdirectories
 predate the extraction and still show old source roots (`src/`, `test/`,
 `protocols_src/resolver_sim/protocols/sew`, `extensions/`, `benchmarks/`,
 `resources/`, `notebooks/`). Treat those as historical paths unless the
@@ -244,7 +238,7 @@ old path as evidence that a capability still lives in this checkout.
 |---|---|
 | `security-model.md` | Simulation threat model and security assumptions |
 | `research/FORCE_AUTHORISATION_AND_CUSTODY_THREAT_MODEL.md` | Bounded force-authorisation, custody, and forensic-evidence threat model |
-| `requirements/sybil-mitigation-roadmap.md` | Sybil ring mitigation requirements |
+| `archive/sew/requirements/sybil-mitigation-roadmap.md` | Sybil ring mitigation requirements (archived; Sew-owned) |
 
 ## Protocol-specific reference
 
@@ -322,7 +316,6 @@ PRF pins that source under its optional `:notebooks` dependency alias. See
 | `framework/evidence-invariant-mapping.md` | Evidence-to-invariant mapping |
 | `framework/invariant-parity.md` | Invariant parity between simulation and Solidity |
 | `framework/SOLIDITY_EQUIVALENCE_CORE_V1.md` | `solidity-equivalence-core-v1` cross-implementation invariant profile |
-| `framework/patch-fraud-slash-accounting.md` | Fraud/slash accounting patch |
 | `framework/temporal-rules.md` | Temporal rule definitions |
 
 ## Replay and determinism
@@ -378,8 +371,21 @@ PRF pins that source under its optional `:notebooks` dependency alias. See
 
 ## Historical and superseded
 
-Archived docs are in `archive/`. They document original reasoning and are preserved
-for reproducibility but must not be treated as current specification.
+Archived docs are in `archive/`; see [`archive/README.md`](archive/README.md) for
+the index, destination repositories, and known gaps. They document original
+reasoning and are preserved for reproducibility but must not be treated as
+current specification.
+
+Documents moved on 2026-12-20 because their subject is owned by another
+repository:
+
+- `archive/sew/` — Sew-specific analysis, qualification and research (owner:
+  `Sew-Protocol/prf-sew-model-extensions`);
+- `archive/notebooks/` — notebook authoring guides (owner: `prf-notebooks`);
+- `archive/extensions/` — held-custody test-environment note (owner:
+  `prf-extensions`);
+- `archive/PROTOCOL_SOURCE_EXTRACTION.md` — the extraction design record, now
+  implemented.
 
 Recently archived root documents:
 

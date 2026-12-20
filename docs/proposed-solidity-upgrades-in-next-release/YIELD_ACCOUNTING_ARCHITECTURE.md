@@ -1,5 +1,7 @@
 # Yield Accounting Architecture (V2)
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## Goal
 To establish a clear separation between yield generation (market layer), workflow-level accrual (protocol layer), actor-level entitlement (account layer), and executable claimability (delivery layer).
 

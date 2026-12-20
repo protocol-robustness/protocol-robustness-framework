@@ -1,5 +1,15 @@
 # ADR-0006: Hybrid Extension Repository Architecture
 
+> **Status note (2026-12-20).** This decision record is retained in place. The
+> shared first-party extensions repository it proposes now exists as
+> [`prf-extensions`](https://github.com/protocol-robustness/prf-extensions); its own
+> `docs/EXTRACTION_STATUS.md` and `docs/PACKAGE_CONTRACT.md` are the current
+> source for package status. Source paths below (`packages/`, `extensions/`) describe
+> the pre-extraction layout. The ADR number collides with
+> [`ADR-0006-with-bounty-composition.md`](../architecture/ADR-0006-with-bounty-composition.md);
+> cite this document by path, not by number.
+
+
 - **Status:** Proposed
 - **Date:** 2026-11-02
 - **Decision owners:** PRF maintainers

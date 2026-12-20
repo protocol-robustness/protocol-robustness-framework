@@ -1,5 +1,7 @@
 # Proper subgames and solution-space exploration (plain language)
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 This document explains how the Protocol Robustness Framework project thinks about **whether people are actually incentivised to behave honestly**—not just whether one recorded story “looks fine,” but whether anyone could have done better by choosing differently at important moments.
 
 You do not need game theory vocabulary to follow it. The same ideas apply to any sequential game where players take turns (or roles act in order) and care about how things end.

@@ -1,8 +1,11 @@
 # Interactive Workbenches (Clerk Notebooks)
 
 Notebook sources are maintained in the separately versioned
-[`prf-notebooks` repository](https://github.com/protocol-robustness/prf-notebooks/tree/792c328d8362c18bf469d4f1ffec7d575b7d6706).
-PRF keeps host-side simulation helpers and a mirrored registry. The workbenches are built with
+[`prf-notebooks` repository](https://github.com/protocol-robustness/prf-notebooks/tree/2e3175ac4722c3d8b6d0db8d099403ac64b4744b).
+PRF keeps host-side simulation helpers and a mirrored registry. Notebook authoring guides (style, patterns,
+screenshot export, static building, self-explanatory demos) are maintained in `prf-notebooks` under
+`docs/notebooks/`; the PRF copies are archived snapshots in [`../archive/notebooks/`](../archive/notebooks/).
+The workbenches are built with
 [Clerk](https://clerk.vision). They are evidence-oriented, not dashboards —
 each one shows raw data, artifact provenance, and honest confidence levels
 rather than status indicators alone.
@@ -158,7 +161,7 @@ correctness or release qualification.
 # Extracted notebook source
 
 Notebook sources and their runner are maintained in
-[`prf-notebooks` at commit `792c328d8362c18bf469d4f1ffec7d575b7d6706`](https://github.com/protocol-robustness/prf-notebooks/tree/792c328d8362c18bf469d4f1ffec7d575b7d6706).
+[`prf-notebooks` at commit `792c328d8362c18bf469d4f1ffec7d575b7d6706`](https://github.com/protocol-robustness/prf-notebooks/tree/2e3175ac4722c3d8b6d0db8d099403ac64b4744b).
 PRF pins this exact revision under the optional `:notebooks` dependency alias in
 `deps.edn`. Use `bb notebook` or the `bb notebook:*` validation/build tasks to
 resolve it. PRF-owned support namespaces and the PRF registry projection remain

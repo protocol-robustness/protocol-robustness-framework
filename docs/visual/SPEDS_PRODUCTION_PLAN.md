@@ -73,7 +73,7 @@
 | 14 | **Deprecation cleanup** — remove `:definitions_hash` (underscore form) from findings bundle if migration period is over, or document the sunset date. | 30 min | — |
 | 15 | **Add SPEDS tests to CI** — include `bb test:speds` in `bb validate` or the CI pipeline config. | 15 min | P0#4 |
 | 16 | **Report writer tests** — add round-trip tests for `save-findings!`/`load-findings` and `save-issues!`/`load-issues` using temp dirs. | 1 h | — |
-| 17 | **Documentation namespace-path fixes** — update `docs/visual/PROTOCOL_EVIDENCE_DESIGN_SYSTEM.md`, `docs/overview/OUTCOME_MODEL.md`, and `docs/notebooks/NOTEBOOK_STYLE.md` to use correct namespace paths (`resolver-sim.notebook-support.speds.*` not `resolver-sim.notebooks.speds.*`). | 1 h | — |
+| 17 | **Documentation namespace-path fixes** — update `docs/visual/PROTOCOL_EVIDENCE_DESIGN_SYSTEM.md`, `docs/overview/OUTCOME_MODEL.md`, and `docs/archive/notebooks/NOTEBOOK_STYLE.md` to use correct namespace paths (`resolver-sim.notebook-support.speds.*` not `resolver-sim.notebooks.speds.*`). | 1 h | — |
 | 18 | **Story engine edge-case hardening** — test `generate-story-by-family` with nil artifacts, missing scenarios, unknown family keys. | 2 h | P1#7 |
 
 **Total P2**: ~12–16 h.

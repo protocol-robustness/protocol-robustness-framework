@@ -46,13 +46,10 @@ separate names and ownership for each contract and evidence boundary.
 
 ## Qualification and migration status
 
-The integration workspace at PRF revision `9f03721b` declares these immutable
-dependencies in `deps.edn`:
-
-| Repository | Revision | Verification in a clean PRF checkout |
-| --- | --- | --- |
-| `protocol-robustness/prf-pro-rata-allocation` | `e0788f911e4fba3a27544cbccbb95d59d7daf2f7` | Clojure PRF compatibility: 36 tests / 382 assertions passed; allocator standalone conformance: 8 tests / 79 assertions passed; Rust: 52 tests passed |
-| `protocol-robustness/prf-canonical` | `5e2b520feca812b049ba397b7b3681963c66a48c` | Loaded as the allocator's canonical dependency |
+Current immutable pins are not repeated here. They are recorded in
+[`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md) and in the root
+`deps.edn`. The verification results below were recorded at the revisions in
+force on their dates and are historical.
 
 The clean PRF checkout loaded `prf.pro-rata.api` from the pinned allocator
 revision and `prf.canonical.hash` from the pinned canonical revision. Each

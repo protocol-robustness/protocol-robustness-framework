@@ -1,5 +1,7 @@
 # Authority Continuity: PRF C3 and TUF Root Transitions
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 ## Scope and conclusion
 
 This note compares PRF's C3 configuration activation path with The Update Framework (TUF) root-role transition rule. The key distinction is that C3 authorizes and activates one exact configuration transition from one exact authoritative predecessor; TUF accepts a new root only when both the trusted old root and the candidate new root authorize it.

@@ -87,6 +87,23 @@ a checked migration fixture and update every consumer classpath and build.
   handling. Their inclusion is a dependency fact, not a claim that they all
   belong in a permanent `prf-core` ownership boundary.
 
+## Status as of 2026-12-20
+
+This section records what has changed since the assessment above. It does not
+restate revisions. For current package status, read
+[`docs/EXTRACTION_STATUS.md`](https://github.com/protocol-robustness/prf-extensions/blob/main/docs/EXTRACTION_STATUS.md)
+in the `prf-extensions` repository.
+
+- **Packages exist as source.** `force-authorisation`, `held-custody` and
+  `repairability-report` are in `prf-extensions`. They are source-published and
+  unreleased; no release is claimed.
+- **Still no `prf-core` artifact.** No published `org.protocol-robustness/prf-core`
+  coordinate exists, so the gate below that requires one stays open.
+- **Consumers still use local roots.** The `:extension/*` aliases resolve sibling
+  paths (see `REPOSITORY_LAYOUT.md`), so gate 4 is not met.
+- **Blockers unchanged.** The owner and API-policy approvals listed under
+  "Current blockers" have not been recorded in this repository.
+
 ## Extraction gates
 
 1. **Approve ownership and compatibility.** Name the maintainers, repository

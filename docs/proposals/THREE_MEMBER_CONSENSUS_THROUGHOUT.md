@@ -1,5 +1,7 @@
 # THREE-MEMBER CONSENSUS THROUGHOUT: A Canonical Decision Standard
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: **Proposed design note** (not an implementation commitment)
 Date: 2026-08-05
 Review status: Pre-review revision incorporating the D1–D7 decision set, domain

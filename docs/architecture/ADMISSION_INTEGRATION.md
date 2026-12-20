@@ -60,4 +60,4 @@ Integrity, authenticity, authorization, and admission are separate gates. A
 valid hash or signature is not itself permission to mutate authoritative state.
 The `not-admitted` notebook demonstrates this generic boundary: it does not
 define a canonical ledger, application lifecycle, recovery procedure, or policy.
-See `docs/notebooks/SELF_EXPLANATORY_DEMOS.md`.
+See `docs/archive/notebooks/SELF_EXPLANATORY_DEMOS.md`.

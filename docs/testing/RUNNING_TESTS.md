@@ -78,7 +78,6 @@ lock:
 | `bb backstop` | `results/test-artifacts` | Yes | — (serial only) |
 | `bb backstop:concurrent` | `results/backstop-artifacts` | No | Anything |
 | `bb backstop:fast:concurrent` | `results/backstop-fast-artifacts` | No | Anything |
-| `bb test:quick-sew:concurrent` | `/tmp/parallel-test-*` (noop) | No | Anything |
 | `bb test:quick:concurrent` | `/tmp/parallel-test-*` (noop) | No | Anything |
 
 For example, to run the full validation gate and backstop in parallel:

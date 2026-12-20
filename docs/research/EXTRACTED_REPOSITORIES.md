@@ -4,6 +4,12 @@ Repository ownership follows artifact function. Pins identify exact source; a
 pin does not imply package publication, release qualification, or proof-system
 qualification.
 
+This page records **pins only**. For the full repository map (including
+repositories PRF does not pin, such as `prf-evm`, `protocol-deployments` and
+`prf-site`), see [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md). Pins were
+checked against `deps.edn` and `data/prf/external-repositories.json` on
+2026-12-20.
+
 | Repository | PRF integration pin | Role and qualification |
 |---|---|---|
 | [`prf-canonical`](https://github.com/protocol-robustness/prf-canonical) | `deps.edn`: `5e2b520feca812b049ba397b7b3681963c66a48c` | Shared canonical encodings and roots; source-compatibility qualified. |
@@ -11,7 +17,7 @@ qualification.
 | [`prf-effect-transition-contract`](https://github.com/protocol-robustness/prf-effect-transition-contract) | **No PRF consumer pin**; exploratory remote `main`: `123836c296943665c08d8dc8341ec7f220750086` (`cfa399…` is a separate exploratory branch) | Effect-transition candidate. It is not an active PRF dependency, remains unreviewed, and is not release-qualified. |
 | [`prf-coprocessor`](https://github.com/protocol-robustness/prf-coprocessor) | `data/prf/external-repositories.json`: `80b8247146f828ee108d0d5f93368c6aa905c793` | Rust witness kernel, SP1 guests/hosts and proof scripts. Source extracted; release and SP1/Solidity proof qualification remain unqualified. |
 | [`prf-extensions`](https://github.com/protocol-robustness/prf-extensions) | `:with-concepts`: `0078ab6c8e4b07d281629ce78a20a76fa8624bd4` (`concepts`) | First-party concept bundles and incubating force-authorisation, held-custody, and repairability-report packages. Package source is not release-qualified; the extension packages are consumed through local development aliases, not immutable PRF pins. |
-| [`prf-notebooks`](https://github.com/protocol-robustness/prf-notebooks) | `:notebooks`, `:clerk`, `:build-clerk`, `:observability`: `792c328d8362c18bf469d4f1ffec7d575b7d6706` | Clerk notebook source; presentation surface, not independent protocol evidence. The revision is published on `codex/pro-rata-notebook-scenarios`. |
+| [`prf-notebooks`](https://github.com/protocol-robustness/prf-notebooks) | `:notebooks`, `:clerk`, `:build-clerk`, `:observability`: `2e3175ac4722c3d8b6d0db8d099403ac64b4744b` | Clerk notebook source; presentation surface, not independent protocol evidence. The pinned revision is on the remote branch `codex/ef-demo-evidence-root-nil-20261208`, not on `main`. Notebook authoring guides are maintained there; PRF keeps archived snapshots under `docs/archive/notebooks/`. |
 | [`Sew-Protocol/prf-sew-model-extensions`](https://github.com/Sew-Protocol/prf-sew-model-extensions) | See the `:with-sew` package pins below | External Sew model, runner, runtime, and economic extensions. Sew tests are owned by that repository set. |
 
 ### `:with-sew` package pins

@@ -131,7 +131,7 @@ Any code, scenario, fixture, benchmark, or documentation that models behavior no
  :scenario/kind   :mitigation-validation}
 ```
 
-See [`docs/concepts/protocol-alignment.md`](docs/concepts/protocol-alignment.md) for the full status convention and [`docs/findings/`](docs/findings/) for recorded protocol design gaps.
+See [`docs/concepts/protocol-alignment.md`](docs/conceptual/protocol-alignment.md) for the full status convention and [`docs/findings/`](docs/findings/) for recorded protocol design gaps.
 
 The following rules apply:
 
@@ -239,7 +239,7 @@ Signing requires a private key supplied at invocation time. Never add private ke
 See the following references for artifact and evidence contracts:
 
 * [`docs/reference/usage.md`](docs/reference/usage.md)
-* [`schemas/README.md`](schemas/README.md)
+* [`framework/schemas/README.md`](framework/schemas/README.md)
 * [`docs/evidence/`](docs/evidence/)
 * [`docs/reference/GENERATED_DOCUMENTS.md`](docs/reference/GENERATED_DOCUMENTS.md)
 

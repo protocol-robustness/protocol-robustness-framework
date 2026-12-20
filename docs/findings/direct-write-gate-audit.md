@@ -1,5 +1,7 @@
 # Held-Custody Ledger Audit & Direct-Write Gate — Findings
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Reference: audit of the held-custody ledger path (`add-held` / `sub-held` /
 `adjust-held` / `update-ledger-index`), the `not_admitted.clj` notebook held-custody
 sections, and the static direct-write gate (`scripts/scenarios/check_direct_writes.clj`).

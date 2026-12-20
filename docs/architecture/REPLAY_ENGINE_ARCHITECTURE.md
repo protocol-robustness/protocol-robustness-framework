@@ -1,5 +1,7 @@
 # Replay Engine & Dual-Engine Architecture
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 ## 1. Dual-Engine Design
 
 The framework operates two complementary simulation engines that use common
@@ -588,7 +590,7 @@ domain logic) is fully testable without a running database or filesystem.
 | `stochastic/*` | Pure | Yes |
 | `contract_model/replay/replay.clj` | Contains I/O | Partially |
 | `io/scenario_runner.clj` | Impure | No |
-| `evidence/chain.clj` | Impure | No |
+| `framework/src/resolver_sim/evidence/chain.clj` | Impure | No |
 | `db/*` | Impure | No |
 
 ---

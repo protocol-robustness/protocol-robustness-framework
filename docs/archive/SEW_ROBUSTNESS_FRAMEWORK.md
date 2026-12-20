@@ -566,7 +566,7 @@ deterministic invariant suite → fixture suites.
 
 ### Deterministic scenario run & report
 
-See [scenario-run-report.md](../scenario-run-report.md) for the unified summary
+See [scenario-run-report.md](../reference/scenario-run-report.md) for the unified summary
 contract, `:pass?` semantics, and reporting boundaries.
 
 ```bash
@@ -649,7 +649,7 @@ clojure -M:run -- -p data/params/phase-h-2d-realistic.edn -s
 - [`docs/testing/TEST_SUITE.md`](../testing/TEST_SUITE.md) — canonical test matrix and run commands
 - [`docs/testing/RUNNING_TESTS.md`](../testing/RUNNING_TESTS.md) — test entrypoints and current baseline
 - [`docs/evidence/RESEARCHER_EVIDENCE_PACK.md`](../evidence/RESEARCHER_EVIDENCE_PACK.md) — condensed evidence for external reviewers
-- [`docs/SYSTEM_OVERVIEW.md`](SYSTEM_OVERVIEW.md) — simulation architecture overview
+- [`docs/SYSTEM_OVERVIEW.md`](../SYSTEM_OVERVIEW.md) — simulation architecture overview
 - [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) — namespace and layer map
 
 ---

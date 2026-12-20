@@ -1,5 +1,12 @@
 # Protected-capital pro-rata V2 production semantics
 
+> **Ownership (2026-12-20).** This PRF copy is the normative freeze bound by path in
+> [`canonical-artifacts/canonical-artifacts.v1.edn`](canonical-artifacts/canonical-artifacts.v1.edn),
+> so it stays here. Allocation arithmetic is owned by
+> [`prf-pro-rata-allocation`](https://github.com/protocol-robustness/prf-pro-rata-allocation).
+> That repository holds a near-identical copy that still cites old `coprocessor/` paths; this copy's
+> `prf-coprocessor` commands are the current ones. Keep the two in step; do not edit one without the other.
+
 Status: **NORMATIVE STAGE A FREEZE; IMPLEMENTATION INCOMPLETE**
 
 Date audited: 2026-09-28

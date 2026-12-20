@@ -32,4 +32,4 @@ dependency resolution. The canonical dependency remains an unpublished
 in-tree candidate.
 
 The package public callable surface is documented in
-[`REPOSITORY_BOUNDARIES_AND_ARTIFACT_OWNERSHIP.md`](../../docs/research/REPOSITORY_BOUNDARIES_AND_ARTIFACT_OWNERSHIP.md).
+[`REPOSITORY_BOUNDARIES_AND_ARTIFACT_OWNERSHIP.md`](../../../docs/research/REPOSITORY_BOUNDARIES_AND_ARTIFACT_OWNERSHIP.md).

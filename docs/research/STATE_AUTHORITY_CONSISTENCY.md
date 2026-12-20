@@ -1,5 +1,7 @@
 # State-Authority Consistency: Fences and Zanzibar Semantics
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md); current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](DOCUMENTATION_GAP_REGISTER.md).
+
 ## Scope and conclusion
 
 This note compares PRF governed-authority fences with Zanzibar-style externally consistent authorization semantics. Zanzibar's useful abstraction is not “permissions are globally fresh”; it is that an authorization decision is evaluated against a specified, externally consistent revision, and a caller can require a sufficiently fresh revision (a ZedToken) for a later read.

@@ -23,6 +23,21 @@ Do not create a new specification or duplicate existing documentation when an
 amendment is sufficient. Public documentation is generated from selected,
 repository-owned Markdown; do not edit generated Nextra content directly.
 
+## Moved and archived documentation
+
+When a subject moves to another repository, its document moves with it or is
+archived under `docs/archive/` with a banner naming the owning repository and
+the original path. Archive only when no live code, script, or configuration in
+this repository consumes the document; grep non-Markdown files for the basename
+first. Record each move in `docs/archive/README.md`, and record any document
+that is kept although its subject moved in
+`docs/research/DOCUMENTATION_GAP_REGISTER.md`.
+
+Run `python3 -I scripts/check_doc_links.py` after changing Markdown. It must
+report zero dead links outside the known-gap register. A new dead link is a
+regression; fix it or record it in the register, and keep the `KNOWN_GAPS`
+allowlist in `scripts/check_doc_links.py` in step with the register.
+
 ## Documentation impact triggers
 
 Consider updating the relevant guide or reference when a change affects a

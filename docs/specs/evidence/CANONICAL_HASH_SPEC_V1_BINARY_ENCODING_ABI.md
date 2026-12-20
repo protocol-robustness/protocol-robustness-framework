@@ -1,3 +1,7 @@
+> **Ownership (2026-12-20).** Owned by [`prf-canonical`](https://github.com/protocol-robustness/prf-canonical),
+> which the canonical-artifact registry names as the normative source. This PRF copy is byte-identical to
+> that repository's copy and is kept only so existing references resolve. Change the spec in `prf-canonical`.
+
 Canonical Hash V1 — Binary Encoding ABI (Primitive Layer)
 1. Overview
 This ABI defines a canonical binary representation for primitive values used inside CanonicalEncode(...).

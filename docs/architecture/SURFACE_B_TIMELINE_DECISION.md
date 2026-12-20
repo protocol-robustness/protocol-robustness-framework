@@ -1,5 +1,7 @@
 # GAP-F Decision — Future of the Party-Cancellation Contract Layer (Surface B)
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 Status: **DECIDED; reference implementation underway.** The prospective party
 adapter, certified allocation adapter, and shared transition seam now have
 working implementations and integration tests. Production orchestrator

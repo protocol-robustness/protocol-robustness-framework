@@ -2,7 +2,7 @@
 
 **Status:** Canonical entry point for understanding what PRF is, what lives in
 this repository, and how functionality is extended or consumed from elsewhere.
-Last reviewed: 2026-12-15.
+Last reviewed: 2026-12-20 (links and repository map checked; content unchanged since 2026-12-15).
 
 ## One-sentence model
 

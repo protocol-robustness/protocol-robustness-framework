@@ -1,7 +1,15 @@
 # PRF first-party extensions repository plan
 
+> **Superseded for current status (2026-12-20).** This plan predates the
+> extraction. Treat the revisions, branch names and local paths below as a
+> point-in-time record. Current ownership: [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md);
+> current pins: [`EXTRACTED_REPOSITORIES.md`](EXTRACTED_REPOSITORIES.md); extraction
+> status of the packages: `docs/EXTRACTION_STATUS.md` in the
+> [`prf-extensions`](https://github.com/protocol-robustness/prf-extensions) repository.
+
+
 Status: proposed architecture with an incubating source extraction in the
-separate repository `/home/user/Code/prf-extensions`. Its remote is configured
+separate `prf-extensions` repository. Its remote is configured
 and the initial source candidate is on `main`. The remote `main` is
 `ccd59536b072d076054fbc33db6ed63ce157d505`; the local ownership-cleanup branch
 is at `0ba7bc77c92e386f7394569d173af6f70ebf6f9b` and is not pushed. No package
@@ -139,7 +147,7 @@ consumer explicitly commits the bundle root into its own artifact.
   blockers, not standalone packages. Define a public protocol/model contract
   and remove that private source dependency before moving them.
 - A separate local Sew Core adapter repository exists at
-  `/home/user/Code/prf-sew-core-model`, commit
+  the former local `prf-sew-core-model` checkout, commit
   `d02ad01d06b096e46c542698f043dc0505e70365`. Its 10 tests / 62 assertions
   pass against its declared immutable Git dependency at PRF revision
   `b94b091cfbaf46ec34ae2ade4920f9a3751e3097` when using a temporary writable

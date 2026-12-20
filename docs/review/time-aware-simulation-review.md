@@ -1,5 +1,7 @@
 # Review: time-aware simulation
 
+> **Path note (2026-12-20).** Paths, commands and revisions in this document may predate the repository extraction. Treat cited paths as historical unless the text says otherwise. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md). Tracked in [`docs/research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
+
 **Status:** findings + fix recommendations — **implemented** (see §7 fix status)
 **Method:** static source reading + targeted REPL reproductions + existing test runs
 **Areas:** value-at-risk, temporal consistency, time typing, XTDB persistence, `simple-replay`, yield short-circuits

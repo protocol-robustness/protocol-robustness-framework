@@ -169,4 +169,4 @@ audit and do not establish live authority.
 - [`research/FORCE_AUTHORISATION_AND_CUSTODY_THREAT_MODEL.md`](research/FORCE_AUTHORISATION_AND_CUSTODY_THREAT_MODEL.md) — force-authorisation and custody threat model
 - [`architecture/ADR-0005-framework-extension-packages.md`](architecture/ADR-0005-framework-extension-packages.md) — package, resolution, and assurance model
 - [`forensic/TRUST_MODEL.md`](forensic/TRUST_MODEL.md) — enforced versus recorded controls
-- [`requirements/sybil-mitigation-roadmap.md`](requirements/sybil-mitigation-roadmap.md) — Sybil-specific requirements
+- [`requirements/sybil-mitigation-roadmap.md`](archive/sew/requirements/sybil-mitigation-roadmap.md) — Sybil-specific requirements
