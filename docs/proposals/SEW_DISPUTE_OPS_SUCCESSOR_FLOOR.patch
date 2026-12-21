@@ -1,0 +1,125 @@
+From 2ab163754b9f100ec9af0674eacfa5185c8d9bd8 Mon Sep 17 00:00:00 2001
+From: agent-c <agent-c@example.invalid>
+Date: Mon, 21 Dec 2026 16:13:23 +0000
+Subject: [PATCH] DisputeOps: require a structurally distinct successor on
+ escalation
+
+computeEscalation now rejects a quote whose successor resolver equals the
+predecessor resolver or either escrow participant. This is the evidence-free
+floor of successor independence; relationship and infrastructure independence
+are not enforced on-chain.
+---
+ contracts/ops/DisputeOps.sol                  | 12 +++
+ .../ops/DisputeOpsSuccessorFloor.t.sol        | 77 +++++++++++++++++++
+ 2 files changed, 89 insertions(+)
+ create mode 100644 test/foundry/ops/DisputeOpsSuccessorFloor.t.sol
+
+diff --git a/contracts/ops/DisputeOps.sol b/contracts/ops/DisputeOps.sol
+index cddd344..519a5a0 100644
+--- a/contracts/ops/DisputeOps.sol
++++ b/contracts/ops/DisputeOps.sol
+@@ -233,6 +233,18 @@ contract DisputeOps is AccessControl {
+             result.failureReason = 'Quote has no successor resolver';
+             return result;
+         }
++        // Structural floor of successor independence: the successor must not be the
++        // resolver whose decision is appealed, nor a party to the dispute. This is
++        // checkable without evidence; relationship and infrastructure independence
++        // are not enforced here.
++        if (quote.successorResolver == quote.predecessorResolver) {
++            result.failureReason = 'Successor not distinct from predecessor';
++            return result;
++        }
++        if (quote.successorResolver == from || quote.successorResolver == to) {
++            result.failureReason = 'Successor is an escrow participant';
++            return result;
++        }
+         result.bondAmount = quote.baseBondAmount;
+         result.bondToken = quote.baseBondAsset;
+ 
+diff --git a/test/foundry/ops/DisputeOpsSuccessorFloor.t.sol b/test/foundry/ops/DisputeOpsSuccessorFloor.t.sol
+new file mode 100644
+index 0000000..3566356
+--- /dev/null
++++ b/test/foundry/ops/DisputeOpsSuccessorFloor.t.sol
+@@ -0,0 +1,77 @@
++// SPDX-License-Identifier: Apache-2.0
++pragma solidity ^0.8.37;
++
++import 'forge-std/Test.sol';
++import '../../../contracts/ops/DisputeOps.sol';
++import '../../../contracts/types/EscrowTypes.sol';
++import '../../mocks/MaliciousQuoteResolutionModule.sol';
++
++/// @notice Structural floor of successor independence in DisputeOps.computeEscalation:
++///         the successor must differ from the predecessor resolver and from both
++///         escrow participants. Relationship/infrastructure independence is not tested
++///         because it is not enforced on-chain.
++contract DisputeOpsSuccessorFloorTest is Test {
++    DisputeOps internal disputeOps;
++    MaliciousQuoteResolutionModule internal module;
++
++    address internal constant ESCROW = address(0x3);
++    address internal constant FROM = address(0x1);
++    address internal constant TO = address(0x2);
++    address internal constant PREDECESSOR = address(0xA0);
++    address internal constant SUCCESSOR = address(0xB0);
++
++    function setUp() public {
++        disputeOps = new DisputeOps(address(this));
++        disputeOps.grantRole(disputeOps.ROLE_TIMELOCK(), address(this));
++        disputeOps.registerEscrowContract(ESCROW);
++        module = new MaliciousQuoteResolutionModule(PREDECESSOR, address(0));
++    }
++
++    function _compute() internal returns (DisputeOps.EscalationResult memory) {
++        vm.prank(ESCROW);
++        // The module quotes an appeal of a RELEASE decision, which the sender (FROM) may appeal.
++        return disputeOps.computeEscalation(
++            address(module), ESCROW, address(0), 0, address(0), 1, FROM, FROM, TO, address(0), 1000, EscrowState.DISPUTED
++        );
++    }
++
++    function _configure(address successor) internal {
++        module.configure(successor, 1, address(0), 0, MaliciousQuoteResolutionModule.ExecuteBehavior.SUCCESS);
++    }
++
++    function test_distinctSuccessorIsAccepted() public {
++        _configure(SUCCESSOR);
++        DisputeOps.EscalationResult memory result = _compute();
++        assertTrue(result.success, result.failureReason);
++        assertEq(result.newResolver, SUCCESSOR);
++        assertEq(result.predecessorResolver, PREDECESSOR);
++    }
++
++    function test_successorEqualToPredecessorIsRejected() public {
++        _configure(PREDECESSOR);
++        DisputeOps.EscalationResult memory result = _compute();
++        assertFalse(result.success);
++        assertEq(result.failureReason, 'Successor not distinct from predecessor');
++    }
++
++    function test_successorEqualToSenderIsRejected() public {
++        _configure(FROM);
++        DisputeOps.EscalationResult memory result = _compute();
++        assertFalse(result.success);
++        assertEq(result.failureReason, 'Successor is an escrow participant');
++    }
++
++    function test_successorEqualToRecipientIsRejected() public {
++        _configure(TO);
++        DisputeOps.EscalationResult memory result = _compute();
++        assertFalse(result.success);
++        assertEq(result.failureReason, 'Successor is an escrow participant');
++    }
++
++    function test_noSuccessorStillReportsMissingSuccessor() public {
++        _configure(address(0));
++        DisputeOps.EscalationResult memory result = _compute();
++        assertFalse(result.success);
++        assertEq(result.failureReason, 'Quote has no successor resolver');
++    }
++}
+-- 
+2.43.0
+
