@@ -85,14 +85,23 @@ predecessor resolver or from either escrow participant, and none of independence
 from infrastructure. I searched the contracts for participant/resolver equality
 guards and found none. I did not examine how resolvers are approved.
 
-What enforcement would require, none of it implemented:
+What enforcement would require. Only the evidence-free floor is drafted, as an
+unapplied patch; nothing is applied to the contracts:
 
 - **Locus.** Successor selection is in the resolution module quote, so a rule
   there prevents a bad successor being chosen; `computeEscalation` can only
   reject after selection.
-- **On-chain floor.** Successor not equal to the predecessor resolver and not an
-  escrow participant is checkable without evidence. It would change contract
-  behaviour and needs the Sew owners' decision.
+- **On-chain floor (drafted, unapplied).** Successor not equal to the predecessor
+  resolver and not an escrow participant is checkable without evidence.
+  `docs/proposals/SEW_DISPUTE_OPS_SUCCESSOR_FLOOR.patch` implements it in
+  `DisputeOps.computeEscalation` with five Foundry tests. Verified on a
+  throwaway copy of the contracts: the three rejection tests fail without the
+  change and pass with it, seven existing escalation-related suites (169 tests)
+  give identical results before and after, and `patch -p1 --dry-run` applies it
+  cleanly to the current tree. It was not applied, since that tree is not a
+  usable repository, and it changes contract behaviour, so it needs the Sew
+  owners' decision. It enforces only this floor, not independence from
+  relationships or infrastructure.
 - **Evidence.** Relationship and infrastructure independence cannot be evaluated
   on-chain. Enforcing it needs a commitment to an admitted assessment per
   (workflow, successor) whose format the contract owners must define.
