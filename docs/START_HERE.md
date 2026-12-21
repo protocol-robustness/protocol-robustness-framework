@@ -58,7 +58,8 @@ Capability status is recorded in
 [CAPABILITY_STATUS](overview/CAPABILITY_STATUS.md). Treat these as unproven
 until that page and the linked evidence say otherwise:
 
-- Packages under `prf-extensions` are **source-published and unreleased**.
+- Packages under `prf-extensions` are **incubating and not release-qualified**
+  (see the [repository map](research/REPOSITORY_LAYOUT.md)).
 - `prf-evm` and `prf-pro-rata-evm` are **experimental** or **local candidates**.
 - The Sew model is an **implemented protocol model** with partial EVM parity.
 
