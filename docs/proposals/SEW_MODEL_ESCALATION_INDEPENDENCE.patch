@@ -1,0 +1,428 @@
+From 99ab15befe1209c0968c5943eee4acea43ef060f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 16:32:49 +0000
+Subject: [PATCH] sew: gate dispute escalation on signed successor-independence
+ evidence (opt-in)
+
+Escalation is the first authority-transition producer. With :authority-transition
+in protocol params, the selected successor must be accepted by the generic
+signed-authority-transition evaluator; an accepted escalation records a
+verifiable receipt. Off by default: existing scenarios are unchanged.
+
+Simulator enforcement only; not on-chain.
+---
+ .../src/resolver_sim/protocols/sew.clj        |  57 ++++--
+ .../protocols/sew/escalation_independence.clj | 130 ++++++++++++++
+ .../sew/escalation_independence_test.clj      | 170 ++++++++++++++++++
+ 3 files changed, 341 insertions(+), 16 deletions(-)
+ create mode 100644 packages/sew-protocol-model/src/resolver_sim/protocols/sew/escalation_independence.clj
+ create mode 100644 packages/sew-protocol-model/test/resolver_sim/protocols/sew/escalation_independence_test.clj
+
+diff --git a/packages/sew-protocol-model/src/resolver_sim/protocols/sew.clj b/packages/sew-protocol-model/src/resolver_sim/protocols/sew.clj
+index dc16092..4b1fa6a 100644
+--- a/packages/sew-protocol-model/src/resolver_sim/protocols/sew.clj
++++ b/packages/sew-protocol-model/src/resolver_sim/protocols/sew.clj
+@@ -12,6 +12,7 @@
+             [resolver-sim.protocols.sew.state-machine :as sm]
+             [resolver-sim.protocols.sew.lifecycle :as lc]
+             [resolver-sim.protocols.sew.resolution :as res]
++            [resolver-sim.protocols.sew.escalation-independence :as esc-independence]
+             [resolver-sim.protocols.sew.registry :as reg]
+             [resolver-sim.protocols.sew.accounting :as acct]
+             [resolver-sim.accounting.held-adjustment :as held-adjustment]
+@@ -924,7 +925,7 @@
+              :detail (ex-data error)))))
+ 
+ (defmethod apply-action "escalate-dispute"
+-  [{:keys [agent-index escalation-fn]} world event]
++  [{:keys [agent-index escalation-fn authority-transition]} world event]
+   (actx/with-resolved-actor-and-unpaused
+     agent-index world event
+     (fn [addr]
+@@ -932,25 +933,48 @@
+             frozen-ladder (sew-snapshot/resolver-ladder-successor
+                            (t/get-snapshot world workflow-id)
+                            (t/dispute-level world workflow-id))
++            receipt (atom nil)
++            rejection (atom nil)
++            ;; Successor selection (ladder / callback) is unchanged. When an
++            ;; :authority-transition policy is configured, the selected
++            ;; successor must additionally pass the generic independence
++            ;; gate on signed evidence; its receipt is kept for the result.
++            independence-gate
++            (fn [current-world current-workflow-id selected]
++              (if (and authority-transition (:ok selected))
++                (let [gated (esc-independence/gate
++                             current-world current-workflow-id (:new-resolver selected)
++                             authority-transition (get-in event [:params :independence-evidence]))]
++                  (if (:ok gated)
++                    (do (reset! receipt (:receipt gated)) selected)
++                    (let [failure (select-keys gated [:error :errors :dimensions])]
++                      (reset! rejection (select-keys failure [:errors :dimensions]))
++                      failure)))
++                selected))
+             authoritative-escalation-fn
+             (fn [current-world current-workflow-id caller current-level]
+               (let [callback-result (when escalation-fn
+-                                      (escalation-fn current-world current-workflow-id caller current-level))]
+-                (cond
+-                  (nil? frozen-ladder) callback-result
+-                  (not (:ok frozen-ladder)) frozen-ladder
+-                  (and (:ok callback-result)
+-                       (= (:new-resolver frozen-ladder) (:new-resolver callback-result)))
+-                  callback-result
+-                  :else
+-                  {:ok false :error :escalation-successor-mismatch})))
++                                      (escalation-fn current-world current-workflow-id caller current-level))
++                    selected (cond
++                               (nil? frozen-ladder) callback-result
++                               (not (:ok frozen-ladder)) frozen-ladder
++                               (and (:ok callback-result)
++                                    (= (:new-resolver frozen-ladder) (:new-resolver callback-result)))
++                               callback-result
++                               :else
++                               {:ok false :error :escalation-successor-mismatch})]
++                (independence-gate current-world current-workflow-id selected)))
++            level (t/dispute-level world workflow-id)
+             result (res/escalate-dispute world workflow-id addr authoritative-escalation-fn)]
+-        (if (:ok result)
+-          (assoc result :extra (merge (:extra result)
+-                                      (when (:new-level result)
+-                                        {:new-level (:new-level result)
+-                                         :new-resolver (:new-resolver result)})))
+-          result)))))
++        (cond
++          (not (:ok result)) (cond-> result @rejection (assoc :independence @rejection))
++          :else
++          (cond-> (assoc result :extra (merge (:extra result)
++                                              (when (:new-level result)
++                                                {:new-level (:new-level result)
++                                                 :new-resolver (:new-resolver result)})))
++            @receipt (-> (update :world esc-independence/record-receipt workflow-id level @receipt)
++                         (assoc-in [:extra :independence-receipt] @receipt))))))))
+ 
+ (defmethod apply-action "rotate-dispute-resolver"
+   [context world event]
+@@ -2659,6 +2683,7 @@
+             ;; context remains legacy/compat (no force-auth activation).
+             ;; Under :authoritative execution-mode, a missing composition is a
+             ;; construction-time rejection (init-world fails closed).
++         :authority-transition (get pp :authority-transition)
+          :semantic-composition (get pp :semantic-composition)
+          :execution-mode (get pp :execution-mode :legacy)
+          :force-authorisation/allow-local-compatibility? (get pp :force-authorisation/allow-local-compatibility? false)
+diff --git a/packages/sew-protocol-model/src/resolver_sim/protocols/sew/escalation_independence.clj b/packages/sew-protocol-model/src/resolver_sim/protocols/sew/escalation_independence.clj
+new file mode 100644
+index 0000000..3514f1c
+--- /dev/null
++++ b/packages/sew-protocol-model/src/resolver_sim/protocols/sew/escalation_independence.clj
+@@ -0,0 +1,130 @@
++(ns resolver-sim.protocols.sew.escalation-independence
++  "Sew dispute escalation as an authority-transition producer.
++
++   An escalation moves adjudicative authority from the resolver of the current
++   level to the successor the frozen ladder names. This namespace builds the
++   generic authority-transition artifacts from Sew world state and asks the
++   protocol-neutral, signed-evidence evaluator
++   (`resolver-sim.protocols.signed-authority-transition`) whether that
++   successor may take authority. Sew supplies facts (who the predecessor,
++   successor, parties and pending decision are); the generic modules own the
++   independence decision.
++
++   This is SIMULATOR enforcement. The on-chain contract does not consult it;
++   the contract-level floor is a separate, unapplied Solidity proposal.
++
++   Opt-in: a scenario enables it with `:authority-transition` in protocol
++   params, `{:policy <policy> :infrastructure [<principal> ...]}`. Without it
++   escalation behaves exactly as before."
++  (:require [resolver-sim.hash.canonical :as hc]
++            [resolver-sim.protocols.adjudication-transition :as at]
++            [resolver-sim.protocols.adjudicator-identity :as identity]
++            [resolver-sim.protocols.signed-authority-transition :as signed]
++            [resolver-sim.protocols.sew.types :as t]
++            [resolver-sim.time.context :as time-ctx]))
++
++(defn- root [x] (str "sha256:" (hc/domain-hash :evidence-record (hc/project-canonical-safe x))))
++(defn- principal [addr] {:principal/kind :opaque-id :principal/ref addr})
++
++(defn escalation-request
++  "The `evaluate-signed-authority-transition` request for escalating
++   `workflow-id` to `successor`, derived only from `world`. An assessment
++   authority calls this to learn exactly which transition (and so which
++   transition root) it is asked to sign for. `evidence` holds
++   `:determination`, `:attestations`, `:assessments`, `:relationships`,
++   `:relationships-complete?` and `:as-of`; `config` is the protocol-params
++   `:authority-transition` map."
++  [world workflow-id successor config evidence]
++  (let [transfer (t/get-transfer world workflow-id)
++        level (t/dispute-level world workflow-id)
++        pending (t/get-pending world workflow-id)
++        protocol (root {:protocol :sew
++                        :resolver-ladder (get-in (t/get-snapshot world workflow-id)
++                                                 [:resolver-ladder/root])})
++        subject (root {:sew/workflow-id workflow-id :sew/sender (:from transfer)
++                       :sew/recipient (:to transfer)})
++        predecessor-adjudication (root {:sew/workflow-id workflow-id :sew/level level
++                                        :sew/resolution-hash (:resolution-hash pending)})
++        successor-adjudication (root {:sew/workflow-id workflow-id :sew/level (inc level)
++                                      :sew/resolver successor})
++        time-root (root {:block-ts (time-ctx/block-ts world)})
++        state-root (root {:sew/level level :sew/pending-deadline (:appeal-deadline pending)})
++        module (root {:sew/resolution-module (get-in (t/get-snapshot world workflow-id)
++                                                     [:resolution-module])})
++        predecessor (identity/build-adjudicator-identity
++                     {:adjudicator/type :resolver
++                      :adjudicator/principal (:dispute-resolver transfer)
++                      :protocol-instance/root protocol})
++        successor-id (identity/build-adjudicator-identity
++                      {:adjudicator/type :resolver :adjudicator/principal successor
++                       :protocol-instance/root protocol})
++        decision (at/build-decision
++                  {:decision/subject-root subject :decision/case-root subject
++                   :decision/adjudication-root predecessor-adjudication
++                   :decision/adjudicator-root (:adjudicator/root predecessor)
++                   :decision/outcome (if (:is-release pending) :release :cancel)
++                   :decision/temporal-basis-root time-root})
++        eligibility (at/build-eligibility
++                     {:transition/type :escalation
++                      :transition/predecessor-adjudication-root predecessor-adjudication
++                      :transition/predecessor-decision-root (:decision/root decision)
++                      :transition/state-root state-root
++                      :transition/temporal-basis-root time-root
++                      :transition/eligibility :eligible})
++        basis (at/build-selection-basis
++               {:transition/subject-root subject
++                :transition/predecessor-adjudication-root predecessor-adjudication
++                :transition/predecessor-decision-root (:decision/root decision)
++                :transition/eligibility-root (:transition/eligibility-root eligibility)
++                :transition/module-binding-root module
++                :transition/protocol-instance-root protocol
++                :transition/state-root state-root})
++        selection (at/build-selection-result
++                   {:transition/selection-basis-root (:transition/selection-basis-root basis)
++                    :transition/successor-adjudication-root successor-adjudication
++                    :transition/successor-adjudicator-root (:adjudicator/root successor-id)
++                    :transition/selection :selected})
++        transition (at/build-authority-transition
++                    {:transition/subject-root subject
++                     :transition/predecessor-adjudication-root predecessor-adjudication
++                     :transition/predecessor-decision-root (:decision/root decision)
++                     :transition/predecessor-adjudicator-root (:adjudicator/root predecessor)
++                     :transition/successor-adjudication-root successor-adjudication
++                     :transition/successor-adjudicator-root (:adjudicator/root successor-id)
++                     :transition/eligibility-root (:transition/eligibility-root eligibility)
++                     :transition/selection-basis-root (:transition/selection-basis-root basis)
++                     :transition/selection-result-root (:transition/selection-result-root selection)
++                     :transition/module-binding-root module
++                     :transition/protocol-instance-root protocol})]
++    (merge evidence
++           {:kind :escalation :policy (:policy config)
++            :transition transition :decision decision :eligibility eligibility
++            :selection-basis basis :selection-result selection
++            :predecessor predecessor :successor successor-id
++            :parties [(principal (:from transfer)) (principal (:to transfer))]
++            :infrastructure (vec (:infrastructure config))})))
++
++(defn gate
++  "Decide whether the escalation of `workflow-id` to `successor` may proceed.
++   Returns `{:ok true :receipt r :request req}` only for an accepted
++   transition; otherwise `{:ok false :error :escalation-independence-<decision>
++   :errors [...]}`."
++  [world workflow-id successor config evidence]
++  (try
++    (let [request (escalation-request world workflow-id successor config evidence)
++          result (signed/evaluate-signed-authority-transition request)]
++      (if (:accepted? result)
++        {:ok true :receipt (:receipt result) :request request}
++        {:ok false
++         :error (keyword (str "escalation-independence-" (name (:decision result))))
++         :errors (:errors result)
++         :dimensions (:dimensions result)}))
++    (catch clojure.lang.ExceptionInfo _
++      {:ok false :error :escalation-independence-rejected
++       :errors [:transition-not-constructible]})))
++
++(defn record-receipt
++  "Store an accepted escalation's receipt in the world under its workflow and
++   the level it escalates from."
++  [world workflow-id level receipt]
++  (assoc-in world [:authority-transition-receipts workflow-id level] receipt))
+diff --git a/packages/sew-protocol-model/test/resolver_sim/protocols/sew/escalation_independence_test.clj b/packages/sew-protocol-model/test/resolver_sim/protocols/sew/escalation_independence_test.clj
+new file mode 100644
+index 0000000..7e81879
+--- /dev/null
++++ b/packages/sew-protocol-model/test/resolver_sim/protocols/sew/escalation_independence_test.clj
+@@ -0,0 +1,170 @@
++(ns resolver-sim.protocols.sew.escalation-independence-test
++  "Sew dispute escalation as the first authority-transition producer. These
++   tests exercise SIMULATOR enforcement through `apply-action`; they say
++   nothing about what the Solidity contracts enforce."
++  (:require [buddy.core.codecs :as codecs]
++            [clojure.test :refer [deftest is testing]]
++            [resolver-sim.hash.canonical :as hc]
++            [resolver-sim.protocols.sew :as sew]
++            [resolver-sim.protocols.sew.escalation-independence :as esc]
++            [resolver-sim.protocols.sew.snapshot-fixtures :as snap-fix]
++            [resolver-sim.protocols.sew.types :as t]
++            [resolver-sim.protocols.signed-authority-transition :as signed]
++            [resolver-sim.research.interactions :as interactions]
++            [resolver-sim.time.context :as time-ctx])
++  (:import [java.security KeyPairGenerator]))
++
++(def alice "0xAlice")
++(def bob "0xBob")
++(def predecessor "0xResolver")
++(def senior "0xSenior")
++(def infra "0xSequencer")
++
++(defn- principal [ref] {:principal/kind :opaque-id :principal/ref ref})
++(defn- root [x] (str "sha256:" (hc/domain-hash :evidence-record {:x x})))
++
++(defn- disputed-world
++  "A :disputed escrow with a pending settlement, built directly. It does not go
++   through `create-escrow`, so the test is independent of custody admission."
++  []
++  (let [snap (snap-fix/escrow-snapshot {:escrow-fee-bps 50 :max-dispute-duration 3600
++                                        :appeal-window-duration 5000})
++        w (-> (t/empty-world 1000)
++              time-ctx/ensure-temporal-context
++              (assoc-in [:escrow-transfers 0]
++                        (assoc (t/make-escrow-transfer {:token "0xUSDC" :from alice :to bob
++                                                        :amount-after-fee 995
++                                                        :dispute-resolver predecessor})
++                               :escrow-state :disputed :sender-status :raise-dispute))
++              (assoc-in [:module-snapshots 0] snap)
++              (assoc-in [:dispute-timestamps 0] 1000)
++              (assoc-in [:pending-settlements 0]
++                        (t/make-pending-settlement {:exists true :is-release true
++                                                    :appeal-deadline 5000 :resolution-hash "0xhash"}))
++              (assoc-in [:bond-balances 0] {}))]
++    (assoc w :block-time (time-ctx/block-ts w))))
++
++(def ^:private keypair (.generateKeyPair (KeyPairGenerator/getInstance "Ed25519")))
++(def ^:private authority
++  (let [enc (.getEncoded (.getPublic keypair))]
++    {:authority/id "assessor" :authority/key-id "assessor-key" :authority/status :active
++     :authority/public-key (codecs/bytes->hex (java.util.Arrays/copyOfRange enc 12 (alength enc)))}))
++(def ^:private policy
++  {:policy/id :test/sew-escalation
++   :policy/require-independence-from #{:predecessor :parties :infrastructure}
++   :policy/attestation-scheme :ed25519-threshold
++   :policy/assessment-authorities [authority]
++   :policy/assessment-threshold 1})
++(def ^:private config {:policy policy :infrastructure [(principal infra)]})
++
++(defn- assessment [subject a b]
++  (interactions/build-independence-assessment
++   {:activity-root subject :researcher (principal a) :reviewer (principal b)
++    :relationships [] :as-of nil
++    :completeness {:completeness/basis "test relationship universe" :completeness/as-of nil
++                   :completeness/principal-refs [a b]}
++    :responsibility-root nil :policy-root (signed/policy-root policy)
++    :authority-root (signed/authority-root authority)
++    :admission-status :admitted :result :independent}))
++
++(defn- evidence
++  "Signed independence evidence for escalating the world's dispute to
++   `successor`. `:drop` withholds the assessment against that counterparty;
++   `:relationships` are verified relationships supplied as evidence."
++  [world successor {:keys [drop relationships result] :or {result :independent}}]
++  (let [subject (get-in (esc/escalation-request world 0 successor config {})
++                        [:transition :transition/subject-root])
++        counterparties (->> [predecessor alice bob infra]
++                            (remove #{successor drop}))
++        base {:assessments (mapv #(assessment subject successor %) counterparties)
++              :relationships (or relationships []) :relationships-complete? true :as-of nil}
++        request (esc/escalation-request world 0 successor config base)
++        determination (signed/build-determination request authority result)]
++    (assoc base :determination determination
++           :attestations [(signed/sign-determination determination authority (.getPrivate keypair))])))
++
++(defn- escalate
++  ([world successor ev] (escalate world successor ev config))
++  ([world successor ev authority-transition]
++   (sew/apply-action {:agent-index {0 {:address alice}}
++                      :escalation-fn (fn [_ _ _ _] {:ok true :new-resolver successor})
++                      :authority-transition authority-transition}
++                     world
++                     {:action "escalate-dispute" :agent 0
++                      :params (cond-> {:workflow-id 0} ev (assoc :independence-evidence ev))})))
++
++(defn- relationship [world a b type]
++  (interactions/build-relationship
++   {:type type :subjects [(principal a) (principal b)]
++    :activity-root (get-in (esc/escalation-request world 0 senior config {})
++                           [:transition :transition/subject-root])
++    :provenance :adjudicated :evidence-roots [(root type)] :status :verified
++    :determination-root (root :determination)}))
++
++(deftest successful-escalation-records-a-verifiable-receipt
++  (let [world (disputed-world)
++        result (escalate world senior (evidence world senior {}))]
++    (is (:ok result) (pr-str (select-keys result [:error :errors])))
++    (is (= senior (get-in result [:extra :new-resolver])))
++    (let [receipt (get-in result [:extra :independence-receipt])
++          request (esc/escalation-request world 0 senior config (evidence world senior {}))]
++      (is (some? receipt))
++      (is (= receipt (get-in result [:world :authority-transition-receipts 0 0])))
++      (is (signed/verify-receipt receipt (:transition request) (:determination (evidence world senior {}))
++                                 policy)))))
++
++(deftest escalation-is-unchanged-when-no-policy-is-configured
++  (let [world (disputed-world)
++        result (escalate world senior nil nil)]
++    (is (:ok result))
++    (is (nil? (get-in result [:extra :independence-receipt])))))
++
++(deftest predecessor-as-successor-is-rejected
++  (let [world (disputed-world)
++        result (escalate world predecessor (evidence world predecessor {}))]
++    (is (not (:ok result)))
++    (is (= :escalation-independence-rejected (:error result)))))
++
++(deftest dispute-participant-as-successor-is-rejected
++  (let [world (disputed-world)]
++    (doseq [participant [alice bob]]
++      (let [result (escalate world participant (evidence world participant {}))]
++        (is (not (:ok result)) participant)
++        (is (= :escalation-independence-rejected (:error result)) participant)))))
++
++(deftest disqualifying-relationship-is-rejected
++  (let [world (disputed-world)
++        ev (evidence world senior {:relationships [(relationship world senior bob :financial-interest)]})
++        result (escalate world senior ev)]
++    (is (not (:ok result)))
++    (is (= :escalation-independence-rejected (:error result)))
++    (is (= :not-independent (get-in result [:independence :dimensions :parties :status])))))
++
++(deftest shared-infrastructure-conflict-is-rejected
++  (let [world (disputed-world)
++        ev (evidence world senior {:relationships [(relationship world senior infra :common-control)]})
++        result (escalate world senior ev)]
++    (is (not (:ok result)))
++    (is (= :escalation-independence-rejected (:error result)))
++    (is (= :not-independent (get-in result [:independence :dimensions :infrastructure :status])))))
++
++(deftest insufficient-evidence-is-undetermined-and-blocks-escalation
++  (let [world (disputed-world)]
++    (testing "an assessment is missing"
++      (let [result (escalate world senior (evidence world senior {:drop bob}))]
++        (is (not (:ok result)))
++        (is (= :escalation-independence-undetermined (:error result)))))
++    (testing "no signed evidence at all"
++      (let [result (escalate world senior nil)]
++        (is (not (:ok result)))
++        (is (= :escalation-independence-undetermined (:error result)))))
++    (testing "the escalation did not happen"
++      (is (= 0 (t/dispute-level world 0))))))
++
++(deftest forged-evidence-is-rejected
++  (let [world (disputed-world)
++        ev (update-in (evidence world senior {}) [:attestations 0 :signature :value]
++                      (constantly (apply str (repeat 128 "0"))))
++        result (escalate world senior ev)]
++    (is (not (:ok result)))
++    (is (= :escalation-independence-rejected (:error result)))))
+-- 
+2.43.0
+

@@ -29,6 +29,27 @@
   No protocol produces these transitions yet and no contract enforces them; see
   `docs/architecture/AUTHORITY_TRANSITION_INTEGRATION.md`.
 
+- Added signed independence evidence for authority transitions.
+  `resolver-sim.protocols.signed-authority-transition/evaluate-signed-authority-transition`
+  accepts a transition only on a policy-bound, Ed25519-signed independence
+  determination that binds the transition, predecessor, successor, parties,
+  infrastructure, policy, assessment roots, relationship (evidence) roots and
+  the assessment authority. A missing determination is `:undetermined`; a
+  forged signature, unauthorised signer or non-binding determination is
+  `:rejected`. Signatures reuse the detached-envelope convention
+  (payload type `application/vnd.prf.authority-transition-independence.v1+json`);
+  verification is a `verify-attestations` multimethod keyed by
+  `:policy/attestation-scheme` (only `:ed25519-threshold` exists). An accepted
+  transition yields a `prf/authority-transition-receipt.v1`, checked by
+  `verify-receipt`. New hash domains registered in `canonical.clj`:
+  `prf.authority-transition-policy.v1`,
+  `prf.authority-transition-assessment-authority.v1`,
+  `prf.authority-transition-independence-determination.v1`,
+  `prf.authority-transition-receipt.v1`. Policies gain
+  `:policy/attestation-scheme`, `:policy/assessment-authorities` and
+  `:policy/assessment-threshold`. Not enforced on-chain; see
+  `docs/architecture/AUTHORITY_TRANSITION_INTEGRATION.md`.
+
 - Added `docs/SYSTEM_OVERVIEW.md` as the canonical core/extension overview and
   refreshed the root-level docs for the post-extraction architecture. Superseded
   Sew-specific root documents are preserved under `docs/archive/` with status

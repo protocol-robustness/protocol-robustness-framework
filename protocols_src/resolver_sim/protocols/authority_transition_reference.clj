@@ -16,27 +16,29 @@
 (defn- root [x] (str "sha256:" (hc/domain-hash :evidence-record {:reference x})))
 (defn- principal [ref] {:principal/kind :opaque-id :principal/ref ref})
 
-(defn- admitted-assessment [activity a b]
+(defn- admitted-assessment [activity policy-root authority-root a b]
   (interactions/build-independence-assessment
    {:activity-root activity :researcher a :reviewer b
     :relationships [] :as-of nil
     :completeness {:completeness/basis "reference scoped relationship universe"
                    :completeness/as-of nil
                    :completeness/principal-refs [(:principal/ref a) (:principal/ref b)]}
-    :responsibility-root nil :policy-root (root :policy) :authority-root (root :authority)
+    :responsibility-root nil :policy-root policy-root :authority-root authority-root
     :admission-status :admitted :result :independent}))
 
 (defn reference-case
   "A complete, accepted-by-construction request for `evaluate-authority-transition`.
 
    Options: `:kind` (default `:appeal`), `:successor-principal` (default
-   `\"adjudicator-l1\"`) and `:successor-type` (default `:resolver`). Choosing
+   `\"adjudicator-l1\"`), `:successor-type` (default `:resolver`) and the
+   `:policy-root` / `:authority-root` the assessments are bound to. Choosing
    the predecessor's or a party's principal for the successor yields a request
    the evaluator rejects as self-review; assessments are not built for a pair
    of identical principals."
   ([] (reference-case {}))
-  ([{:keys [kind successor-principal successor-type]
-     :or {kind :appeal successor-principal "adjudicator-l1" successor-type :resolver}}]
+  ([{:keys [kind successor-principal successor-type policy-root authority-root]
+     :or {kind :appeal successor-principal "adjudicator-l1" successor-type :resolver
+          policy-root (root :policy) authority-root (root :authority)}}]
    (let [protocol (root :protocol)
          subject (root :subject)
          predecessor (adjudicator-identity/build-adjudicator-identity
@@ -90,7 +92,7 @@
          counterparties (concat [(principal "adjudicator-l0")] parties infrastructure)
          assessments (->> counterparties
                           (remove #(= (:principal/ref %) successor-principal))
-                          (mapv #(admitted-assessment subject successor-ref %)))]
+                          (mapv #(admitted-assessment subject policy-root authority-root successor-ref %)))]
      {:kind kind
       :transition transition :decision decision :eligibility eligibility
       :selection-basis selection-basis :selection-result selection-result

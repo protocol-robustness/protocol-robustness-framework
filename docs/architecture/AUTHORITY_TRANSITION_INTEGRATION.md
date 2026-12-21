@@ -122,3 +122,84 @@ unapplied patch; nothing is applied to the contracts:
 
 Solidity changes and Sew-specific integration, once decided, should be committed
 separately from this generic capability.
+
+## Signed independence evidence
+
+`signed-authority-transition` lets a verifier that cannot recompute pairwise
+assessments rely on one signed statement. A policy-named assessment authority
+signs a *determination* binding the transition root, subject, predecessor and
+successor adjudicator roots, party and infrastructure refs, the policy root,
+the assessment roots (existing `build-independence-assessment` artifacts), the
+relationship (evidence) roots and the authority root. Signatures use
+`finalization-signature/build-envelope*` under their own payload type; no new
+identity registry, evidence framework or signature convention was added.
+
+- `verify-attestations` is a multimethod on `:policy/attestation-scheme`. It
+  receives the whole envelope vector, so threshold multisignature ratification
+  and proof schemes are additional methods, not interface changes. Only
+  `:ed25519-threshold` exists.
+- No signed determination: `:undetermined`. Forged signature, unauthorised or
+  revoked signer, a replayed determination, an omitted relationship, or edited
+  content: `:rejected`.
+- An accepted transition returns `:receipt` (`prf/authority-transition-receipt.v1`);
+  `verify-receipt` recomputes it from the transition, determination and policy.
+
+## Sew model producer (patch, not merged)
+
+Sew dispute escalation is the first producer. The Sew model lives in
+`Sew-Protocol/prf-sew-model-extensions`, which this workspace cannot write to,
+so the work is `docs/proposals/SEW_MODEL_ESCALATION_INDEPENDENCE.patch`, made
+against `e4d6f2f5` ("feat(sew): own force-authorisation vocabulary in Sew
+model") and tested in an isolated clone. It is a single commit touching three
+files under `packages/sew-protocol-model`:
+
+- `src/resolver_sim/protocols/sew/escalation_independence.clj` (new):
+  `escalation-request` builds the five transition artifacts and both identities
+  from world state (predecessor = the transfer's current `:dispute-resolver`,
+  parties = sender and recipient, subject root from workflow id and parties);
+  `gate` runs the signed evaluator; `record-receipt` stores the receipt.
+- `src/resolver_sim/protocols/sew.clj`: the `escalate-dispute` action and the
+  context map. Integration point is `authoritative-escalation-fn`: after the
+  frozen ladder / callback selects the successor, and before
+  `res/escalate-dispute` proceeds, the successor must pass `gate`. Context key
+  `:authority-transition` comes from protocol param `:authority-transition`
+  (`{:policy ... :infrastructure [...]}`); absent means unchanged behaviour.
+  Evidence is read from event params `:independence-evidence`.
+- `test/.../escalation_independence_test.clj` (new, 8 tests, 26 assertions).
+
+An accepted escalation links assessment and transition by canonical roots and
+stores its receipt at `[:authority-transition-receipts workflow-id level]` and
+in `:extra :independence-receipt`. A refused one returns
+`:escalation-independence-rejected` or `:escalation-independence-undetermined`
+with `:independence {:errors :dimensions}`.
+
+### Brief for the model repository owner
+
+1. Push the PRF commits and bump the `prf-core` pin in
+   `packages/sew-protocol-model/deps.edn` (currently `72c4048f`, which has
+   neither the new domain tags nor these namespaces).
+2. `protocols_src` is not on prf-core's root `:paths`
+   (`deps.edn` aliases `:paths/protocols*` add it). Either move
+   `adjudication-transition`, `adjudicator-identity`, `authority-transition`,
+   `adjudicator-independence` and `signed-authority-transition` into a path the
+   dependency exposes, or have the model add that path.
+3. Apply the patch; decide where `:authority-transition` is configured.
+4. Known baseline problem, independent of this patch: against current PRF
+   HEAD the model's existing suites fail in `create-escrow` with
+   `held-custody mutation admission rejected before mutation`
+   (`:sew/escrow-principal-deposited`, `:operation-not-overrideable`). A run of
+   `actions`, `cooldown-authorization`, `properties`, `lifecycle` and `authority`
+   tests gives 14 failures and 112 errors both with and without the patch
+   (identical failing sets). The new tests build the world by hand so they do
+   not depend on custody admission.
+5. Escalation to level 2 (`externalResolver`, the Kleros proxy) is treated like
+   any successor; an operator may want a policy that exempts it.
+
+## What is enforced where
+
+| Layer | Enforced | Not enforced |
+|---|---|---|
+| PRF modules | transition consistency, distinct predecessor/successor, pairwise independence over complete evidence, signed determination binding, receipt | selection of successors, publication, authority over time |
+| Sew model (patch, unmerged) | successor must pass the signed gate before `escalate-dispute` proceeds; receipt recorded | off by default; unmerged; simulator only |
+| Sew Solidity | nothing today. A distinctness floor is drafted (unapplied) | independence evidence is not consulted on-chain |
+| Outstanding | on-chain verification of the signed determination (signature/threshold/proof), policy registry on-chain, applying the Solidity patch | |
