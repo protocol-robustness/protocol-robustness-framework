@@ -224,7 +224,16 @@ with `:independence {:errors :dimensions}`.
    (`:sew/escrow-principal-deposited`, `:operation-not-overrideable`). A run of
    `actions`, `cooldown-authorization`, `properties`, `lifecycle` and `authority`
    tests gives 14 failures and 112 errors both with and without the patch
-   (identical failing sets). The new tests build the world by hand so they do
+   (identical failing sets). Exact rejection:
+   `:classification :never-overrideable`, `:operation-id
+   :sew/escrow-principal-deposited`, `:reason nil`, `:blocking-reasons
+   [:operation-not-overrideable]`, thrown from
+   `held_mutation_admission/apply-accounting-and-publish!`. Cause not
+   confirmed: the model at `e4d6f2f5` owns its force-authorisation vocabulary
+   while the tests run against PRF HEAD, which suggests the model's pinned
+   `prf-core` and this PRF revision disagree about who classifies
+   `:sew/escrow-principal-deposited`; the owner should confirm by running the
+   suite at the pin the model actually ships with (2 errors there, unrelated). The new tests build the world by hand so they do
    not depend on custody admission.
 5. Escalation to level 2 (`externalResolver`, the Kleros proxy) is treated like
    any successor; an operator may want a policy that exempts it.
