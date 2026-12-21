@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- Adjudication authority transitions now enforce successor independence.
+  `resolver-sim.protocols.adjudication-transition/validate-authority-transition`
+  additionally returns `:predecessor-adjudicator-mismatch` when the
+  transition's predecessor adjudicator is not the issuer of the predecessor
+  decision, and `:successor-not-distinct` when the successor adjudicator root
+  equals the predecessor's; previously both were accepted. New
+  `resolver-sim.protocols.adjudicator-independence/evaluate-successor-independence`
+  applies the researcher independence contract (`challenge-resolution`
+  activity) to the successor against the predecessor and any supplied related
+  principals (e.g. appellant, earlier-level adjudicators): it is valid only when
+  every pair has an admitted assessment over a complete relationship set, and
+  missing or unresolved evidence is never treated as independence. No artifact
+  schemas or hash commitments changed, and the SEW `escalate_dispute` registry
+  guards are unchanged.
+
+- Added protocol-independent authority-transition evaluation.
+  `resolver-sim.protocols.authority-transition/evaluate-authority-transition`
+  returns `:accepted`, `:rejected` or `:undetermined` for a proposed transition
+  (`:escalation`, `:appeal`, `:replacement`, `:conflict-reassignment`). It
+  validates the transition artifacts and requires the successor to be
+  independent of the predecessor and, as the governing policy requires, of the
+  dispute parties and applicable infrastructure; missing, unresolved or
+  incomplete evidence is `:undetermined` and is never accepted.
+  `authority-transition-reference/reference-case` is an executable reference.
+  No protocol produces these transitions yet and no contract enforces them; see
+  `docs/architecture/AUTHORITY_TRANSITION_INTEGRATION.md`.
+
 - Added `docs/SYSTEM_OVERVIEW.md` as the canonical core/extension overview and
   refreshed the root-level docs for the post-extraction architecture. Superseded
   Sew-specific root documents are preserved under `docs/archive/` with status
