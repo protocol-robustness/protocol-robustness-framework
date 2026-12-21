@@ -149,9 +149,8 @@ outputs/
 # Notebook screenshot export (see docs/archive/notebooks/SCREENSHOT_EXPORT.md)
 shots/
 
-# Archived notebooks and docs
+# Archived notebooks
 notebooks/archive/
-docs/archive/
 
 # Temporarily ignored
 send-to-ef
