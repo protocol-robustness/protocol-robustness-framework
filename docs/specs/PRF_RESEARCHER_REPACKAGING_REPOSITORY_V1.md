@@ -27,6 +27,9 @@ reward calculation or eligibility system.
 | A5 | Publication is a ladder draft → candidate → claim; independent reproduction is not a publication requirement, so candidates can be examined (6.3) |
 | A6 | Verification and the publication gate are separate pure evaluations joined by a rooted report; no cycle (10) |
 | A7 | Minimal signed repository checkpoints make conflicting histories observable; no guaranteed discovery, no witness (9.2) |
+| A8 | `output-policy.v2` is a separately versioned successor, default for new repositories, v1 semantics and roots preserved, no implicit migration, disclosure authorization or qualification upgrade (6) |
+| A9 | One shared policy mechanism (policy-set, floor F1-F12, strengthening-only extension) and one complete default researcher profile (5.0, 5.15) |
+| A10 | Upstream dependencies recorded against owning specifications (12); smallest milestone RR-M0 and an extended two-repository exercise with independent reproduction and a composed conclusion (15) |
 
 ## 1. Objective
 
@@ -57,6 +60,8 @@ staking_store receipt migration (deferred).
 | Shared financial state, effect contracts | `GS01_FINANCIAL_FOUNDATION_V1.md` | Incentive execution only through `financial_state` + versioned profile |
 | Simulator / extraction | `PRF_GENERAL_SIMULATION_V1.md`, `GS_COMPLETION_EVIDENCE.md` | Simulator pinned by version; extraction not required |
 | Manifests | `PRF_MANIFEST_V1.md` and extensions | Researcher repository manifest is a PRF manifest |
+| Compare, combine, complete | `PRF_RESEARCH_COMBINATION_AND_COMPLETION_V1.md` | Reused unchanged; `therefore` missing upstream (D4) |
+| Artifact kinds | `ARTIFACT_KIND_REGISTRY_SPEC_V1.md` | New record kinds registered there (D10) |
 
 Where this document and an upstream spec conflict, the upstream spec governs
 and this document must be corrected.
@@ -143,17 +148,71 @@ that a policy is suitable). Unregistered role/schema pairs fail closed.
 | `:protocol-profile` | Protocol/profile identifiers and roots (e.g. `sew-v1`) |
 | `:financial-profile-root` | `financial_effects/profile-root` bound as the commit profile root |
 | `:effect-contracts` | Pinned effect contract roots (`:prf.financial-effect/<type>.v1`) |
-| `:policy-roots` | Root of every file under `policies/` |
+| `:policy-set-root` | Effective policy-set root (5.0); member roots are in its closure |
+| `:manifest-root` | Research manifest in force (3.1) |
 | `:upstream-packages` | Root of every vendored package |
 
 A verifier that cannot resolve a pin fails closed (`:pin-unresolved`). A pin
-change is a recorded event, not an edit (section 8).
+change is a recorded event, not an edit (8.3).
 
 ## 5. Policy set
 
-Every policy is EDN data with `:schema-version`, `:id`, `:description`
-(forensic spec 2.4), is content-rooted, and its root is listed in
-`pins.edn`. A run records the policy roots it used. Unknown fields fail closed.
+### 5.0 Shared policy mechanism
+
+No new policy engine is introduced. Each policy keeps its existing, typed
+schema (for example `evidence-policy.v1`, `output-policy.v2`) and its
+domain-separated root. The shared mechanism only collects, binds and
+constrains them.
+
+**Policy artifact.** EDN data with `:schema-version`, `:id`, `:description`
+(forensic spec 2.4), a version, and a content root. Unknown fields fail closed.
+
+**Policy set (`policy-set.v1`, proposed).**
+
+| Field | Description |
+|---|---|
+| `:policy-set/id`, `:policy-set/version` | Identity of the set |
+| `:policy-set/extends` | Root of a parent set (for example the default profile) or nil |
+| `:policy-set/members` | Vector of `{:role :id :schema :root}`; one member per role |
+| `:policy-set/root` | Canonical root over the members and parent |
+
+A policy set is bound into the research manifest as one `:researcher-policy`
+reference (3.1); its member policies form its dependency closure. The
+effective policy-set root is recorded in every checkpoint (9.2) and every run.
+
+**Shared floor (`:prf.researcher/floor.v1`).** Rules no policy set may weaken,
+checked by `verify-repository` (`:policy-below-floor`):
+
+| # | Rule |
+|---|---|
+| F1 | Strict qualification. Relaxing it is not expressible. |
+| F2 | Authoritative evidence is append-only and content-addressed; nothing is mutated in place. |
+| F3 | Unknown fields, roles, schemas, pins and envelope types fail closed. |
+| F4 | Every published artifact carries an attestation label never stronger than what the evidence policy produced. |
+| F5 | Halted runs never qualify; `:memory` runs never back a claim. |
+| F6 | No implicit migration, disclosure authorization or qualification upgrade, whether by schema version change, relabelling, composition or supersession. Disclosure and qualification change only by explicit, rooted records. |
+| F7 | Unique-head applies only to declared supersession lineages; only the author supersedes. |
+| F8 | Candidates are labelled and cannot be inputs to claim-grade compositions. |
+| F9 | Incentives are `:modeled-only true`; no real value movement. |
+| F10 | Verification and the publication gate are separate; the gate consumes a rooted verification report. |
+| F11 | Historical records are interpreted under the policy roots recorded with them; a policy change is never retroactive. |
+| F12 | A checkpoint precedes every outbound envelope and publication record; observed conflicts are recorded, never dropped. |
+
+**Extension and strengthening.** A set may extend a parent by adding members
+or replacing a member. A replacement is accepted only if it is at least as
+strict as the member it replaces under the policy type's typed comparison
+(`PRF_MANIFEST_RESOLUTION_AND_COMPOSITION_V1.md` §12 policy compatibility).
+Where strengthening cannot be established the result is
+`:policy-compatibility-unresolved` and the replacement is rejected. No
+arbitrary logical implication between policies is attempted.
+
+**Change.** A policy or policy-set change is a supersession in the lineage
+`:policy/<id>` (8.3). It applies to records created after the checkpoint that
+adopts it (F11).
+
+**Default profile.** `:prf.researcher/default.v1` (5.15) is a complete policy
+set. A new repository instantiated from the template uses it unchanged until
+its author supersedes members under the rules above.
 
 ### 5.1 Evidence policy (extends forensic 3.1)
 
@@ -254,12 +313,185 @@ researcher must publish when results change (a supersession per affected claim).
 Upgrading the simulator to the extracted `prf-simulator` repository is a pin
 change under this policy.
 
+### 5.13 Publication policy
+
+Parameters of the ladder in 6.3: states the repository may use, which
+requirement rows apply per state (never fewer than 6.3), how a candidate
+examiner scope is declared, and whether promotion from candidate to claim is
+automatic (default: never automatic; an explicit record).
+
+### 5.14 Checkpoint policy
+
+When checkpoints are emitted (never less often than F12), how many received
+checkpoints per identity are retained (default: all), the response to an
+observed conflict (default per 9.2), and whether checkpoint observations are
+exchanged proactively.
+
+### 5.15 Default researcher profile (`:prf.researcher/default.v1`)
+
+A complete, conservative, incentive-inert policy set. Values are proposals;
+the shape is the specification. Everything is expressible in existing policy
+schemas plus the extensions of this document. Time is expressed in checkpoint
+counts, not durations.
+
+```clojure
+{:policy-set/id      :prf.researcher/default.v1
+ :policy-set/version 1
+ :policy-set/extends nil
+ :floor              :prf.researcher/floor.v1
+
+ :evidence-policy
+ {:evidence-policy/id :researcher/evidence
+  :evidence-policy/min-importance 1
+  :evidence-policy/include {:step-results true :state-snapshots true
+                            :invariant-checks true :diagnostics false
+                            :timestamps false :debug-output false}
+  :evidence-policy/retention {:core-evidence :permanent
+                              :diagnostic-evidence :session
+                              :trace-evidence :discard}
+  :evidence-policy/persistence {:draft :memory-or-persisted
+                                :candidate :persisted :claim :persisted}
+  :evidence-policy/attestation {:candidate :unattested :claim :signed}
+  :evidence-policy/must-retain #{:claims :candidates :supersessions :envelopes
+                                 :pins :checkpoints :verification-reports}}
+
+ :execution-policy
+ {:execution-policy/id :researcher/execution
+  :execution-policy/strictness :strict
+  :runner-selection {:mode :pinned}
+  :determinism {:require-deterministic true :time-source :simulation}
+  :scenario-selection {:mode :explicit}
+  :network-policy :deny
+  :execution-policy/reproduction {:self-re-executions-before-claim 1
+                                  :fresh-process true}}
+
+ :output-policy
+ {:output-policy/schema-version "output-policy.v2"
+  :output-policy/id :researcher/output
+  :output/serialization :edn
+  :output/run-naming :content-addressed
+  :output/classes {:primary-evidence {:publish? true  :immutable true}
+                   :interaction      {:publish? true  :immutable true}
+                   :supersession     {:publish? true  :immutable true}
+                   :declaration      {:publish? true  :immutable true}
+                   :derived          {:publish? true  :overwrite :regenerate}
+                   :diagnostic       {:publish? false}}
+  :output/attestation-label :required
+  :output/derived-must-cite true
+  :output/provenance-footer true
+  :output/mirrors []
+  :output/redaction {:default :commitment-and-map}}
+
+ :independence-policy
+ {:independence-policy/id :researcher/independence
+  :declare-relationships-before #{:ratification :replication :dissent}
+  :ai-assistance-declaration :required
+  :requirement-by-type {:claim :none :replication :relationships-declared
+                        :ratification :independent-set-per-upstream}}
+
+ :acceptance-policy
+ {:acceptance-policy/id :researcher/acceptance
+  :build-on {:required-state :claim :qualified true
+             :min-attestation :signed
+             :min-independent-replications 1}
+  :accept-candidates-as #{:examination-input}
+  :candidate-inputs-to-composition :candidate-grade-only
+  :superseded :cite-exact-root-flag-superseded
+  :observed-conflict :stop-accepting-new}
+
+ :incentive-policy
+ {:incentive-policy/id :researcher/incentive
+  :modeled-only true
+  :claim-stake :disabled :challenge-bond :disabled :reward-classes #{}
+  :penalties #{} :cost-assumptions {:investigation nil :verification nil
+                                    :capital-opportunity nil}
+  :payoff-interpretation :modeled-settlement-not-obligation}
+
+ :supersession-policy
+ {:supersession-policy/id :researcher/supersession
+  :permitted-by :author-only
+  :kinds #{:canonicalize :re-derive :re-run :correct :narrow :widen :merge :retract}
+  :undeclared-delta :verification-failure
+  :superseded-remains :verifiable-flagged}
+
+ :interaction-policy
+ {:interaction-policy/id :researcher/interaction
+  :emit-and-accept #{:claim :candidate :replication :comparison :combination
+                     :completion :conclusion :agreement :dissent :counterexample
+                     :challenge :challenge-response :ratification
+                     :supersession-notice :relationship-declaration
+                     :accountability-acceptance :checkpoint-observation
+                     :availability-observation}
+  :response-window {:challenge-response {:checkpoints 3}}
+  :unanswered :record-never-drop}
+
+ :disclosure-policy
+ {:disclosure-policy/id :researcher/disclosure
+  :default-class :public
+  :allowed-classes #{:public :restricted-to-examiners :embargoed}
+  :claim-requires :public-or-redaction-map-with-examiner-access
+  :mandatory-disclosure-on #{:challenge-citing-content :ratification
+                             :payment-relevant-event}}
+
+ :identity-policy
+ {:identity-policy/id :researcher/identity
+  :active-keys 1 :unknown-or-revoked-key :fail-closed
+  :pseudonymous true :key-rotation :out-of-scope-v1}
+
+ :retention-policy
+ {:retention-policy/id :researcher/retention
+  :permanent #{:evidence :supersessions :envelopes :pins :checkpoints :candidates
+               :availability :verification-reports}
+  :derived :until-regenerated
+  :shorten-if-cited-by-inbound false}
+
+ :compatibility-policy
+ {:compatibility-policy/id :researcher/compatibility
+  :on-pin-change {:rerun-all-published-scenarios true
+                  :golden-vector-comparison true
+                  :allowed-deltas :declared-only
+                  :affected-claims :supersession-required}}
+
+ :publication-policy
+ {:publication-policy/id :researcher/publication
+  :states #{:draft :candidate :claim}
+  :promotion :explicit-record
+  :candidate-examiner-scope :declared}
+
+ :checkpoint-policy
+ {:checkpoint-policy/id :researcher/checkpoint
+  :emit-before #{:outbound-envelope :publication-record}
+  :retain-received :all
+  :on-conflict :record-and-stop-accepting
+  :exchange :on-request}}
+```
+
+The default profile is incentive-inert by design: enabling stake, bond or
+reward terms is an explicit, modeled-only policy supersession and requires the
+upstream dependencies in section 12 before any term is executed.
+
 ## 6. Output policy (detailed)
 
-Extends `docs/forensic/POLICY_DEFINITIONS_SPEC_V1.md` §3.3
-(`output-policy.v1`); existing fields keep their meaning. The extended schema
-is proposed as `output-policy.v2`; v1 files remain valid and are interpreted as
-all-`public`, unattested, local-only.
+Output policy is a separately versioned successor schema, **`output-policy.v2`**,
+and is the default for new researcher repositories. It extends
+`docs/forensic/POLICY_DEFINITIONS_SPEC_V1.md` §3.3 (`output-policy.v1`); the
+schema is owned by that specification (dependency D2).
+
+Version rules:
+
+1. `output-policy.v1` keeps its exact semantics and roots. A v1 file is
+   interpreted as all-`public`, unattested, local-only, with none of the v2
+   controls, and its historical runs replay under their recorded v1 roots (F11).
+2. v2 is a different schema identifier with its own roots. A v1 policy is
+   never reinterpreted as v2, and no tool rewrites one into the other.
+3. There is no implicit migration. Adopting v2 for an existing repository is an
+   explicit supersession in the lineage `:policy/<id>` (8.3) and applies only to
+   records created afterwards.
+4. Migration, relabelling, schema version change or a v2 default never
+   authorizes disclosure of anything previously undisclosed and never upgrades
+   the qualification or attestation status of any existing artifact (F6).
+5. A repository using v1 outputs may not publish candidates or claims; it can
+   hold drafts only, because v1 has no state labels or report citation.
 
 ### 6.1 Output classes
 
@@ -336,7 +568,7 @@ an artifact published without a state label is rejected on receipt.
 ### 6.4 Output integrity rules
 
 - Authoritative classes are write-once and content-addressed; a changed byte is
-  a new root and therefore a supersession (section 8).
+  a new root and therefore a supersession (8.3).
 - Derived outputs are not evidence. Any interaction envelope that cites only a
   derived output is invalid (`:non-authoritative-citation`).
 - An output must not state or imply a stronger status than the status ladder
@@ -698,62 +930,150 @@ claim publication to cite one.
 ## 11. Template governance
 
 The template is versioned. A researcher repository records the template
-version it was instantiated from and may diverge in `docs/`, `scenarios/` and
-non-normative policy values, but not in the fail-closed rules of sections 6.3,
-8.3 and 9.1. Template updates are adopted through the compatibility policy.
+version and default-profile version it was instantiated from and may diverge in
+`docs/`, `scenarios/` and policy values only by strengthening (5.0), never in
+the shared floor (F1–F12). Template updates are adopted through the
+compatibility policy and are never applied implicitly (F6).
 
-## 12. Open questions and dependencies
+## 12. Upstream dependencies and open questions
 
-1. Equivocation/witness mechanism (9.2).
-2. Identity binding and sybil resistance: bonds alone do not establish
-   distinct identities; the independence policy relies on declared
-   relationships. The sybil roadmap document is being archived by the
-   docs-archive work; its status needs confirming before this is closed.
-3. Key rotation (deferred by decision): v1 single active key.
-4. Dependencies: EAS-08 challenge/ratification remediation; claims/entitlements
-   and GS-02 before non-modeled incentives; extraction of `prf-simulator` for
-   pin target (monorepo commit pin in the interim).
-5. Whether `output-policy.v2` supersedes `v1` or is a separate schema.
-6. Cost model for third-party replay of expensive runs.
+This document does not define the capabilities below; it records which
+specification owns each and what is missing. "Missing" means not present in the
+owning specification today.
+
+| # | Needed capability | Owning specification | State | V1 handling |
+|---|---|---|---|---|
+| D1 | Manifest role `:researcher-policy`, schema registrations for `policy-set.v1`, `output-policy.v2` and the researcher policies | `PRF_MANIFEST_V1.md` §4.2 | missing | Request one generic role; until registered, repository manifest verification fails closed on the role |
+| D2 | `output-policy.v2` schema and successor rules | `docs/forensic/POLICY_DEFINITIONS_SPEC_V1.md` §3.3 | missing | Adopted as a separately versioned successor (section 6); v1 unchanged |
+| D3 | Typed strictness comparison per policy type | `PRF_MANIFEST_RESOLUTION_AND_COMPOSITION_V1.md` §12 | partial (supported types only) | Unsupported types report `:policy-compatibility-unresolved` |
+| D4 | `therefore` / typed derivation assertion | `PRF_RESEARCH_COMBINATION_AND_COMPLETION_V1.md` §3.2 | missing | No-inference `:conclusion` envelope (9.3) |
+| D5 | Registered RCC source adapters for researcher claim, candidate and replication artifacts | RCC-02 | partial (run packages, analysis comparisons, differentials, nested combinations) | Compose through the run packages cited |
+| D6 | Source-analysis provenance for offline comparisons | RCC-04 gap | open | Composition cites retained package roots; limitation inherited |
+| D7 | Challenge, resolution, ratification, accountability acceptance | `EAS_08_OPERATOR_ACCOUNTABILITY_V1.md`, interaction spec §8–11 | remediation open | Envelope types only; semantics upstream |
+| D8 | Relationship records and independence evaluation | `PRF_RESEARCHER_INDEPENDENCE_V1.md` §9, §12–13 | partial | Declarations bound by identity; evaluation upstream |
+| D9 | Signing, attestation, identity records | `ATTESTATION_SPEC_V1.md`, `ATTESTOR_REGISTRY_SPEC_V1.md` | existing; key rotation deferred | Single active key |
+| D10 | Artifact kinds for candidate record, availability observation, repository checkpoint, supersession record, conflict record, lineage declaration, verification report | `ARTIFACT_KIND_REGISTRY_SPEC_V1.md` | missing | Register before M1 |
+| D11 | Content-addressed resolution | `io.content_addressed_store` | existing; resolution is not semantic verification | Type-specific verifier supplied by each check |
+| D12 | Claims/entitlements, GS-02, incentive effect contracts | `GS01_FINANCIAL_FOUNDATION_V1.md`, effect-contract rule (pin in `financial_effects` before use) | open | Incentives stay `:modeled-only` (F9) |
+| D13 | Simulator extraction or pinned monorepo commit | `GS_COMPLETION_EVIDENCE.md` | extraction deferred | Pin a monorepo commit; pin change under the compatibility policy |
+
+Open questions that remain open in V1:
+
+1. Witness or anchoring infrastructure: outside V1; checkpoint discovery is
+   best effort (9.2).
+2. Identity binding and full Sybil resistance: outside V1; bonds do not
+   establish distinct identities and independence relies on declared
+   relationships. Confirm the status of the Sybil roadmap material before
+   this is closed.
+3. Key rotation: outside V1.
+4. Peer-to-peer distribution and discovery of repositories: outside V1.
+5. Cost model for third-party replay of expensive runs.
+6. Whether candidate examiners should be able to obtain restricted content
+   under a rooted examiner agreement; V1 allows a declared examiner set only.
 
 ## 13. Explicit exclusions
 
 No new simulator, registry, replay engine, ledger, reward calculator or
 eligibility system. No automatic reward from a successful challenge. No
 relaxation of strict qualification. No mutation of published evidence. No
-real value movement in v1.
+real value movement. No key rotation, full Sybil resistance, witness
+infrastructure or peer-to-peer networking. No implicit policy migration,
+disclosure authorization or qualification upgrade. No guarantee that
+conflicting histories are discovered.
 
 ## 14. Status ladder
 
 | Capability | Status |
 |---|---|
-| This specification | proposed |
+| This specification (original and amendments A1–A10) | proposed |
 | Template repository | not created |
-| Policy schemas (5.1–5.12, `output-policy.v2`) | proposed |
-| Supersession record and chain verification | proposed |
+| Policy schemas (5.0–5.15, `policy-set.v1`, `output-policy.v2`) | proposed |
+| Repository research manifest binding | proposed; blocked on D1 |
+| Relation model and declared supersession lineages | proposed |
+| Availability observations, candidate state, checkpoints | proposed |
+| Verification report and publication gate | proposed |
 | Interaction envelopes and receipt verification | proposed |
-| Verification script | proposed |
-| Modeled incentive execution via shared financial state | implemented for staking/bond/protected-capital scenarios in this repository (see `GS01_FINANCIAL_FOUNDATION_V1.md`); not wired to researcher incentives |
+| Cross-repository composition | proposed; uses existing RCC operations (implemented local reference with documented gaps, D4–D6) |
+| Modeled incentive execution via shared financial state | implemented for staking/bond/protected-capital scenarios in this repository (`GS01_FINANCIAL_FOUNDATION_V1.md`); not wired to researcher incentives |
 | Independent qualification | none |
 
-## 15. Delivery phases and acceptance
+## 15. Delivery milestones and acceptance
 
-1. **Spec review and amendment** of upstream specs where the proposal needs
-   hooks (output policy v2, supersession of findings, envelope mapping).
-2. **Template skeleton:** layout, `pins.edn`, policy files with schemas and
-   validators, `verify.clj` covering items 1–4 and 7 of section 10.
-3. **Supersession and envelopes** implemented over existing commitments and
-   chain; negative controls for forks, undeclared deltas, uncited derived
-   output, unlabelled attestation.
-4. **Modeled incentives:** incentive policy executed as scenarios through
-   `simulate` over shared accounts, with replay verification and named
-   invariants.
-5. **Two-repository exercise:** two instantiated repositories exchange claim,
-   replication, challenge, response, supersession and ratification
-   envelopes; verified end to end with deterministic replay.
-6. **Independent qualification** by a party other than the implementer.
+### 15.1 Smallest independently executable milestone (RR-M0)
 
-Acceptance of each phase requires strict qualification, negative controls with
-recorded mutation checks, deterministic replay, and `bb validate`, with
-separate completion evidence in `GS_COMPLETION_EVIDENCE.md` style (functional,
-exercised, independently qualified recorded separately).
+**RR-M0 — repository verification kernel.** Pure functions and one script over
+EDN fixtures in this repository; no second repository, no envelopes, no
+availability observations, no composition and no incentive execution.
+
+Scope:
+
+1. one existing example scenario (a `shared-capital` example) executed through
+   `simulate` under strict qualification, with `:memory` persistence, giving
+   candidate-grade, unattested evidence;
+2. a fixture repository manifest verified with the existing manifest
+   verifier, with the `:researcher-policy` role handled as a local fixture
+   registration pending D1;
+3. policy-set validation: floor F1–F12 and strengthening-only extension of the
+   default profile;
+4. relation and lineage integrity: unique head in a declared lineage; any
+   number of replications, compositions and derivations never a fork;
+5. repository checkpoint chain with signatures using the existing signing
+   facility, and conflict detection producing a third-party-verifiable conflict
+   record;
+6. `verify-repository` producing a rooted verification report;
+7. `evaluate-publication` for `:candidate` and `:claim` over that report.
+
+Acceptance (all required, recorded with mutation checks):
+
+- `:candidate` permitted and `:claim` denied (`:evidence-insufficient`) for the
+  `:memory`, unattested run; halted run denied both (`:qualification-unrecorded`);
+- declared lineage with two heads fails `:lineage-fork`; two replications of
+  one claim and two compositions over one source do not;
+- a policy set below the floor fails `:policy-below-floor`; a non-strengthening
+  replacement fails `:policy-compatibility-unresolved`;
+- two validly signed checkpoints at one `:seq` yield a conflict record that
+  verifies from the signatures alone; a non-extending chain is flagged;
+  a repository with a single history yields none (and the documentation states
+  this is not proof of a single history);
+- a publication without a state label is rejected; a stale or missing report
+  fails `:verification-failed`;
+- structural test: the verify namespace does not require the gate namespace and
+  the reverse, enforced like the classpath ratchet;
+- deterministic: identical inputs yield identical report and decision roots;
+- `bb validate` passes apart from recorded baseline failures.
+
+Later milestones: **RR-M1** envelopes, receipt verification, candidate and
+availability records (requires D10); **RR-M2** cross-repository composition and
+the two-repository exercise (15.2); **RR-M3** modeled incentives through
+`simulate` over shared accounts; **RR-M4** independent qualification by a
+party other than the implementer. Each milestone records functional,
+exercised and independently qualified status separately in
+`GS_COMPLETION_EVIDENCE.md` style.
+
+### 15.2 Two-repository acceptance exercise (RR-M2)
+
+Repositories **A** and **B**, each instantiated from the default profile,
+strict qualification throughout, deterministic replay, fixed pins.
+
+| Step | Action | Required result |
+|---|---|---|
+| E1 | A runs a scenario and publishes it as `:candidate` | candidate record labelled `:candidate/unreplicated`; gate permits candidate, denies claim until attested |
+| E2 | B records `:retrieved` and `:verified` observations for A's candidate | observations distinct; neither implies reproduction |
+| E3 | B independently re-executes under A's pins and publishes a `:replication` with its own run bundle root | `:replicates` relation; A's candidate is not superseded and no fork arises |
+| E4 | A records B's `:reproduced` observation and promotes the candidate to a claim | explicit promotion record; candidate record unchanged |
+| E5 | A third scenario run by B includes a violated invariant (counterexample) and is published | counterexample retained in all later artifacts |
+| E6 | Researcher C or A runs `compare` between A's and B's packages | rooted comparison; subject, revision, scope bound |
+| E7 | A runs `combine` over A's and B's run packages, with A's package supplied twice | duplicate collapses; coverage and independence counts do not rise (RCC-I03) |
+| E8 | A runs `complete` against a frozen research definition | completion root bound to that definition |
+| E9 | A emits a `:conclusion` citing the completion root | the conclusion's retained source list contains **both** A's and B's evidence roots; a mutation dropping B's root fails verification |
+| E10 | B challenges, A responds, outcome recorded using existing challenge semantics | no new semantics; named reason on failure |
+| E11 | A supersedes its claim within a declared lineage with a declared delta | head moves; old root stays verifiable; composition and B's replication keep binding the old root |
+| E12 | A supersedes with an undeclared delta | verification failure |
+| E13 | A emits two different checkpoints at one `:seq` to B and C; B and C exchange | conflict record verifiable by any third party; B and C stop accepting new envelopes from A per policy; existing material retained unchanged |
+| E14 | Re-composition including a candidate input | output is candidate-grade; cannot be ratified |
+
+Both researchers' evidence roots must be recoverable from the composed
+conclusion; no step may alter either repository's earlier artifacts; every
+failure mode above must fail closed with its named reason. This exercise
+establishes functional behaviour of the template only; it is not an independent
+qualification and says nothing about protocol correctness.
