@@ -183,8 +183,8 @@ identity registry, evidence framework or signature convention was added.
 Sew dispute escalation is the first producer. The Sew model lives in
 `Sew-Protocol/prf-sew-model-extensions`, which this workspace cannot write to,
 so the work is `docs/proposals/SEW_MODEL_ESCALATION_INDEPENDENCE.patch`, made
-against `e4d6f2f5` ("feat(sew): own force-authorisation vocabulary in Sew
-model") and tested in an isolated clone. It is a single commit touching three
+against `9e07f120` ("feat(sew): own force-authorisation vocabulary in Sew
+model", rebased onto Sew `main`; previously `e4d6f2f5`) and tested in an isolated clone. It is a single commit touching three
 files under `packages/sew-protocol-model`:
 
 - `src/resolver_sim/protocols/sew/escalation_independence.clj` (new):
@@ -218,23 +218,45 @@ with `:independence {:errors :dimensions}`.
    `adjudicator-independence` and `signed-authority-transition` into a path the
    dependency exposes, or have the model add that path.
 3. Apply the patch; decide where `:authority-transition` is configured.
-4. Known baseline problem, independent of this patch: against current PRF
-   HEAD the model's existing suites fail in `create-escrow` with
-   `held-custody mutation admission rejected before mutation`
-   (`:sew/escrow-principal-deposited`, `:operation-not-overrideable`). A run of
-   `actions`, `cooldown-authorization`, `properties`, `lifecycle` and `authority`
-   tests gives 14 failures and 112 errors both with and without the patch
-   (identical failing sets). Exact rejection:
-   `:classification :never-overrideable`, `:operation-id
-   :sew/escrow-principal-deposited`, `:reason nil`, `:blocking-reasons
-   [:operation-not-overrideable]`, thrown from
-   `held_mutation_admission/apply-accounting-and-publish!`. Cause not
-   confirmed: the model at `e4d6f2f5` owns its force-authorisation vocabulary
-   while the tests run against PRF HEAD, which suggests the model's pinned
-   `prf-core` and this PRF revision disagree about who classifies
-   `:sew/escrow-principal-deposited`; the owner should confirm by running the
-   suite at the pin the model actually ships with (2 errors there, unrelated). The new tests build the world by hand so they do
-   not depend on custody admission.
+4. **The held-custody failures are a pin/contract mismatch, not a bug in the
+   patch.** Diagnosed 2026-12-21:
+   - The model's own `deps.edn` pins `prf-core` `72c4048f` (2026-11-23). Its
+     `held_admission.clj` classifies the Sew operation ids (`:sew/escrow-principal-deposited`,
+     `:sew/appeal-bond-posted`, ... as `:ordinary`) inside core.
+   - PRF HEAD removed that table (extraction: "Domain operation classes are
+     contributed by selected capabilities and read from their rooted resolution
+     declarations"). `semantic-operation-class` now answers `:never-overrideable`
+     for any id not declared by a capability in a verified `:extension-resolution`.
+   - The model calls `admit-and-add-held!` with only `{:operation-id ...}`
+     (`sew/lifecycle.clj`, `held_mutation_admission.clj`) and declares no
+     `:semantic-operation-classes` anywhere, so against PRF HEAD every ordinary
+     held credit is rejected before mutation: `create-escrow` throws
+     `held-custody mutation admission rejected before mutation`
+     (`:classification :never-overrideable`, `:reason nil`,
+     `:blocking-reasons [:operation-not-overrideable]`). Result against PRF
+     HEAD: 14 failures and 112 errors, with and without this patch.
+   - Against the model's own pin the same suites (`actions`, `cooldown-authorization`,
+     `properties`, `lifecycle`, `authority`) give 137 tests, 9 failures, 15 errors
+     at `9e07f120` (unrelated, pre-existing: test.check properties and two
+     lifecycle cases). They do not hit custody admission.
+   - **Coupling.** This patch needs PRF modules that `72c4048f` does not have
+     (`adjudication-transition`, `authority-transition`, `signed-authority-transition`,
+     four hash domains), and `protocols_src` is not on prf-core's paths. Under
+     the model's own pin the patched `sew.clj` fails to load
+     (`Could not locate resolver_sim/protocols/adjudication_transition`). Any
+     `prf-core` revision that contains them also contains the classification
+     removal, so adopting the patch forces the model to supply its operation
+     classes through a capability and pass `:extension-resolution` to admission.
+     That is a separate Sew-owned change, and the real blocker.
+   - Options for the owner: (a) do the capability declaration first, then bump
+     the pin; (b) land the generic modules at a PRF revision that still carries
+     the core table (a backport); (c) keep the producer behind the new pin on a
+     branch. The new tests build the world by hand and pass under a local
+     `prf-core` override (8 tests, 26 assertions on `9e07f120`).
+   - The base revision moved: `e4d6f2f5` is superseded by `9e07f120`, the same
+     vocabulary change rebased onto Sew `main` and now pinned in this repository.
+     The patch is regenerated against `9e07f120` (the earlier patch did not
+     apply; `git am --3way` resolved it).
 5. Escalation to level 2 (`externalResolver`, the Kleros proxy) is treated like
    any successor; an operator may want a policy that exempts it.
 
