@@ -25,11 +25,9 @@ The golden is stale relative to committed code.
 | `assurance.subject-decisions` | 1 |
 | `assurance.held-admission` | 1 |
 
-**Not done on purpose.** The golden was not regenerated. The new namespaces
-`authority-transition`, `authority-transition-reference`,
-`adjudicator-independence` and (new) `signed-authority-transition` are recorded
-in the golden only for the first three (`2cae1b65`); `signed-authority-transition`
-is not, and will show as unrecorded until the extraction owner regenerates.
+**Not done on purpose.** The golden was not regenerated. `signed-authority-transition`
+is not in it (the other three new namespaces are, `2cae1b65`); `bb check:defs`
+does not flag it, so it adds no failure beyond the baseline.
 
 **Related, outside this repository.** Against current PRF HEAD the Sew model
 (`prf-sew-model-extensions` at `e4d6f2f5`) fails in `create-escrow` with
