@@ -15,6 +15,15 @@ It amends and connects existing specifications. It introduces **no** second
 simulation interface, replay engine, evidence registry, financial ledger,
 reward calculation or eligibility system.
 
+## 0. Amendment record
+
+| Amendment | Decision |
+|---|---|
+| Original | Proposed template (commit `lvnupyrx`) |
+| A1 | Five relations are separated (identity, derivation, replication, composition, supersession); unique-head applies only to **declared supersession lineages** (8) |
+| A2 | The repository is described by a single `:prf/manifest.v1` profile `:research`; one new generic role `:researcher-policy` is requested upstream (3.1) |
+| A3 | Cross-repository compare, combine, complete are mapped to existing RCC operations; `therefore` is not defined upstream and is carried as a no-inference `:conclusion` envelope with the dependency recorded (9.3) |
+
 ## 1. Objective
 
 1. Each researcher owns a repository; no researcher depends on another's write access.
@@ -48,16 +57,18 @@ staking_store receipt migration (deferred).
 Where this document and an upstream spec conflict, the upstream spec governs
 and this document must be corrected.
 
-## 3. Repository layout (proposed)
+## 3. Repository layout and research manifest (proposed)
 
 ```
 prf-researcher-repackaging-repository/
-  researcher.edn                 identity, roles, relationships declaration
+  research-manifest.edn          repository research manifest (section 3.1)
+  researcher.edn                 identity, roles, relationship declarations
   pins.edn                       simulator, protocol, profile, contract pins
   policies/
+    policy-set.edn               shared policy mechanism (section 5.0)
     evidence-policy.edn          (forensic spec 3.1, extended)
     execution-policy.edn         (forensic spec 3.2, extended)
-    output-policy.edn            (forensic spec 3.3, extended; section 6)
+    output-policy.edn            (output-policy.v2; section 6)
     independence-policy.edn
     acceptance-policy.edn
     incentive-policy.edn         (declaration only in v1)
@@ -67,12 +78,17 @@ prf-researcher-repackaging-repository/
     identity-policy.edn
     retention-policy.edn
     compatibility-policy.edn
+    publication-policy.edn
+    checkpoint-policy.edn
   scenarios/                     researcher scenarios (executable, strict)
   evidence/
     commitments/                 content-addressed, append-only
-    supersessions/               supersession records
+    supersessions/               supersession records (declared lineages only)
     envelopes/                   outbound interaction envelopes
     inbox/                       verified inbound envelopes (by root)
+    candidates/                  candidate publication records (section 6.3)
+    availability/                availability observations (section 7.1)
+    checkpoints/                 signed repository checkpoints (section 9.2)
   packages/                      repackaged upstream artifacts (vendored by root)
   reports/                       derived, regenerable (never authoritative)
   scripts/verify.clj             fail-closed verification entry point
@@ -82,6 +98,36 @@ prf-researcher-repackaging-repository/
 Rules: `evidence/` is append-only; `reports/` is derived and may be deleted and
 regenerated; `packages/` content is addressed by root and verified against
 `pins.edn`.
+
+### 3.1 Repository research manifest
+
+The repository is described by one PRF manifest using the existing mechanism
+(`PRF_MANIFEST_V1.md` §4): schema `:prf/manifest.v1`, profile `:research`. No
+second manifest engine, schema or resolver is introduced.
+
+| Manifest role | Used for | Status upstream |
+|---|---|---|
+| `:use-case` | The researcher's research purpose and lifecycle | existing |
+| `:research-definition` | Frozen research questions, cases, measures and completion requirements | existing (RCC) |
+| `:acceptance-policy` | What this repository accepts from others (5.5) | existing |
+| `:evidence-policy` | Evidence production and retention (5.1) | existing |
+| `:benchmark`, `:invariant-policy`, `:outcome-policy`, `:environment` | Examinations, invariants, evaluation criteria and the pinned runtime (`pins.edn` is the environment reference) | existing roles |
+| `:economic-policy` | Incentive declaration (5.6), when present | existing role; schema registration for the declaration is a dependency |
+| `:manifest` | Other repositories' manifests, for cross-repository composition (9.3) | existing role |
+| `:researcher-policy` | Researcher-specific policies with no existing role: output, independence profile binding, supersession, interaction, disclosure, identity, retention, compatibility, publication, checkpoint | **new role**, one generic role rather than one role per policy; registration is an upstream dependency (section 12) |
+
+The manifest binds exact roots. A resolvable policy-set (5.0) is bound as one
+`:researcher-policy` reference whose closure includes every member policy.
+
+The manifest is immutable per version. A new manifest version is a
+supersession within the lineage `:manifest/<id>` (8.3). The manifest does not
+bind the evolving heads of logs (commitments, envelopes, availability,
+checkpoints); those advance and are bound by signed checkpoints (9.2), which
+reference the manifest root in force.
+
+Verification of the manifest reuses `manifest verify` (artifact identity and
+closure only: it establishes neither that the repository's claims hold nor
+that a policy is suitable). Unregistered role/schema pairs fail closed.
 
 ## 4. Pins
 
@@ -277,18 +323,51 @@ Three layers, as in `GS00_SIMULATOR_EXTRACTION_INVENTORY.md` R9/R10:
    demands it (acceptance policy, interaction policy). Fail closed: an
    interaction requiring attestation is not emitted without it.
 
-## 8. Refactoring and updating evidence (supersession)
+## 8. Artifact relations, refactoring and supersession
 
-Evidence is never edited. A change creates new evidence and a **supersession
-record** linking old to new.
+Evidence is never edited. Five relations are kept distinct. Conflating them is
+the failure this section prevents: only the last has a uniqueness rule.
 
-### 8.1 Supersession record (proposed fields)
+### 8.1 Relations
+
+| Relation | Question it answers | Cardinality | Effect on status of the target |
+|---|---|---|---|
+| **Identity** | What exactly is this artifact? | Content root; one artifact per root | none |
+| **Derivation** (`:derived-from`) | From what inputs, by what transformation, was this produced? | Many outputs per input; many inputs per output | none; a derived artifact never changes its inputs |
+| **Replication** (`:replicates`) | Did an independent execution reproduce this claim under the same pins? | Any number of replications of one claim, by any researcher | none on the claim; recorded as evidence; counts toward independence only under the acceptance and independence policies (no duplicate weighting, RCC-I03) |
+| **Composition** (`:composed-of`) | Which exact sources were combined, compared or completed into this? | Any number of compositions over overlapping sources | none on the sources; sources are retained with their roots and provenance (RCC-I01, RCC-I09) |
+| **Supersession** (`:supersedes`) | Has the author replaced this artifact within a declared lineage? | At most one head per declared lineage | the superseded artifact is flagged superseded; it stays verifiable |
+
+Citation (any other reference to a root) is none of these and implies nothing.
+
+Consequences:
+
+- A replication is not a supersession and cannot make its target a non-head.
+  Two replications, two compositions or two derivations from one claim are
+  normal and are not forks.
+- Two independent researchers publishing artifacts on the same question are
+  not forks; they are distinct artifacts with distinct identities.
+- A composition does not supersede its sources and no composition is "the
+  head" of its sources.
+- Only supersession can mark an artifact superseded, and only the author of the
+  artifact may supersede it.
+
+### 8.2 Supersession lineages
+
+A lineage is declared explicitly: the author publishes a
+`:lineage/declaration` naming a `:lineage/id`, its subject kind and its first
+artifact. An artifact belongs to a lineage only through a declaration or a
+supersession record that names the lineage. Artifacts outside any declared
+lineage have no head and no uniqueness constraint.
+
+#### Supersession record (proposed fields)
 
 | Field | Description |
 |---|---|
+| `:lineage/id` | Declared lineage |
 | `:supersedes` | Root(s) of the superseded artifact(s) |
 | `:superseded-by` | Root(s) of the replacement(s) |
-| `:kind` | See 8.2 |
+| `:kind` | See 8.4 |
 | `:transformation` | Reference to the transformation (script root, simulator pin) so it can be re-run |
 | `:equivalence` | Result of the equivalence check required by the kind |
 | `:affected-claims` | Claims whose status changes |
@@ -296,7 +375,27 @@ record** linking old to new.
 | `:author` / `:signature` | Per identity and attestation policy |
 | `:previous-record` | Link to the previous supersession record (hash chain) |
 
-### 8.2 Kinds and required checks
+### 8.3 Lineage invariants
+
+1. **Unique head, declared lineages only.** In a declared lineage the head is
+   the unique artifact not superseded. Two heads in one lineage is a fork and
+   fails verification (`:lineage-fork`). No other relation can produce a fork.
+2. A superseded artifact remains retrievable and verifiable (retention policy
+   permitting; unavailability is recorded as an observation, not as
+   invalidity, section 7.1).
+3. Inbound citations, replications and compositions bind to the exact root
+   cited, never to "latest"; a citer decides whether to follow the lineage
+   (acceptance policy).
+4. A supersession that changes a result must declare the delta; an undeclared
+   delta found by replay is a verification failure and an accountability event.
+5. Only the author may supersede; others interact by challenge, replication,
+   comparison or composition.
+6. Supersession cannot remove or alter an open challenge, bond or obligation
+   referencing the superseded artifact; those continue to bind the old root.
+7. Manifests (3.1) and policies are versioned through lineages
+   (`:manifest/<id>`, `:policy/<id>`).
+
+### 8.4 Supersession kinds and required checks
 
 | Kind | Meaning | Required check |
 |---|---|---|
@@ -305,21 +404,11 @@ record** linking old to new.
 | `:re-run` | New execution under a new pin | Compatibility policy; declared deltas |
 | `:correct` | Fix an error in the researcher's own scenario/claim | Replay of old and new; deltas declared |
 | `:narrow` / `:widen` | Change a claim's scope | Scope diff plus affected-claim list |
-| `:merge` | Combine evidence from several sources | Each source root retained and cited |
+| `:merge` | Combine the author's own lineages | Each source root retained and cited |
 | `:retract` | Withdraw a claim | Reason; the claim stays verifiable and is flagged retracted |
 
-### 8.3 Invariants
-
-1. The head of a chain is the unique artifact not superseded; two heads is a
-   fork and fails verification (`:supersession-fork`).
-2. A superseded artifact remains retrievable and verifiable forever.
-3. Inbound citations bind to the exact root cited, never to "latest"; a citer
-   decides whether to follow the chain (acceptance policy).
-4. A supersession that changes a result must declare the delta; an undeclared
-   delta found by replay is a verification failure and an accountability event.
-5. Only the author may supersede; others interact by challenge.
-6. Supersession cannot remove or alter an open challenge, bond or obligation
-   referencing the superseded artifact; those continue to bind the old root.
+Combining evidence **between researchers** is composition (8.1, 9.3), never
+`:merge`.
 
 ## 9. Interaction envelopes
 
@@ -330,14 +419,17 @@ no new semantics.
 | Type | Maps to | Must cite |
 |---|---|---|
 | `:claim` | finding submission | scenario root, run bundle root, qualification, pins, policy roots |
-| `:replication` | reproduction | cited claim root, own run bundle root, deltas |
-| `:comparison` | comparing conclusions | both claim roots |
+| `:replication` | reproduction (relation `:replicates`, 8.1) | cited claim root, own run bundle root, deltas |
+| `:comparison` | `compare` | both subjects, the rooted comparison |
+| `:combination` | `combine` | combination root; every source root |
+| `:completion` | `complete` | completion root; frozen research-definition root |
+| `:conclusion` | (no upstream operation; see 9.3) | completion root; retained source roots |
 | `:agreement` / `:dissent` | agreement/dissent | claim root; dissent must cite counter-evidence |
 | `:counterexample` | counterexample | claim root, counterexample scenario root and run |
 | `:challenge` | formal challenge | claim root, grounds, evidence, bond reference |
 | `:challenge-response` | resolution input | challenge root, response evidence |
 | `:ratification` | ratifying an exact subject | exact subject root, independence evaluation root |
-| `:supersession-notice` | supersession | supersession record root |
+| `:supersession-notice` | supersession within a declared lineage (8.2) | supersession record root, lineage id |
 | `:relationship-declaration` | relating | relationship record |
 | `:accountability-acceptance` | accepting accountability | subject, terms root |
 
@@ -359,6 +451,67 @@ ordering uses cited roots (causal), not clocks. Detecting a researcher
 presenting two different histories to two parties (equivocation) requires a
 witness or anchoring mechanism; this is an **open question** (section 12), and
 until resolved the template must not claim equivocation resistance.
+
+### 9.3 Cross-repository research composition
+
+Researchers in different repositories compare, combine and complete one
+another's research through the existing operations of
+`PRF_RESEARCH_COMBINATION_AND_COMPLETION_V1.md` (RCC). The template owns none
+of their semantics; it only defines where the artifacts live, what is cited,
+and what the receiving repository must retain.
+
+| Operation | Upstream status | Template behaviour |
+|---|---|---|
+| `compare` | existing (`research compare`, rooted analysis comparison) | `:comparison` envelope cites the comparison root and both subjects |
+| `combine` | existing (`research combine`, `research-combination.v1`) | `:combination` envelope cites the combination root and every source root |
+| `complete` | existing (`research complete`, `research-completion.v1`) | `:completion` envelope cites the completion root and the frozen definition root |
+| `therefore` | **not defined upstream** | `:conclusion` envelope (below); dependency recorded in section 12 |
+| `verify` | existing | Receipt check (9.1) and `verify.clj` (10) |
+| `ratify` | existing (independence/acceptance) | `:ratification` envelope; unchanged |
+
+**Conclusion envelope.** A `:conclusion` is a researcher's statement bound to
+an exact `research-completion.v1` root (and through it to the combination, its
+sources and the frozen definition). Fields: `:conclusion/statement`,
+`:conclusion/scope`, `:conclusion/completion-root`, and the retained list of
+source evidence roots. V1 attaches **no inference semantics**: it does not
+prove that the statement follows from the completion, and it grants no
+approval, ratification or authority (RCC-I10). A typed derivation assertion
+("therefore" as an operation) is an upstream proposal owned by RCC §3.2; until
+accepted, a conclusion is only as strong as its completion.
+
+**Where artifacts live.** The composing researcher's repository hosts the
+comparison, combination, completion and conclusion. The sources remain in
+their own repositories and are retrieved by root (observed through
+availability observations, 7.1) into `packages/` or the offline context. A
+source that cannot be retrieved and verified contributes `:unavailable` or
+`:unverified` rows exactly as RCC defines; a root alone contributes nothing.
+
+**What is retained.** A cross-repository composition must:
+
+1. retain every source's evidence root, package root and provenance
+   (RCC-I01), so that both researchers' evidence is recoverable from the
+   composed conclusion;
+2. cite each source repository's latest known checkpoint (9.2) and manifest
+   root at retrieval time;
+3. collapse duplicate or overlapping sources deterministically without
+   increasing coverage or independence counts (RCC-I03);
+4. preserve contradictions and counterexamples (RCC-I05, RCC-I12);
+5. bind sources to their actual subject, revision and scope (RCC-I06);
+6. not alter or supersede any source (RCC-I09); a later re-composition over
+   different roots is a new composition, optionally in a declared lineage;
+7. not raise the trust level of any input: a composition including a
+   candidate (6.3) input is itself candidate-grade (RCC-I02).
+
+**Source types.** V1 cross-repository composition is limited to what RCC-02
+adapters already accept: benchmark and single-scenario run packages, rooted
+analysis comparisons, rooted differentials and independently verified nested
+combinations. Researcher claim artifacts are composed through the run packages
+they cite. Registering an adapter for claim-level artifacts is a dependency
+(section 12).
+
+**Authority separation.** Composing, completing or concluding grants no
+ratification and no incentive entitlement; those remain governed by the
+acceptance policy and the existing reward API.
 
 ## 10. Verification entry point
 
