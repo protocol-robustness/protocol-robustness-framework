@@ -97,7 +97,19 @@ What enforcement would require, none of it implemented:
   on-chain. Enforcing it needs a commitment to an admitted assessment per
   (workflow, successor) whose format the contract owners must define.
 - **Simulator.** Calling the evaluator from the Sew Clojure model is simulator
-  enforcement only and must not be described as on-chain enforcement.
+  enforcement only and must not be described as on-chain enforcement. The model's
+  `escalate-dispute` action (`apply-action "escalate-dispute"` in
+  `protocols/sew.clj`) takes its successor from a frozen resolver ladder
+  (`sew-snapshot/resolver-ladder-successor`) and rejects a mismatching callback
+  with `:escalation-successor-mismatch`; that is where an evaluator call would
+  attach. The model is not part of this repository: the local `sew-p131`
+  directory has no tracked files, and `deps.edn` pins the model from the external
+  `prf-sew-model-extensions` repository. The change therefore belongs in that
+  repository, followed by a pin bump here. I found no source of admitted
+  resolver-independence assessments in the model (searched for
+  `build-independence-assessment` and `independence-result`; the only matches are
+  unrelated financial concentration code). Without one, an evaluator call always
+  returns `:undetermined`, so the simulator would also need an assessment source.
 
 Solidity changes and Sew-specific integration, once decided, should be committed
 separately from this generic capability.
