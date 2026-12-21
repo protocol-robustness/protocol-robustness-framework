@@ -23,6 +23,10 @@ reward calculation or eligibility system.
 | A1 | Five relations are separated (identity, derivation, replication, composition, supersession); unique-head applies only to **declared supersession lineages** (8) |
 | A2 | The repository is described by a single `:prf/manifest.v1` profile `:research`; one new generic role `:researcher-policy` is requested upstream (3.1) |
 | A3 | Cross-repository compare, combine, complete are mapped to existing RCC operations; `therefore` is not defined upstream and is carried as a no-inference `:conclusion` envelope with the dependency recorded (9.3) |
+| A4 | Availability is five separate observation types: retained, published, retrieved, verified, reproduced (7.1) |
+| A5 | Publication is a ladder draft → candidate → claim; independent reproduction is not a publication requirement, so candidates can be examined (6.3) |
+| A6 | Verification and the publication gate are separate pure evaluations joined by a rooted report; no cycle (10) |
+| A7 | Minimal signed repository checkpoints make conflicting histories observable; no guaranteed discovery, no witness (9.2) |
 
 ## 1. Objective
 
@@ -281,24 +285,53 @@ all-`public`, unattested, local-only.
 | `:output/provenance-footer` | boolean | Embed pin roots and policy roots in every published artifact |
 | `:output/mirrors` | vector | Additional destinations; mirrors must be byte-identical and are verified by root |
 
-### 6.3 Publication gate
+### 6.3 Publication states and gate
 
-Nothing is published unless all hold, otherwise publication fails closed with
-a named reason:
+Publication is a ladder, not a switch. Requiring independent reproduction
+before anything may be published would be a bootstrap deadlock: nobody can
+reproduce what is not available. The ladder therefore separates *making
+available for examination* from *asserting a claim*.
 
-1. `scripts/verify.clj` passes over the full repository (`:verification-failed`).
-2. All pins resolve (`:pin-unresolved`).
-3. The run was `:persisted` with the attestation level the claim requires
-   (`:evidence-insufficient`).
-4. Execution status and qualification are both recorded; only `:qualified`
-   results may be published as claims; `:not-qualified` and `:not-evaluated`
-   may be published only as labelled non-claims (`:not-qualifiable`).
-5. Halted runs never qualify (inherited from `simulate`).
-6. Disclosure class permits publication of the artifact, or the redaction map
-   is present (`:disclosure-violation`).
-7. Derived outputs cite primary roots (`:derived-uncited`).
-8. Declared relationships are current for the interaction type
-   (`:relationship-undeclared`).
+| State | Meaning | Label (mandatory) | May be cited as a claim? |
+|---|---|---|---|
+| `:draft` | Local only; not offered to anyone | none (not published) | no |
+| `:candidate` | Offered for independent examination; no assertion that it holds | `:candidate/unreplicated` (plus `:candidate/self-qualified` or `:candidate/not-qualified`) | no |
+| `:claim` | Published as an assertion by the author, with the attestation level the claim requires | `:claim/<attestation-label>` | yes, by the author's assertion only |
+| `:replicated`, `:ratified`, `:superseded`, `:retracted` | Derived from other records (replication, ratification, supersession); never set by the author alone | derived | as per the record |
+
+A `:candidate` is an ordinary artifact plus a **candidate record**
+(`evidence/candidates/`): the artifact roots, the label, the examiner scope
+(`:public` or a named examiner set under the disclosure policy), the
+verification report root (10.1), and a statement of what the author asks
+examiners to check. Candidates may be replicated, compared and challenged. They
+may not be ratified, and they may be composed only into candidate-grade
+artifacts (9.3, RCC-I02). The author may promote a candidate to a claim without
+anyone's permission once the claim gate holds; promotion is a new record and
+does not rewrite the candidate record.
+
+**Requirements by state.** Each gate evaluation consumes a rooted
+verification report (section 10) and returns a rooted decision. It never runs
+verification itself and verification never runs it.
+
+| # | Requirement | `:candidate` | `:claim` | Failure reason |
+|---|---|---|---|---|
+| 1 | The verification report covers the artifact and its dependency closure and has no failed check in scope | yes | yes | `:verification-failed` |
+| 2 | All pins in scope resolve | yes | yes | `:pin-unresolved` |
+| 3 | Execution status and qualification are both recorded; halted runs never qualify | yes | yes | `:qualification-unrecorded` |
+| 4 | Result is `:qualified` | no (label states the result) | yes | `:not-qualifiable` |
+| 5 | Run persisted with the attestation level the claim requires; `:memory` runs never back a claim | no (labelled `:unattested` is permitted) | yes | `:evidence-insufficient` |
+| 6 | Disclosure class permits publication, or a redaction map is present; examiners can obtain content sufficient to reproduce | yes | yes | `:disclosure-violation` |
+| 7 | Derived outputs cite primary roots | yes | yes | `:derived-uncited` |
+| 8 | Declared relationships are current for the interaction type | yes | yes | `:relationship-undeclared` |
+| 9 | Candidate record exists and is labelled | yes | n/a | `:candidate-unlabelled` |
+
+Independent reproduction is **not** a requirement of either state. It is a
+requirement that *others'* acceptance policies may impose before they build on a
+claim (5.5), and it is what moves a claim toward `:replicated`.
+
+A failed gate evaluation is recorded; a failed requirement cannot be bypassed
+by relabelling. A candidate cannot be published as a claim label-by-omission:
+an artifact published without a state label is rejected on receipt.
 
 ### 6.4 Output integrity rules
 
@@ -322,6 +355,49 @@ Three layers, as in `GS00_SIMULATOR_EXTRACTION_INVENTORY.md` R9/R10:
 3. **Signing/timestamping/attestation:** required where an interaction type
    demands it (acceptance policy, interaction policy). Fail closed: an
    interaction requiring attestation is not emitted without it.
+
+### 7.1 Availability observations
+
+Whether research can be examined depends on facts that are easy to conflate.
+Five are kept distinct, each is a separate observation type, and none implies
+another.
+
+| Observation | Asserted by | Meaning | Does not imply |
+|---|---|---|---|
+| `:retained` | holder | The holder states it keeps these bytes under the retention policy | that anyone else can obtain them; that they are valid |
+| `:published` | holder | The holder offers the artifact at a locator under a stated disclosure class | that the locator works; that the bytes match |
+| `:retrieved` | any observer | The observer fetched bytes from a locator and they hash to the root | that the content is valid or reproduces |
+| `:verified` | any observer | The observer ran verification and holds a rooted verification report for the artifact | that results reproduce; qualification |
+| `:reproduced` | any observer | The observer re-executed under the cited pins and holds its own run bundle root and result | agreement on interpretation; ratification |
+
+**Observation record** (proposed fields): `:observation/type`, `:artifact/root`,
+`:observer` (identity), `:locator` (for published/retrieved), `:evidence-root`
+(the report or run bundle root for verified/reproduced), `:result`,
+`:observer/checkpoint` (observer's checkpoint sequence and root at the time),
+optional `:declared-time` (explicitly untrusted), `:signature` per identity
+policy.
+
+Rules:
+
+1. Observations are authoritative records of what the observer claims to have
+   done, and of nothing else. They are not evidence about the content.
+2. Ordering uses checkpoint sequence and cited roots (causal), never the
+   declared time.
+3. Absence of an observation is not evidence of unavailability, and a failed
+   retrieval is recorded as `:retrieved` with a failure result, not as
+   evidence the artifact does not exist. No negative proof is claimed.
+4. A `:retained` or `:published` assertion contradicted by a failed retrieval
+   is recorded as an observed inconsistency; its consequence is determined by
+   the acceptance and identity policies and is never an automatic penalty.
+5. Retention (policy) is distinct from publication (offer) is distinct from
+   retrieval (fact observed) is distinct from verification (check run) is
+   distinct from reproduction (re-execution): a report, dashboard or envelope
+   must not use one word for several of them.
+6. Cross-repository composition (9.3) treats an artifact as an available
+   source only on the strength of the composer's own `:retrieved` and
+   `:verified` observations, not on the holder's assertions.
+7. Observations by others about this repository's artifacts are stored in
+   `evidence/availability/` after receipt verification (9.1) like any envelope.
 
 ## 8. Artifact relations, refactoring and supersession
 
@@ -444,13 +520,62 @@ the envelope type's required content is complete; and the relationship
 declarations satisfy the independence requirement of the type. Rejections are
 recorded with a named reason, not discarded.
 
-### 9.2 Ordering and divergence
+### 9.2 Repository checkpoints and observed conflicting histories
 
-Each repository orders its own envelopes by hash chain. Cross-repository
-ordering uses cited roots (causal), not clocks. Detecting a researcher
-presenting two different histories to two parties (equivocation) requires a
-witness or anchoring mechanism; this is an **open question** (section 12), and
-until resolved the template must not claim equivocation resistance.
+Each repository orders its own records by hash chain. Cross-repository
+ordering uses cited roots (causal), not clocks. To make a researcher showing
+two parties different histories *observable*, V1 specifies a minimal signed
+checkpoint. It does not guarantee that such conduct is discovered.
+
+**`repository-checkpoint.v1`** (proposed fields):
+
+| Field | Description |
+|---|---|
+| `:repository/identity` | Identity under the identity policy |
+| `:checkpoint/seq` | Integer, starting at 0, strictly increasing |
+| `:checkpoint/previous` | Root of the previous checkpoint (nil for seq 0) |
+| `:checkpoint/manifest-root` | Research manifest in force (3.1) |
+| `:checkpoint/policy-set-root` | Effective policy-set root (5.0) |
+| `:checkpoint/heads` | Heads of the append-only logs: commitments, supersessions, envelopes, candidates, availability |
+| `:checkpoint/lineage-heads` | Declared lineage ids to their current head roots |
+| `:signature` | Over the canonical checkpoint body, by the repository identity key |
+
+**Emission.** A checkpoint is appended whenever the policy requires (default:
+before any outbound envelope and before any publication record). Every
+outbound envelope cites the sender's latest checkpoint root.
+
+**Reception.** A receiver stores, per sender identity, every checkpoint it has
+seen. On receiving a checkpoint, it verifies the signature, then checks it
+against those held.
+
+**Conflict.** The following are *observed conflicting histories*:
+
+1. two validly signed checkpoints from one identity with the same `:seq` and
+   different roots;
+2. a checkpoint at a higher `:seq` whose `:previous` chain, as far as the
+   observer holds it, does not extend a checkpoint the observer already
+   holds;
+3. a checkpoint whose log heads do not extend heads in an earlier held
+   checkpoint (a head that is not a successor of the earlier head in an
+   append-only log);
+4. a declared lineage head that differs from, and is not a successor of, the
+   head in an earlier checkpoint.
+
+On observing a conflict the receiver writes a **conflict record** containing
+the checkpoints involved, which is independently verifiable by any third party
+from the signatures alone. Consequences are set by the acceptance and
+identity policies; the default is to stop accepting new envelopes from that
+identity, retain existing material unchanged, and cite the conflict record in
+any composition that used that identity's material. No automatic financial
+consequence exists in V1.
+
+**Exchange.** Observers may exchange checkpoints they hold through
+`:checkpoint-observation` envelopes. The more independent observers hold
+checkpoints from an identity, the more likely a conflict is observed, but the
+template makes no claim of guaranteed discovery: with no witness or anchor,
+an identity that shows disjoint observers disjoint histories is not detected
+until the observers' checkpoints meet. Witness infrastructure, external
+anchoring and peer-to-peer distribution are outside V1.
 
 ### 9.3 Cross-repository research composition
 
@@ -513,23 +638,62 @@ they cite. Registering an adapter for claim-level artifacts is a dependency
 ratification and no incentive entitlement; those remain governed by the
 acceptance policy and the existing reward API.
 
-## 10. Verification entry point
+## 10. Verification and the publication gate
 
-`scripts/verify.clj` (proposed) performs, and exits nonzero on any failure:
+Verification and the publication gate are separate pure evaluations over
+repository content. The dependency runs one way:
 
-1. policy schema and root validation;
-2. pin resolution and package root checks;
+```
+repository content ──► verify-repository ──► verification-report (rooted)
+                                                      │
+ target artifact + target state ───────────────► evaluate-publication ──► gate decision (rooted)
+                                                      │
+                                              publish (append record citing both roots)
+```
+
+- **`verify-repository`** (`scripts/verify.clj`, proposed) depends only on
+  repository content. It never reads a gate decision as an input and never
+  depends on whether anything has been published. It exits nonzero on any
+  failure and emits a rooted **verification report** listing each check, its
+  scope (artifacts examined), and its result.
+- **`evaluate-publication`** takes a verification-report root, a target artifact
+  and a target state, and checks the requirements in 6.3. It does not execute
+  verification; a stale or missing report fails with `:verification-failed`.
+- **`publish`** appends a publication record citing the report root and the gate
+  decision root. A later `verify-repository` run checks that each *previous*
+  publication record cites a gate decision that permitted it and a report that
+  existed before the record; that checks history and does not depend on the
+  current gate, so there is no cycle.
+
+Checks performed by `verify-repository`:
+
+1. policy schema, shared-floor and root validation (5.0), including that the
+   effective policy set is not below the floor;
+2. manifest verification (3.1), pin resolution and package root checks;
 3. evidence commitment chain integrity and append-only check against the
    previously recorded head;
-4. supersession chain integrity (no forks, no orphans, declared deltas);
-5. replay of every published claim under pinned versions, strict qualification;
+4. relation integrity: declared lineages have unique heads and no orphans;
+   declared deltas are present; replication, composition and derivation records
+   cite resolvable roots;
+5. replay of every claim and candidate under pinned versions, strict
+   qualification;
 6. envelope verification (outbound and inbox);
-7. output policy publication gate;
-8. incentive declaration check against the pinned financial profile, including
-   modeled-run reconciliation invariants and ledger replay verification.
+7. checkpoint chain verification and conflict detection over all checkpoints
+   held (9.2);
+8. availability observation integrity (7.1);
+9. incentive declaration check against the pinned financial profile, including
+   modeled-run reconciliation invariants and ledger replay verification;
+10. publication-record history check (above).
 
-The template CI runs this script; a repository that does not pass it must not
-be cited as qualified.
+The template CI runs `verify-repository`; a repository that does not pass it
+must not be cited as qualified. A verification report is not a qualification of
+the research itself: it states what was checked and with what result.
+
+### 10.1 Verification report
+
+The verification report is an output of class `:primary-evidence` (6.1),
+rooted and content-addressed; the output policy (section 6) requires every candidate and
+claim publication to cite one.
 
 ## 11. Template governance
 
