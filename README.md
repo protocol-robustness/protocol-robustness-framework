@@ -7,259 +7,130 @@
   <a href="https://github.com/protocol-robustness/protocol-robustness-framework/actions/workflows/reference-validation-v1.yml"><img alt="Reference" src="https://img.shields.io/github/checks-status/protocol-robustness/protocol-robustness-framework/main?label=Reference"></a>
 </p>
 
-New here? Start with [`docs/START_HERE.md`](docs/START_HERE.md): what PRF is, what it is not, and where to read next.
+>⚠️ **Research Preview - Active Development**
+>
+>PRF is experimental software under active development. Its results are limited to the models, assumptions and properties examined. Do not rely on PRF alone to establish protocol safety, authorise production deployments or make decisions involving real assets.
 
-An open, protocol-agnostic framework for **high-assurance protocol execution, adversarial evaluation, and independent verification**.
 
-PRF is designed for systems where correctness depends not only on individual calls, but on the interaction of **state, authority, ordering, concurrency, economic rules, and evidence over time**.
+PRF is an open-source framework for investigating how protocols behave when people compete for scarce resources, act strategically or disagree about an outcome. Researchers can reproduce a result, compare explanations and challenge a finding. Protocol developers can use the same evidence to define which decisions their applications will accept.
 
-PRF provides reusable assurance mechanisms, not a complete protocol policy or
-assurance case. Protocol authors must supply the applicable state, successor,
-admission, economic, game-theoretic, authority, and operational definitions. See
-[`docs/architecture/ADOPTER_RESPONSIBILITIES.md`](docs/architecture/ADOPTER_RESPONSIBILITIES.md).
+[Quickstart](docs/quickstart/README.md) · [Researcher commands](docs/research/RESEARCHER_COMMANDS.md) · [Withdrawal study](examples/researcher-incentive/eas-08/rcc/README.md) · [Repository map](docs/research/REPOSITORY_LAYOUT.md)
 
-It is designed to answer questions such as:
+## Can a study be complete and still find violations?
 
-> Does the protocol still behave correctly when multiple participants act strategically, adversarially, concurrently, or unexpectedly — and can an independent verifier reconstruct why the resulting state was allowed?
+Yes. In the [protected withdrawal reference](examples/researcher-incentive/eas-08/rcc/README.md), a researcher asks whether the available evidence covers a predefined set of scenarios and checks. Selecting one execution leaves required scenarios outstanding. Combining all twelve executions covers eleven distinct scenarios and satisfies the study’s requirements.
 
-PRF combines deterministic execution, invariant and claim evaluation, canonical content-addressed artifacts, authority-bound state transitions, reproducible benchmarks, structured research evidence, and independent verification.
+The [recorded result](examples/researcher-incentive/eas-08/rcc/reference/verify-completion-input.edn) contains both findings.
 
-For protocol finality, forensic workflows and protected pro-rata checks, see
-[the command guide](docs/cli/protocol-commands.md). Run `bin/prf help` to list
-the registered commands.
-
-Extracted repository ownership and immutable source pins are recorded in
-[`docs/research/EXTRACTED_REPOSITORIES.md`](docs/research/EXTRACTED_REPOSITORIES.md).
-`make setup-coprocessor` explicitly prepares the pinned coprocessor checkout in
-the managed user cache; notebook and ordinary Clojure evaluation never clone it.
-For the repository map (which repository owns what), the in-tree layout, and the
-remaining extraction boundaries, see [`docs/research/REPOSITORY_LAYOUT.md`](docs/research/REPOSITORY_LAYOUT.md).
-For the current system/extension overview, start with
-[`docs/SYSTEM_OVERVIEW.md`](docs/SYSTEM_OVERVIEW.md).
-
-Its strongest recent work focuses on **high-assurance execution boundaries**: exact-state authority, fenced finalization, deterministic reconstruction, cross-implementation conformance, portable evidence, and proof-backed protocol decisions.
-
-Protocol-specific models and integrations are maintained in their owning repositories. **Provably Fair Pro-Rata** is the flagship application for exercising PRF's allocation, portability, proof, authority, and final-state assurance architecture.
-
----
-
-## Provably Fair Pro-Rata
-
-PRF includes an end-to-end reference application for **provably fair pro-rata allocation**.
-
-The goal is stronger than implementing a pro-rata formula correctly. The application is designed so that an allocation can be:
-
-* derived from explicit, committed inputs and allocation semantics;
-* executed deterministically using integer-domain rules;
-* reconstructed independently from persisted artifacts;
-* checked against allocation, rounding, redistribution, and lifecycle invariants;
-* bound to the exact application and protocol context that produced it;
-* represented by canonical rooted artifacts suitable for forensic replay;
-* compared across independent implementations;
-* carried through proof and EVM verification boundaries; and
-* admitted to authoritative state only through the applicable authority and finalization rules.
-
-A simplified assurance path is:
-
-```text
-committed requests + allocation policy + authority
-        │
-        ▼
-canonical allocation semantics
-        │
-        ▼
-deterministic allocation kernel
-        │
-        ├── canonical allocation artifacts
-        ├── state/effect reconstruction
-        ├── invariant and conformance evaluation
-        └── realised-allocation statement
-                │
-                ├── independent reconstruction
-                ├── Rust ↔ Clojure conformance
-                ├── proof / verifier boundary
-                └── EVM admission
-                        │
-                        ▼
-                authoritative final state
+```clojure
+:status             :complete
+:subject-assessment :violations-found
 ```
 
-The application is intentionally separated from the generic PRF framework. Pro-rata-specific economic semantics belong to the application; canonical artifacts, execution, evidence, reconstruction, conformance, authority, and verification machinery are reusable framework concerns.
+The restricted-capital control records two invariant violations. The study required researchers to evaluate those checks, including negative controls designed to expose failures. Reporting the violations is part of completing the work.
 
-This separation is also intended to make results portable: a verifier should be able to determine **what application ran, under which semantics and authority, over which inputs, producing which committed result**, without relying on informal knowledge of the originating process.
+That distinction matters when someone asks whether a protocol is safe to use. **Did we examine everything we agreed to examine?** and **Did the protocol satisfy the properties we checked?** are separate questions. An independent reviewer can inspect the requirements and recompute both answers.
 
-### What “provably fair” means here
+## Try PRF locally
 
-The term does **not** mean that every possible fairness criterion or economic property has been mathematically proven.
+Install **JDK 21**, the **Clojure CLI** and **Babashka**. From the repository root, explore the available commands and scenarios.
 
-It refers to a narrower and auditable claim: the realised allocation can be bound to explicit allocation semantics and committed inputs, independently reconstructed, checked against the applicable invariants, and — where the proof profile applies — verified through the corresponding proof and admission boundary.
-
-Broader claims such as incentive compatibility, equilibrium properties, collusion resistance, or universal fairness require additional models and evidence.
-
----
-
-## High-assurance architecture
-
-PRF increasingly treats assurance as a chain of independently checkable boundaries rather than as a single test result.
-
-### Canonical identity and reconstruction
-
-Important protocol objects are represented as canonical, content-addressed artifacts with explicit roots.
-
-Where a workflow supports independent reconstruction, a verifier can recompute the semantic result from committed inputs rather than merely trusting a producer-supplied output hash.
-
-This pattern is used across execution packages, allocation artifacts, application bindings, research outputs, authority material, and other high-assurance paths.
-
-### Exact-state authority
-
-Authority-sensitive transitions are designed to bind authorization to the **exact predecessor state and exact proposed successor or transition context**.
-
-The authority model distinguishes questions such as:
-
-* who or what is authorized;
-* which exact transition is authorized;
-* which configuration or application context the authorization applies to;
-* whether the authorization is current;
-* and whether the observed state still matches the state for which authority was issued.
-
-This prevents an otherwise valid authorization from silently migrating to a different state, target, transition, or application.
-
-### Fenced finalization and single-writer state
-
-Final-state publication is treated as a separate assurance boundary.
-
-High-assurance paths use explicit execution closure, quiescence, fences, expected-state/version checks, and single-writer finalization semantics so that concurrent or stale work cannot silently mutate authoritative state after the decision boundary.
-
-Where persistence is authoritative, finalization is expected to bind both semantic predecessor continuity and the actual storage fence rather than treating an application-level sequence number as a substitute for storage version.
-
-### Closed execution and deterministic reduction
-
-Parallel and distributed execution must preserve deterministic protocol meaning.
-
-PRF's execution architecture separates operational placement and concurrency from semantic identity, and uses explicit claims, detached results, reconciliation, deterministic reduction, closure, and completion commitments.
-
-The intended invariant is:
-
-> Different permitted execution schedules may change operational timing, but they must not silently change the committed protocol result.
-
-### Independent implementation conformance
-
-High-assurance claims are strengthened when the same committed semantics can be reconstructed by independently implemented components.
-
-Current work includes conformance boundaries spanning Clojure, Rust, EVM/Solidity, and proof-oriented execution where the relevant profile applies.
-
-Cross-runtime equivalence remains scoped to the exact committed inputs, projections, traces, and invariants declared by the applicable conformance profile.
-
-### Proof-backed verification
-
-Some workflows can move beyond ordinary replay into succinct proof verification.
-
-The realised-allocation proof path commits the allocation context, request set, policy, realised result, failure policy, and lifecycle information into a statement that can be independently checked against the applicable proof/verifier configuration.
-
-Proof verification is still only one link in the assurance chain: proof validity does not replace application identity, authority, state continuity, admission, or finalization checks.
-
-### Forensic-grade portability
-
-PRF artifacts are designed to preserve enough identity and context for later independent review.
-
-A portable result should make it possible to establish:
-
-```text
-which application
-+ which semantics
-+ which inputs
-+ which authority
-+ which execution
-+ which result
-+ which evidence
-+ which verification profile
+```sh
+bin/prf help
+bb scenario:list
+bb suite:list
 ```
 
-without treating filenames, process memory, deployment location, or operator assertions as protocol truth.
+### Inspect a financial decision
 
-Application definitions, capability bindings, sequence bindings, artifact roots, evidence manifests, and verification outputs provide the basis for this portability.
-
-### Authentication, provenance, and review authority
-
-Integrity and authenticity remain deliberately separate.
-
-Content addressing can establish that an artifact matches its commitment. Authentication and provenance answer different questions: who produced, reviewed, approved, or authorized it, and under which policy.
-
-PRF therefore models provenance and governed review authority separately from artifact integrity and semantic verification.
-
-### Risk-bounded admission
-
-For workflows where a correct transition may nevertheless create unacceptable exposure, PRF supports evidence-backed risk projection and authoritative risk-limit evaluation.
-
-This allows an admission boundary to ask both:
-
-```text
-Is this transition semantically valid?
+```sh
+bin/prf protocol finality inspect --input examples/commands/finality-inspect.edn
 ```
 
-and:
+Open the [input snapshot](examples/commands/finality-inspect.edn) alongside the result. The synthetic Sew escrow is marked `:released`. Look at `:finality` to see how PRF classifies the financial workflow. A reviewer can verify that classification even when an appeal or recovery condition still leaves finality pending.
 
-```text
-Is the resulting exposure permitted by the authoritative risk policy?
-```
+The [protocol command guide](docs/cli/protocol-commands.md) explains how to verify the result and which conditions the evaluator considers. The example uses local data and makes no claim about a live chain.
 
-Risk and VaR outputs remain explicitly scoped to their valuation basis, source state, corpus, and probability assumptions.
+### Reproduce a research finding
 
----
+Follow the [withdrawal study instructions](examples/researcher-incentive/eas-08/rcc/README.md) to check and extract the archived benchmark at the path required by its index. Then run the partial and full examples. Look for three operations.
 
-## Current evidence and status
+| Operation | Question it answers |
+| --- | --- |
+| `bin/prf research combine` | Which executions contribute evidence to this study? |
+| `bin/prf research complete` | Which requirements are satisfied, and what remains outstanding? |
+| `bin/prf research verify` | Can a reviewer recompute the recorded result from the same inputs and trust assumptions? |
 
-PRF is operational research and engineering software with deterministic execution, canonical artifact generation, independent reconstruction, and multiple high-assurance protocol boundaries.
+Try predicting which requirements will remain open when you select just one execution. Then compare your prediction with the partial result. Counting executions alone would miss that two executions cover the same scenario.
 
-Its public evidence remains deliberately scoped: the repository should claim only what a runnable evaluator, qualifying evidence package, and independent verification path actually establish.
+## Design a study of your own
 
-### Demonstrated and actively stabilised capabilities
+Suppose three people request **100 USDC** from a vault with **70 USDC** available. Does the order in which their requests arrive change how much each person receives?
 
-Current work spans:
+Start by fixing the eligible requests at a common cutoff. Compare two policies over those same requests. The first pays in arrival order until the vault runs out. The second divides the available amount in proportion to each request.
 
-* deterministic multi-actor execution and replay;
-* invariant, property, and strategic-claim evaluation;
-* canonical rooted artifacts and evidence packages;
-* independent reconstruction and output verification;
-* exact-state authority and governed transition authorization;
-* fenced, single-writer finalization;
-* deterministic parallel and distributed execution;
-* application and capability binding for portable use cases;
-* pro-rata allocation, rounding, redistribution, and realised-allocation evidence;
-* independent allocation-kernel conformance;
-* proof-oriented realised-allocation verification;
-* Solidity/EVM verifier and admission boundaries;
-* risk projection and risk-limit admission;
-* authenticated provenance and governed review evidence;
-* trace and semantic comparison across declared implementation boundaries.
+| Participant | Requested | Alice → Bob → Carol | Carol → Bob → Alice | Pro rata, either order |
+| --- | ---: | ---: | ---: | ---: |
+| Alice | 50 | 50 | 20 | 35 |
+| Bob | 30 | 20 | 30 | 21 |
+| Carol | 20 | 0 | 20 | 14 |
+| **Total USDC** | **100** | **70** | **70** | **70** |
 
-Not every implemented mechanism should automatically be described as public review-ready assurance. The applicable capability matrix, benchmark definition, evidence package, and publication rule determine which claims are currently publishable.
+Every column of payouts conserves capital. Yet Alice receives 30 USDC less when she moves from first to last under the first policy. An invariant that checks only the total would miss that difference.
 
-### Flagship assurance application
+This is an illustrative calculation. To turn it into a reproducible study, specify the smallest payment unit, rounding rule, caps and treatment of unpaid balances. Then divide the work.
 
-The Provably Fair Pro-Rata application is the clearest end-to-end exercise of the high-assurance architecture because it combines:
+1. **Test ordering.** Run all six permutations of the three requests. Compare payouts by beneficiary, preserving the same eligibility cutoff and available balance.
+2. **Challenge the rule.** Reduce liquidity by one base unit. Who receives the indivisible remainder? Can a tie-break based on arrival order change the outcome?
+3. **Examine the evidence.** Check whether the runs used the same policy and inputs except for the intended changes. Record missing cases and counterexamples alongside the findings.
+4. **Scope the conclusion.** State which orderings and amounts were examined. A claim about these three requests leaves open what happens when someone splits a request or changes eligibility.
 
-```text
-economic semantics
-→ deterministic execution
-→ canonical identity
-→ independent reconstruction
-→ cross-runtime conformance
-→ proof verification
-→ authoritative admission
-→ final-state publication
-```
+The [researcher command guide](docs/research/RESEARCHER_COMMANDS.md) covers questions, evidence inspection, conclusion verification, challenges and review. Evidence inspection reports `:loaded-not-verified`. Use the verifier for the relevant artifact before relying on it.
 
-It should therefore be read as both a useful allocation system and a demanding reference application for PRF's reusable assurance machinery.
+## From an allocation to a withdrawal
 
----
+The **Provably Fair Pro-Rata** reference application connects an economic calculation to a decision that an application may enforce. Each stage answers a different question.
 
-## What PRF does not claim
+| Stage | What a reviewer checks |
+| --- | --- |
+| Identify the application | Which version, allocation policy, eligible requests and available balance governed this decision? |
+| Reconstruct the allocation | Can another implementation derive the same amounts, including rounding and redistribution? |
+| Verify the evidence | Which properties did the evaluator or proof actually check? |
+| Check authority | Who approved this transition, and does that approval still apply to the current state? |
+| Establish finality | Which conditions remain open, and which result has become authoritative? |
 
-High assurance is not the same as unlimited assurance.
+Here, **provably fair** has a narrow meaning. A reviewer can check an allocation against the committed inputs and stated rules within the supported verification profile. Choosing a fair policy, establishing that every eligible request was included and ruling out strategic manipulation each require additional evidence.
 
-A passing PRF workflow establishes only the claims bound to its exact model, inputs, evaluator, evidence contract, authority context, and verification profile.
+A research conclusion carries no automatic permission to move funds. The application defines how it admits evidence and authorises execution. Later research can challenge the reasoning behind a settled outcome without reopening the settlement.
 
-Depending on the workflow, additional assurance may require formal verification, model checking, economic analysis, production-equivalence testing, external audit, operational-security review, or independent replication.
+## Scope and maturity
 
-PRF's objective is to make those boundaries explicit rather than hide them behind an unqualified `PASS`.
+PRF is research and engineering software. This repository contains the core framework, command-line tools, evaluations and reference workflows. Protocol integrations, allocation implementations and EVM components also live in [separate repositories with pinned revisions](docs/research/EXTRACTED_REPOSITORIES.md).
+
+- **Simulation.** Use deterministic replay to examine sequences of actions and invariant outcomes. The simplified Monte Carlo mode estimates payoffs and omits step-by-step replay checks.
+- **Research.** The archived withdrawal study demonstrates combination, completion and verification for a specific workload. Researcher independence, review authority and ratification require their own evidence.
+- **Execution.** Proof and EVM checks apply to specific implementations and configurations. Passing a local example establishes no production deployment or release qualification.
+
+Protocol authors supply the state model, economic rules, authority, admission policy and operational assumptions. See [adopter responsibilities](docs/architecture/ADOPTER_RESPONSIBILITIES.md) and the [assurance claim template](docs/assurance/CLAIM_TEMPLATE.md) before making a public claim.
+
+## Security and assurance limitations
+
+PRF is developed to support the examination of protocol behaviour and the independent verification of specific claims.
+
+The framework itself, its implementations, dependencies and integrations may contain defects. Models may be incomplete, assumptions may be incorrect and verification procedures may fail to identify relevant behaviour.
+
+Successful execution, invariant satisfaction, reproducibility, independent agreement, research ratification and cryptographic proof verification each establish different properties within their documented scope.
+
+None individually establishes the overall security, economic soundness or production suitability of a protocol.
+
+Responsibility for selecting appropriate models, evaluating assumptions, reviewing implementations and determining suitability for deployment remains with the adopting party.
+
+## Contribute
+
+A useful first contribution is a counterexample. Identify the claim, pin the revision and inputs, describe the smallest sequence that changes the outcome, and include the expected and observed results. Explain which assumption the example tests so another researcher can reproduce it.
+
+See [Contributing](CONTRIBUTING.md), the [quickstart and test commands](docs/quickstart/README.md) and the [documentation index](docs/README.md).
+
+## License
+
+[Apache License 2.0](LICENSE)
