@@ -1,4 +1,4 @@
-From 8bdc7197c119469e772ac56d00270bc4ad14d74c Mon Sep 17 00:00:00 2001
+From fb68688ee53985860ce112206f1829d5ed812eed Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 16:32:49 +0000
 Subject: [PATCH] sew: gate dispute escalation on signed successor-independence
@@ -19,7 +19,7 @@ Simulator enforcement only; not on-chain.
  create mode 100644 packages/sew-protocol-model/test/resolver_sim/protocols/sew/escalation_independence_test.clj
 
 diff --git a/packages/sew-protocol-model/src/resolver_sim/protocols/sew.clj b/packages/sew-protocol-model/src/resolver_sim/protocols/sew.clj
-index e1f7ac3..9a7628f 100644
+index b0f22c8..e90b25b 100644
 --- a/packages/sew-protocol-model/src/resolver_sim/protocols/sew.clj
 +++ b/packages/sew-protocol-model/src/resolver_sim/protocols/sew.clj
 @@ -12,6 +12,7 @@
@@ -28,9 +28,9 @@ index e1f7ac3..9a7628f 100644
              [resolver-sim.protocols.sew.resolution :as res]
 +            [resolver-sim.protocols.sew.escalation-independence :as esc-independence]
              [resolver-sim.protocols.sew.registry :as reg]
-             [resolver-sim.protocols.sew.accounting :as acct]
-             [resolver-sim.accounting.held-adjustment :as held-adjustment]
-@@ -810,7 +811,7 @@
+             [resolver-sim.protocols.sew.live-registry]
+             [resolver-sim.protocols.sew.state-extension]
+@@ -814,7 +815,7 @@
    (lc/auto-cancel-disputed-escrow world (compat/wf-id event)))
  
  (defmethod apply-action "escalate-dispute"
@@ -39,7 +39,7 @@ index e1f7ac3..9a7628f 100644
    (actx/with-resolved-actor-and-unpaused
      agent-index world event
      (fn [addr]
-@@ -818,25 +819,48 @@
+@@ -822,25 +823,48 @@
              frozen-ladder (sew-snapshot/resolver-ladder-successor
                             (t/get-snapshot world workflow-id)
                             (t/dispute-level world workflow-id))
@@ -103,7 +103,7 @@ index e1f7ac3..9a7628f 100644
  
  (defmethod apply-action "rotate-dispute-resolver"
    [context world event]
-@@ -2545,6 +2569,7 @@
+@@ -2581,6 +2605,7 @@
              ;; context remains legacy/compat (no force-auth activation).
              ;; Under :authoritative execution-mode, a missing composition is a
              ;; construction-time rejection (init-world fails closed).

@@ -268,3 +268,25 @@ with `:independence {:errors :dimensions}`.
 | Sew model (patch, unmerged) | successor must pass the signed gate before `escalate-dispute` proceeds; receipt recorded | off by default; unmerged; simulator only |
 | Sew Solidity | nothing today. A distinctness floor is drafted (unapplied) | independence evidence is not consulted on-chain |
 | Outstanding | on-chain verification of the signed determination (signature/threshold/proof), policy registry on-chain, applying the Solidity patch | |
+
+### Update 2026-12-22: base the producer on the extraction branch
+
+`docs/proposals/SEW_MODEL_ESCALATION_INDEPENDENCE.patch` is now regenerated
+against `b945e67` on `codex/sew-p1-extraction-20261215` (model owner's
+checkout `sew-model-extensions`), applied with `git am --3way`. That branch,
+unlike `9e07f120`, carries the `:operation-resolution` wiring PRF HEAD reads
+(`held_admission.clj:279-282` treats it as an alias of `:extension-resolution`),
+and `live_registry.clj` (`0fd9b3f0`, an earlier commit, requires it without
+containing it). Not confirmed: whether `b945e67` is pushed.
+
+Against PRF HEAD (local override, `protocols_src` on the path), five existing
+suites, with and without the patch: 14 failures, 77 errors, same failing set;
+the 8 new tests pass. Of the 77 errors, 65 are
+`held-custody mutation admission rejected before mutation` and 12 are
+`requires the yield integration`. The custody errors come from tests that build
+worlds with `t/empty-world`, which carries no `:semantic-composition`, so no
+rooted operation resolution reaches admission; worlds built through the
+test-support fixture (`test-support.operation-resolution`) are admitted. The
+12 yield errors need the yield extension on the test alias. Neither involves
+the patch. The earlier 112-error figure belongs to the `9e07f120` lineage,
+which lacks the wiring altogether.
