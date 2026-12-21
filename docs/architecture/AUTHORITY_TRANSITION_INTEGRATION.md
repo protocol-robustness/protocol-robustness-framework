@@ -55,8 +55,42 @@ relationship set, then act only on `:decision :accepted`.
 Semantics established from the Sew contracts in the sibling checkout
 `/home/user/Code/sew-protocol/contracts` (the current layout; the older
 `.workspaces/sew-appeal-pending` has no `ops/DisputeOps.sol`). That checkout is a
-git worktree with a dangling gitdir, so no revision is recorded; line numbers
+git worktree with a dangling gitdir, so it records no revision. Line numbers
 below refer to the files as read.
+
+### Source revision of the Sew contracts
+
+The tree is **not** any single commit. Identity, as established on 2026-12-21:
+
+- Closest commit: `hardhat-deploy-hybrid` `5facd96d98ba2ea5dab125384d5c537bd4685dbd`
+  ("upgrade solidity from 0.8.33 to 0.8.37"). `contracts/ops/DisputeOps.sol`
+  (git blob `cddd344aa57471b8cde975a9e75f6c8061aba09b`) is byte-identical to it.
+- The tree has 143 files; that commit has 141 under `contracts/`. Two files
+  exist only in the tree (`arbitration/IKlerosArbitrableProxy.sol`,
+  `modules/decentralized-resolution-module/IKlerosHandoffResolutionModule.sol`)
+  and eight differ from the commit: `arbitration/KlerosArbitrableProxy.sol`,
+  `arbitration/mocks/MockKlerosArbitrator.sol`, `core/BaseEscrow.sol`,
+  `governance/EmergencyRecoveryProposal.sol`, `modules/AaveYieldModule.sol`,
+  `modules/decentralized-resolution-module/DRMStorageBase.sol`,
+  `modules/decentralized-resolution-module/DecentralizedResolutionModule.sol`,
+  `ops/GuardianOps.sol`. It is therefore uncommitted work on top of `5facd96d`.
+- Content identity (the only exact one): `sha256` over
+  `find . -type f | LC_ALL=C sort | xargs sha256sum` run in `contracts/` =
+  `c9fed48510a41b96be822f86f71f2334cb57975dca6b9dcb58960ca16e27c679`;
+  `ops/DisputeOps.sol` sha256 `266e1dbf0cfd1319a4706072bcaff42fd2693bb3d9cc0374cc5c634ed3ca109d`.
+- `docs/proposals/SEW_DISPUTE_OPS_SUCCESSOR_FLOOR.patch` touches only
+  `DisputeOps.sol`, so it applies to that blob regardless of the other files
+  (`patch --dry-run` against the tree applies cleanly). The unversioned tree was
+  not modified.
+
+### Foundry verification of the floor patch (isolated copy)
+
+Full `forge test`, solc 0.8.37, copies of the tree at baseline and with the
+patch: baseline 152 suites, 1548 passed, 23 failed, 14 skipped; patched 153
+suites, 1553 passed, 23 failed, 14 skipped. The 23 failures are the same set in
+both: `vm.writeJson` cannot open `out/receipts/` in the copies (environment).
+The 5 additional passes are the new floor tests; the 3 rejection tests fail
+without the patch.
 
 1. `BaseEscrow.escalateDispute` (`core/BaseEscrow.sol`) delegates to
    `_appealDispute`, which requires `operator == funder == caller`.
