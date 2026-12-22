@@ -1,0 +1,129 @@
+{:policy-set/id      :prf.researcher/default.v1
+ :policy-set/version 1
+ :policy-set/extends nil
+ :floor              :prf.researcher/floor.v1
+
+ :evidence-policy
+ {:evidence-policy/id :researcher/evidence
+  :evidence-policy/min-importance 1
+  :evidence-policy/include {:step-results true :state-snapshots true
+                            :invariant-checks true :diagnostics false
+                            :timestamps false :debug-output false}
+  :evidence-policy/retention {:core-evidence :permanent
+                              :diagnostic-evidence :session
+                              :trace-evidence :discard}
+  :evidence-policy/persistence {:draft :memory-or-persisted
+                                :candidate :persisted :claim :persisted}
+  :evidence-policy/attestation {:candidate :unattested :claim :signed}
+  :evidence-policy/must-retain #{:claims :candidates :supersessions :envelopes
+                                 :pins :checkpoints :verification-reports}}
+
+ :execution-policy
+ {:execution-policy/id :researcher/execution
+  :execution-policy/strictness :strict
+  :runner-selection {:mode :pinned}
+  :determinism {:require-deterministic true :time-source :simulation}
+  :scenario-selection {:mode :explicit}
+  :network-policy :deny
+  :execution-policy/reproduction {:self-re-executions-before-claim 1
+                                  :fresh-process true}}
+
+ :output-policy
+ {:output-policy/schema-version "output-policy.v2"
+  :output-policy/id :researcher/output
+  :output/serialization :edn
+  :output/run-naming :content-addressed
+  :output/classes {:primary-evidence {:publish? true  :immutable true}
+                   :interaction      {:publish? true  :immutable true}
+                   :supersession     {:publish? true  :immutable true}
+                   :declaration      {:publish? true  :immutable true}
+                   :derived          {:publish? true  :overwrite :regenerate}
+                   :diagnostic       {:publish? false}}
+  :output/attestation-label :required
+  :output/derived-must-cite true
+  :output/provenance-footer true
+  :output/mirrors []
+  :output/redaction {:default :commitment-and-map}}
+
+ :independence-policy
+ {:independence-policy/id :researcher/independence
+  :declare-relationships-before #{:ratification :replication :dissent}
+  :ai-assistance-declaration :required
+  :requirement-by-type {:claim :none :replication :relationships-declared
+                        :ratification :independent-set-per-upstream}}
+
+ :acceptance-policy
+ {:acceptance-policy/id :researcher/acceptance
+  :build-on {:required-state :claim :qualified true
+             :min-attestation :signed
+             :min-independent-replications 1}
+  :accept-candidates-as #{:examination-input}
+  :candidate-inputs-to-composition :candidate-grade-only
+  :superseded :cite-exact-root-flag-superseded
+  :observed-conflict :stop-accepting-new}
+
+ :incentive-policy
+ {:incentive-policy/id :researcher/incentive
+  :modeled-only true
+  :claim-stake :disabled :challenge-bond :disabled :reward-classes #{}
+  :penalties #{} :cost-assumptions {:investigation nil :verification nil
+                                    :capital-opportunity nil}
+  :payoff-interpretation :modeled-settlement-not-obligation}
+
+ :supersession-policy
+ {:supersession-policy/id :researcher/supersession
+  :permitted-by :author-only
+  :kinds #{:canonicalize :re-derive :re-run :correct :narrow :widen :merge :retract}
+  :undeclared-delta :verification-failure
+  :superseded-remains :verifiable-flagged}
+
+ :interaction-policy
+ {:interaction-policy/id :researcher/interaction
+  :emit-and-accept #{:claim :candidate :replication :comparison :combination
+                     :completion :conclusion :agreement :dissent :counterexample
+                     :challenge :challenge-response :ratification
+                     :supersession-notice :relationship-declaration
+                     :accountability-acceptance :checkpoint-observation
+                     :availability-observation}
+  :response-window {:challenge-response {:checkpoints 3}}
+  :unanswered :record-never-drop}
+
+ :disclosure-policy
+ {:disclosure-policy/id :researcher/disclosure
+  :default-class :public
+  :allowed-classes #{:public :restricted-to-examiners :embargoed}
+  :claim-requires :public-or-redaction-map-with-examiner-access
+  :mandatory-disclosure-on #{:challenge-citing-content :ratification
+                             :payment-relevant-event}}
+
+ :identity-policy
+ {:identity-policy/id :researcher/identity
+  :active-keys 1 :unknown-or-revoked-key :fail-closed
+  :pseudonymous true :key-rotation :out-of-scope-v1}
+
+ :retention-policy
+ {:retention-policy/id :researcher/retention
+  :permanent #{:evidence :supersessions :envelopes :pins :checkpoints :candidates
+               :availability :verification-reports}
+  :derived :until-regenerated
+  :shorten-if-cited-by-inbound false}
+
+ :compatibility-policy
+ {:compatibility-policy/id :researcher/compatibility
+  :on-pin-change {:rerun-all-published-scenarios true
+                  :golden-vector-comparison true
+                  :allowed-deltas :declared-only
+                  :affected-claims :supersession-required}}
+
+ :publication-policy
+ {:publication-policy/id :researcher/publication
+  :states #{:draft :candidate :claim}
+  :promotion :explicit-record
+  :candidate-examiner-scope :declared}
+
+ :checkpoint-policy
+ {:checkpoint-policy/id :researcher/checkpoint
+  :emit-before #{:outbound-envelope :publication-record}
+  :retain-received :all
+  :on-conflict :record-and-stop-accepting
+  :exchange :on-request}}
