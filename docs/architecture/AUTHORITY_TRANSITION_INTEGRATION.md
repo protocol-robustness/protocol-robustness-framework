@@ -290,3 +290,32 @@ test-support fixture (`test-support.operation-resolution`) are admitted. The
 12 yield errors need the yield extension on the test alias. Neither involves
 the patch. The earlier 112-error figure belongs to the `9e07f120` lineage,
 which lacks the wiring altogether.
+
+### Status of `:with-sew` (checked 2026-12-23)
+
+`:with-sew` is still the launch profile for anything that needs the Sew model or
+runner: the `bb explorer:*` tasks, `build:sew`, `check:load`, the parallel test
+scripts, `scripts/run_suite.clj` and the trace/fuzz tooling all use it;
+`:cli/sew` is a smaller alias for the CLI only. It adds `:paths/protocols`
+(so `protocols_src` is on the classpath) and pins the Sew packages:
+`prf-sew-protocol-model` `9e07f120` (rebased onto Sew `main`, no PR merged),
+`prf-sew-runner` `ad3ccee7`, `prf-sew-prf-runtime` and the pro-rata packages
+`e904825a` (commits on other Sew branches). Verified on the classpath: under
+`:with-sew`, `held_admission.clj` and `signed_authority_transition.clj` resolve
+from the working tree, so the Sew packages run against current PRF source.
+
+Consequences:
+- The `:override-deps` entry for `prf-core` `72c4048f` governs only the
+  transitive jar closure. The in-tree PRF source shadows it, so it does not
+  make `:with-sew` run against that revision.
+- The pinned model `9e07f120` lacks the `:operation-resolution` wiring PRF HEAD
+  needs (it exists on `codex/sew-p1-extraction-20261215`), so held-custody
+  admission rejects any `create-escrow` that carries no rooted operation
+  resolution. Scenario runs that provide a semantic composition are
+  unaffected; the hardening record's ten-namespace run (0 failures) does not
+  exercise the bare-world path.
+- The producer in this document is not on the `:with-sew` classpath: it is an
+  unmerged patch, and `escalation_independence.clj` does not resolve there.
+- Qualification stays pending (hardening record P1-30/P1-31): the pinned
+  packages are not all on Sew `main`, and the combined revision has not passed
+  the full list.
