@@ -995,6 +995,7 @@ conflicting histories are discovered.
 | Interaction envelopes and receipt verification | proposed |
 | Cross-repository composition | proposed; uses existing RCC operations (implemented local reference with documented gaps, D4–D6) |
 | Modeled incentive execution via shared financial state | implemented for staking/bond/protected-capital scenarios in this repository (`GS01_FINANCIAL_FOUNDATION_V1.md`); not wired to researcher incentives |
+| RR-M0 repository verification kernel (15.1) | implemented and exercised locally (`resolver-sim.researcher.*`); not independently qualified; see 15.3 |
 | Independent qualification | none |
 
 ## 15. Delivery milestones and acceptance
@@ -1026,7 +1027,11 @@ Scope:
 Acceptance (all required, recorded with mutation checks):
 
 - `:candidate` permitted and `:claim` denied (`:evidence-insufficient`) for the
-  `:memory`, unattested run; halted run denied both (`:qualification-unrecorded`);
+  `:memory`, unattested run; for a halted run the claim is denied
+  (`:not-qualifiable`) and a candidate is permitted only when it carries the
+  `:candidate/not-qualified` label, otherwise `:candidate-unlabelled` (this
+  follows the 6.3 table: a candidate asserts nothing, so it needs a recorded
+  status, not a qualified one);
 - declared lineage with two heads fails `:lineage-fork`; two replications of
   one claim and two compositions over one source do not;
 - a policy set below the floor fails `:policy-below-floor`; a non-strengthening
@@ -1077,3 +1082,52 @@ conclusion; no step may alter either repository's earlier artifacts; every
 failure mode above must fail closed with its named reason. This exercise
 establishes functional behaviour of the template only; it is not an independent
 qualification and says nothing about protocol correctness.
+
+### 15.3 RR-M0 implementation record
+
+Status: **implemented and exercised locally; not independently qualified.**
+
+| Item | Location |
+|---|---|
+| Default profile (5.15, verbatim) | `framework/resources/prf/researcher/default-profile.v1.edn` |
+| Policy set, floor, strengthening | `framework/src/resolver_sim/researcher/policy_set.clj` |
+| Relations and lineages | `.../relations.clj` |
+| Checkpoints and conflict records | `.../checkpoint.clj` |
+| Run summary, artifact roots, replay | `.../evidence.clj` |
+| Manifest verification | `.../manifest.clj` |
+| `verify-repository`, rooted report | `.../verify.clj` |
+| `evaluate-publication`, `publication-record` | `.../gate.clj` |
+| Tests | `framework/test/resolver_sim/researcher/*_test.clj` |
+
+Run: `clojure -M:test` loading the `resolver-sim.researcher.*-test`
+namespaces (checkpoint, gate, integration, manifest, policy-set, relations,
+structure, verify). Result at implementation: 100 tests, 243 assertions
+together with `shared-capital-test` and `simulate-test`, 0 failures; 36
+recorded single-line mutations, all detected.
+
+Implementation decisions and deviations from the text above:
+
+1. The policy roles are the fourteen of 5.1–5.14 (`:evidence-policy` through
+   `:checkpoint-policy`). F3 also reports a missing known role (`:role-missing`).
+2. The default profile contains sets; the policy-set root is computed over a
+   projection in which sets become sorted vectors, because the canonical type
+   domain has no sets.
+3. The manifest `:researcher-policy` reference root uses the manifest's
+   `sha256:<hex>` form; pins hold bare hex.
+4. D1 is handled locally: `verify-manifest` registers `:researcher-policy` by
+   rebinding `manifest.definition/reference-roles` for the duration of the
+   call only. Remove it when the role is registered upstream.
+5. Checkpoint conflict kinds include `:lineage-head-without-supersession`
+   (9.2 item 4). Head comparison checks length monotonicity and same-length
+   same-head only; it does not verify log prefixes.
+6. `verify-repository` also checks that an artifact root equals the root
+   derived from its scenario and recorded run summary.
+7. `simulate` produces only `:memory`, unattested runs, so claim-grade gate
+   paths are exercised with hand-built run summaries on `:draft` artifacts; no
+   persisted and signed run has been produced by this kernel.
+8. Separation of verification and gate is enforced by a source-text structure
+   test, not by classpath analysis.
+
+Not covered by RR-M0 (unchanged from 15.1): envelopes, availability
+observations, candidate records on disk, cross-repository composition,
+incentive execution, a second repository.
