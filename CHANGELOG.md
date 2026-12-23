@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Removed `resolver-sim.protocols.sew.replay-extension`,
+  `resolver-sim.sew.adversarial-search` and the
+  `resolver-sim.protocols.sew.prf-snapshot-fixtures` test helper from PRF; the
+  Sew model package now owns them (`prf-sew-model-extensions` `dbb7c0cb`, which
+  the `:with-sew` pin now uses). Same namespace names, so `:with-sew` callers
+  are unaffected; builds without it no longer have them.
+
 - Adjudication authority transitions now enforce successor independence.
   `resolver-sim.protocols.adjudication-transition/validate-authority-transition`
   additionally returns `:predecessor-adjudicator-mismatch` when the

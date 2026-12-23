@@ -281,7 +281,7 @@ PRF-side removal, once the Sew repository has the patch and the pin moves:
 
 | Path in PRF | PRF references to cut first |
 |---|---|
-| `protocols/sew/replay_extension.clj`, `sew/adversarial_search.clj`, `protocols/sew/prf_snapshot_fixtures.clj` | none (orphans); delete, drop their `ns-defs.edn` entries |
+| `protocols/sew/replay_extension.clj`, `sew/adversarial_search.clj`, `protocols/sew/prf_snapshot_fixtures.clj` | DONE: deleted, served by the `prf-sew-protocol-model` pin (`dbb7c0cb`) |
 | `sew/kernel_bridge.clj` | `sim/multi_epoch.clj` requires it: make that a host capability, or move `multi_epoch` too |
 | `sew/phase_z_scenarios.clj` and its test | `protocols_src/resolver_sim/io/phase_z_persist.clj` requires it: move with it |
 | `evaluation/benchmarks/packs/sew/` | `scripts/benchmarks_validate.clj` (registry path), `assurance/force_authorisation.clj` and `custody.clj` docstrings, `ownership_audit_test` glob |

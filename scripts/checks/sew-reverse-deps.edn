@@ -14,7 +14,6 @@
  "framework/src/resolver_sim/execution/child.clj" 1
  "framework/src/resolver_sim/financial/taxonomies.clj" 3
  "framework/src/resolver_sim/notebook_support/host_load_check.clj" 2
- "framework/src/resolver_sim/protocols/sew/replay_extension.clj" 1
  "framework/src/resolver_sim/time/invariants.clj" 1
  "framework/src/resolver_sim/validation/scenario_registry.clj" 2
  "protocols_src/resolver_sim/db/telemetry_seed.clj" 2

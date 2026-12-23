@@ -833,7 +833,6 @@
  "resolver-sim.sensitivity.sentinel-client" ("*runner*" "default-command" "drain-capped" "env" "expected-role" "out-of-process-gate!" "parse-response" "process-runner" "read-one-form" "request-decision" "request-for" "runner-for" "self-jar-command" "verify-decision")
  "resolver-sim.server.session" ("active-sessions" "create-session!" "destroy-session!" "evaluate-attack-objective" "evaluate-payoff" "get-session-state" "keywordize" "normalise-agents" "normalise-params" "session-exists?" "session-info" "session-signals" "sessions" "step-session!" "suggest-actions" "with-fresh-sessions")
  "resolver-sim.settings.semantic" ("build-setting" "domain" "owner-bound-to-application?" "required-fields" "schema" "setting-root" "validate-setting")
- "resolver-sim.sew.adversarial-search" ("eval-params" "find-flip" "grid-search" "hill-climb" "pte-v1" "random-point-constrained" "run-adversarial-search" "run-cheap-reentry-analysis" "run-pte-analysis")
  "resolver-sim.sew.kernel-bridge" ("check-domain-metrics" "generate-appeal-slash-scenario" "generate-fraud-slash-scenario" "generate-honest-scenario" "generate-pending-settlement-scenario" "run-full-kernel-validation" "run-kernel-validation" "sew-protocol")
  "resolver-sim.sew.phase-z-scenarios" ("all-scenarios" "params-dr3" "run-all" "run-and-score" "scenario-z1-resolver-absent" "scenario-z3-false-positive-slash" "scenario-z4-combined-shock" "scenario-z5-cascade-liveness")
  "resolver-sim.shortfall.allocation-binding" ("binding-preimage" "build-binding" "domain" "root!" "schema-version" "sha-root!")
