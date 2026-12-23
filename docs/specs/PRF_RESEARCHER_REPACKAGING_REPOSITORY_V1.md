@@ -892,10 +892,14 @@ repository content ──► verify-repository ──► verification-report (ro
   and a target state, and checks the requirements in 6.3. It does not execute
   verification; a stale or missing report fails with `:verification-failed`.
 - **`publish`** appends a publication record citing the report root and the gate
-  decision root. A later `verify-repository` run checks that each *previous*
-  publication record cites a gate decision that permitted it and a report that
-  existed before the record; that checks history and does not depend on the
-  current gate, so there is no cycle.
+  decision root. A later `verify-repository` run checks each *previous*
+  publication record as data: the record's root recomputes from its content; it
+  cites a stored gate decision whose key and content agree (the decision root
+  recomputes), that permitted exactly the record's artifact and state, and that
+  was made over the cited report; and the report existed. That checks history
+  and does not depend on the current gate, so there is no cycle. The record and
+  decision roots are computed by a neutral namespace both sides use, so they
+  cannot drift.
 
 Checks performed by `verify-repository`:
 
@@ -1114,12 +1118,23 @@ Implementation decisions and deviations from the text above:
    domain has no sets.
 3. The manifest `:researcher-policy` reference root uses the manifest's
    `sha256:<hex>` form; pins hold bare hex.
-4. D1 is handled locally: `verify-manifest` registers `:researcher-policy` by
-   rebinding `manifest.definition/reference-roles` for the duration of the
-   call only. Remove it when the role is registered upstream.
+4. D1 is handled per call, without global state: `manifest.validation`
+   gained backward-compatible arities taking `{:extra-roles #{...}}`, and
+   `verify-manifest` passes `#{:researcher-policy}` for that call only. The
+   one-argument validators still reject the role, which tests check under 400
+   concurrent mixed calls. An earlier version rebound
+   `manifest.definition/reference-roles` with `with-redefs`; review found that
+   a concurrent validation could observe the role, so it was replaced. Remove
+   the extra-roles argument when the role is registered upstream.
 5. Checkpoint conflict kinds include `:lineage-head-without-supersession`
    (9.2 item 4). Head comparison checks length monotonicity and same-length
-   same-head only; it does not verify log prefixes.
+   same-head only; it does not verify log prefixes. A checkpoint is rejected as
+   `:malformed` unless its sequence is a non-negative integer, its heads are
+   `{log {:length non-negative-integer :head string}}`, its lineage heads map to
+   strings and its previous is nil or a string; chain verification, conflict
+   detection and repository verification report malformed checkpoints as
+   failures and never throw. Verification and conflict detection do not treat
+   a malformed checkpoint as a conflict.
 6. `verify-repository` also checks that an artifact root equals the root
    derived from its scenario and recorded run summary.
 7. `simulate` produces only `:memory`, unattested runs, so claim-grade gate
@@ -1127,6 +1142,11 @@ Implementation decisions and deviations from the text above:
    persisted and signed run has been produced by this kernel.
 8. Separation of verification and gate is enforced by a source-text structure
    test, not by classpath analysis.
+9. Independent review of the first RR-M0 commit found three defects, since
+   corrected: publication history did not bind a record's artifact and state to
+   its decision or recompute the record root (P1); malformed signed checkpoint
+   heads crashed chain verification (P2); the local role registration was
+   process-global (P2). Each has negative tests and a recorded mutation check.
 
 Not covered by RR-M0 (unchanged from 15.1): envelopes, availability
 observations, candidate records on disk, cross-repository composition,
