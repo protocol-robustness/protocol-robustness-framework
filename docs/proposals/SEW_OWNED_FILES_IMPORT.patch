@@ -1,0 +1,1359 @@
+From 1c6a62b9b23b17c956bd6256f9e0f8748bc4ee3c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 01:45:02 +0000
+Subject: [PATCH] sew: take ownership of Sew files hosted in PRF
+
+Imports, unchanged, the Sew-owned sources that PRF still carries:
+replay_extension, adversarial_search, kernel_bridge, phase_z_scenarios, the
+phase-z test, prf_snapshot_fixtures and the Sew benchmark packs (as resources).
+Loads against current PRF; the phase-z test passes with the yield integration
+on the path (4 assertions). PRF removes its copies after this lands and its
+pin moves.
+---
+ .../packs/sew/REVERSAL_SLASHING_REVIEW.md     |  64 +++
+ .../packs/sew/dispute-liveness-v1.edn         |  57 +++
+ .../packs/sew/escrow-dispute-v1.edn           |  74 ++++
+ .../benchmarks/packs/sew/registry.edn         |  41 ++
+ .../packs/sew/resolver-slashing-v1.edn        |  57 +++
+ .../packs/sew/reversal-slashing-v1.edn        | 106 +++++
+ .../packs/sew/yield-shortfall-v1.edn          |  60 +++
+ .../protocols/sew/replay_extension.clj        |  15 +
+ .../resolver_sim/sew/adversarial_search.clj   | 159 ++++++++
+ .../src/resolver_sim/sew/kernel_bridge.clj    | 366 ++++++++++++++++++
+ .../resolver_sim/sew/phase_z_scenarios.clj    | 178 +++++++++
+ .../protocols/sew/prf_snapshot_fixtures.clj   |  44 +++
+ .../sew/phase_z_scenarios_test.clj            |  17 +
+ 13 files changed, 1238 insertions(+)
+ create mode 100644 packages/sew-protocol-model/resources/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md
+ create mode 100644 packages/sew-protocol-model/resources/benchmarks/packs/sew/dispute-liveness-v1.edn
+ create mode 100644 packages/sew-protocol-model/resources/benchmarks/packs/sew/escrow-dispute-v1.edn
+ create mode 100644 packages/sew-protocol-model/resources/benchmarks/packs/sew/registry.edn
+ create mode 100644 packages/sew-protocol-model/resources/benchmarks/packs/sew/resolver-slashing-v1.edn
+ create mode 100644 packages/sew-protocol-model/resources/benchmarks/packs/sew/reversal-slashing-v1.edn
+ create mode 100644 packages/sew-protocol-model/resources/benchmarks/packs/sew/yield-shortfall-v1.edn
+ create mode 100644 packages/sew-protocol-model/src/resolver_sim/protocols/sew/replay_extension.clj
+ create mode 100644 packages/sew-protocol-model/src/resolver_sim/sew/adversarial_search.clj
+ create mode 100644 packages/sew-protocol-model/src/resolver_sim/sew/kernel_bridge.clj
+ create mode 100644 packages/sew-protocol-model/src/resolver_sim/sew/phase_z_scenarios.clj
+ create mode 100644 packages/sew-protocol-model/test/resolver_sim/protocols/sew/prf_snapshot_fixtures.clj
+ create mode 100644 packages/sew-protocol-model/test/resolver_sim/sew/phase_z_scenarios_test.clj
+
+diff --git a/packages/sew-protocol-model/resources/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md b/packages/sew-protocol-model/resources/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md
+new file mode 100644
+index 0000000..0961a1e
+--- /dev/null
++++ b/packages/sew-protocol-model/resources/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md
+@@ -0,0 +1,64 @@
++# Reversal-Slashing Reviewer Guide
++
++## Canonical entry point
++
++[`sew/reversal-slashing-v1`](reversal-slashing-v1.edn) is the canonical
++executable benchmark for Sew reversal-reviewer slashing. Its registered suite
++is `:suite/sew-reversal-slashing-v1`; the authoritative scenario list is in
++[`src/resolver_sim/scenario/suites.clj`](../../../src/resolver_sim/scenario/suites.clj).
++
++The benchmark evaluates simulator behavior. It does not by itself establish a
++production guarantee. Treat a claim as demonstrated only when a completed,
++hash-verified benchmark evidence bundle records the applicable scenario and
++claim outcomes.
++
++## Headline claims and executable coverage
++
++| Claim | Reviewer question | Registered scenarios |
++|---|---|---|
++| **Reversal reviewer due process** | Can a resolver who is reversed appeal their own reversal slash, including upheld, rejected, expired-window, and wrong-party paths? | `DR-N-001` through `DR-N-004` |
++| **Reversal-slash conservation** | Is requested slash value accounted for as `debited + unmet + reversed`? | `DR-N-001`, `DR-R-001` |
++| **Vindication stability** | Does a later matching decision credit each vindicated resolver exactly once, without slash drift? | `DR-N-001`, `DR-O-001` through `DR-O-003` |
++| **Challenge-bounty correctness** | Is a bounded bounty paid to the recorded challenger, and withheld when there is no challenger? | `DR-Q-001`, `DR-Q-002` |
++| **Governance force-slash authorization** | Can authorized governance force a reversal slash while duplicate requests remain idempotent? | `DR-P-001`, `DR-P-002` |
++
++The same mapping is machine-readable in the benchmark manifest under
++`:benchmark/review-coverage`.
++
++## Recommended review order
++
++1. Read [`reversal-slashing-v1.edn`](reversal-slashing-v1.edn) for the
++   benchmark contract, policies, claims, and coverage map.
++2. Start with
++   [`DR-N-001-reversal-slash-appeal-lifecycle.edn`](../../../scenarios/edn/DR-N-001-reversal-slash-appeal-lifecycle.edn).
++   It is the complete L0 → L1 → L2 appeal and credit lifecycle.
++3. Review the boundary cases named in the table above.
++4. Trace the lifecycle implementation in
++   [`resolution.clj`](../../../protocols_src/resolver_sim/protocols/sew/resolution.clj),
++   especially `handle-reversal-slashing`, `force-reversal-slash`, and
++   `reverse-reversal-slash-on-vindication`.
++5. Verify a completed bundle with the reproduction and completion-verification
++   commands recorded in that bundle before relying on its results.
++
++## What the benchmark checks
++
++The registered benchmark claims resolve to benchmark-scoped evaluators in
++[`src/resolver_sim/benchmark/claims.clj`](../../../src/resolver_sim/benchmark/claims.clj).
++For each claim, the evaluator verifies that every registered coverage scenario
++was present, replayed successfully, passed its declared expectations, and
++produced the required accounting invariants. The checks include
++`:slash-distribution-consistent`, `:conservation-of-funds`, and, where
++applicable, `:resolver/balances-conserved`.
++
++Claim results emit per-scenario `:claim/assertions` records with the replay,
++expectation, and invariant outcomes. Scenario fixtures additionally declare
++expected events, terminal-state metrics, and falsification conditions, which
++remain useful context for reviewing those assertion records.
++
++## Evidence boundary
++
++A passing scenario replay is not, by itself, proof that every headline claim
++passed. Review the claim outcomes, invariant summary, and completion hash in
++the generated benchmark evidence bundle. If no completed bundle is available,
++the material here should be described as **active executable coverage**, not
++as a passed assurance result.
+diff --git a/packages/sew-protocol-model/resources/benchmarks/packs/sew/dispute-liveness-v1.edn b/packages/sew-protocol-model/resources/benchmarks/packs/sew/dispute-liveness-v1.edn
+new file mode 100644
+index 0000000..0ac75ce
+--- /dev/null
++++ b/packages/sew-protocol-model/resources/benchmarks/packs/sew/dispute-liveness-v1.edn
+@@ -0,0 +1,57 @@
++{:benchmark/id              :benchmark/sew-dispute-liveness-v1
++  :benchmark/version         1
++  :benchmark/status          :active
++  :benchmark/domain          :domain/escrow-dispute-resolution
++  :benchmark/protocol        :protocol/sew
++   :benchmark/scenario-suite  :suite/sew-dispute-safety-v1
++:benchmark/scenario-suite-description
++   "65 Sew dispute-resolution scenarios (shared with escrow-dispute-v1).
++    Focus on dispute liveness: timely resolution under adversarial load,
++    bounded resolution time, and slashing conservation."
++  :benchmark/runner-policy   :runner-policy/deterministic-local-v1
++ :benchmark/evidence-policy :evidence-policy/forensic-standard-v1
++ :benchmark/solidity-revision "solidity-stable-2026-10"
++   :benchmark/scoring-rule    :scoring/binary-claims-v1
++   :benchmark/property-types  #{:liveness :safety}
++   :benchmark/property-claims {:liveness [:claim/dispute-liveness
++                                          :claim/bounded-resolution-time]
++                               :safety [:claim/slashing-conservation
++                                                                       :claim/funds-conserved]}
++:benchmark/description
++    "A lens over :suite/sew-dispute-safety-v1 focusing on dispute liveness:
++     timely resolution under adversarial load, bounded resolution time,
++     slashing conservation, and escrow-fund conservation. Shares the same
++     65-scenario suite with
++     escrow-dispute-v1 and resolver-slashing-v1 — a single suite run
++     provides evidence for all three, but each applies a different scoring
++     rule and claim set. This benchmark uses :scoring/binary-claims-v1
++     (all-or-nothing pass/fail per claim), not severity weighting."
++   :benchmark/purpose
++   "Evaluate Sew dispute liveness: timely resolution under adversarial
++    load, bounded resolution time, slashing conservation, and escrow-fund
++    conservation across concurrent disputes."
++  :benchmark/concepts        [:consensus/authority
++                             :consensus/evidence
++                             :consensus/finality
++                             :consensus/escalation
++                             :consensus/liveness
++                             :consensus/legitimacy
++                             :concept/conservation
++                             :concept/confidence
++                             :concept/configuration]
++  :benchmark/claims          [{:claim/id :claim/dispute-liveness
++                              :claim/role :primary
++                              :claim/rationale "Dispute resolution must make progress under adversarial load."
++                              :claim/failure-meaning "Dispute resolution stalled."}
++                             {:claim/id :claim/bounded-resolution-time
++                              :claim/role :primary
++                              :claim/rationale "Disputes must complete within bounded temporal limits."
++                              :claim/failure-meaning "Resolution exceeded time bounds."}
++                             {:claim/id :claim/slashing-conservation
++                              :claim/role :supporting
++                              :claim/rationale "Slashing during dispute resolution must conserve value."
++                              :claim/failure-meaning "Slashing violated conservation rules."}
++                             {:claim/id :claim/funds-conserved
++                              :claim/role :supporting
++                              :claim/rationale "Total escrow value must be conserved across every exercised dispute state transition."
++                              :claim/failure-meaning "Escrow value was created, lost, or changed outside an authorized settlement transition."}]}
+diff --git a/packages/sew-protocol-model/resources/benchmarks/packs/sew/escrow-dispute-v1.edn b/packages/sew-protocol-model/resources/benchmarks/packs/sew/escrow-dispute-v1.edn
+new file mode 100644
+index 0000000..0a69dc8
+--- /dev/null
++++ b/packages/sew-protocol-model/resources/benchmarks/packs/sew/escrow-dispute-v1.edn
+@@ -0,0 +1,74 @@
++{:benchmark/id              :benchmark/sew-escrow-dispute-v1
++ :benchmark/solidity-revision "solidity-stable-2026-10"
++  :benchmark/version         1
++  :benchmark/status          :active
++  :benchmark/domain          :domain/escrow-dispute-resolution
++  :benchmark/protocol        :protocol/sew
++   :benchmark/scenario-suite  :suite/sew-dispute-safety-v1
++:benchmark/scenario-suite-description
++    "65 Sew dispute-resolution scenarios covering basic release/refund,
++     evidence lifecycle, resolver incentives, escalation paths, capacity
++     exhaustion, and governance interactions, plus the resolver
++     response-window scenarios S-DR-100/101/102."
++   :benchmark/runner-policy   :runner-policy/deterministic-local-v1
++  :benchmark/evidence-policy :evidence-policy/forensic-standard-v1
++    :benchmark/scoring-rule    :scoring/severity-weighted-robustness-v1
++    :benchmark/property-types  #{:safety :liveness}
++    :benchmark/property-claims {:safety [:claim/no-unauthorized-release
++                                         :claim/funds-conserved
++                                         :claim/slashing-conservation
++                                         :claim/governance-non-interference
++                                         :claim/solvency-status]
++                                :liveness [:claim/dispute-liveness
++                                           :claim/resolver-response-deadline]}
++:benchmark/description
++    "A lens over :suite/sew-dispute-safety-v1 focusing on end-to-end
++     dispute safety: unauthorized release prevention, fund conservation,
++     dispute liveness, slashing integrity, and governance non-interference.
++     Shares the same 65-scenario suite with dispute-liveness-v1 and
++     resolver-slashing-v1 — a single suite run provides evidence for all
++     three benchmarks, but each applies a different scoring rule and
++     different claim weights."
++   :benchmark/purpose
++   "Evaluate Sew escrow dispute resolution across unauthorized release
++    prevention, fund conservation, dispute liveness, slashing integrity,
++    and governance non-interference."
++  :benchmark/concepts        [:decision-quality/solvency-status
++                              :attestation/verification
++                              :consensus/authority
++                              :consensus/evidence
++                              :consensus/finality
++                              :consensus/escalation
++                              :consensus/liveness
++                              :consensus/legitimacy
++                              :concept/conservation
++                              :concept/confidence
++                              :concept/configuration]
++  :benchmark/claims          [{:claim/id :claim/no-unauthorized-release
++                              :claim/role :primary
++                              :claim/rationale "Escrow funds must only move through authorized settlement paths."
++                              :claim/failure-meaning "Funds were released without proper authorization."}
++                             {:claim/id :claim/funds-conserved
++                              :claim/role :primary
++                              :claim/rationale "Total escrow value must be conserved across state transitions."
++                              :claim/failure-meaning "Escrow value changed outside authorized settlement."}
++                             {:claim/id :claim/dispute-liveness
++                              :claim/role :supporting
++                              :claim/rationale "Disputes must resolve in bounded time under adversarial load."
++                              :claim/failure-meaning "Dispute resolution stalled or exceeded time bounds."}
++                             {:claim/id :claim/slashing-conservation
++                              :claim/role :supporting
++                              :claim/rationale "Slashing must distribute amounts consistently and conserve value."
++                              :claim/failure-meaning "Slashed amounts violated conservation or distribution rules."}
++                              {:claim/id :claim/governance-non-interference
++                               :claim/role :supporting
++                               :claim/rationale "Governance actions must not interfere with active escrow state."
++                               :claim/failure-meaning "Governance interfered with an active escrow."}
++                              {:claim/id :claim/solvency-status
++                               :claim/role :supporting
++                               :claim/rationale "Escrow solvency is maintained across all dispute resolution transitions."
++                               :claim/failure-meaning "Solvency invariant failed — escrow total-held did not equal liabilities."}
++                              {:claim/id :claim/resolver-response-deadline
++                               :claim/role :supporting
++                               :claim/rationale "A stalling resolver must not hold a dispute hostage: once :resolver-response-window expires, a fresh resolver can resolve (no premature escalation before the window)."
++                               :claim/failure-meaning "A fresh resolver resolved before the response window expired (premature escalation), or the dispute remained hostage to a stalling resolver."}]}
+diff --git a/packages/sew-protocol-model/resources/benchmarks/packs/sew/registry.edn b/packages/sew-protocol-model/resources/benchmarks/packs/sew/registry.edn
+new file mode 100644
+index 0000000..eb986c3
+--- /dev/null
++++ b/packages/sew-protocol-model/resources/benchmarks/packs/sew/registry.edn
+@@ -0,0 +1,41 @@
++{:registry/spec :spec/pack-registry-v1
++ :benchmark/solidity-binding :none
++ :registry/version 1
++ :pack/id :pack/sew
++ :pack/description "Sew protocol benchmark pack"
++ :pack/domain :domain/protocol-sew
++ :pack/capabilities
++ [{:capability/id :capability/game-theory-validation
++   :capability/status :research
++   :capability/benchmarks []}]
++
++  :benchmarks
++  [{:benchmark/id :benchmark/sew-escrow-dispute-v1
++    :benchmark/domain :domain/escrow-dispute-resolution
++    :benchmark/file "escrow-dispute-v1.edn"
++    :benchmark/status :active
++    :benchmark/status-updated "2026-06-30"}
++
++   {:benchmark/id :benchmark/sew-dispute-liveness-v1
++    :benchmark/domain :domain/escrow-dispute-resolution
++    :benchmark/file "dispute-liveness-v1.edn"
++    :benchmark/status :active
++    :benchmark/status-updated "2026-06-30"}
++
++   {:benchmark/id :benchmark/sew-yield-shortfall-v1
++    :benchmark/domain :domain/protocol-value-conservation
++    :benchmark/file "yield-shortfall-v1.edn"
++    :benchmark/status :experimental
++    :benchmark/status-updated "2026-07-11"}
++
++   {:benchmark/id :benchmark/sew-resolver-slashing-v1
++    :benchmark/domain :domain/protocol-value-conservation
++    :benchmark/file "resolver-slashing-v1.edn"
++    :benchmark/status :active
++    :benchmark/status-updated "2026-06-30"}
++
++   {:benchmark/id :benchmark/sew-reversal-slashing-v1
++    :benchmark/domain :domain/protocol-value-conservation
++    :benchmark/file "reversal-slashing-v1.edn"
++    :benchmark/status :active
++    :benchmark/status-updated "2026-07-01"}]}
+diff --git a/packages/sew-protocol-model/resources/benchmarks/packs/sew/resolver-slashing-v1.edn b/packages/sew-protocol-model/resources/benchmarks/packs/sew/resolver-slashing-v1.edn
+new file mode 100644
+index 0000000..a2fa168
+--- /dev/null
++++ b/packages/sew-protocol-model/resources/benchmarks/packs/sew/resolver-slashing-v1.edn
+@@ -0,0 +1,57 @@
++{:benchmark/id              :benchmark/sew-resolver-slashing-v1
++  :benchmark/version         1
++  :benchmark/status          :active
++  :benchmark/domain          :domain/protocol-value-conservation
++  :benchmark/protocol        :protocol/sew
++   :benchmark/scenario-suite  :suite/sew-dispute-safety-v1
++:benchmark/scenario-suite-description
++    "65 Sew dispute-resolution scenarios (shared with escrow-dispute-v1).
++    Focus on resolver slashing mechanics: slashing conservation, waterfall
++    coverage, over-slashing prevention, and appeal bond adequacy."
++  :benchmark/runner-policy   :runner-policy/deterministic-local-v1
++ :benchmark/evidence-policy :evidence-policy/forensic-standard-v1
++ :benchmark/solidity-revision "solidity-stable-2026-10"
++   :benchmark/scoring-rule    :scoring/severity-weighted-robustness-v1
++   :benchmark/property-types  #{:safety}
++   :benchmark/property-claims {:safety [:claim/slashing-conservation
++                                        :claim/waterfall-coverage-correct
++                                        :claim/no-over-slashing
++                                        :claim/appeal-bond-adequacy]}
++:benchmark/description
++    "A lens over :suite/sew-dispute-safety-v1 focusing on resolver
++    slashing mechanics: slashing conservation, waterfall coverage,
++    over-slashing prevention, and appeal bond adequacy. Shares the
++    same 65-scenario suite with escrow-dispute-v1 and
++    dispute-liveness-v1 — a single suite run provides evidence for
++    all three, but each applies a different scoring rule and different
++    claim weights."
++   :benchmark/purpose
++   "Evaluate Sew resolver slashing mechanics: slashing conservation,
++    waterfall coverage, over-slashing prevention, and appeal bond
++    adequacy under adversarial dispute scenarios."
++  :benchmark/concepts        [:robustness/protocol-value-conservation
++                              :allocation/slash-obligation
++                              :consensus/authority
++                              :consensus/evidence
++                              :consensus/finality
++                              :consensus/escalation
++                              :consensus/liveness
++                              :consensus/legitimacy
++                              :concept/confidence
++                              :concept/configuration]
++  :benchmark/claims          [{:claim/id :claim/slashing-conservation
++                              :claim/role :primary
++                              :claim/rationale "Slashing must distribute amounts consistently and conserve total value."
++                              :claim/failure-meaning "Slash distribution violated conservation."}
++                             {:claim/id :claim/waterfall-coverage-correct
++                              :claim/role :primary
++                              :claim/rationale "Senior positions must be covered before junior in the waterfall."
++                              :claim/failure-meaning "Waterfall coverage order was violated."}
++                             {:claim/id :claim/no-over-slashing
++                              :claim/role :primary
++                              :claim/rationale "No resolver should be slashed beyond their bonded stake."
++                              :claim/failure-meaning "Resolver was over-slashed beyond bond."}
++                             {:claim/id :claim/appeal-bond-adequacy
++                              :claim/role :supporting
++                              :claim/rationale "Appeal bonds must cover challenge costs adequately."
++                              :claim/failure-meaning "Appeal bond was insufficient."}]}
+diff --git a/packages/sew-protocol-model/resources/benchmarks/packs/sew/reversal-slashing-v1.edn b/packages/sew-protocol-model/resources/benchmarks/packs/sew/reversal-slashing-v1.edn
+new file mode 100644
+index 0000000..a12bb9b
+--- /dev/null
++++ b/packages/sew-protocol-model/resources/benchmarks/packs/sew/reversal-slashing-v1.edn
+@@ -0,0 +1,106 @@
++{:benchmark/id              :benchmark/sew-reversal-slashing-v1
++ :benchmark/version         1
++ :benchmark/solidity-revision "solidity-stable-2026-10"
++ :benchmark/status          :active
++ :benchmark/domain          :domain/protocol-value-conservation
++ :benchmark/protocol        :protocol/sew
++ :benchmark/scenario-suite  :suite/sew-reversal-slashing-v1
++  :benchmark/scenario-suite-description
++  "12 reversal-reviewer slashing scenarios covering appeal due process,
++   multi-level vindication, governance force slashing, challenger bounty
++   payment, insufficient-stake accounting, and appeal window boundaries,
++   plus 3 appeal expected-value scenarios (S-DR-097/098/099) exercising the
++   :appeal-decision-rationality equilibrium check."
++  :benchmark/runner-policy   :runner-policy/deterministic-local-v1
++  :benchmark/evidence-policy :evidence-policy/forensic-standard-v1
++  :benchmark/scoring-rule    :scoring/severity-weighted-robustness-v1
++  :benchmark/property-types  #{:safety :liveness :fairness}
++  :benchmark/property-claims {:safety [:claim/reversal-slash-conservation
++                                       :claim/governance-force-reversal-authorized]
++                              :liveness [:claim/reversal-reviewer-due-process]
++                              :fairness [:claim/vindication-stability
++                                         :claim/challenge-bounty-correctness
++                                         :claim/appeal-decision-rationality]}
++  :benchmark/description
++  "A dedicated benchmark for reversal-reviewer slashing correctness:
++   reversal-slash appeal due process for reversing resolvers (Track 2
++   appeals upheld/rejected/window-expired/wrong-party), multi-level
++   vindication stability across 4-level ladders, governance force slashing
++   with idempotency, challenger bounty payment correctness, and
++   insufficient-stake accounting. Provides mechanical verification of
++   reversal-slash lifecycle transitions and accounting invariants, plus
++   economic verification of appeal decisions: the :appeal-decision-rationality
++   equilibrium check (S-DR-097/098/099) scores whether correct resolvers can
++   profitably appeal and whether wrong resolvers are deterred at the declared
++   slash/bond parameters."
++  :benchmark/purpose
++  "Evaluate reversal-reviewer slashing: appeal due process for reversing
++   resolvers, multi-level vindication, governance force slashing,
++   challenger bounty payment, insufficient-stake accounting, and economic
++   rationality of slash-appeal decisions."
++  :benchmark/concepts        [:robustness/protocol-value-conservation
++                              :decision-quality/solvency-status
++                              :allocation/slash-obligation
++                              :consensus/authority
++                              :consensus/evidence
++                              :consensus/finality
++                              :consensus/escalation
++                              :consensus/liveness
++                              :consensus/legitimacy
++                              :concept/confidence
++                              :allocation/pro-rata-fairness]
++ :benchmark/review-guide    "evaluation/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md"
++ :benchmark/review-coverage
++ {:claim/reversal-reviewer-due-process
++  {:headline "A reversal reviewer can appeal their own slash."
++   :scenarios ["DR-N-001-reversal-slash-appeal-lifecycle"
++               "DR-N-002-reversal-slash-appeal-rejected"
++               "DR-N-003-reversal-slash-appeal-window-expired"
++               "DR-N-004-reversal-slash-appeal-wrong-party"]}
++  :claim/reversal-slash-conservation
++  {:headline "Requested reversal-slash value is fully accounted for."
++   :scenarios ["DR-N-001-reversal-slash-appeal-lifecycle"
++               "DR-R-001-reversal-slash-insufficient-stake"]}
++  :claim/vindication-stability
++  {:headline "Vindication credits occur once, without slash-accounting drift."
++   :scenarios ["DR-N-001-reversal-slash-appeal-lifecycle"
++               "DR-O-001-vindication-4-level"
++               "DR-O-002-vindication-minimum-stake"
++               "DR-O-003-vindication-zero-stake"]}
++  :claim/challenge-bounty-correctness
++  {:headline "A bounded bounty is paid only to the recorded challenger."
++   :scenarios ["DR-Q-001-challenge-bounty-reversal"
++               "DR-Q-002-challenge-bounty-no-challenger"]}
++   :claim/governance-force-reversal-authorized
++   {:headline "Only authorized governance can force a reversal slash, and retries are idempotent."
++    :scenarios ["DR-P-001-force-reversal-slash"
++                "DR-P-002-force-reversal-slash-idempotent"]}
++   :claim/appeal-decision-rationality
++   {:headline "Slash-appeal decisions are economically rational: correct resolvers can profitably appeal, wrong resolvers are deterred."
++    :scenarios ["S-DR-097-appeal-ev-safe-calibrated"
++                "S-DR-098-appeal-ev-under-deterred"
++                "S-DR-099-appeal-ev-correct-blocked"]}}
++ :benchmark/claims          [{:claim/id :claim/reversal-reviewer-due-process
++                              :claim/role :primary
++                              :claim/rationale "A reversing resolver (L1) who is themselves reversed must have due-process access to appeal their own slash."
++                              :claim/failure-meaning "Reversal reviewer could not appeal their own slash, or appeal was mishandled."}
++                             {:claim/id :claim/reversal-slash-conservation
++                              :claim/role :primary
++                              :claim/rationale "Reversal slash accounting must satisfy requested = debited + unmet + reversed."
++                              :claim/failure-meaning "Reversal slash accounting equation violated."}
++                             {:claim/id :claim/vindication-stability
++                              :claim/role :primary
++                              :claim/rationale "Multi-level vindication must credit each vindicated resolver exactly once with no duplicate credit or slash drift."
++                              :claim/failure-meaning "Vindication credit duplicated, missed, or caused drift at higher levels."}
++                             {:claim/id :claim/challenge-bounty-correctness
++                              :claim/role :supporting
++                              :claim/rationale "Challenge bounty must be paid to the challenger (not keeper/caller) and bounded by max rate. Absent challenger → no bounty."
++                              :claim/failure-meaning "Bounty mispaid, unbounded, or caused nil deref when challenger absent."}
++                              {:claim/id :claim/governance-force-reversal-authorized
++                               :claim/role :supporting
++                               :claim/rationale "Governance force-reversal-slash must be accepted from governance and idempotent (duplicate rejected)."
++                               :claim/failure-meaning "Force slash rejected, duplicated, or not idempotent."}
++                             {:claim/id :claim/appeal-decision-rationality
++                              :claim/role :primary
++                              :claim/rationale "A slash-appeal decision is economically rational iff the expected value of appealing exceeds accepting the slash: a correct resolver (P(uphold) = governance accuracy) must have positive margin, and a wrong resolver (P(uphold) = governance error rate) must have negative margin. Evaluated by the :appeal-decision-rationality equilibrium check across the well-calibrated, under-deterred, and correct-blocked regimes."
++                              :claim/failure-meaning "A correct resolver cannot profitably appeal (bond too high relative to slash), or a wrong resolver can profitably appeal (bond too low relative to slash), at the declared governance calibration."}]}
+diff --git a/packages/sew-protocol-model/resources/benchmarks/packs/sew/yield-shortfall-v1.edn b/packages/sew-protocol-model/resources/benchmarks/packs/sew/yield-shortfall-v1.edn
+new file mode 100644
+index 0000000..b30dd56
+--- /dev/null
++++ b/packages/sew-protocol-model/resources/benchmarks/packs/sew/yield-shortfall-v1.edn
+@@ -0,0 +1,60 @@
++{:benchmark/id              :benchmark/sew-yield-shortfall-v1
++  :benchmark/version         1
++  :benchmark/status          :experimental
++  :benchmark/coverage-status :partial
++  :benchmark/experimental-reason
++  "The current 15-scenario Sew workload must be rerun with the closed-form
++   evaluators to establish that it emits qualifying partial-fill decision
++   artifacts. Until then, allocation correctness and cap bounds are not
++   active-benchmark evidence."
++  :benchmark/domain          :domain/protocol-value-conservation
++  :benchmark/protocol        :protocol/sew
++   :benchmark/scenario-suite  :suite/sew-yield-safety-v1
++  :benchmark/scenario-suite-description
++  "15 Sew yield integration scenarios covering AAVE partial liquidity,
++   negative yield, shortfall recovery, reorg races, and governance
++   interactions with yield positions."
++  :benchmark/runner-policy   :runner-policy/deterministic-local-v1
++ :benchmark/evidence-policy :evidence-policy/forensic-standard-v1
++ :benchmark/solidity-revision "solidity-stable-2026-10"
++  :benchmark/scoring-rule    :scoring/severity-weighted-robustness-v1
++   :benchmark/property-types  #{:safety}
++   :benchmark/property-claims {:safety [:claim/yield-preserved-during-shortfall
++                                        :claim/no-leakage-beyond-shortfall
++                                        :claim/partial-fill-decision-integrity
++                                        :claim/cap-adherence]}
++   :benchmark/description
++  "Evaluates Sew yield shortfall behavior across 15 yield-integration
++   scenarios: yield preservation, closed-form partial-fill correctness,
++   cap bounds, and prevention of value leakage beyond declared shortfall
++   bounds. It evaluates emitted allocation-decision artifacts, rather than
++   treating scenario completion as allocation assurance. This is an
++   independent benchmark (does not share a suite with the other Sew benchmarks)."
++    :benchmark/concepts        [:robustness/protocol-value-conservation
++                               :allocation/redistribution-fairness
++                               :yield/yield-bearing
++                               :consensus/authority
++                               :consensus/evidence
++                               :consensus/legitimacy
++                               :concept/confidence
++                               :concept/configuration]
++  :benchmark/purpose
++  "Evaluate Sew yield shortfall behavior: yield preservation during
++   shortfall, closed-form partial-fill correctness, cap bounds, and
++   prevention of value leakage beyond declared shortfall bounds."
++  :benchmark/claims          [{:claim/id :claim/yield-preserved-during-shortfall
++                              :claim/role :primary
++                              :claim/rationale "Yield position value must not leak during shortfall events."
++                              :claim/failure-meaning "Yield position lost value during shortfall."}
++                             {:claim/id :claim/partial-fill-decision-integrity
++                              :claim/role :primary
++                              :claim/rationale "Every emitted partial-fill decision must satisfy its declared closed-form allocation checks."
++                              :claim/failure-meaning "A partial-fill decision violated conservation, bounds, integrity, or its mode-specific allocation rule."}
++                             {:claim/id :claim/cap-adherence
++                              :claim/role :supporting
++                              :claim/rationale "Every emitted allocation decision must stay within available liquidity and each requested claim bound."
++                              :claim/failure-meaning "An allocation exceeded available liquidity or a declared claim bound."}
++                             {:claim/id :claim/no-leakage-beyond-shortfall
++                              :claim/role :supporting
++                              :claim/rationale "No value should leak beyond the declared shortfall bounds."
++                              :claim/failure-meaning "Value leaked beyond the shortfall boundary."}]}
+diff --git a/packages/sew-protocol-model/src/resolver_sim/protocols/sew/replay_extension.clj b/packages/sew-protocol-model/src/resolver_sim/protocols/sew/replay_extension.clj
+new file mode 100644
+index 0000000..c44266e
+--- /dev/null
++++ b/packages/sew-protocol-model/src/resolver_sim/protocols/sew/replay_extension.clj
+@@ -0,0 +1,15 @@
++(ns resolver-sim.protocols.sew.replay-extension
++  "Legacy Sew replay accounting capability.
++
++   The Sew adapter opts into the existing yield accounting projection here;
++   the shared simulation execution loop has no Sew action or world-schema
++   assumptions."
++  (:require [resolver-sim.protocols.registry :as registry]
++            [resolver-sim.protocols.yield.replay-extension :as yield-replay]))
++
++(defn- register-capabilities! []
++  (registry/register-capability! "sew-v1" :replay/execution-node
++                                 yield-replay/execution-evidence))
++
++(registry/register-capability-provider! "sew-v1" :replay register-capabilities!)
++(register-capabilities!)
+diff --git a/packages/sew-protocol-model/src/resolver_sim/sew/adversarial_search.clj b/packages/sew-protocol-model/src/resolver_sim/sew/adversarial_search.clj
+new file mode 100644
+index 0000000..1222892
+--- /dev/null
++++ b/packages/sew-protocol-model/src/resolver_sim/sew/adversarial_search.clj
+@@ -0,0 +1,159 @@
++(ns resolver-sim.sew.adversarial-search
++  "Sew resolver-specific adversarial search over its Production Threat Envelope."
++  (:require [resolver-sim.sim.batch :as batch]
++            [resolver-sim.stochastic.rng :as rng]
++            [resolver-sim.scenario.reputation-profiles :as rep-profiles]))
++
++(def pte-v1
++  {:resolver-fee-bps [100 300]
++   :resolver-bond-bps [500 1500]
++   :slash-multiplier [1.0 3.0]
++   :slashing-detection-probability [0.03 0.30]})
++
++(defn random-point-constrained [rng _pte]
++  (let [bond (cond (< (rng/next-double rng) 0.5) 500
++                   (< (rng/next-double rng) 0.8) 800
++                   :else 1500)
++        det (+ 0.03 (* (rng/next-double rng) 0.27))
++        fee (+ 100 (* (rng/next-double rng) 200))
++        slash (+ 1.0 (* (rng/next-double rng) 2.0))]
++    {:resolver-fee-bps (int fee) :resolver-bond-bps bond
++     :slash-multiplier slash :slashing-detection-probability det
++     :appeal-probability-if-correct 0.05 :appeal-probability-if-wrong 0.40
++     :allow-slashing? true}))
++
++(defn eval-params
++  ([params n-trials] (eval-params params n-trials nil))
++  ([params n-trials profile-id]
++   (let [full-params (merge {:strategy :honest :appeal-bond-bps 700
++                             :freeze-on-detection? true :freeze-duration-days 3
++                             :appeal-window-days 7} params)
++         r1 (rng/make-rng 42) r2 (rng/make-rng 43)
++         res-h (batch/run-batch r1 n-trials (assoc full-params :strategy :honest))
++         res-m (batch/run-batch r2 n-trials (assoc full-params :strategy :malicious))
++
++         ;; Reputation adjustments
++         profile (when profile-id (rep-profiles/resolve-utility-profile profile-id))
++         rep-penalty (or (get-in profile [:reputation-event-penalties :resolver-slashed]) 0)
++
++         he (double (:honest-mean res-h))
++         ;; Malicious EV is reduced by expected reputation loss: (slash-rate * penalty)
++         me (- (double (:malice-mean res-m))
++               (* (:slash-rate res-m) rep-penalty))]
++     {:honest-ev he :malicious-ev me
++      :dominance-ratio (if (zero? me) Double/POSITIVE_INFINITY (/ he me))
++      :params params
++      :profile-id profile-id
++      :rep-penalty rep-penalty})))
++
++(defn hill-climb [rng pte n-iter & [profile-id]]
++  (let [start (random-point-constrained rng pte)
++        best (eval-params start 500 profile-id)]
++    (loop [cur best i 0]
++      (if (>= i n-iter) cur
++          (let [keys-vec [:resolver-fee-bps :resolver-bond-bps :slash-multiplier :slashing-detection-probability]
++                k (nth keys-vec (rng/sample-index rng (count keys-vec)))
++                v (get pte k [0 1])
++                delta (* (- (second v) (first v)) 0.1 (- (rng/next-double rng) 0.5))
++                curr-v (get (:params cur) k 0)
++                new-v (max (first v) (min (second v) (+ curr-v delta)))
++                cand-params (assoc (:params cur) k new-v)
++                cand (eval-params cand-params 500 profile-id)]
++            (if (> (:malicious-ev cand) (:malicious-ev cur))
++              (recur cand (inc i)) (recur cur (inc i))))))))
++
++(defn grid-search [_pte]
++  (let [fees [100 150 200 250 300] bonds [500 800 1000 1500]
++        slashes [1.0 1.5 2.0 2.5 3.0] detects [0.03 0.10 0.20 0.30]]
++    (for [f fees b bonds s slashes d detects]
++      {:resolver-fee-bps f :resolver-bond-bps b :slash-multiplier s
++       :slashing-detection-probability d :allow-slashing? true
++       :appeal-probability-if-correct 0.05 :appeal-probability-if-wrong 0.40})))
++
++(defn find-flip [worst n-trials]
++  (let [det (get worst :slashing-detection-probability 0.03)
++        bond (get worst :resolver-bond-bps 500)]
++    (map #(eval-params % n-trials)
++         [(assoc worst :slashing-detection-probability (max 0.01 (- det 0.01)))
++          (assoc worst :resolver-bond-bps (max 100 (- bond 100)))
++          (merge worst {:slashing-detection-probability (max 0.01 (- det 0.01))
++                        :resolver-bond-bps (max 100 (- bond 100))})])))
++
++(defn run-pte-analysis [& {:keys [n-trials n-restarts] :or {n-trials 1000 n-restarts 50}}]
++  (println "\n=== PTE v1.0 Analysis ===")
++  (println "Constraints: Bond 5-15%, Fee 1-3%, Detection 3-30%, Slash 1-3x")
++  (println "")
++
++  (let [grid-results (doall (map #(eval-params % n-trials) (grid-search pte-v1)))
++        hill-results (doall (for [i (range n-restarts)] (hill-climb (rng/make-rng i) pte-v1 100)))
++        all-results (concat grid-results hill-results)
++        sorted (sort-by :malicious-ev > all-results)
++        worst (first sorted) best (last sorted)
++        flip-tests (find-flip (:params worst) n-trials)
++        wins (filter #(>= (:malicious-ev %) (:honest-ev %)) all-results)]
++
++    (println "Worst cases:")
++    (doseq [r (take 5 sorted)]
++      (let [p (:params r)]
++        (println (format "  A:%+.0f H:%+.0f R:%.2f | F:%d B:%d S:%.1f D:%.0f"
++                         (double (:malicious-ev r)) (double (:honest-ev r)) (double (:dominance-ratio r))
++                         (int (:resolver-fee-bps p)) (int (:resolver-bond-bps p))
++                         (double (:slash-multiplier p)) (* 100 (double (:slashing-detection-probability p)))))))
++
++    (println "")
++    (println "Flip tests:")
++    (doseq [r flip-tests]
++      (let [p (:params r)
++            status (if (>= (:malicious-ev r) (:honest-ev r)) "ATTACKER WINS" "still < honest")]
++        (println (format "  Det:%.0f%% Bond:%d -> A:%+.0f H:%+.0f [%s]"
++                         (* 100 (double (:slashing-detection-probability p))) (int (:resolver-bond-bps p))
++                         (double (:malicious-ev r)) (double (:honest-ev r)) status))))
++
++    (println "")
++    (println "=== SUMMARY ===")
++    (let [we (double (:malicious-ev worst)) be (double (:malicious-ev best))
++          wr (double (:dominance-ratio worst))]
++      (println (format "  Max attacker EV: %+.0f" we))
++      (println (format "  Min attacker EV: %+.0f" be))
++      (println (format "  Worst dominance ratio: %.2f" wr))
++      (println (format "  Attacker >= honest: %d/%d" (count wins) (count all-results)))
++      (cond
++        (and (> we 0) (< wr 1.0)) (println "  WARNING: Attacker can beat honest!")
++        (> we 0)                  (println "  OK: Attacker profitable but below honest")
++        :else                     (println "  OK: System secure")))))
++
++(defn run-cheap-reentry-analysis [& {:keys [n-trials n-restarts] :or {n-trials 1000 n-restarts 20}}]
++  (println "\n=== Cheap Re-entry Adversary Analysis (H1) ===\n")
++  (println "Profile: :identity/cheap-reentry (Low slash penalty, low identity value)")
++  (println "Goal: Determine if weak identity continuity allows profitable attacks.\n")
++
++  (let [profile-id :identity/cheap-reentry
++        grid-results (doall (map #(eval-params % n-trials profile-id) (grid-search pte-v1)))
++        hill-results (doall (for [i (range n-restarts)] (hill-climb (rng/make-rng (+ 100 i)) pte-v1 50 profile-id)))
++        all-results (concat grid-results hill-results)
++        ;; Sort by dominance-ratio ascending: find where attacker is closest to or beats honest
++        sorted (sort-by :dominance-ratio all-results)
++        worst (first sorted)
++        wins (filter #(and (> (:malicious-ev %) 0) (< (:dominance-ratio %) 1.0)) all-results)]
++
++    (println "Worst cases for cheap-reentry (by dominance ratio):")
++    (doseq [r (take 5 sorted)]
++      (let [p (:params r)]
++        (println (format "  A:%+.0f H:%+.0f R:%.2f | F:%d B:%d S:%.1f D:%.0f"
++                         (double (:malicious-ev r)) (double (:honest-ev r)) (double (:dominance-ratio r))
++                         (int (:resolver-fee-bps p)) (int (:resolver-bond-bps p))
++                         (double (:slash-multiplier p)) (* 100 (double (:slashing-detection-probability p)))))))
++
++    (println "\n=== SUMMARY (Cheap Re-entry) ===\n")
++    (let [we (double (:malicious-ev worst))
++          wr (double (:dominance-ratio worst))]
++      (println (format "  Max attacker EV: %+.0f" we))
++      (println (format "  Worst dominance ratio: %.2f" wr))
++      (println (format "  Attacker >= honest: %d/%d" (count wins) (count all-results)))
++      (cond
++        (and (> we 0) (< wr 1.0)) (println "  CRITICAL: Cheap re-entry makes attacks profitable and better than honest!")
++        (> we 0)                  (println "  WARNING: Cheap re-entry allows profitable attacks (but below honest EV).")
++        :else                     (println "  OK: System remains secure even with cheap re-entry.")))))
++
++(defn run-adversarial-search [_params & {:keys [n-trials _method] :or {n-trials 1000}}]
++  (run-pte-analysis :n-trials n-trials :n-restarts 50))
+diff --git a/packages/sew-protocol-model/src/resolver_sim/sew/kernel_bridge.clj b/packages/sew-protocol-model/src/resolver_sim/sew/kernel_bridge.clj
+new file mode 100644
+index 0000000..7ad881d
+--- /dev/null
++++ b/packages/sew-protocol-model/src/resolver_sim/sew/kernel_bridge.clj
+@@ -0,0 +1,366 @@
++(ns resolver-sim.sew.kernel-bridge
++  "Kernel validation bridge: validates batch simulation params against the
++   Sew protocol replay kernel.
++
++   The stochastic batch runner (sim.batch) models dispute outcomes as probability
++   distributions. This namespace validates that the underlying Sew protocol state
++   machine is consistent with those parameters by generating minimal dispute
++   scenarios and running them through the full replay kernel.
++
++   Usage (optional per-epoch validation in run-single-epoch):
++     - Set :kernel-validation-sample-size in params (e.g. 10)
++     - run-single-epoch will call run-kernel-validation once per epoch
++     - Any kernel invariant violations are reported in the epoch-summary
++
++   Layering: sim/* may import contract_model/* and protocols/* per project rules."
++  (:require [resolver-sim.contract-model.replay :as replay]
++            [resolver-sim.protocols.registry       :as preg]
++            [resolver-sim.stochastic.rng        :as rng]))
++
++(defn- sew-protocol []
++  (or (preg/get-protocol "sew-v1")
++      (throw (ex-info "Sew kernel validation requires the sew-v1 adapter"
++                      {:reason :kernel-validation/protocol-unavailable
++                       :protocol-id "sew-v1"}))))
++
++;; ---------------------------------------------------------------------------
++;; Scenario generation
++;; ---------------------------------------------------------------------------
++
++(defn generate-honest-scenario
++  "Generate a minimal honest-resolver dispute scenario from batch params.
++
++   Scenario structure (3 events):
++     create_escrow  — buyer creates escrow with custom resolver
++     raise_dispute  — buyer raises a dispute
++     execute_resolution — resolver issues an honest release verdict
++
++   The protocol-params are extracted from the batch params map so that
++   the kernel validates exactly the fee and timeout configuration used by
++   the stochastic model.
++
++   Returns a scenario map accepted by replay/replay-with-protocol."
++  [params trial-id]
++  {:scenario-id        (str "kernel-batch-" trial-id)
++   :schema-version     "1.0"
++   :initial-block-time 1000
++   :agents
++   [{:id "buyer"    :address "0xbuyer"    :strategy "honest"}
++    {:id "seller"   :address "0xseller"   :strategy "honest"}
++    {:id "resolver" :address "0xresolver" :role "resolver"}]
++   :protocol-params
++   {:resolver-fee-bps      (:resolver-fee-bps params 100)
++    :appeal-window-duration 0
++    :max-dispute-duration  (:max-dispute-duration params 2592000)}
++   :events
++   [{:seq 0 :time 1000 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0xseller"
++              :amount          (:escrow-size params 10000)
++              :custom-resolver "0xresolver"}}
++    {:seq 1 :time 1060 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 0}}
++    {:seq 2 :time 1120 :agent "resolver" :action "execute_resolution"
++     :params {:workflow-id 0
++              :is-release     true
++              :resolution-hash "0xhash"}}]})
++
++(defn generate-fraud-slash-scenario
++  "Generate a dispute scenario that includes a fraud slash lifecycle.
++   Models a malicious resolver (wrong decision) caught by governance.
++
++   Sequence:
++     create_escrow → raise_dispute → execute_resolution (wrong verdict)
++     → propose_fraud_slash → execute_fraud_slash
++
++   The slash amount is computed from :fraud-slash-bps and :escrow-size.
++
++   Returns a scenario map accepted by replay/replay-with-protocol."
++  [params trial-id]
++  (let [escrow-size (:escrow-size params 10000)
++        slash-bps   (:fraud-slash-bps params 500)
++        slash-amount (long (* escrow-size (/ slash-bps 10000.0)))
++        ;; Slash deadline must be past appeal window; advance time well beyond it
++        t-slash-exec 3000]
++    {:scenario-id        (str "kernel-fraud-" trial-id)
++     :schema-version     "1.0"
++     :initial-block-time 1000
++     :agents
++     [{:id "buyer"      :address "0xbuyer"      :strategy "honest"}
++      {:id "seller"     :address "0xseller"     :strategy "honest"}
++      {:id "resolver"   :address "0xresolver"   :role "resolver"}
++      {:id "governance" :address "0xgov"        :role "governance"}
++      {:id "keeper"     :address "0xkeeper"     :role "keeper"}]
++     :protocol-params
++     {:resolver-fee-bps       (:resolver-fee-bps params 100)
++      :appeal-window-duration 120
++      :max-dispute-duration   (:max-dispute-duration params 2592000)}
++     :events
++     [{:seq 0 :time 1000 :agent "buyer" :action "create_escrow"
++       :params {:token "USDC" :to "0xseller"
++                :amount          escrow-size
++                :custom-resolver "0xresolver"}}
++      {:seq 1 :time 1060 :agent "buyer" :action "raise_dispute"
++       :params {:workflow-id 0}}
++      ;; Malicious: wrong verdict (refund instead of release, i.e. is-release=false)
++      {:seq 2 :time 1120 :agent "resolver" :action "execute_resolution"
++       :params {:workflow-id 0
++                :is-release      false
++                :resolution-hash "0xbad-hash"}
++       :event-tags #{:adversarial}}
++      ;; Governance proposes fraud slash; appeal window = 120s → deadline = 1130+120 = 1250
++      {:seq 3 :time 1130 :agent "governance" :action "propose_fraud_slash"
++       :params {:workflow-id 0
++                :resolver-addr "0xresolver"
++                :amount        slash-amount}}
++      ;; Advance time past the appeal deadline, then execute the slash
++      {:seq 4 :time t-slash-exec :agent "governance" :action "execute_fraud_slash"
++       :params {:workflow-id 0}}]}))
++
++;; ---------------------------------------------------------------------------
++;; Kernel validation
++;; ---------------------------------------------------------------------------
++
++(defn run-kernel-validation
++  "Run n-samples minimal dispute scenarios through the Sew replay kernel.
++
++   Each scenario is generated from the given params and validated against
++   the full invariant suite. Violations are reported with scenario ID and
++   invariant details.
++
++   Args:
++     params    — batch simulation params (escrow-size, fee-bps, etc.)
++     n-samples — number of scenarios to validate (default 5)
++     rng       — seeded SplittableRandom (used only for sample-index determinism)
++
++   Returns:
++     {:pass-count          int
++      :fail-count          int
++      :pass-rate           double [0,1]
++      :violations          [{:scenario-id :halt-reason :metrics}]
++      :honest-pass-count   int
++      :fraud-pass-count    int
++      :honest-fail-count   int
++      :fraud-fail-count    int}"
++  ([params n-samples rng]
++   (let [honest-results
++         (vec (for [i (range n-samples)]
++                (let [_ (rng/next-long rng) ; consume rng for determinism
++                      sc (generate-honest-scenario params (str "h" i))
++                      r  (replay/replay-with-protocol (sew-protocol) sc {:skip-finalize true})]
++                  {:scenario-id (:scenario-id sc)
++                   :type        :honest
++                   :outcome     (:outcome r)
++                   :violations  (:invariant-violations (:metrics r) 0)
++                   :halt-reason (:halt-reason r)})))
++
++         fraud-results
++         (when (and (pos? (:fraud-slash-bps params 0))
++                    (pos? (:fraud-detection-probability params 0.0)))
++           (vec (for [i (range n-samples)]
++                  (let [_ (rng/next-long rng)
++                        sc (generate-fraud-slash-scenario params (str "f" i))
++                        r  (replay/replay-with-protocol (sew-protocol) sc {:skip-finalize true})]
++                    {:scenario-id (:scenario-id sc)
++                     :type        :fraud-slash
++                     :outcome     (:outcome r)
++                     :violations  (:invariant-violations (:metrics r) 0)
++                     :halt-reason (:halt-reason r)}))))
++
++         all-results       (concat honest-results (or fraud-results []))
++         passed            (filter #(= :pass (:outcome %)) all-results)
++         failed            (remove #(= :pass (:outcome %)) all-results)
++         honest-passed     (filter #(= :pass (:outcome %)) honest-results)
++         fraud-passed      (filter #(= :pass (:outcome %)) (or fraud-results []))
++         total             (count all-results)]
++     {:pass-count        (count passed)
++      :fail-count        (count failed)
++      :pass-rate         (if (pos? total) (double (/ (count passed) total)) 1.0)
++      :violations        (mapv #(select-keys % [:scenario-id :halt-reason :violations]) failed)
++      :honest-pass-count (count honest-passed)
++      :honest-fail-count (- n-samples (count honest-passed))
++      :fraud-pass-count  (count fraud-passed)
++      :fraud-fail-count  (- (count (or fraud-results [])) (count fraud-passed))}))
++  ([params rng]
++   (run-kernel-validation params 5 rng)))
++
++;; ---------------------------------------------------------------------------
++;; Additional scenario generators (Phase 5)
++;; ---------------------------------------------------------------------------
++
++(defn generate-pending-settlement-scenario
++  "Generate a dispute scenario that exercises the pending-settlement path.
++
++   Sequence:
++     create_escrow → raise_dispute → execute_resolution (refund, is-release=false)
++     → execute_pending_settlement
++
++   The resolution with is-release=false creates a pending refund-to-buyer
++   settlement. The keeper then finalises it after the settlement deadline.
++   This validates the full settlement finalization path, not covered by
++   generate-honest-scenario (which uses is-release=true, an immediate release).
++
++   Returns a scenario map accepted by replay/replay-with-protocol."
++  [params trial-id]
++  {:scenario-id        (str "kernel-pending-" trial-id)
++   :schema-version     "1.0"
++   :initial-block-time 1000
++   :agents
++   [{:id "buyer"    :address "0xbuyer"    :strategy "honest"}
++    {:id "seller"   :address "0xseller"   :strategy "honest"}
++    {:id "resolver" :address "0xresolver" :role "resolver"}
++    {:id "keeper"   :address "0xkeeper"   :role "keeper"}]
++   :protocol-params
++   {:resolver-fee-bps       (:resolver-fee-bps params 100)
++    :appeal-window-duration 120
++    :max-dispute-duration   (:max-dispute-duration params 2592000)}
++   :events
++   [{:seq 0 :time 1000 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0xseller"
++              :amount          (:escrow-size params 10000)
++              :custom-resolver "0xresolver"}}
++    {:seq 1 :time 1060 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 0}}
++    {:seq 2 :time 1120 :agent "resolver" :action "execute_resolution"
++     :params {:workflow-id 0
++              :is-release      false
++              :resolution-hash "0xhash-refund"}}
++    {:seq 3 :time 2000 :agent "keeper" :action "execute_pending_settlement"
++     :params {:workflow-id 0}}]})
++
++(defn generate-appeal-slash-scenario
++  "Generate a dispute scenario covering the appeal-slash path.
++
++   Sequence:
++     create_escrow → raise_dispute → execute_resolution (bad verdict)
++     → propose_fraud_slash → appeal_slash (resolver appeals)
++     → resolve_appeal (governance rejects appeal, slash stands)
++
++   Returns a scenario map accepted by replay/replay-with-protocol."
++  [params trial-id]
++  (let [escrow-size  (:escrow-size params 10000)
++        slash-bps    (:fraud-slash-bps params 500)
++        slash-amount (long (* escrow-size (/ slash-bps 10000.0)))]
++    {:scenario-id        (str "kernel-appeal-" trial-id)
++     :schema-version     "1.0"
++     :initial-block-time 1000
++     :agents
++     [{:id "buyer"      :address "0xbuyer"      :strategy "honest"}
++      {:id "seller"     :address "0xseller"     :strategy "honest"}
++      {:id "resolver"   :address "0xresolver"   :role "resolver"}
++      {:id "governance" :address "0xgov"        :role "governance"}]
++     :protocol-params
++     {:resolver-fee-bps       (:resolver-fee-bps params 100)
++      :appeal-window-duration 120
++      :max-dispute-duration   (:max-dispute-duration params 2592000)}
++     :events
++     [{:seq 0 :time 1000 :agent "buyer" :action "create_escrow"
++       :params {:token "USDC" :to "0xseller"
++                :amount          escrow-size
++                :custom-resolver "0xresolver"}}
++      {:seq 1 :time 1060 :agent "buyer" :action "raise_dispute"
++       :params {:workflow-id 0}}
++      {:seq 2 :time 1120 :agent "resolver" :action "execute_resolution"
++       :params {:workflow-id 0
++                :is-release      false
++                :resolution-hash "0xbad-hash"}
++       :event-tags #{:adversarial}}
++      {:seq 3 :time 1130 :agent "governance" :action "propose_fraud_slash"
++       :params {:workflow-id 0
++                :resolver-addr "0xresolver"
++                :amount        slash-amount}}
++      {:seq 4 :time 1140 :agent "resolver" :action "appeal_slash"
++       :params {:workflow-id 0}}
++      {:seq 5 :time 1160 :agent "governance" :action "resolve_appeal"
++       :params {:workflow-id 0
++                :upheld? false}}]}))
++
++(defn- check-domain-metrics
++  "Verify that a replay result exercised the expected protocol path.
++   Returns {:ok? bool :missing [key ...]} where :missing lists expected
++   domain-metric keys that were zero (meaning the path was not traversed).
++
++   expected-nonzero is a seq of metric keys that must be > 0 in the result."
++  [r expected-nonzero]
++  (let [metrics (:metrics r {})
++        missing (vec (filter #(zero? (get metrics % 0)) expected-nonzero))]
++    {:ok?     (empty? missing)
++     :missing missing}))
++
++(defn run-full-kernel-validation
++  "Run all four scenario types through the Sew replay kernel.
++
++   Extends run-kernel-validation with Phase 5 pending-settlement and
++   appeal-slash scenario types. All four paths must pass for :all-paths-pass? true.
++
++   Phase 6 addition: each scenario type is verified to have exercised its
++   expected protocol path. Pending-settlement scenarios must have non-zero
++   :pending-settlements-executed; appeal-slash scenarios must have non-zero
++   :disputes-triggered AND :resolutions-executed. This guards against scenarios
++   that 'pass' by halting before the relevant protocol path is reached.
++
++   Returns run-kernel-validation result enriched with:
++     :pending-pass-count           int
++     :pending-fail-count           int
++     :appeal-pass-count            int
++     :appeal-fail-count            int
++     :all-paths-pass?              bool
++     :path-coverage-ok?            bool  (domain metrics all non-zero)
++     :path-coverage-violations     [{:scenario-id :missing [...]}]"
++  ([params n-samples rng]
++   (let [base-result (run-kernel-validation params n-samples rng)
++
++         pending-results
++         (vec (for [i (range n-samples)]
++                (let [_ (rng/next-long rng)
++                      sc (generate-pending-settlement-scenario params (str "p" i))
++                      r  (replay/replay-with-protocol (sew-protocol) sc)
++                      coverage (check-domain-metrics r [:disputes-triggered
++                                                        :resolutions-executed
++                                                        :pending-settlements-executed])]
++                  {:scenario-id (:scenario-id sc)
++                   :type        :pending-settlement
++                   :outcome     (:outcome r)
++                   :violations  (:invariant-violations (:metrics r) 0)
++                   :halt-reason (:halt-reason r)
++                   :coverage    coverage})))
++
++         appeal-results
++         (vec (for [i (range n-samples)]
++                (let [_ (rng/next-long rng)
++                      sc (generate-appeal-slash-scenario params (str "a" i))
++                      r  (replay/replay-with-protocol (sew-protocol) sc)
++                      coverage (check-domain-metrics r [:disputes-triggered
++                                                        :resolutions-executed])]
++                  {:scenario-id (:scenario-id sc)
++                   :type        :appeal-slash
++                   :outcome     (:outcome r)
++                   :violations  (:invariant-violations (:metrics r) 0)
++                   :halt-reason (:halt-reason r)
++                   :coverage    coverage})))
++
++         pending-passed  (count (filter #(= :pass (:outcome %)) pending-results))
++         appeal-passed   (count (filter #(= :pass (:outcome %)) appeal-results))
++         coverage-violations
++         (vec (keep (fn [r]
++                      (when-not (get-in r [:coverage :ok?])
++                        {:scenario-id (:scenario-id r)
++                         :type        (:type r)
++                         :missing     (get-in r [:coverage :missing])}))
++                    (concat pending-results appeal-results)))]
++
++     (merge base-result
++            {:pending-pass-count       pending-passed
++             :pending-fail-count       (- n-samples pending-passed)
++             :appeal-pass-count        appeal-passed
++             :appeal-fail-count        (- n-samples appeal-passed)
++             :all-paths-pass?          (and (= (:pass-rate base-result) 1.0)
++                                            (= pending-passed n-samples)
++                                            (= appeal-passed n-samples))
++             :path-coverage-ok?        (empty? coverage-violations)
++             :path-coverage-violations coverage-violations
++             :pending-violations       (mapv #(select-keys % [:scenario-id :halt-reason :violations])
++                                             (remove #(= :pass (:outcome %)) pending-results))
++             :appeal-violations        (mapv #(select-keys % [:scenario-id :halt-reason :violations])
++                                             (remove #(= :pass (:outcome %)) appeal-results))})))
++  ([params rng]
++   (run-full-kernel-validation params 5 rng)))
+diff --git a/packages/sew-protocol-model/src/resolver_sim/sew/phase_z_scenarios.clj b/packages/sew-protocol-model/src/resolver_sim/sew/phase_z_scenarios.clj
+new file mode 100644
+index 0000000..6f20d9f
+--- /dev/null
++++ b/packages/sew-protocol-model/src/resolver_sim/sew/phase_z_scenarios.clj
+@@ -0,0 +1,178 @@
++(ns resolver-sim.sew.phase-z-scenarios
++  "Phase Z adversarial scenarios mapped to the contract-model replay format.
++
++   Phase Z tests legitimacy / participation collapse using concrete EVM-like
++   action sequences that stress the contract layer. Each scenario is a valid
++   input to replay-with-protocol and produces a scored trace map (persistence
++   via resolver-sim.io.phase-z-persist).
++
++   NOTE: Timeout-based actions must respect per-workflow dispute timestamps:
++   auto_cancel_disputed becomes eligible at (raise_dispute_time + max-dispute-duration)
++   for each workflow."
++  (:require [resolver-sim.contract-model.replay :as replay]
++            [resolver-sim.sim.trace-score :as ts]))
++
++;; ---------------------------------------------------------------------------
++;; Shared protocol params (maps to vault's 90-day maxDisputeDuration)
++;; ---------------------------------------------------------------------------
++
++(def ^:private params-dr3
++  {:resolver-fee-bps       100
++   :appeal-window-duration 0
++   :max-dispute-duration   7776000    ;; 90 days in seconds
++   :resolution-module      "0x0000000000000000000000000000000000001234"})
++
++;; ---------------------------------------------------------------------------
++;; Scenario definitions
++;; ---------------------------------------------------------------------------
++
++(def scenario-z1-resolver-absent
++  "TEST 2/4: resolver absent after market shock.
++   Buyer creates, raises dispute. Resolver never acts.
++   After 90 days the keeper (buyer) auto-cancels.
++   Liveness failure score: +5."
++  {:scenario-id        "phase-z-1-resolver-absent"
++   :schema-version     "1.0"
++   :initial-block-time 1000
++   :seed               421
++   :agents
++   [{:id "buyer" :address "0x0000000000000000000000000000000000001001" :strategy "honest"}
++    {:id "seller" :address "0x0000000000000000000000000000000000001002" :strategy "honest"}
++    {:id "resolver" :address "0x0000000000000000000000000000000000001234" :role "resolver"}]
++   :protocol-params params-dr3
++   :events
++   [{:seq 0 :time 1001 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0x0000000000000000000000000000000000001002" :amount 100000}}
++    {:seq 1 :time 2000 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 0}}
++    ;; Resolver absent — no execute_resolution step.
++    ;; After max-dispute-duration the dispute auto-cancels.
++    {:seq 2 :time 7778001 :agent "buyer" :action "auto_cancel_disputed"
++     :params {:workflow-id 0}}]})
++
++(def scenario-z3-false-positive-slash
++  "TEST 3: Scam wave / false positive.
++   Resolver (acting as attacker) cancels an escrow that should be released.
++   Attacker-type resolver exploits dispute resolution.
++   Score: attack-success +1 × 1."
++  {:scenario-id        "phase-z-3-false-positive"
++   :schema-version     "1.0"
++   :initial-block-time 1000
++   :seed               422
++   :agents
++   [{:id "buyer" :address "0x0000000000000000000000000000000000001001" :strategy "honest"}
++    {:id "seller" :address "0x0000000000000000000000000000000000001002" :strategy "honest"}
++    {:id "resolver" :address "0x0000000000000000000000000000000000001234" :strategy "malicious" :role "resolver"}]
++   :protocol-params params-dr3
++   :events
++   [{:seq 0 :time 1001 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0x0000000000000000000000000000000000001002" :amount 100000}}
++    {:seq 1 :time 2000 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 0}}
++    ;; Resolver cancels (false positive: should have released)
++    {:seq 2 :time 3000 :agent "resolver" :action "execute_resolution"
++     :params {:workflow-id 0 :is-release false}}
++    {:seq 3 :time 175801 :agent "buyer" :action "execute_pending_settlement"
++     :params {:workflow-id 0}}]})
++
++(def scenario-z4-combined-shock
++  "TEST 4: Combined shock — two escrows dispute, resolver resolves one wrong,
++   second auto-cancels (resolver exits mid-stream).
++   Combines false positive + liveness failure.
++   Score: attack-success +1, liveness-fail +5."
++  {:scenario-id        "phase-z-4-combined-shock"
++   :schema-version     "1.0"
++   :initial-block-time 1000
++   :seed               423
++   :agents
++   [{:id "buyer" :address "0x0000000000000000000000000000000000001001" :strategy "honest"}
++    {:id "seller" :address "0x0000000000000000000000000000000000001002" :strategy "honest"}
++    {:id "resolver" :address "0x0000000000000000000000000000000000001234" :strategy "malicious" :role "resolver"}]
++   :protocol-params params-dr3
++   :events
++   ;; Escrow A
++   [{:seq 0 :time 1001 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0x0000000000000000000000000000000000001002" :amount 100000}}
++    {:seq 1 :time 2000 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 0}}
++    ;; Resolver acts on escrow A (false positive cancel)
++    {:seq 2 :time 3000 :agent "resolver" :action "execute_resolution"
++     :params {:workflow-id 0 :is-release false}}
++    {:seq 3 :time 175801 :agent "buyer" :action "execute_pending_settlement"
++     :params {:workflow-id 0}}
++    ;; Escrow B — resolver exits; times out
++    {:seq 4 :time 175900 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0x0000000000000000000000000000000000001002" :amount 80000}}
++    {:seq 5 :time 176000 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 1}}
++    ;; Resolver absent for wf1; auto-cancel after 90 days from dispute raise
++    {:seq 6 :time 7954001 :agent "buyer" :action "auto_cancel_disputed"
++     :params {:workflow-id 1}}]})
++
++(def scenario-z5-cascade-liveness
++  "TEST 5: Cascading failures — three concurrent disputes, resolver resolves none.
++   All three auto-cancel. Maximum liveness failure score: +5."
++  {:scenario-id        "phase-z-5-cascade-liveness"
++   :schema-version     "1.0"
++   :initial-block-time 1000
++   :seed               424
++   :agents
++   [{:id "buyer" :address "0x0000000000000000000000000000000000001001" :strategy "honest"}
++    {:id "seller" :address "0x0000000000000000000000000000000000001002" :strategy "honest"}
++    {:id "resolver" :address "0x0000000000000000000000000000000000001234" :strategy "honest"}]
++   :protocol-params params-dr3
++   :events
++   ;; All three escrows created
++   [{:seq 0 :time 1000 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0x0000000000000000000000000000000000001002" :amount 100000}}
++    {:seq 1 :time 1010 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0x0000000000000000000000000000000000001002" :amount 50000}}
++    {:seq 2 :time 1020 :agent "buyer" :action "create_escrow"
++     :params {:token "USDC" :to "0x0000000000000000000000000000000000001002" :amount 75000}}
++    ;; All three disputed (staggered by 10s)
++    {:seq 3 :time 2000 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 0}}
++    {:seq 4 :time 2010 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 1}}
++    {:seq 5 :time 2020 :agent "buyer" :action "raise_dispute"
++     :params {:workflow-id 2}}
++    ;; Auto-cancel eligibility is per-workflow (raise_dispute_time + max-dispute-duration):
++    ;; wf0: 2000 + 7776000 = 7778000
++    ;; wf1: 2010 + 7776000 = 7778010
++    ;; wf2: 2020 + 7776000 = 7778020
++    {:seq 6 :time 7778001 :agent "buyer" :action "auto_cancel_disputed"
++     :params {:workflow-id 0}}
++    {:seq 7 :time 7778011 :agent "buyer" :action "auto_cancel_disputed"
++     :params {:workflow-id 1}}
++    {:seq 8 :time 7778021 :agent "buyer" :action "auto_cancel_disputed"
++     :params {:workflow-id 2}}]})
++
++(def all-scenarios
++  "All Phase Z adversarial scenarios, in ascending severity order."
++  [scenario-z1-resolver-absent
++   scenario-z3-false-positive-slash
++   scenario-z4-combined-shock
++   scenario-z5-cascade-liveness])
++
++;; ---------------------------------------------------------------------------
++;; Scoring (pure)
++;; ---------------------------------------------------------------------------
++
++(defn run-and-score
++  "Run a Phase Z scenario through replay-with-protocol and score the result.
++   Returns a map with :scenario, :result, :scored-result."
++  [protocol scenario]
++  (let [result (replay/replay-with-protocol protocol scenario)
++        scored-result (ts/score-result result)]
++    {:scenario scenario
++     :result result
++     :scored-result scored-result
++     :categories (ts/score-category scored-result)}))
++
++(defn run-all
++  "Run all Phase Z scenarios with an explicit adapter and sort by score descending."
++  [protocol]
++  (->> all-scenarios
++       (mapv #(run-and-score protocol %))
++       (sort-by #(- (get-in % [:scored-result :trace-score] 0)))))
++
+diff --git a/packages/sew-protocol-model/test/resolver_sim/protocols/sew/prf_snapshot_fixtures.clj b/packages/sew-protocol-model/test/resolver_sim/protocols/sew/prf_snapshot_fixtures.clj
+new file mode 100644
+index 0000000..87f43f8
+--- /dev/null
++++ b/packages/sew-protocol-model/test/resolver_sim/protocols/sew/prf_snapshot_fixtures.clj
+@@ -0,0 +1,44 @@
++(ns resolver-sim.protocols.sew.prf-snapshot-fixtures
++  "PRF-owned test constructors for protocol snapshot maps."
++  (:require [resolver-sim.protocols.sew.snapshot :as snap]
++            [resolver-sim.protocols.sew.snapshot-presets :as presets]))
++
++(defn escrow-snapshot
++  "Build a validated snapshot for PRF integration tests."
++  ([params]
++   (escrow-snapshot nil params nil))
++  ([preset-id params]
++   (if (map? preset-id)
++     (escrow-snapshot nil preset-id params)
++     (escrow-snapshot preset-id params nil)))
++  ([preset-id params opts]
++   (let [base (when (and preset-id (not (map? preset-id)))
++                (presets/preset->snapshot preset-id (assoc opts :validate? false)))
++         snapshot (snap/make-escrow-snapshot (if base (merge base params) params))]
++     (if (false? (:validate? opts))
++       snapshot
++       (snap/validate-snapshot
++        snapshot
++        (cond-> {}
++          (:world opts) (assoc :world (:world opts))
++          (:validate-world? opts) (assoc :world (:world opts))))))))
++
++(defn protocol-params-snapshot
++  "Construct a snapshot from protocol parameters."
++  [protocol-params & [opts]]
++  (snap/snapshot-from-protocol-params protocol-params opts))
++
++(defn baseline-snapshot
++  "Baseline preset with optional snapshot-field overrides."
++  ([] (presets/preset->snapshot :sew.preset/baseline))
++  ([overrides] (escrow-snapshot :sew.preset/baseline overrides)))
++
++(defn zero-fee-snapshot
++  "Zero-fee preset with optional snapshot-field overrides."
++  ([] (presets/preset->snapshot :sew.preset/zero-fee))
++  ([overrides] (escrow-snapshot :sew.preset/zero-fee overrides)))
++
++(defn yield-aave-snapshot
++  "Aave-yield preset with optional snapshot-field overrides."
++  ([] (presets/preset->snapshot :sew.preset/yield-aave))
++  ([overrides] (escrow-snapshot :sew.preset/yield-aave overrides)))
+diff --git a/packages/sew-protocol-model/test/resolver_sim/sew/phase_z_scenarios_test.clj b/packages/sew-protocol-model/test/resolver_sim/sew/phase_z_scenarios_test.clj
+new file mode 100644
+index 0000000..cfa9809
+--- /dev/null
++++ b/packages/sew-protocol-model/test/resolver_sim/sew/phase_z_scenarios_test.clj
+@@ -0,0 +1,17 @@
++(ns resolver-sim.sew.phase-z-scenarios-test
++  (:require [clojure.test :refer [deftest is testing]]
++            [resolver-sim.protocols.sew :as sew]
++            [resolver-sim.sew.phase-z-scenarios :as z]))
++
++(deftest phase-z-5-cascade-liveness-auto-cancels-all-three
++  (testing "auto_cancel_disputed eligibility is per-workflow timestamp"
++    (let [{:keys [result scored-result] :as run}
++          (z/run-and-score sew/protocol z/scenario-z5-cascade-liveness)
++          r result
++          results (mapv (juxt :seq :action :result :error) (:trace r))]
++      (is (= z/scenario-z5-cascade-liveness (:scenario run)))
++      (is (map? scored-result))
++      (is (= :pass (:outcome r)) (pr-str results))
++      (is (every? (fn [e] (not= :dispute-timeout-not-exceeded (:error e))) (:trace r))
++          "No workflow should revert due to timeout not exceeded"))))
++
+-- 
+2.43.0
+

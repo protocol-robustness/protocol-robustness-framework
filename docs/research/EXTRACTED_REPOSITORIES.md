@@ -265,3 +265,27 @@ The independence fixture is in place and runs under plain `:test` (no
 counter with increment, decrement and a below-zero guard) and
 `counter_independence_test.clj` (pass, rejection, invariant halt, deterministic
 replay, and no Sew or runner namespace loaded by the generic path).
+
+### Steps 3 and 4 prepared as a Sew-repository patch (2026-12-23)
+
+`docs/proposals/SEW_OWNED_FILES_IMPORT.patch` (one commit on `b945e67`, 13 files)
+imports, unchanged, the Sew-owned files PRF still carries: `replay_extension`,
+`adversarial_search`, `kernel_bridge`, `phase_z_scenarios`, the phase-z test,
+`prf_snapshot_fixtures`, and the six Sew benchmark packs (as
+`packages/sew-protocol-model/resources/benchmarks/packs/sew/`). All five source
+namespaces load against current PRF; `phase-z-scenarios-test` passes (4
+assertions) with the yield integration on the path (without it: "Sew operation
+requires the yield integration", the same classpath gap as elsewhere).
+
+PRF-side removal, once the Sew repository has the patch and the pin moves:
+
+| Path in PRF | PRF references to cut first |
+|---|---|
+| `protocols/sew/replay_extension.clj`, `sew/adversarial_search.clj`, `protocols/sew/prf_snapshot_fixtures.clj` | none (orphans); delete, drop their `ns-defs.edn` entries |
+| `sew/kernel_bridge.clj` | `sim/multi_epoch.clj` requires it: make that a host capability, or move `multi_epoch` too |
+| `sew/phase_z_scenarios.clj` and its test | `protocols_src/resolver_sim/io/phase_z_persist.clj` requires it: move with it |
+| `evaluation/benchmarks/packs/sew/` | `scripts/benchmarks_validate.clj` (registry path), `assurance/force_authorisation.clj` and `custody.clj` docstrings, `ownership_audit_test` glob |
+
+Each removal lowers `scripts/checks/sew-reverse-deps.edn`; the ratchet fails
+until it is lowered. Not done in PRF: nothing is deleted before the Sew side
+exists.
