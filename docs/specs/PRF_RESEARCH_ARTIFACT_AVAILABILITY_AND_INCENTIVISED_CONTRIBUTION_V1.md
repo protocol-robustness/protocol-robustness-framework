@@ -98,6 +98,17 @@ Run `python3 prf_availability_examples.py` with Python 3.9 or later. The compani
 
 Qualification requires the owner runs, exact input and output roots, command log, policy pins and failure controls. Report unsupported paths explicitly. The companion alone cannot qualify PRF. V1 needs no public index, new database, network protocol, general ranking engine or live payment integration.
 
+### First-pass implementation record
+
+Status: **implemented and unit-tested; not independently qualified.** `research availability` (`resolver-sim.research.availability`, `resolver-sim.commands.research/availability`) implements the assessment rules of section 4 for examples 01, 03 and 04 as Clojure tests with failure controls and mutation checks. Examples 02 and 05, the comparative change report beyond `compare-contribution`, the reward adapter and the second-pass acceptance runs are **not** implemented. Choices the specification leaves open:
+
+- The cutoff K applies to **admitted** time; observer-declared time is not used for it (see `PRF_RESEARCHER_REPACKAGING_REPOSITORY_V1.md` 7.1.1).
+- Required points are per requirement; a requirement with no point inside the effective scope is rejected (`:no-required-points`), never vacuously satisfied. A `{:time t}` scope therefore needs a required point equal to t.
+- A supply counts only when both its requirement id and artifact root match; events admitted after K are reported as late, and invalid or out-of-scope events as excluded with reasons.
+- Independence counts distinct admitted origins; copies from one origin add attribution, not weight.
+- The assessment root binds the counted evidence and the policy, and is independent of input order.
+- Input keywords must be valid EDN (`:r/req-1`, not `:r/1`).
+
 ### Reuse boundaries
 
 - [Researcher Repository V1](https://chatgpt.com/library?file_id=libfile_e2fad0760abc8191b3739b7fc19d5ba0&account_id=personal) supplies the local handoff and pinned verification model.

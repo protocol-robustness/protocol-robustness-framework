@@ -30,6 +30,7 @@ reward calculation or eligibility system.
 | A8 | `output-policy.v2` is a separately versioned successor, default for new repositories, v1 semantics and roots preserved, no implicit migration, disclosure authorization or qualification upgrade (6) |
 | A9 | One shared policy mechanism (policy-set, floor F1-F12, strengthening-only extension) and one complete default researcher profile (5.0, 5.15) |
 | A10 | Upstream dependencies recorded against owning specifications (12); smallest milestone RR-M0 and an extended two-repository exercise with independent reproduction and a composed conclusion (15) |
+| A11 | Reconciled with `PRF_RESEARCH_ARTIFACT_AVAILABILITY_AND_INCENTIVISED_CONTRIBUTION_V1.md`: that specification owns requirement-satisfaction assessment at effective time T and admission cutoff K; the five observation types here remain the record vocabulary; admitted record time (not declared time) is the only time an assessment cutoff may use (7.1.1); `therefore` is owned by `PRF_RESEARCH_DERIVATION_AND_ECONOMIC_CONSEQUENCES_V1.md` (D4) |
 
 ## 1. Objective
 
@@ -60,7 +61,7 @@ staking_store receipt migration (deferred).
 | Shared financial state, effect contracts | `GS01_FINANCIAL_FOUNDATION_V1.md` | Incentive execution only through `financial_state` + versioned profile |
 | Simulator / extraction | `PRF_GENERAL_SIMULATION_V1.md`, `GS_COMPLETION_EVIDENCE.md` | Simulator pinned by version; extraction not required |
 | Manifests | `PRF_MANIFEST_V1.md` and extensions | Researcher repository manifest is a PRF manifest |
-| Compare, combine, complete | `PRF_RESEARCH_COMBINATION_AND_COMPLETION_V1.md` | Reused unchanged; `therefore` missing upstream (D4) |
+| Compare, combine, complete | `PRF_RESEARCH_COMBINATION_AND_COMPLETION_V1.md` | Reused unchanged; `therefore` specified in the derivation spec, not implemented (D4) |
 | Artifact kinds | `ARTIFACT_KIND_REGISTRY_SPEC_V1.md` | New record kinds registered there (D10) |
 
 Where this document and an upstream spec conflict, the upstream spec governs
@@ -631,6 +632,42 @@ Rules:
 7. Observations by others about this repository's artifacts are stored in
    `evidence/availability/` after receipt verification (9.1) like any envelope.
 
+### 7.1.1 Availability assessment at a time (amendment A11)
+
+`PRF_RESEARCH_ARTIFACT_AVAILABILITY_AND_INCENTIVISED_CONTRIBUTION_V1.md` (the
+availability specification) defines how observations are *assessed* against
+frozen requirements: effective time T or half-open window `[start, end)`,
+evidence admitted by cutoff K, the four assessment states (satisfied, unmet,
+unknown, conflict) and comparative combination with and without a
+contribution. This specification does not restate those rules. The two are
+reconciled as follows.
+
+1. **Vocabulary.** The five observation types in 7.1 remain the record
+   vocabulary. The availability specification's separate facts (access,
+   possession, examination, use) are properties an assessment derives from
+   observations: `:retrieved` evidences access and possession by the observer
+   for the tested audience and route; `:verified` and `:reproduced` evidence
+   examination and use. `:retained` and `:published` are assertions and never
+   satisfy a requirement on their own (consistent with rule 6).
+2. **Time.** Rule 2 (ordering is causal, never declared time) is unchanged.
+   An assessment cutoff K is expressed on **admitted record time**: the time
+   recorded when the receiving repository admitted the observation under a
+   signed checkpoint (9.2), never the observer's `:declared-time`. An observed
+   time is an observer claim and may position an observation inside a window
+   only to the extent the identity and acceptance policies admit it; evidence
+   admitted after K is retained and reported as late, and may support a
+   later assessment at a later K without altering the earlier result.
+3. **Denial and timeout.** A failed retrieval remains a `:retrieved` record
+   with a failure result (rule 3). A denial concerns the tested audience and
+   route; a timeout alone leaves availability unknown. Neither is a claim the
+   artifact does not exist.
+4. **Where assessments live.** Assessment records are derived, rooted and
+   recomputable from admitted observations; they are not a new evidence
+   store. Reports keep RCC status and availability status separate.
+5. **Rewards.** Recognition of an availability contribution belongs to the
+   availability specification and the existing reward owner; this
+   specification's incentive policy remains declaration only (5.6).
+
 ## 8. Artifact relations, refactoring and supersession
 
 Evidence is never edited. Five relations are kept distinct. Conflating them is
@@ -950,7 +987,7 @@ owning specification today.
 | D1 | Manifest role `:researcher-policy`, schema registrations for `policy-set.v1`, `output-policy.v2` and the researcher policies | `PRF_MANIFEST_V1.md` §4.2 | missing | Request one generic role; until registered, repository manifest verification fails closed on the role |
 | D2 | `output-policy.v2` schema and successor rules | `docs/forensic/POLICY_DEFINITIONS_SPEC_V1.md` §3.3 | missing | Adopted as a separately versioned successor (section 6); v1 unchanged |
 | D3 | Typed strictness comparison per policy type | `PRF_MANIFEST_RESOLUTION_AND_COMPOSITION_V1.md` §12 | partial (supported types only) | Unsupported types report `:policy-compatibility-unresolved` |
-| D4 | `therefore` / typed derivation assertion | `PRF_RESEARCH_COMBINATION_AND_COMPLETION_V1.md` §3.2 | missing | No-inference `:conclusion` envelope (9.3) |
+| D4 | `therefore` / typed derivation assertion | `PRF_RESEARCH_COMBINATION_AND_COMPLETION_V1.md` §3.2 | specified upstream, not implemented (`PRF_RESEARCH_DERIVATION_AND_ECONOMIC_CONSEQUENCES_V1.md` THR-02, `research conclude`) | No-inference `:conclusion` envelope (9.3) until implemented; then composition uses `research conclude` |
 | D5 | Registered RCC source adapters for researcher claim, candidate and replication artifacts | RCC-02 | partial (run packages, analysis comparisons, differentials, nested combinations) | Compose through the run packages cited |
 | D6 | Source-analysis provenance for offline comparisons | RCC-04 gap | open | Composition cites retained package roots; limitation inherited |
 | D7 | Challenge, resolution, ratification, accountability acceptance | `EAS_08_OPERATOR_ACCOUNTABILITY_V1.md`, interaction spec §8–11 | remediation open | Envelope types only; semantics upstream |
