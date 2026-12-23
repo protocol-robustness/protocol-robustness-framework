@@ -323,7 +323,6 @@ run_unit() {
     resolver-sim.sim.waterfall-test \
     resolver-sim.io.scenario-fixture-parity-test \
     resolver-sim.contract-model.replay-batch-test \
-    resolver-sim.contract-model.replay-batch-appeal-test \
     resolver-sim.contract-model.replay-batch-slash-domain-test \
     resolver-sim.financial.pro-rata-characterization-test \
     resolver-sim.validation.scenario-registry-test \
@@ -457,8 +456,6 @@ run_sew() {
          'resolver-sim.scenario.expectations-test
          'resolver-sim.scenario.equilibrium-test
          'resolver-sim.protocols.sew.phase-m-test
-         'resolver-sim.contract-model.replay-batch-sew-test
-         'resolver-sim.contract-model.replay-batch-appeal-test
          'resolver-sim.contract-model.replay-batch-slash-domain-test
          'resolver-sim.protocols.sew.lifecycle-test
          'resolver-sim.protocols.sew.resolution-test
@@ -515,8 +512,6 @@ run_sew() {
                 'resolver-sim.scenario.expectations-test
                 'resolver-sim.scenario.equilibrium-test
                 'resolver-sim.protocols.sew.phase-m-test
-                'resolver-sim.contract-model.replay-batch-sew-test
-                'resolver-sim.contract-model.replay-batch-appeal-test
                 'resolver-sim.contract-model.replay-batch-slash-domain-test
                 'resolver-sim.protocols.sew.lifecycle-test
                 'resolver-sim.protocols.sew.resolution-test

@@ -114,8 +114,6 @@
     resolver-sim.community.design-scrutiny-test
     resolver-sim.community.end-to-end-test
     resolver-sim.community.result-test
-    resolver-sim.contract-model.replay-batch-appeal-test
-    resolver-sim.contract-model.replay-batch-sew-test
     resolver-sim.contract-model.replay-batch-slash-domain-test
     resolver-sim.contract-model.replay-batch-test
     resolver-sim.core-tests

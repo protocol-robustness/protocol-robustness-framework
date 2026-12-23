@@ -315,3 +315,17 @@ without a rooted operation resolution; a pin move cannot fix them. These tests
 (`replay_batch_test`, `replay_temporal_test`, `replay_batch_appeal_test`) import
 Sew namespaces and belong with the Sew-inclusive suites that move to the Sew
 repository when `:sew-host` is removed.
+
+Resolution (`prf-sew-model-extensions` PR #10, `173c7815`): the Sew-specific replay
+tests moved to the Sew repo. `replay_batch_appeal_test`, `replay_temporal_test`
+and the Sew auto-cancel batch test now live in `extensions/sew-reference-validation`
+and select Sew's operation capability explicitly. PRF keeps the protocol-neutral
+`replay_batch_test` (4 tests, 24 assertions, 0 failures). The 17 PRF-side failures
+are gone with the tests that produced them; the Sew copies pass (26 tests, 107
+assertions).
+
+Step 5, what remains: `:sew-host` is not removed. It is still the host launch
+profile for about 50 files (bb tasks, `scripts/`, CLI entry points, the
+`prf-core` `72c4048f` override), and 15 PRF sources still reference Sew namespaces
+(`scripts/checks/sew-reverse-deps.edn`). Removing the alias means moving or
+retiring each of those; it is a separate piece of work, not a test move.
