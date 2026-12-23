@@ -196,7 +196,7 @@
    :params {}}],
  :schema-version "1.0",
  :scenario-author "PRF EAS accounting gate negative control",
- :scenario-id "eas-08-complete-withdrawal-and-challenge",
+ :scenario-id "eas-08-withdrawal-accounting-gate-failure",
  :expected-errors
  [{:seq 7,
    :action "research-accounting-review",

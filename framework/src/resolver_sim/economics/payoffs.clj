@@ -3,7 +3,7 @@
 
    Layering rule:
    - resolver-sim.economics/* is protocol-agnostic.
-   - resolver-sim.protocols.<protocol>/* adapts protocol-specific state and policy
+   - protocol adapters adapt protocol-specific state and policy
      into generic economics functions.
    - Generic economics must never depend on protocol namespaces."
   (:require [resolver-sim.config.hardening :as hardening] [resolver-sim.config.defaults :as config-defaults]

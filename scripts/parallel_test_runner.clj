@@ -58,15 +58,22 @@
             [clojure.test :as t]
             [resolver-sim.evidence.capture :as cap]
             [resolver-sim.evidence.chain :as chain]
+            [resolver-sim.evidence.chain-registry :as chain-registry]
             [resolver-sim.evidence.node :as node]
             [resolver-sim.evidence.attestation-registry :as ar]
             [resolver-sim.evidence.config :as evcfg]
             [resolver-sim.hash.canonical :as hc]
             [scripts.artifact-scope :as artifact-scope]
             [scripts.parallel-audit :as pa]
-            [scripts.run-sew-tests :as rst]
             [scripts.test-state :as ts]
             [scripts.test-summary :as summary]))
+
+(def ^:private sew-scenario-test-namespaces
+  "Sew scenario-group namespaces when the optional Sew runner is on the
+   classpath. Framework-only test invocations intentionally omit :with-sew."
+  (try
+    (set @(requiring-resolve 'scripts.run-sew-tests/scenario-test-namespaces))
+    (catch java.io.FileNotFoundException _ #{})))
 
 (def parallel-runner-namespaces
   "Union of every namespace handed to scripts.parallel-test-runner by the
@@ -189,9 +196,9 @@
        namespace in the pool (scripts.parallel-audit/hard-hazard-syms).  The
        audit gate (scripts.audit-parallel-safety parallel-test-runner|all) fails
        if any hard-hazard namespace here is missing.
-     - scenario-group members (scripts.run-sew-tests scenario-test-namespaces)
-       that appear in the pool: they are validated sequential-only (see
-       run-sew-tests GROUP POLICY) and therefore must not run in parallel.
+     - scenario-group members reported by the optional Sew runner when it is
+       on the classpath. They are validated sequential-only (see run-sew-tests
+       GROUP POLICY) and therefore must not run in parallel.
    `resolver-sim.community.result-test` is a static-scan false positive (the
    fixed /tmp/ paths are fixture literal strings, not writes); because the scan
    flags it, it lands in this derived set automatically, keeping the audit gate
@@ -199,7 +206,7 @@
    Override with PARALLEL_TEST_EXCLUDE_NS (comma/space separated); empty string
    disables."
   (-> (set (pa/hard-hazard-syms parallel-runner-namespaces))
-      (into (filter (set rst/scenario-test-namespaces) parallel-runner-namespaces))))
+      (into (filter sew-scenario-test-namespaces parallel-runner-namespaces))))
 
 (defn- excluded-syms
   "Resolve the exclusion set: env override if set, else the default set.
@@ -248,9 +255,9 @@
 ;; ── Leak tripwire (mirrors the Sew package test runner) ────────────────────
 
 (defn- chain-private
-  "Read the bound value of a private dynamic var in resolver-sim.evidence.chain."
+  "Read the bound value of an evidence registry dynamic var."
   [sym]
-  (var-get (ns-resolve 'resolver-sim.evidence.chain sym)))
+  (var-get (ns-resolve 'resolver-sim.evidence.chain-registry sym)))
 
 (defn- artifact-file-listing
   [dir]

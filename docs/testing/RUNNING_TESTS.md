@@ -23,6 +23,12 @@ For a focused edit-loop gate, run:
 `fast` runs `unit`, `generators`, `contracts`, `invariants`, `suites`, and
 `reference-validation`. Use individual targets below when narrowing a failure.
 
+`bb test:framework:parallel` runs the explicitly listed framework namespaces
+with the base `:test` alias, without the optional Sew packages. The parallel
+runner uses Sew scenario-group exclusions when `scripts.run-sew-tests` is on
+the classpath, and remains usable for framework-only runs when it is absent.
+`bb test:unit` uses `:test:with-sew` and covers the broader PRF integration set.
+
 The Sew model and yield-integration package suites are run from their pinned external checkouts by `./scripts/test.sh extension-packages` (also included in `bb test`). `./scripts/test.sh sew` covers PRF-side Sew integration tests and the pinned yield, slashing, and economics packages. Those package tests are owned and maintained in `sew-model-extensions`, not mirrored in this tree.
 
 `./scripts/test.sh yield-scenarios` runs the PRF-owned yield-provider scenarios.
