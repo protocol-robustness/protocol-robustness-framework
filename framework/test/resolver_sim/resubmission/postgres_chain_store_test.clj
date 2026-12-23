@@ -21,15 +21,25 @@
                           "jdbc:postgresql://localhost:5433/postgres?user=postgres&password=postgres"))
 
 (defn skip-if-no-db [f]
-  (try
-    (let [ds (pool/pool (database-url) {})]
-      (jdbc/execute-one! ds ["SELECT 1"])
-      (.close ds)
-      (f))
-    (catch Exception e
-      (println "PostgreSQL chain-store integration tests skipped (" (.getMessage e) ")")
-      (flush)
-      (System/exit 0))))
+  (let [reachable? (try
+                     (let [ds (pool/pool (database-url) {})]
+                       (jdbc/execute-one! ds ["SELECT 1"])
+                       (.close ds)
+                       true)
+                     (catch Exception e
+                       (println "PostgreSQL unreachable:" (.getMessage e))
+                       false))]
+    (cond
+      reachable? (f)
+      (= "1" (System/getenv "PRF_ALLOW_POSTGRES_SKIP"))
+      (do (println "PostgreSQL chain-store integration tests skipped (explicit PRF_ALLOW_POSTGRES_SKIP=1).")
+          (flush)
+          (System/exit 0))
+      :else
+      (do (println "PostgreSQL chain-store integration tests cannot run; refusing to report success."
+                   "Start PostgreSQL or set PRF_ALLOW_POSTGRES_SKIP=1 to skip explicitly.")
+          (flush)
+          (System/exit 1)))))
 
 (defn pg-fixture [f]
   (let [ds (pool/pool (database-url) {})]

@@ -52,7 +52,7 @@
     (instance? Float value)
     {:simulation/numeric-type :binary32
      :simulation/numeric-bits (Integer/toHexString
-                              (Float/floatToIntBits ^Float value))}
+                               (Float/floatToIntBits ^Float value))}
     (fn? value)
     (let [function-symbol (.getName (class value))]
       (when (re-find #"\$(?:fn|anon|lambda)__\d+" function-symbol)
@@ -67,15 +67,15 @@
           module-id (:module/id lookup-value)
           operations (:ops lookup-value)
           lookup-value (if (and (keyword? module-id)
-                         (map? operations)
-                         (every? fn? (vals operations)))
-                  (assoc lookup-value
-                         :ops (into (sorted-map)
-                                    (map (fn [[operation _]]
-                                           [operation {:simulation/module-id module-id
-                                                       :simulation/operation operation}])
-                                         operations)))
-                  lookup-value)]
+                                (map? operations)
+                                (every? fn? (vals operations)))
+                         (assoc lookup-value
+                                :ops (into (sorted-map)
+                                           (map (fn [[operation _]]
+                                                  [operation {:simulation/module-id module-id
+                                                              :simulation/operation operation}])
+                                                operations)))
+                         lookup-value)]
       (into {} (map (fn [[key item]]
                       [(simulation-hash-data key)
                        (simulation-hash-data item)])) lookup-value))

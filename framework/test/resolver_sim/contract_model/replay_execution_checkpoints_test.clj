@@ -76,7 +76,7 @@
         (Files/deleteIfExists log-file)))))
 
 (defn- simulation-manifest [scenario agents protocol-params events initial-metrics options
-                           initial-world]
+                            initial-world]
   (let [scenario-id (:scenario-id scenario)
         continuation {:agents agents :protocol-params protocol-params
                       :scenario-id scenario-id :events events :trace []

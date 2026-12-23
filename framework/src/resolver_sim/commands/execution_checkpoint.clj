@@ -150,10 +150,10 @@
                                          :fence-root (:checkpoint/fence-root authority)}
                     :recovery-authority-guard
                     #(result-store/with-claimed-authority
-                      authority-store
-                      {:generation (:checkpoint/generation authority)
-                       :fence-root (:checkpoint/fence-root authority)}
-                      %)
+                       authority-store
+                       {:generation (:checkpoint/generation authority)
+                        :fence-root (:checkpoint/fence-root authority)}
+                       %)
                     :recovery-store store})
         _ (result-store/claim-authority!
            authority-store {:generation (:checkpoint/generation authority)
@@ -300,8 +300,8 @@
                                        :simulation-recovery/binding-mismatch)
                              :receipt/root receipt-root})))
         receipt-reproduction (when receipt-root
-                              (replay/reproduce-simulation-recovery-receipt
-                               (:protocol context) store lineage checkpoint receipt-root))
+                               (replay/reproduce-simulation-recovery-receipt
+                                (:protocol context) store lineage checkpoint receipt-root))
         _ (when (and receipt-root (not (:valid? receipt-reproduction)))
             (throw (ex-info "Retained simulation progress cannot be independently reproduced"
                             {:reason :simulation-recovery/reproduction-failed
@@ -609,7 +609,7 @@
                                  {:reason :unsupported-checkpoint-profile
                                   :checkpoint/profile checkpoint-profile})))]
     (result (assoc report :valid? (contains? #{:comparable :incompatible}
-                                            (:comparison/status report)))
+                                             (:comparison/status report)))
             json?)))
 
 (defn compare-checkpoints [options]
@@ -707,43 +707,43 @@
         (catch Exception error
           (failure-result :verify-recovery error json?)))
       (try
-    (when-not (and (string? results) (string? checkpoint-dir))
-      (throw (ex-info "Research recovery verification requires result and checkpoint directories"
-                      {:reason :missing-research-recovery-storage})))
-    (when-not (and (string? recovery-receipt-root)
-                   (integer? generation)
-                   (string? fence-root))
-      (throw (ex-info "Research recovery verification requires an explicit receipt root, generation, and fence root"
-                      {:reason :missing-research-recovery-authority})))
-    (let [execution-manifest (read-map manifest)
-          expected (checkpoint/load-recovery-receipt checkpoint-dir recovery-receipt-root)
-          store (if (:recovery/result-inventory-root expected)
-                  (result-store/filesystem-store results {:load-results? false})
-                  (result-store/filesystem-store results))
-          artifact (peek (checkpoint/load-lineage
-                          checkpoint-dir (:execution/checkpoint-root expected)))
-          recovered (checkpoint/recover artifact execution-manifest store
-                                        {:generation generation
-                                         :state-root state-root
-                                         :fence-root fence-root
-                                         :dependencies (read-dependencies dependencies)
-                                         :result-inventory-root
-                                         (:recovery/result-inventory-root expected)
-                                         :claim-authority? false})
-          actual (:execution/recovery-receipt recovered)
-          report {:valid? (= expected actual)
-                  :execution/recovery-receipt-root recovery-receipt-root
-                  :receipt-matches-reproduction? (= expected actual)
-                  :reproduced-outcome (:recovery/outcome actual)
-                  :checkpoint/root (:execution/checkpoint-root expected)
-                  :recovery/result-inventory-root (:recovery/result-inventory-root actual)
-                  :recovery/completed-results (:recovery/completed-results actual)
-                  :recovery/rejected-results (:recovery/rejected-results actual)
-                  :recovery/outstanding-work-roots (:recovery/outstanding-work-roots actual)
-                  :recovery/conflicting-work-roots (:recovery/conflicting-work-roots actual)}]
-      (result report json?))
-      (catch Exception error
-        (failure-result :verify-recovery error json?))))))
+        (when-not (and (string? results) (string? checkpoint-dir))
+          (throw (ex-info "Research recovery verification requires result and checkpoint directories"
+                          {:reason :missing-research-recovery-storage})))
+        (when-not (and (string? recovery-receipt-root)
+                       (integer? generation)
+                       (string? fence-root))
+          (throw (ex-info "Research recovery verification requires an explicit receipt root, generation, and fence root"
+                          {:reason :missing-research-recovery-authority})))
+        (let [execution-manifest (read-map manifest)
+              expected (checkpoint/load-recovery-receipt checkpoint-dir recovery-receipt-root)
+              store (if (:recovery/result-inventory-root expected)
+                      (result-store/filesystem-store results {:load-results? false})
+                      (result-store/filesystem-store results))
+              artifact (peek (checkpoint/load-lineage
+                              checkpoint-dir (:execution/checkpoint-root expected)))
+              recovered (checkpoint/recover artifact execution-manifest store
+                                            {:generation generation
+                                             :state-root state-root
+                                             :fence-root fence-root
+                                             :dependencies (read-dependencies dependencies)
+                                             :result-inventory-root
+                                             (:recovery/result-inventory-root expected)
+                                             :claim-authority? false})
+              actual (:execution/recovery-receipt recovered)
+              report {:valid? (= expected actual)
+                      :execution/recovery-receipt-root recovery-receipt-root
+                      :receipt-matches-reproduction? (= expected actual)
+                      :reproduced-outcome (:recovery/outcome actual)
+                      :checkpoint/root (:execution/checkpoint-root expected)
+                      :recovery/result-inventory-root (:recovery/result-inventory-root actual)
+                      :recovery/completed-results (:recovery/completed-results actual)
+                      :recovery/rejected-results (:recovery/rejected-results actual)
+                      :recovery/outstanding-work-roots (:recovery/outstanding-work-roots actual)
+                      :recovery/conflicting-work-roots (:recovery/conflicting-work-roots actual)}]
+          (result report json?))
+        (catch Exception error
+          (failure-result :verify-recovery error json?))))))
 
 (defn resume
   [{:keys [manifest results checkpoint-dir checkpoint-root scope state-root generation fence-root
@@ -754,12 +754,12 @@
       (catch Exception error
         (failure-result :resume error json?)))
     (try
-    (when-not (and (string? scope) (string? results))
-      (throw (ex-info "Research resume requires a scope and result-store directory"
-                      {:reason :missing-research-resume-input})))
-    (let [execution-manifest (read-map manifest)
-          execution-scope (read-map scope)
-          resumed (checkpoint/resume-persisted!
+      (when-not (and (string? scope) (string? results))
+        (throw (ex-info "Research resume requires a scope and result-store directory"
+                        {:reason :missing-research-resume-input})))
+      (let [execution-manifest (read-map manifest)
+            execution-scope (read-map scope)
+            resumed (checkpoint/resume-persisted!
                      results checkpoint-dir checkpoint-root execution-manifest execution-scope
                      {:generation generation
                       :state-root state-root
@@ -769,7 +769,7 @@
                       :executor-options (cond-> {}
                                           max-concurrency (assoc :max-concurrency max-concurrency))
                       :profile (some-> profile keyword)})
-          report (:execution/report resumed)
+            report (:execution/report resumed)
             projection (:checkpoint/projection resumed)
             failed-work-roots (->> (:execution/entries report)
                                    (filter #(= :failed (:execution/status %)))
@@ -790,15 +790,15 @@
                  :checkpoint/ref (get-in resumed [:checkpoint/persisted :checkpoint/ref])
                  :recovery-evidence/persisted (:recovery-evidence/persisted resumed)}
                 json?))
-    (catch clojure.lang.ExceptionInfo error
-      (let [data (ex-data error)]
-        (if-let [evidence (:recovery-evidence data)]
-          (result {:valid? false
-                   :error (.getMessage error)
-                   :reason (:reason data)
-                   :recovery-receipt-root (:recovery-receipt-root data)
-                   :recovery-evidence/persisted evidence}
-                  json?)
-          (failure-result :resume error json?))))
+      (catch clojure.lang.ExceptionInfo error
+        (let [data (ex-data error)]
+          (if-let [evidence (:recovery-evidence data)]
+            (result {:valid? false
+                     :error (.getMessage error)
+                     :reason (:reason data)
+                     :recovery-receipt-root (:recovery-receipt-root data)
+                     :recovery-evidence/persisted evidence}
+                    json?)
+            (failure-result :resume error json?))))
       (catch Exception error
         (failure-result :resume error json?)))))

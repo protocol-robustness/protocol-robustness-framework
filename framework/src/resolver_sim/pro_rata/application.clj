@@ -226,7 +226,7 @@
   ([execution-manifest receipt compilation canonical-transition resolve-body]
    (try
      (let [expected (checkpoint-manifest-bindings receipt compilation
-                                                   canonical-transition resolve-body)
+                                                  canonical-transition resolve-body)
            declared-evidence (or (:checkpoint/evidence-roots execution-manifest) {})
            errors (cond-> []
                     (not= (:checkpoint/starting-basis-root expected)

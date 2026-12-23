@@ -19,21 +19,21 @@
   ([benchmark-id run-root project-root resume?]
    (build-run-context benchmark-id run-root project-root resume? :public))
   ([benchmark-id run-root project-root resume? sensitivity-profile]
-  (let [envelope (lifecycle/build-run-envelope
-                  {:run-id (when-not resume? (run-id)) :run-type :benchmark :run-root run-root
-                   :project-root project-root :sensitivity-profile sensitivity-profile
-                   :resume? resume?})
-        root (:run/root envelope)]
-    (merge envelope
-           {:benchmark/id benchmark-id
-            :benchmark/root (.resolve root "benchmark")
-            :benchmark/definition-file (.resolve root "benchmark/definition.edn")
-            :benchmark/evidence-file (.resolve root "benchmark/evidence/evidence.edn")
-            :benchmark/conclusion-file (.resolve root "benchmark/conclusion.json")
-            :benchmark/summary-file (.resolve root "benchmark/summary.json")
-            :benchmark/index-file (.resolve root "benchmark/index.edn")
-            :benchmark/plan-file (.resolve root "benchmark/execution-plan.edn")
-            :benchmark/executions-dir (.resolve root "benchmark/executions")}))))
+   (let [envelope (lifecycle/build-run-envelope
+                   {:run-id (when-not resume? (run-id)) :run-type :benchmark :run-root run-root
+                    :project-root project-root :sensitivity-profile sensitivity-profile
+                    :resume? resume?})
+         root (:run/root envelope)]
+     (merge envelope
+            {:benchmark/id benchmark-id
+             :benchmark/root (.resolve root "benchmark")
+             :benchmark/definition-file (.resolve root "benchmark/definition.edn")
+             :benchmark/evidence-file (.resolve root "benchmark/evidence/evidence.edn")
+             :benchmark/conclusion-file (.resolve root "benchmark/conclusion.json")
+             :benchmark/summary-file (.resolve root "benchmark/summary.json")
+             :benchmark/index-file (.resolve root "benchmark/index.edn")
+             :benchmark/plan-file (.resolve root "benchmark/execution-plan.edn")
+             :benchmark/executions-dir (.resolve root "benchmark/executions")}))))
 
 (defn initialize! [context]
   (when-not (:run/resuming? context)

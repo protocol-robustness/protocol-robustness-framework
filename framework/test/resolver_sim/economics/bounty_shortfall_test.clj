@@ -209,7 +209,7 @@
         obligation-set-root
         (hash-reference/sha256-ref
          (canonical/domain-hash "bounty-obligation-set.v1"
-                               (:allocation/obligations allocation)))
+                                (:allocation/obligations allocation)))
         allocation-root (hash-reference/sha256-ref (:allocation/hash allocation))
         dependencies {:bounty/shortfall-allocation allocation-root
                       :bounty/obligation-set obligation-set-root}
@@ -268,10 +268,10 @@
                       :dependencies dependencies :claim-authority? false})
           reproduced (shortfall/allocate recovery-input)]
       (is (= dependencies (get-in recovered [:execution/recovery-receipt
-                                              :recovery/semantic-dependencies])))
+                                             :recovery/semantic-dependencies])))
       (is (= starting-basis-root
              (get-in initial [:execution/checkpoint-binding
-                                :checkpoint/starting-basis-root])))
+                              :checkpoint/starting-basis-root])))
       (is (= (:allocation/hash allocation) (:allocation/hash reproduced)))
       (is (= (:allocation/liabilities allocation) (:allocation/liabilities reproduced)))
       (is (= (:allocation/funded-unpaid allocation) (:allocation/funded-unpaid reproduced)))

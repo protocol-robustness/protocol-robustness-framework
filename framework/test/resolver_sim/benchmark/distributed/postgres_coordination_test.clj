@@ -195,7 +195,7 @@
   (let [run-id (str "distributed-test-run-active-" (java.util.UUID/randomUUID))]
     (coord/register-run! *ds* (assoc (run) :run-id run-id))
     (let [lease (coord/claim-chunk! *ds* {:run-id run-id :worker-id "worker-active"
-                                         :lease-ms 60000})
+                                          :lease-ms 60000})
           captured (checkpoint/capture *ds* run-id)
           active-chunk (first (filter #(= (:chunk-id lease) (:chunk/id %))
                                       (:benchmark/chunks captured)))
@@ -259,7 +259,7 @@
           (jdbc/execute! *ds* ["UPDATE benchmark_execution_chunk
                                SET lease_expires_at = clock_timestamp()
                                WHERE run_id = ? AND chunk_id = ?"
-                              run-id (:chunk-id stale-lease)])
+                               run-id (:chunk-id stale-lease)])
           (let [replacement (coord/claim-chunk!
                              *ds* {:run-id run-id :worker-id "worker-replacement"
                                    :lease-ms 60000})
@@ -505,11 +505,11 @@
               checkpoint-dir (:checkpoint-directory resumed-config)
               checkpoint-head (first (filter #(and (.isFile %)
                                                    (str/ends-with? (.getName %)
-                                                                    ".checkpoint-head.edn"))
+                                                                   ".checkpoint-head.edn"))
                                              (file-seq (io/file checkpoint-dir))))
               head (when checkpoint-head (edn/read-string (slurp checkpoint-head)))
               lineage (when head (checkpoint/load-lineage checkpoint-dir
-                                                           (:checkpoint/root head)))]
+                                                          (:checkpoint/root head)))]
           (is (= 0 (:exit recovered)) (str (pr-str (:summary recovered)) "\n" (:log recovered)))
           (is (= 0 (:exit baseline)) (str (pr-str (:summary baseline)) "\n" (:log baseline)))
           (is (= (get-in baseline [:summary :completion])

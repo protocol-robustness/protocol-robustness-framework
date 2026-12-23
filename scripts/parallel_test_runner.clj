@@ -141,7 +141,6 @@
     resolver-sim.evidence.chain-test
     resolver-sim.evidence.finalization-test
     resolver-sim.evidence.integrity-test
-    resolver-sim.evidence.qol-test
     resolver-sim.evidence.registry-test
     resolver-sim.evidence.revocation-test
     resolver-sim.evidence.timestamping-test

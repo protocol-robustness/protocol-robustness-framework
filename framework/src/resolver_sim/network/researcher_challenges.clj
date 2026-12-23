@@ -537,7 +537,7 @@
   (ensure! (reference/valid-sha256-ref? obligation-root) :invalid-obligation-root)
   (let [state (replay config history)
         matches (filter #(= obligation-root
-                           (get-in % [:obligation :researcher-reward-obligation/root]))
+                            (get-in % [:obligation :researcher-reward-obligation/root]))
                         (vals (:reviews state)))
         _ (ensure! (= 1 (count matches)) :unknown-or-ambiguous-reward-obligation)
         review (first matches)

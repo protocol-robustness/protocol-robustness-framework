@@ -746,9 +746,9 @@
                      (:checkpoint/resulting-policy-root checkpoint)
                      :network/checkpoint-resulting-membership
                      (:checkpoint/resulting-membership-root checkpoint)}
-                      certificate
-                      (assoc :network/checkpoint-certificate
-                             (:certificate/root certificate)))
+                     certificate
+                     (assoc :network/checkpoint-certificate
+                            (:certificate/root certificate)))
           verification-root
           (root :network-checkpoint-execution-binding-v1 verification-projection)]
       {:checkpoint/starting-basis-root (:checkpoint/root checkpoint)

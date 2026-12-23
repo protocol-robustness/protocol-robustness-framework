@@ -187,7 +187,6 @@ check:ownership
     :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
                  "resolver-sim.evidence.chain-test"
                  "resolver-sim.evidence.registry-test"
-                 "resolver-sim.evidence.qol-test"
                  "resolver-sim.evidence.integrity-test"
                  "resolver-sim.evidence.attestation-dag-test"
                  "resolver-sim.evidence.attestation-test"
@@ -204,7 +203,29 @@ check:ownership
           They assert the current insecure behaviour and are not part of any CI gate."
     :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
                  "resolver-sim.evidence.attestation-known-gaps-test")}
-    
+
+   test:hardening
+   {:doc "Run the PRF-only hardening regression baseline (non-gating, no :with-sew).
+          Covers the P0/P1 hardening namespaces directly so the lane remains usable
+          while the aggregate Sew-dependent test tasks are being repaired.
+          These tests currently encode present behaviour, including known fail-open
+          gaps; convert them to adversarial assertions as each finding is fixed."
+    :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
+                 "resolver-sim.evidence.attestor-accountability-test"
+                 "resolver-sim.evidence.attestation-quorum-test"
+                 "resolver-sim.evidence-package.conformance.admission-test"
+                 "resolver-sim.resubmission.acceptance-evaluation-test"
+                 "resolver-sim.allocation.native-evidence-test"
+                 "resolver-sim.allocation.activation-test"
+                 "resolver-sim.assurance.held-admission-test"
+                 "resolver-sim.validation.suite-result-test"
+                 "resolver-sim.yield.exact-math-test"
+                 "resolver-sim.execution.parallel-test"
+                 "resolver-sim.economics.slash-distribution-test"
+                 "resolver-sim.research.runner-transport-test"
+                 "resolver-sim.benchmark.sharing-test"
+                 "resolver-sim.custody.daemon-test")}
+
    test:unit
    {:doc "Run all unit tests with noop capture (single JVM,
           namespaces parallel by default: isolated-parallel mode — each

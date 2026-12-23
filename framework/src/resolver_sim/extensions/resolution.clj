@@ -368,7 +368,7 @@
                    (em/valid-package-projection? projection)
                    (= (:sealed package) (em/sealed-classification projection))
                    (= (:package-root package)
-                      (hc/domain-hash em/package-manifest-domain-tag projection))))) ]
+                      (hc/domain-hash em/package-manifest-domain-tag projection)))))]
       (when-not (and (map? packages) (every? package-projection-valid? packages))
         (throw (ex-info "Portable resolution has an invalid package projection"
                         {:error :extensions/invalid-package-projection})))
@@ -378,13 +378,13 @@
       (doseq [[capability-key capability] capabilities]
         (when-not (and (map? capability)
                        (vector? capability-key) (= 2 (count capability-key))
-                             (= capability-key [(:capability/kind capability)
-                                                (:capability/id capability)])
-                             (some (fn [[_ package]]
-                                     (some #(= capability %)
-                                           (get-in package [:package-projection
-                                                            :extension/capabilities])))
-                                   packages))
+                       (= capability-key [(:capability/kind capability)
+                                          (:capability/id capability)])
+                       (some (fn [[_ package]]
+                               (some #(= capability %)
+                                     (get-in package [:package-projection
+                                                      :extension/capabilities])))
+                             packages))
           (throw (ex-info "Portable capability is not included in a rooted package"
                           {:error :extensions/capability-package-binding-invalid
                            :capability capability-key}))))
