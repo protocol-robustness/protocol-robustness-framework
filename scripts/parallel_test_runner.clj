@@ -64,7 +64,6 @@
             [resolver-sim.hash.canonical :as hc]
             [scripts.artifact-scope :as artifact-scope]
             [scripts.parallel-audit :as pa]
-            [scripts.run-sew-tests :as rst]
             [scripts.test-state :as ts]
             [scripts.test-summary :as summary]))
 
@@ -178,6 +177,15 @@
     resolver-sim.validation.scenario-registry-test
     resolver-sim.workflow-group-test])
 
+(defn- sew-scenario-test-namespaces
+  "Scenario-group namespaces published by the Sew package's scripts.run-sew-tests,
+   when that tooling is on the classpath; empty otherwise (the tooling lives in
+   the Sew repository and is optional here)."
+  []
+  (set (some-> (try (requiring-resolve 'scripts.run-sew-tests/scenario-test-namespaces)
+                    (catch java.io.FileNotFoundException _ nil))
+               deref)))
+
 (def parallel-excluded-namespaces
   "Namespaces that never overlap the parallel pool; they always run first in a
    sequential lane.  DERIVED from the pool (`parallel-runner-namespaces`) rather
@@ -197,7 +205,7 @@
    Override with PARALLEL_TEST_EXCLUDE_NS (comma/space separated); empty string
    disables."
   (-> (set (pa/hard-hazard-syms parallel-runner-namespaces))
-      (into (filter (set rst/scenario-test-namespaces) parallel-runner-namespaces))))
+      (into (filter (sew-scenario-test-namespaces) parallel-runner-namespaces))))
 
 (defn- excluded-syms
   "Resolve the exclusion set: env override if set, else the default set.
