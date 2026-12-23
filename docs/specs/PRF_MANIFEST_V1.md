@@ -789,14 +789,14 @@ Ordered composition retains its declared order. Unordered references use a speci
 9. Minimal CLI
 The manifest should become an approachable entry point for PRF.
 
-Proposed commands:
+Registered Manifest V1 CLI commands:
 Command	Responsibility
-prf manifest show	Human-readable resolved view
-prf manifest validate	Validate structure and dependencies
+prf manifest show	Inspect a manifest and report structural validation
+prf manifest validate	Validate structure and reference shape
 prf manifest seal	Derive the canonical manifest root
-prf manifest compare	Compare two definitions and dependencies
-prf manifest publish	Invoke the existing publication mechanism
-prf manifest verify	Verify identity, references and requested evidence
+prf manifest compare	Compare definitions and resolved dependency references
+prf manifest publish	Publish through the existing Registry mechanism
+prf manifest verify	Resolve supported artifact references and verify dependency closure
 
 The following are integrations with existing research and execution tooling, rather than additional engines:
 prf simulate --manifest protected-withdrawal.edn
