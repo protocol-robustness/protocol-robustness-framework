@@ -18,7 +18,7 @@ checked against `deps.edn` and `data/prf/external-repositories.json` on
 | [`prf-coprocessor`](https://github.com/protocol-robustness/prf-coprocessor) | `data/prf/external-repositories.json`: `80b8247146f828ee108d0d5f93368c6aa905c793` | Rust witness kernel, SP1 guests/hosts and proof scripts. Source extracted; release and SP1/Solidity proof qualification remain unqualified. |
 | [`prf-extensions`](https://github.com/protocol-robustness/prf-extensions) | `:with-concepts`: `0078ab6c8e4b07d281629ce78a20a76fa8624bd4` (`concepts`) | First-party concept bundles and incubating force-authorisation, held-custody, and repairability-report packages. Package source is not release-qualified; the extension packages are consumed through local development aliases, not immutable PRF pins. |
 | [`prf-notebooks`](https://github.com/protocol-robustness/prf-notebooks) | `:notebooks`, `:clerk`, `:build-clerk`, `:observability`: `2e3175ac4722c3d8b6d0db8d099403ac64b4744b` | Clerk notebook source; presentation surface, not independent protocol evidence. The pinned revision is on the remote branch `codex/ef-demo-evidence-root-nil-20261208`, not on `main`. Notebook authoring guides are maintained there; PRF keeps archived snapshots under `docs/archive/notebooks/`. |
-| [`Sew-Protocol/prf-sew-model-extensions`](https://github.com/Sew-Protocol/prf-sew-model-extensions) | See the `:with-sew` package pins below | External Sew model, runner, runtime, and economic extensions. Sew tests are owned by that repository set. |
+| [`Sew-Protocol/prf-sew-model-extensions`](https://github.com/Sew-Protocol/prf-sew-model-extensions) | See the `:with-sew` package pins below | External Sew model, runner, runtime, and economic extensions. Package and domain-reference suites are maintained there; PRF also owns consumer integration tests. |
 
 ### `:with-sew` package pins
 
@@ -34,8 +34,10 @@ checked against `deps.edn` and `data/prf/external-repositories.json` on
 The Sew protocol-model pin adds rooted operation-resolution binding to held
 admission. The PRF integration tests now provide that binding explicitly for
 escrow and resolution replay scenarios. The model package's declared core pin
-is overridden by the `:with-sew` compatibility pin above; `bb test:unit` is the
-qualification check for this combined dependency set.
+is overridden by the `:with-sew` compatibility pin above. `bb test:unit` and
+`./scripts/test.sh sew` validate the PRF integration and pinned model consumer
+contract against this combined dependency set; the external package-wide suite
+is maintained separately in `sew-model-extensions`.
 
 The coprocessor consumes `prf-canonical` at
 `5e2b520feca812b049ba397b7b3681963c66a48c` and

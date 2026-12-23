@@ -445,128 +445,36 @@ run_framework() {
   return $?
 }
 
+run_sew_extracted_package_tests() {
+  local classpath model_test_root model_revision candidate
+  classpath="$(clojure -Srepro -Spath -M:test:with-sew)" || return $?
+  model_test_root=""
+  model_revision=""
+  while IFS= read -r candidate; do
+    case "$candidate" in
+      */prf-sew-protocol-model/*/packages/sew-protocol-model/src)
+        model_test_root="${candidate%/src}/test"
+        model_revision="${candidate%/packages/sew-protocol-model/src}"
+        model_revision="${model_revision##*/}"
+        ;;
+    esac
+  done < <(printf '%s\n' "$classpath" | tr ':' '\n')
+  if [ -z "$model_test_root" ] || [ ! -f "$model_test_root/resolver_sim/protocols/sew/consumer_test_runner.clj" ]; then
+    echo "Could not locate tests for the pinned Sew protocol-model revision in the resolved classpath." >&2
+    return 1
+  fi
+  echo "Running Sew protocol-model consumer tests at ${model_revision:0:8}..."
+  clojure -Srepro -Scp "$classpath:$model_test_root" -M -m resolver-sim.protocols.sew.consumer-test-runner
+}
+
 run_sew() {
   require_clojure || return $?
-  echo "Running Sew protocol unit tests..."
-  clojure -M:test:with-sew -e "
-(require 'resolver-sim.evidence.chain
-         '[clojure.test :as t]
-         'resolver-sim.core-tests
-         'resolver-sim.protocols.sew.replay-test
-         'resolver-sim.protocols.sew.forking-strategist-expectations-test
-         'resolver-sim.scenario.expectations-test
-         'resolver-sim.scenario.equilibrium-test
-         'resolver-sim.protocols.sew.phase-m-test
-         'resolver-sim.contract-model.replay-batch-sew-test
-         'resolver-sim.contract-model.replay-batch-appeal-test
-         'resolver-sim.contract-model.replay-batch-slash-domain-test
-         'resolver-sim.protocols.sew.lifecycle-test
-         'resolver-sim.protocols.sew.resolution-test
-         'resolver-sim.protocols.sew.state-machine-test
-         'resolver-sim.protocols.sew.governance-test
-         'resolver-sim.protocols.sew.integration-test
-         'resolver-sim.protocols.sew.accounting-test
-         'resolver-sim.protocols.sew.governance-gates-test
-                'resolver-sim.protocols.sew.governance-identity-test
-         'resolver-sim.protocols.sew.governance-identity-test
-         'resolver-sim.protocols.sew.yield-reorg-race-test
-         'resolver-sim.protocols.sew.yield-solvency-test
-         'resolver-sim.protocols.sew.yield.failure-test
-         'resolver-sim.protocols.sew.yield.policy-test
-         'resolver-sim.protocols.sew.yield.finalize-parity-test
-         'resolver-sim.protocols.sew.resolver-yield-accrual-test
-         'resolver-sim.protocols.sew.invariant-registry-test
-         'resolver-sim.protocols.sew.invariant-runner-test
-         'resolver-sim.protocols.sew.dispute-capacity-test
-         'resolver-sim.protocols.sew.funds-ledger-projection-test
-         'resolver-sim.protocols.sew.snapshot-test
-         'resolver-sim.protocols.sew.snapshot-boundary-test
-         'resolver-sim.protocols.sew.claimable-classification-test
-         'resolver-sim.protocols.sew.replay-bridge-test
-         'resolver-sim.protocols.sew.replay-dedupe-policy-test
-         'resolver-sim.protocols.sew.replay-event-id-scenario-test
-         'resolver-sim.protocols.sew.replay-idempotency-test
-         'resolver-sim.protocols.sew.require-event-id-test
-         'resolver-sim.protocols.sew.temporal-boundary-test
-         'resolver-sim.protocols.sew.temporal-generator-test
-         'resolver-sim.protocols.sew.trace-export-idempotency-test
-         'resolver-sim.protocols.sew.authority-test
-         'resolver-sim.protocols.sew.idempotence-checklist-test
-         'resolver-sim.protocols.sew.invariants.solvency-test
-         'resolver-sim.protocols.sew.invariants.temporal-test
-         'resolver-sim.scenario.subgame-counterfactual-test
-         'resolver-sim.scenario.yield-expectations-test
-         'resolver-sim.scenario.yield-scenario-lint-test
-         'resolver-sim.scenario.report-test
-         'resolver-sim.scenario.runner-test
-         'resolver-sim.scenario.theory-test
-         'resolver-sim.scenario.golden-test
-         'resolver-sim.scenario.phase-3-spe-test
-         'resolver-sim.scenario.spe-fork-event-id-test
-         'resolver-sim.properties.invariants-test
-         'resolver-sim.definitions.registry-test
-         'resolver-sim.evidence.registry-test
-         'resolver-sim.evidence.qol-test)
-(binding [resolver-sim.evidence.chain/*allow-dirty* true]
-  (let [results (t/run-tests
-                'resolver-sim.core-tests
-                'resolver-sim.protocols.sew.replay-test
-                'resolver-sim.protocols.sew.forking-strategist-expectations-test
-                'resolver-sim.scenario.expectations-test
-                'resolver-sim.scenario.equilibrium-test
-                'resolver-sim.protocols.sew.phase-m-test
-                'resolver-sim.contract-model.replay-batch-sew-test
-                'resolver-sim.contract-model.replay-batch-appeal-test
-                'resolver-sim.contract-model.replay-batch-slash-domain-test
-                'resolver-sim.protocols.sew.lifecycle-test
-                'resolver-sim.protocols.sew.resolution-test
-                'resolver-sim.protocols.sew.state-machine-test
-                'resolver-sim.protocols.sew.governance-test
-                'resolver-sim.protocols.sew.integration-test
-                'resolver-sim.protocols.sew.accounting-test
-                'resolver-sim.protocols.sew.governance-gates-test
-                'resolver-sim.protocols.sew.yield-reorg-race-test
-                'resolver-sim.protocols.sew.yield-solvency-test
-                'resolver-sim.protocols.sew.yield.failure-test
-                'resolver-sim.protocols.sew.yield.policy-test
-                'resolver-sim.protocols.sew.yield.finalize-parity-test
-                'resolver-sim.protocols.sew.resolver-yield-accrual-test
-                'resolver-sim.protocols.sew.invariant-registry-test
-                'resolver-sim.protocols.sew.invariant-runner-test
-                'resolver-sim.protocols.sew.dispute-capacity-test
-                'resolver-sim.protocols.sew.funds-ledger-projection-test
-                'resolver-sim.protocols.sew.snapshot-test
-                'resolver-sim.protocols.sew.snapshot-boundary-test
-                'resolver-sim.protocols.sew.claimable-classification-test
-                'resolver-sim.protocols.sew.replay-bridge-test
-                'resolver-sim.protocols.sew.replay-dedupe-policy-test
-                'resolver-sim.protocols.sew.replay-event-id-scenario-test
-                'resolver-sim.protocols.sew.replay-idempotency-test
-                'resolver-sim.protocols.sew.require-event-id-test
-                'resolver-sim.protocols.sew.temporal-boundary-test
-                'resolver-sim.protocols.sew.temporal-generator-test
-                'resolver-sim.protocols.sew.trace-export-idempotency-test
-                'resolver-sim.protocols.sew.authority-test
-                'resolver-sim.protocols.sew.idempotence-checklist-test
-                'resolver-sim.protocols.sew.invariants.solvency-test
-                'resolver-sim.protocols.sew.invariants.temporal-test
-                'resolver-sim.scenario.subgame-counterfactual-test
-                'resolver-sim.scenario.yield-expectations-test
-                'resolver-sim.scenario.yield-scenario-lint-test
-                'resolver-sim.scenario.report-test
-                'resolver-sim.scenario.runner-test
-                'resolver-sim.scenario.theory-test
-                'resolver-sim.scenario.golden-test
-                'resolver-sim.scenario.phase-3-spe-test
-                'resolver-sim.scenario.spe-fork-event-id-test
-                'resolver-sim.properties.invariants-test
-                'resolver-sim.definitions.registry-test
-                'resolver-sim.evidence.qol-test
-                'resolver-sim.evidence.registry-test)]
-              (when (pos? (+ (:error results) (:fail results)))
-                (System/exit 1))))"
-  local test_status=$?
-  [ "$test_status" -eq 0 ] || return "$test_status"
+  echo "Running active PRF-side Sew integration tests..."
+  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner --noop-capture \
+    resolver-sim.sew.phase-z-scenarios-test \
+    resolver-sim.contract-model.replay-batch-test \
+    resolver-sim.contract-model.replay-batch-appeal-test \
+    resolver-sim.contract-model.replay-batch-slash-domain-test || return $?
   run_sew_extracted_package_tests
 }
 

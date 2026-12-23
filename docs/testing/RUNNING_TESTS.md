@@ -29,7 +29,7 @@ runner uses Sew scenario-group exclusions when `scripts.run-sew-tests` is on
 the classpath, and remains usable for framework-only runs when it is absent.
 `bb test:unit` uses `:test:with-sew` and covers the broader PRF integration set.
 
-The Sew model and yield-integration package suites are run from their pinned external checkouts by `./scripts/test.sh extension-packages` (also included in `bb test`). `./scripts/test.sh sew` is currently blocked: its PRF-side test list still requires `resolver-sim.protocols.sew.replay-test`, which is absent from the active extracted source roots. The pinned package tests are owned and maintained in `sew-model-extensions`, not mirrored in this tree. `bb test:unit` remains the passing PRF integration validation for the active source roots.
+`./scripts/test.sh extension-packages` runs the PRF extension API-boundary and package-local suites (also included in `bb test`). `./scripts/test.sh sew` runs the active PRF-side Sew Phase Z and replay-batch tests, followed by the consumer-contract tests from the pinned Sew protocol-model package. The complete extracted Sew package and domain-reference suites are owned by `sew-model-extensions` and run from that repository's root with `scripts/test.sh`.
 
 `./scripts/test.sh yield-scenarios` runs the PRF-owned yield-provider scenarios.
 Sew yield-integration tests are owned by the extracted package and run from its
