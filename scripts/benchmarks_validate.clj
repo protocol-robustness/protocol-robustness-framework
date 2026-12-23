@@ -14,6 +14,15 @@
 (defn file-exists? [path]
   (.exists (io/file path)))
 
+;; Pack registries present in this checkout. The Sew packs are owned by the Sew
+;; model package (prf-sew-model-extensions) and are validated there, so only
+;; registries that exist on disk are checked here.
+(defn pack-registry-paths []
+  (->> ["evaluation/benchmarks/packs/prf-core/registry.edn"
+        "evaluation/benchmarks/packs/sew/registry.edn"]
+       (filter #(.exists (java.io.File. ^String %)))
+       vec))
+
 (defn read-edn-file [path]
   (when (file-exists? path)
     (edn/read-string (slurp path))))
@@ -356,8 +365,7 @@
           (println "    FAIL BENCHMARKS.edn -" parse-err))
       (let [;; Registry: [pack file] -> {:registry-id status}
             registry (into {}
-                           (for [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
-                                                "evaluation/benchmarks/packs/sew/registry.edn"]
+                           (for [registry-path (pack-registry-paths)
                                  :let [data (read-edn-file registry-path)]
                                  :when data
                                  :let [pack (str/replace (name (:pack/id data)) "pack/" "")
@@ -536,16 +544,14 @@
         (let [claim-registry (when-not parse-err
                                (into {} (map (fn [c] [(:claim/id c) c]) (:claims claim-registry-data))))]
           (let [domain-ids (registered-domain-ids "evaluation/benchmarks/registry.edn")]
-            (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
-                                   "evaluation/benchmarks/packs/sew/registry.edn"]]
+            (doseq [registry-path (pack-registry-paths)]
               (validate-pack-registry! errors concept-idx claim-registry registry-path domain-ids)
               (validate-pack-capabilities! errors claim-registry registry-path)))
 
           ;; ── Duplicate active benchmark detection ───────────────────
           (println "  Checking for duplicate active benchmark structures...")
           (let [active-manifests (atom [])]
-            (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
-                                   "evaluation/benchmarks/packs/sew/registry.edn"]]
+            (doseq [registry-path (pack-registry-paths)]
               (when-let [data (read-edn-file registry-path)]
                 (let [pack-dir (.getParent (io/file registry-path))]
                   (doseq [benchmark-ref (:benchmarks data)]

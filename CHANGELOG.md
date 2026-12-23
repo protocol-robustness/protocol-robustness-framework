@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Removed the Sew benchmark packs (`evaluation/benchmarks/packs/sew/`) from PRF;
+  the Sew model package owns and ships them (`prf-sew-model-extensions`
+  `dbb7c0cb`, resources). `scripts/benchmarks_validate.clj` now checks only the
+  pack registries present in the checkout, and the Sew content-authority rule is
+  gone from `config/architecture/content-authority.edn`.
+
 - Removed `resolver-sim.io.phase-z-persist` from PRF; the Sew model package owns
   it (same namespace; `clojure -M:phase-z-persist` with `:with-sew` is unchanged).
   The `:with-sew` pin for `prf-sew-protocol-model` is now `fc4b0308`.
