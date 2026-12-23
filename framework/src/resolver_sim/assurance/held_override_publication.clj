@@ -27,7 +27,7 @@
    alone.
 
    BOUNDARY GUARD — This namespace MUST NOT import or depend on:
-     - resolver-sim.protocols.sew
+     - any resolver-sim.protocols.* namespace (protocol adapters)
      - any form under protocols_src/
      - prf.extensions.*
      - resolver-sim.evidence.force-authorisation (deleted legacy core domain)"

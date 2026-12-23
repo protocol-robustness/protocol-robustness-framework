@@ -1,10 +1,6 @@
 ;; Remaining PRF source references to Sew namespaces (line counts). May only shrink;
 ;; see framework/test/resolver_sim/architecture/sew_reverse_dependency_test.clj.
 {
- "framework/src/resolver_sim/assurance/custody.clj" 1
- "framework/src/resolver_sim/assurance/force_authorisation.clj" 1
- "framework/src/resolver_sim/assurance/held_override_lineage.clj" 1
- "framework/src/resolver_sim/assurance/held_override_publication.clj" 1
  "framework/src/resolver_sim/benchmark/game_theory_validation.clj" 2
  "framework/src/resolver_sim/commands/scenario_extraction.clj" 1
  "framework/src/resolver_sim/commands/witness_build.clj" 1

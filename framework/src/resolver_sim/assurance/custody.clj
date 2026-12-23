@@ -1,12 +1,12 @@
 (ns resolver-sim.assurance.custody
   "Protocol-independent closed-form validation for held-custody artifacts.
 
-   Accepts artifact maps, returns check results. No Sew world-state dependency.
+   Accepts artifact maps, returns check results. No protocol world-state dependency.
 
    BOUNDARY GUARD — This namespace MUST NOT import or depend on:
-     - resolver-sim.protocols.sew
+     - any resolver-sim.protocols.* namespace (protocol adapters)
      - any form under protocols_src/
-     - evaluation/benchmarks/packs/sew/"
+     - protocol-owned benchmark packs"
   (:require [clojure.string :as str]
             [resolver-sim.hash.canonical :as hash]
             [resolver-sim.assurance.parameter-attribution :as pa]

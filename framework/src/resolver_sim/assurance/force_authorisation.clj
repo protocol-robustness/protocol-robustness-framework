@@ -8,17 +8,17 @@
    grants only — status, consumption, timing, and scope-hash/scope equality.
    It does NOT model :authorization/scope-kind or related-claims semantics
    (relationship membership, per-member consumption, record/provenance
-   relationship binding).  Those remain a protocol-layer concern in the Sew
+   relationship binding).  Those remain a protocol-layer concern in the protocol
    adapter's ensure-force-authorisation-usable!, which derives its scope-kind
    branch from the persisted record, not caller-supplied provenance.
 
    BOUNDARY GUARD — This namespace MUST NOT import or depend on:
-     - resolver-sim.protocols.sew       (Sew protocol adapter)
-     - any form under protocols_src/    (Sew-only source path)
-     - evaluation/benchmarks/packs/sew/            (Sew benchmark pack)
+     - any resolver-sim.protocols.* namespace (protocol adapters)
+     - any form under protocols_src/    (protocol-owned source path)
+     - protocol-owned benchmark packs
 
    Protocol-independence is enforced by having zero :require entries for
-   Sew namespaces. All dependencies are core Clojure or resolver-sim.core.
+   protocol-adapter namespaces. All dependencies are core Clojure or resolver-sim.core.
    The portability test in framework/test/resolver_sim/assurance/ verifies this.")
 
 (def force-authorisation-scope-domain
