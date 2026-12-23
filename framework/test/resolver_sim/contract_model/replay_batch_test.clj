@@ -70,11 +70,12 @@
 (deftest preflight-eligible-but-commit-guard-fails
   (let [result (replay/replay-with-protocol
                 protocol
-                (base-scenario
-                 [{:seq 0 :time 1000 :agent "a" :action "set-flag"
-                   :params {:domains #{[:workflow 1]}}}
-                  {:seq 1 :time 1000 :agent "b" :action "guarded-write"
-                   :params {:domains #{[:workflow 2]}}}]))
+                (assoc (base-scenario
+                        [{:seq 0 :time 1000 :agent "a" :action "set-flag"
+                          :params {:domains #{[:workflow 1]}}}
+                         {:seq 1 :time 1000 :agent "b" :action "guarded-write"
+                          :params {:domains #{[:workflow 2]}}}])
+                       :expected-errors [{:seq 1 :action "guarded-write" :error :guard-failed}]))
         e1 (some #(when (= 1 (:seq %)) %) (:trace result))
         checkpoint (some #(when (= :post-batch (:invariant-phase %)) %) (:trace result))]
     (is (= :pass (:outcome result)))
@@ -107,11 +108,12 @@
   (testing "Two [:global :protocol] events at same timestamp: second rejected"
     (let [result (replay/replay-with-protocol
                   protocol
-                  (base-scenario
-                   [{:seq 0 :time 1000 :agent "a" :action "touch"
-                     :params {:domains #{[:global :protocol]}}}
-                    {:seq 1 :time 1000 :agent "b" :action "touch"
-                     :params {:domains #{[:global :protocol]}}}]))
+                  (assoc (base-scenario
+                          [{:seq 0 :time 1000 :agent "a" :action "touch"
+                            :params {:domains #{[:global :protocol]}}}
+                           {:seq 1 :time 1000 :agent "b" :action "touch"
+                            :params {:domains #{[:global :protocol]}}}])
+                         :expected-errors [{:seq 1 :action "touch" :error :batch-conflict}]))
           e0 (some #(when (= 0 (:seq %)) %) (:trace result))
           e1 (some #(when (= 1 (:seq %)) %) (:trace result))]
       (is (= :pass (:outcome result)))
