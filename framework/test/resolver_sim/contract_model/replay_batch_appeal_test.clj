@@ -9,6 +9,7 @@
    the BATCH CONFLICT DOMAIN behavior (shared [:resolver r] domain vectors)
    which is what the batch engine actually checks."
   (:require [clojure.test :refer [deftest is testing]]
+            [resolver-sim.contract-model.sew-operation-resolution :as operation-resolution]
             [resolver-sim.protocols.sew :as sew]))
 
 (def ^:private buyer     {:id "buyer"    :type "honest"    :address "0xB"})
@@ -159,8 +160,9 @@
   (testing "Two execute-resolution for different workflows at same timestamp
             with the same resolver: second rejected on [:resolver r]"
     (let [result (sew/replay-with-sew-protocol
-                  (make-scenario
-                   [{:time 1000 :agent "buyer" :action "create_escrow"
+                  (operation-resolution/selected-scenario
+                   (make-scenario
+                    [{:time 1000 :agent "buyer" :action "create_escrow"
                      :params {:token "USDC" :to "0xS" :amount 1000 :custom-resolver "0xR0"}}
                     {:time 1010 :agent "buyer" :action "create_escrow"
                      :params {:token "DAI" :to "0xS" :amount 1000 :custom-resolver "0xR0"}}
@@ -168,8 +170,8 @@
                     {:time 1070 :agent "buyer" :action "raise_dispute" :params {:workflow-id 1}}
                     {:time 1120 :agent "resolv0" :action "execute_resolution"
                      :params {:workflow-id 0 :is-release true :resolution-hash "0x1"}}
-                    {:time 1120 :agent "resolv0" :action "execute_resolution"
-                     :params {:workflow-id 1 :is-release true :resolution-hash "0x2"}}]))
+                     {:time 1120 :agent "resolv0" :action "execute_resolution"
+                      :params {:workflow-id 1 :is-release true :resolution-hash "0x2"}}])))
           e5 (event-by-seq result 5)]
       (is (= :fail (:outcome result)) "scenario fails: workflow 1 unresolved")
       (is (= :rejected (:result e5)))

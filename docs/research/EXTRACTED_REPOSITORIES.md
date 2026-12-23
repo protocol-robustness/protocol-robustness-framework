@@ -8,7 +8,7 @@ This page records **pins only**. For the full repository map (including
 repositories PRF does not pin, such as `prf-evm`, `protocol-deployments` and
 `prf-site`), see [`REPOSITORY_LAYOUT.md`](REPOSITORY_LAYOUT.md). Pins were
 checked against `deps.edn` and `data/prf/external-repositories.json` on
-2026-12-20.
+2026-12-23.
 
 | Repository | PRF integration pin | Role and qualification |
 |---|---|---|
@@ -25,11 +25,17 @@ checked against `deps.edn` and `data/prf/external-repositories.json` on
 | Package coordinate | Revision |
 |---|---|
 | `org.protocol-robustness/prf-sew-prf-runtime` | `e904825af68dd4893fde223cbc542132ff5f3b88` |
-| `org.protocol-robustness/prf-sew-protocol-model` | `ea1b9f87dd9aa827149d54227c8bc7645bae47e6` |
+| `org.protocol-robustness/prf-sew-protocol-model` | `e086a4251f728e6a701d080d236ede7a3bcbcc89` |
 | `org.protocol-robustness/prf-sew-runner` | `ad3ccee77d22a0d5bc8311ab7983f879b44cad8c` |
 | `org.protocol-robustness/prf-sew-pro-rata-slashing` | `e904825af68dd4893fde223cbc542132ff5f3b88` |
 | `org.protocol-robustness/prf-sew-pro-rata-economics` | `e904825af68dd4893fde223cbc542132ff5f3b88` |
-| `org.protocol-robustness/prf-core` override | `72c4048ffe217a16881faef370ffbb498516f161` |
+| `org.protocol-robustness/prf-core` override | `4c4b9ac4b3bbbac3e44a47cb4df7d5197bee7dc3` |
+
+The Sew protocol-model pin adds rooted operation-resolution binding to held
+admission. The PRF integration tests now provide that binding explicitly for
+escrow and resolution replay scenarios. The model package's declared core pin
+is overridden by the `:with-sew` compatibility pin above; `bb test:unit` is the
+qualification check for this combined dependency set.
 
 The coprocessor consumes `prf-canonical` at
 `5e2b520feca812b049ba397b7b3681963c66a48c` and

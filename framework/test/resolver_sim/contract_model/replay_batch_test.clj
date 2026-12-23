@@ -1,5 +1,6 @@
 (ns resolver-sim.contract-model.replay-batch-test
   (:require [clojure.test :refer [deftest is testing]]
+            [resolver-sim.contract-model.sew-operation-resolution :as operation-resolution]
             [resolver-sim.contract-model.replay :as replay]
             [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.protocols.sew :as sew]))
@@ -177,7 +178,8 @@
                     :theory {:claim-id :test/batch-auto-cancel
                              :assumptions []
                              :falsifies-if [{:metric :reverts :op :>= :value 0}]}}
-          result (sew/replay-with-sew-protocol scenario)
+          result (sew/replay-with-sew-protocol
+                  (operation-resolution/selected-scenario scenario))
           e0 (some #(when (= 0 (:seq %)) %) (:trace result))
           e4 (some #(when (= 4 (:seq %)) %) (:trace result))
           e5 (some #(when (= 5 (:seq %)) %) (:trace result))
