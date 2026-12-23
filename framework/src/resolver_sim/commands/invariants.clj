@@ -2,7 +2,7 @@
   "Run the full protocol invariant suite.
    Invoked by `prf.jar run-invariants`."
 
-  (:require [resolver-sim.io.scenario-runner :as sr]))
+  (:require [resolver-sim.capability :as cap]))
 
 (defn run
   "Run the full invariant registry suite for the given protocol.
@@ -20,4 +20,5 @@
     (println "Running invariant suite...")
     (println (str "  protocol: " protocol))
     (flush)
-    (sr/run-registry-suite-and-report runner-opts)))
+    ((cap/require-capability :invariant/run-registry-suite :command/run-invariants)
+     runner-opts)))

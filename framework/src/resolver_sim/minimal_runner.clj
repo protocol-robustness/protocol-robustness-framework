@@ -8,7 +8,8 @@
      java -jar prf-runner-sew.jar -m resolver-sim.minimal-runner \\
        --suite :dispute-resolution-scenarios --self-test"
   (:require [clojure.java.io :as io]
-            [clojure.tools.cli :as cli])
+            [clojure.tools.cli :as cli]
+            [resolver-sim.capability :as cap])
   (:gen-class))
 
 (def cli-options
@@ -59,7 +60,7 @@
 (defn- run-scenario!
   "Load the scenario runner lazily and execute."
   [options]
-  (let [runner (requiring-resolve 'resolver-sim.io.scenario-runner/run-and-report)
+  (let [runner (cap/require-capability :scenario/run-and-report :minimal-runner)
         fixtures (:fixtures options)
         scenario (resolve-scenario-path fixtures (:scenario options))
         scenario-path (or scenario (:scenario options))]
@@ -101,7 +102,7 @@
       (when (and resolved (not (.exists (java.io.File. resolved))))
         (.println System/err (str "ERROR: Scenario file not found: " resolved))
         (System/exit 1))))
-  (let [runner (requiring-resolve 'resolver-sim.io.scenario-runner/run-and-report)
+  (let [runner (cap/require-capability :scenario/run-and-report :minimal-runner)
         opts (runner-opts options)
         run-fn (fn [] (try
                         (runner opts {:report-format :summary})

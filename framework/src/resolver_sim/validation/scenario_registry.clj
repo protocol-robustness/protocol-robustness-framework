@@ -2,7 +2,8 @@
   "Validation entrypoint for the canonical deterministic scenario registries.
 
    Covers:
-   - in-process invariant registry (`resolver-sim.protocols.sew.invariant-scenarios`)
+   - the host-supplied in-process invariant registry (capabilities
+     `:invariant/validate-all-scenarios!` and `:invariant/scenario-type-registry`)
    - file-backed scenario suite registry (`resolver-sim.scenario.suites`)
 
    The file-backed validation path intentionally reuses
@@ -11,6 +12,7 @@
    scenario-id checks, and metadata normalization used during actual scenario
    execution."
   (:require [clojure.string :as str]
+            [resolver-sim.capability :as cap]
             [resolver-sim.io.resource-path :as rp]
             [resolver-sim.io.scenario-runner :as sr]
             [resolver-sim.io.scenarios :as sc]
@@ -31,11 +33,13 @@
   (or ((set (preg/known-protocol-ids)) protocol-id)
       (some? (preg/get-protocol protocol-id))))
 
-(defn- sew-invariant-registry []
-  (try
-    {:validate-all! (requiring-resolve 'resolver-sim.protocols.sew.invariant-scenarios/validate-all-scenarios!)
-     :scenario-type-registry @(requiring-resolve 'resolver-sim.protocols.sew.invariant-scenarios/scenario-type-registry)}
-    (catch java.io.FileNotFoundException _ nil)))
+(defn- host-invariant-registry
+  "The host-supplied invariant registry, or nil when the host supplies none."
+  []
+  (let [validate! (cap/capability :invariant/validate-all-scenarios!)
+        registry (cap/capability :invariant/scenario-type-registry)]
+    (when (and validate! registry)
+      {:validate-all! validate! :scenario-type-registry registry})))
 
 (defn- resolve-suite-paths
   "Resolve :scenario-ids via sc/scenario-path, or return :paths as-is."
@@ -189,14 +193,14 @@
   ([]
    (validate-all! (suites/known-suite-definitions)))
   ([suite-registry]
-   (let [sew-registry (sew-invariant-registry)
-         _ (when-let [validate! (:validate-all! sew-registry)] (validate!))
+   (let [host-registry (host-invariant-registry)
+         _ (when-let [validate! (:validate-all! host-registry)] (validate!))
          file-backed-summary (validate-file-backed-suite-registry! suite-registry)]
      {:ok?                  true
-      :registry/invariants  (if sew-registry
+      :registry/invariants  (if host-registry
                               {:ok? true
                                :status :available
-                               :scenario-count (count (set (keys (:scenario-type-registry sew-registry))))}
+                               :scenario-count (count (set (keys (:scenario-type-registry host-registry))))}
                               {:ok? true
                                :status :unavailable
                                :reason :sew-extension-not-on-classpath

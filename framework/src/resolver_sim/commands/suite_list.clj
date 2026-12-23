@@ -1,10 +1,10 @@
 (ns resolver-sim.commands.suite-list
   (:require [clojure.pprint :as pp]
-            [resolver-sim.io.scenario-runner :as sr]))
+            [resolver-sim.capability :as cap]))
 
 (defn list-suites
   [{:keys [json?]}]
-  (let [summaries (sr/known-suite-summaries)]
+  (let [summaries ((cap/require-capability :scenario/suite-summaries :command/list-suites))]
     (if (empty? summaries)
       (do (println "No suites registered")
           {:exit-code 0 :message "No suites"})

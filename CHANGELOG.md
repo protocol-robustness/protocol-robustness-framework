@@ -29,6 +29,19 @@
   No protocol produces these transitions yet and no contract enforces them; see
   `docs/architecture/AUTHORITY_TRANSITION_INTEGRATION.md`.
 
+- PRF no longer names the extracted scenario runner or Sew invariant registry
+  in its source. Commands obtain them as host-supplied capabilities
+  (`resolver-sim.capability`): an explicit map, or `prf/host.edn` resources on
+  the classpath (EDN map of capability key to fully qualified symbol, merged,
+  resolved lazily). Keys: `:scenario/run-and-report`, `:scenario/suite-summaries`,
+  `:invariant/run-registry-suite`, `:invariant/validate-all-scenarios!`,
+  `:invariant/scenario-type-registry`. A host that does not supply one fails
+  only the command that needs it with
+  `{:error/category :missing-capability :capability k :command c}`;
+  `scenario` execution keeps the legacy `:code :scenario-runner/unavailable`.
+  Launches that include the Sew runner (`:with-sew`, `bin/prf`) are unchanged:
+  `protocols_src/prf/host.edn` supplies the same implementations.
+
 - Added signed independence evidence for authority transitions.
   `resolver-sim.protocols.signed-authority-transition/evaluate-signed-authority-transition`
   accepts a transition only on a policy-bound, Ed25519-signed independence

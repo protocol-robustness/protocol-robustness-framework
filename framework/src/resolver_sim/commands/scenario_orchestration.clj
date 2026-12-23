@@ -1,5 +1,6 @@
 (ns resolver-sim.commands.scenario-orchestration
-  (:require [clojure.data.json :as json] [clojure.edn :as edn] [clojure.java.io :as io] [clojure.java.shell :as shell]
+  (:require [resolver-sim.capability :as cap]
+            [clojure.data.json :as json] [clojure.edn :as edn] [clojure.java.io :as io] [clojure.java.shell :as shell]
             [clojure.walk :as walk]
             [resolver-sim.commands.scenario-registry :as registry]
             [resolver-sim.commands.run-lifecycle :as lifecycle]
@@ -70,14 +71,15 @@
 
 (defn- layout! [c] (doseq [x [(:run/root c) (:manifest/dir c) (:scenario/root c) (:execution/dir c) (:forensic/dir c) (:summaries/dir c)]] (.mkdirs (io/file (p x)))) (spit (io/file (p (:run/root c)) paths/run-state) (pr-str {:run/id (:run/id c) :state :running})) c)
 (defn- scenario-runner-entry
-  "Resolve the canonical scenario runner. It is supplied by the optional Sew runner
-   component (classpath alias :with-sew); without it execution cannot proceed, and
-   the phase must fail with that cause rather than an opaque null invocation."
+  "The host-supplied scenario runner (capability `:scenario/run-and-report`).
+   Without it execution cannot proceed, and the phase fails with
+   `:missing-capability` and the legacy code `:scenario-runner/unavailable`
+   rather than an opaque null invocation."
   []
-  (or (requiring-resolve 'resolver-sim.io.scenario-runner/run-and-report)
-      (throw (ex-info "Canonical scenario runner is not on the classpath; run with the :with-sew alias (bin/prf does)"
-                      {:code :scenario-runner/unavailable
-                       :entry 'resolver-sim.io.scenario-runner/run-and-report}))))
+  (try (cap/require-capability :scenario/run-and-report :scenario/execute)
+       (catch clojure.lang.ExceptionInfo e
+         (throw (ex-info (ex-message e)
+                         (assoc (ex-data e) :code :scenario-runner/unavailable) e)))))
 (defn default-check-runtime! [_] {})
 (defn default-execute! [c]
   (let [source (input-source/source (:scenario/ref c))
