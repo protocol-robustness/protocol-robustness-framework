@@ -61,7 +61,7 @@ RECOVERY_ROOT="sha256:$(jq -er '."bundle/root-hash"' \
 RCC05_OUTPUT="$OUTPUT" RCC05_BENCHMARK_RUN="$BENCHMARK_RUN" \
   RCC05_RECOVERY_RUN="$RECOVERY_RUN" RCC05_BENCHMARK_ROOT="$BENCHMARK_ROOT" \
   RCC05_RECOVERY_ROOT="$RECOVERY_ROOT" \
-  clojure -Srepro -M:with-sew -e '
+  clojure -Srepro -M:sew-host -e '
     (require (quote clojure.java.io) (quote clojure.pprint)
              (quote resolver-sim.benchmark.research-definition)
              (quote resolver-sim.benchmark.research-combination))
@@ -154,7 +154,7 @@ bin/prf research combine --input "$OUTPUT/combine-8-of-8.edn" \
 bin/prf research complete --input "$OUTPUT/combine-8-of-8.edn" \
   --output "$OUTPUT/completion-8-of-8.edn" >"$OUTPUT/logs/complete-8-of-8.log" 2>&1
 
-RCC05_OUTPUT="$OUTPUT" clojure -Srepro -M:with-sew -e '
+RCC05_OUTPUT="$OUTPUT" clojure -Srepro -M:sew-host -e '
   (require (quote clojure.edn) (quote clojure.java.io) (quote clojure.pprint))
   (let [out (System/getenv "RCC05_OUTPUT")
         read (fn [name] (clojure.edn/read-string (slurp (str out "/" name))))

@@ -44,7 +44,7 @@ def run_forensic(run_request_path: str, output_base: Path,
 
     run_expr = ("(require '[resolver-sim.core]) "
                 "(->> *command-line-args* (map str) (apply resolver-sim.core/-main))")
-    cmd = ["clojure", "-M:with-sew", "-e", run_expr, "--", "--invariants"]
+    cmd = ["clojure", "-M:sew-host", "-e", run_expr, "--", "--invariants"]
     output_dir = output_base / label
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / "clojure-bundle-root.json"

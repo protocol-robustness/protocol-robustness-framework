@@ -36,10 +36,10 @@ unaffected.
 
 ## Migration
 
-- Launches that include the Sew runner (`:with-sew`, `bin/prf`) need no change:
+- Launches that include the Sew runner (`:sew-host`, `bin/prf`) need no change:
   the Sew runner package (`prf-sew-model-extensions`, `extensions/sew-runner`)
   now ships `resources/prf/host.edn`, and PRF carries no host file of its own.
-  `:with-sew` is now only a dependency list of Sew packages.
+  `:sew-host` (formerly `:with-sew`) is now only a dependency list of Sew packages.
 - A new host adds its own `prf/host.edn` to its classpath (or passes a map). It
   must not require PRF to name its namespaces.
 - `scripts/checks/sew-reverse-deps.edn` lists the remaining PRF source

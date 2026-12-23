@@ -18,7 +18,7 @@
 #   scripts/with-test-artifact-lock.sh <command> [args...]
 #
 # Example:
-#   scripts/with-test-artifact-lock.sh clojure -M:with-sew -e '(println "hi")'
+#   scripts/with-test-artifact-lock.sh clojure -M:sew-host -e '(println "hi")'
 #
 # The wrapped command's exit code is preserved.
 #

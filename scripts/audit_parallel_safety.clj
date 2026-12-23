@@ -26,7 +26,7 @@
                              member runs in the parallel pool.
 
    Run:
-     clojure -M:test:with-sew -m scripts.audit-parallel-safety [unit|scenario|parallel-test-runner|all]
+     clojure -M:test:sew-host -m scripts.audit-parallel-safety [unit|scenario|parallel-test-runner|all]
 
    Defaults to `all`.  Exits 1 when any hard hazard is found in a lane without
    an exclusion, or when a scenario-group namespace is in the parallel-test-

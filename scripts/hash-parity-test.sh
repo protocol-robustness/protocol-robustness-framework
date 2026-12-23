@@ -32,7 +32,7 @@ cat > "$TMP" << 'CLJEOF'
 CLJEOF
 
 echo -n "Mode 1 — source checkout (Clojure REPL)... "
-if clojure -M:with-sew "$TMP" "$SCENARIO" 2>/dev/null; then
+if clojure -M:sew-host "$TMP" "$SCENARIO" 2>/dev/null; then
   green "PASS (exit 0)"
   PASS=$((PASS+1))
 else

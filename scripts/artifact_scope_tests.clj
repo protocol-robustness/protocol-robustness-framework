@@ -5,7 +5,7 @@
    incomplete) rather than merely that an exception occurred.
 
    Run:
-     clojure -M:test:with-sew -m scripts.artifact-scope-tests
+     clojure -M:test:sew-host -m scripts.artifact-scope-tests
 
    Exits 0 when all checks pass, 1 otherwise."
   (:require [clojure.java.io :as io]

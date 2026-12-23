@@ -4,7 +4,7 @@
    artifact subdirectory to prevent evidence reconciliation warnings.
    Suite result JSONs are copied to the shared artifact dir after completion.
 
-   Usage: clojure -M:test:with-sew -m scripts.parallel-suite-runner :suites/all-invariants :suites/baseline-safety ...
+   Usage: clojure -M:test:sew-host -m scripts.parallel-suite-runner :suites/all-invariants :suites/baseline-safety ...
 
    Environment variables:
      PARALLEL_TEST_JOBS  — max concurrent suites (default: min (dec n-cpus, heap-budget), min 1)

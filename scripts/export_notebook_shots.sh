@@ -16,7 +16,7 @@ ensure_server() {
     return
   fi
   echo "[shots] Starting Clerk server (pre-evaluates all notebooks; this can take a few minutes)..."
-  setsid nohup clojure -M:notebooks:with-sew -m notebooks.serve >"$ROOT/target/notebook-server.log" 2>&1 </dev/null &
+  setsid nohup clojure -M:notebooks:sew-host -m notebooks.serve >"$ROOT/target/notebook-server.log" 2>&1 </dev/null &
   for _ in $(seq 1 120); do
     if is_up; then
       echo "[shots] Clerk server is up at $URL"

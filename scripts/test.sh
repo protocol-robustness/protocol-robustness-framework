@@ -312,7 +312,7 @@ run_targets_parallel() {
 run_unit() {
   require_clojure || return $?
   echo "Running unit tests (framework + PRF integration, parallel namespaces)..."
-  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner \
+  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:sew-host -m scripts.parallel-test-runner \
     resolver-sim.core-tests \
     resolver-sim.commands.backstop-test \
     resolver-sim.protocol-alignment-test \
@@ -387,7 +387,7 @@ run_extension_packages() {
 run_lab() {
   require_clojure || return $?
   echo "Running Assurance Lab tests (registry, validation, security, execution)..."
-  clojure -M:test:with-sew -e "
+  clojure -M:test:sew-host -e "
 (require '[clojure.test]
          'resolver-sim.lab.registry-test
          'resolver-sim.lab.validation-test
@@ -448,7 +448,7 @@ run_framework() {
 run_sew() {
   require_clojure || return $?
   echo "Running Sew protocol unit tests..."
-  clojure -M:test:with-sew -e "
+  clojure -M:test:sew-host -e "
 (require 'resolver-sim.evidence.chain
          '[clojure.test :as t]
          'resolver-sim.core-tests
@@ -606,7 +606,7 @@ run_yield() {
 run_invariants() {
   require_clojure || return $?
   echo "Running deterministic invariant scenarios (S01–S100)..."
-  clojure -M:with-sew -e "
+  clojure -M:sew-host -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.scenario-runner :as sr])
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
@@ -619,7 +619,7 @@ run_dispute_resolution() {
   export CI_VALIDATION_RUN_ID="$RUN_ID"
   export CI_VALIDATION_REQUIRED_SUITES="resolver-sim.protocols.sew.dispute-resolution-coverage-test"
   echo "Running dispute resolution coverage scenarios (S-DR-* via test namespace)..."
-  PRF_ARTIFACT_DIR="$ARTIFACT_DIR" clojure -M:test:with-sew -e "
+  PRF_ARTIFACT_DIR="$ARTIFACT_DIR" clojure -M:test:sew-host -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.event-evidence :as evidence]
          '[clojure.test :as t]
@@ -665,7 +665,7 @@ run_named_path_suite() {
   require_clojure || return $?
   local suite="$1"
   echo "Running registry-backed scenario path suite: $suite"
-  clojure -M:with-sew -e "
+  clojure -M:sew-host -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.scenario-runner :as sr])
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
@@ -690,7 +690,7 @@ run_yield_scenarios() {
 run_generators() {
   require_clojure || return $?
   echo "Running generator regression tests (pinned seeds, parallel)..."
-  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner \
+  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:sew-host -m scripts.parallel-test-runner \
     resolver-sim.generators.equilibrium-test \
     resolver-sim.generators.fixtures-test \
     resolver-sim.properties.invariants-test
@@ -700,7 +700,7 @@ run_generators() {
 run_fast_smoke() {
   require_clojure || return $?
   echo "Running focused replay and accounting smoke tests..."
-  clojure -M:test:with-sew -e "
+  clojure -M:test:sew-host -e "
 (require '[clojure.test :as t]
          'resolver-sim.yield.accrual-test
          'resolver-sim.contract-model.replay-simple-characterization-test
@@ -773,7 +773,7 @@ run_suites() {
    )
 
    local suites_ran=${#suites[@]} suites_failed=0
-   PRF_PROTOCOL_ID=sew-v1 clojure -M:test:with-sew -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
+   PRF_PROTOCOL_ID=sew-v1 clojure -M:test:sew-host -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
 
    echo ""
    echo "=== Suite Run Complete ==="
@@ -802,7 +802,7 @@ run_routed_suites() {
     suite_filter="[$(echo $routed | sed 's/,/ /g')]"
   fi
 
-  clojure -M:test:with-sew -e "
+  clojure -M:test:sew-host -e "
 (require '[resolver-sim.sim.fixtures :as f])
 (require '[resolver-sim.io.fixtures :as io-fix])
 (let [suites $suite_filter
@@ -849,7 +849,7 @@ run_dr3_coverage() {
         (println (str "  FAIL: " (:trace-id x) " [" (:outcome x) "]"))))
     (System/exit 1)))
 CLOJURE
-  clojure -M:test:with-sew -i "$tmpfile"
+  clojure -M:test:sew-host -i "$tmpfile"
   local dr3_exit=$?
   rm -f "$tmpfile"
   if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
@@ -883,7 +883,7 @@ CLOJURE
     (System/exit 1))
   (println "DR3 mapping drift checks passed"))
 CLOJURE
-  clojure -M:test:with-sew -i "$tmpfile"
+  clojure -M:test:sew-host -i "$tmpfile"
   local dr3_exit=$?
   rm -f "$tmpfile"
   if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
@@ -915,7 +915,7 @@ run_equivalence_new() {
           (println (str "  FAIL: " (:trace-id r) " [" (:outcome r) "]")))))))
   (when any-fail (System/exit 1)))
 CLOJURE
-  clojure -M:test:with-sew -i "$tmpfile"
+  clojure -M:test:sew-host -i "$tmpfile"
   local dr3_exit=$?
   rm -f "$tmpfile"
   if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
@@ -1056,10 +1056,10 @@ emit_claimable_classification() {
   require_clojure || return 0
   echo "Emitting claimable-classification v2..."
   if [ "${CLAIMABLE_CLASSIFICATION_TAXONOMY_ONLY:-0}" = "1" ]; then
-    clojure -M:with-sew -m resolver-sim.io.claimable-classification-emitter \
+    clojure -M:sew-host -m resolver-sim.io.claimable-classification-emitter \
       "$CLAIMABLE_CLASSIFICATION_FILE" taxonomy-only
   else
-    clojure -M:with-sew -m resolver-sim.io.claimable-classification-emitter \
+    clojure -M:sew-host -m resolver-sim.io.claimable-classification-emitter \
       "$CLAIMABLE_CLASSIFICATION_FILE" aggregated "$RUN_ID"
   fi
 }

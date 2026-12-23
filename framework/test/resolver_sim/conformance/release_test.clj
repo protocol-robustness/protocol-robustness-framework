@@ -12,7 +12,7 @@
 (deftest committed-release-root-is-reproducible
   (let [committed (json/read-str (slurp "evaluation/conformance/release.v1.edn") :key-fn keyword)
         {:keys [exit out]} (shell/sh "clojure"
-                                     "-M:test:with-sew"
+                                     "-M:test:sew-host"
                                      "-e" "(require 'scripts.gen-release)(println (:release/root scripts.gen-release/release-with-root))")
         recomputed (some->> (str/split-lines out) (last) (str/trim))]
     (is (zero? exit) out)

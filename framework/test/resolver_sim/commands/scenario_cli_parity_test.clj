@@ -63,7 +63,7 @@
                             "[\"run-scenario\" \"" scenario "\" \"--run-root\" \"" jar-root "\"]))")]
     (try
       (let [bb-result (shell/sh "bb" "run:scenario" scenario "--run-root" bb-root)
-            jar-result (shell/sh "clojure" "-M:with-sew" "-e" jar-expression)
+            jar-result (shell/sh "clojure" "-M:sew-host" "-e" jar-expression)
             bb-contract (bundle-contract bb-root)
             jar-contract (bundle-contract jar-root)]
         (is (zero? (:exit bb-result)) (:err bb-result))

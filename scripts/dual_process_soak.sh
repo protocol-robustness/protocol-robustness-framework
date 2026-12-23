@@ -44,7 +44,7 @@ run_proc() {
   SEW_TEST_RUN_ID="$run_id" \
   SEW_TEST_RESULTS_FILE="$results_file" \
   SEW_TEST_LEAK_CHECK=1 \
-    clojure -M:test:with-sew -m scripts.run-sew-tests unit \
+    clojure -M:test:sew-host -m scripts.run-sew-tests unit \
       > "$GATE_ROOT/console-$name.log" 2>&1
   echo $? > "$GATE_ROOT/exit-$name.txt"
   echo "  [$name] exit=$(cat "$GATE_ROOT/exit-$name.txt")"
@@ -89,7 +89,7 @@ echo "cross-root isolation: OK (no ownership markers crossed processes)"
 # Verify rerun state is still valid EDN after two concurrent atomic writers
 echo ""
 echo "checking rerun-state integrity after concurrent writes..."
-clojure -M:test:with-sew -e "
+clojure -M:test:sew-host -e "
 (require '[clojure.edn :as edn] '[clojure.java.io :as io])
 (if (.exists (io/file \".prf/test-state.edn\"))
   (let [m (edn/read-string (slurp \".prf/test-state.edn\"))]
@@ -100,7 +100,7 @@ clojure -M:test:with-sew -e "
 # Cross-process semantic equivalence of fingerprints
 echo ""
 echo "comparing fingerprints across the two processes..."
-clojure -M:test:with-sew -m scripts.soak-compare "$GATE_ROOT" \
+clojure -M:test:sew-host -m scripts.soak-compare "$GATE_ROOT" \
   || { echo "gate FAILED: cross-process fingerprint mismatch — diagnostics in $GATE_ROOT" >&2; exit 1; }
 
 echo ""

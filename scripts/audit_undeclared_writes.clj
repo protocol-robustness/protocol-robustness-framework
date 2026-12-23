@@ -12,7 +12,7 @@
    undeclared writes — the runtime audit confirming/refuting confinement.
 
    Usage:
-     clojure -M:test:with-sew -m scripts.audit-undeclared-writes [dir]
+     clojure -M:test:sew-host -m scripts.audit-undeclared-writes [dir]
    Exits 1 when any incomplete scope or persistent undeclared write is found."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]

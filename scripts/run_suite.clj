@@ -1,6 +1,6 @@
 (ns scripts.run-suite
   "Run a single fixture suite and emit its result.
-   Usage: clojure -M:test:with-sew -m scripts.run-suite :suites/all-invariants"
+   Usage: clojure -M:test:sew-host -m scripts.run-suite :suites/all-invariants"
   (:require [resolver-sim.sim.fixtures :as f]
             [resolver-sim.io.fixtures :as io-fix]
             [resolver-sim.protocols.registry :as protocols]

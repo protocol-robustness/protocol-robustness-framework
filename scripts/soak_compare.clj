@@ -7,7 +7,7 @@
    in artifact names) is excluded.  See review §9/§10.
 
    Usage:
-     clojure -M:test:with-sew -m scripts.soak-compare <run-dir>
+     clojure -M:test:sew-host -m scripts.soak-compare <run-dir>
 
    <run-dir> contains results-<mode>-<i>.edn files plus run metadata.  Prints a
    comparison verdict and exits non-zero on any inconsistency."

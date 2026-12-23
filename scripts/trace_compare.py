@@ -479,7 +479,7 @@ def replay_scenario(trace_path: Path, out_path: Path, *, cwd: Path | None = None
     out_path.parent.mkdir(parents=True, exist_ok=True)
     run_root = Path(tempfile.mkdtemp(prefix=f"{out_path.stem}-run-", dir=out_path.parent))
     cli_result = subprocess.run(
-        ["clojure", "-M:with-sew:test", "-m", "resolver-sim.cli.main", "run-scenario",
+        ["clojure", "-M:sew-host:test", "-m", "resolver-sim.cli.main", "run-scenario",
          str(trace_path.resolve()), "--run-root", str(run_root)],
         cwd=root,
         check=False,

@@ -22,7 +22,7 @@
 (defn- run-scenario [path opts]
   (println (str "Running " path))
   (flush)
-  (let [result (apply sh "clojure" "-M:with-sew" "-m" "resolver-sim.commands.scenario"
+  (let [result (apply sh "clojure" "-M:sew-host" "-m" "resolver-sim.commands.scenario"
                       path
                       (map name opts))]
     {:path path

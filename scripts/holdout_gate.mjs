@@ -39,7 +39,7 @@ function runJsCrypto(path) {
 
 // batch: one Clojure JVM evaluates every case it is required for
 const clojureCases = manifest.filter((c) => c.required_verifiers.includes("clojure"));
-const clj = spawnSync("clojure", ["-M:test:with-sew", "-i", "scripts/holdout_batch.clj", dir],
+const clj = spawnSync("clojure", ["-M:test:sew-host", "-i", "scripts/holdout_batch.clj", dir],
                       { encoding: "utf8", timeout: 300000 });
 const cljByCase = new Map();
 for (const line of (clj.stdout || "").split("\n")) {

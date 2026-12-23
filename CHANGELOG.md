@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Renamed the `deps.edn` launch alias `:with-sew` to `:sew-host`. It is only a
+  dependency list of externally owned Sew packages; PRF has no host logic in it.
+  Commands, scripts and bb tasks that passed `-M:with-sew` or `:test:with-sew`
+  now pass `:sew-host`; any external caller must update its alias name.
+
 - The Sew host capability map now ships with the Sew runner package
   (`extensions/sew-runner/resources/prf/host.edn`, `prf-sew-model-extensions`
   `a3d3b341`); PRF's `protocols_src/prf/host.edn` is removed. The capability

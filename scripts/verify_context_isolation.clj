@@ -5,7 +5,7 @@
    is meant to reproduce).
 
    Run:
-     clojure -M:test:with-sew -m scripts.verify-context-isolation
+     clojure -M:test:sew-host -m scripts.verify-context-isolation
 
    Exits 0 on success, 1 on any failure."
   (:require [clojure.java.io :as io]

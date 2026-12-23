@@ -187,7 +187,7 @@ def sign_bundle_hash(bundle_hash: str, key_path: str,
             f"(require '[resolver-sim.benchmark.signing :as s]) "
             f"(println (s/sign-hash \"{bundle_hash}\" \"{key_path}\" nil))")
         r = subprocess.run(
-            ["clojure", "-M:with-sew", "-e", clj_code],
+            ["clojure", "-M:sew-host", "-e", clj_code],
             capture_output=True, text=True, timeout=60)
         if r.returncode != 0:
             raise RuntimeError(f"Clojure signing failed: {r.stderr.strip()}")
@@ -243,7 +243,7 @@ def run_invoke_scenario_pipeline(run_request_path: str,
     # reliably pass --output-file through the Clojure CLI with -M).
     run_expr = ("(require '[resolver-sim.core]) "
                 "(->> *command-line-args* (map str) (apply resolver-sim.core/-main))")
-    cmd = ["clojure", "-M:with-sew", "-e", run_expr,
+    cmd = ["clojure", "-M:sew-host", "-e", run_expr,
            "--", "--invariants"]
     if suite_key:
         cmd.extend(["--suite", str(suite_key)])
@@ -341,7 +341,7 @@ def _parse_edn_nodes_semantic(dag_dir: Path) -> tuple[list[dict], list[dict], li
             tmp_path = tmp.name
             tmp.write(clj_template)
         r = subprocess.run(
-            ["clojure", "-M:with-sew", tmp_path],
+            ["clojure", "-M:sew-host", tmp_path],
             capture_output=True, text=True, timeout=120)
         os.unlink(tmp_path)
         if r.returncode != 0:
@@ -557,7 +557,7 @@ def _bundle_scenario_files(run_dir: Path, suite_key: str) -> None:
             f"(require '[resolver-sim.scenario.suites :as suites]) "
             f"(println (pr-str (suites/suite-paths (keyword \"{suite_key}\"))))")
         r = subprocess.run(
-            ["clojure", "-M:with-sew", "-e", clj_code],
+            ["clojure", "-M:sew-host", "-e", clj_code],
             capture_output=True, text=True, timeout=30)
         if r.returncode != 0:
             print(f"  warning: could not look up suite '{suite_key}': {r.stderr.strip()[:100]}",

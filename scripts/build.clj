@@ -4,7 +4,7 @@
    Variants:
      :prf — strict framework profile/view library, with no executable entry point
      :prf-runnable — framework plus the unified CLI bootstrapper
-     :sew — Sew-enabled runnable distribution using the pinned :with-sew deps alias
+     :sew — Sew-enabled runnable distribution using the pinned :sew-host deps alias
 
    Usage:
      clojure -T:build uberjar :variant prf
@@ -95,7 +95,7 @@
                          "/prf-build-deps-" (System/nanoTime) ".edn"))
         _ (when deps-path (spit deps-path deps-str))
         basis (if (= variant :sew)
-                (b/create-basis {:project "deps.edn" :aliases [:with-sew :with-concepts]})
+                (b/create-basis {:project "deps.edn" :aliases [:sew-host :with-concepts]})
                 (b/create-basis {:project deps-path}))
         src-dirs (case variant
                    :prf [".profile-view/framework"]

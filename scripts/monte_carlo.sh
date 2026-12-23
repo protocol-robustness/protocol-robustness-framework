@@ -33,23 +33,23 @@ run_monte_carlo() {
   local mc_fail=0
 
   echo "── Phase O: Market Exit Cascade ──────────────────────────────────────────"
-  clojure -M:run:with-sew -- -O -p data/params/phase-o-baseline.edn || mc_fail=$((mc_fail + 1))
+  clojure -M:run:sew-host -- -O -p data/params/phase-o-baseline.edn || mc_fail=$((mc_fail + 1))
   echo ""
 
   echo "── Phase P Lite: Appeals Falsification ───────────────────────────────────"
-  clojure -M:run:with-sew -- -P -p data/params/phase-p-lite-baseline.edn || mc_fail=$((mc_fail + 1))
+  clojure -M:run:sew-host -- -P -p data/params/phase-p-lite-baseline.edn || mc_fail=$((mc_fail + 1))
   echo ""
 
   echo "── Phase AA: Governance as Adversary ─────────────────────────────────────"
-  clojure -M:run:with-sew -- -A -p data/params/phase-aa-governance.edn || mc_fail=$((mc_fail + 1))
+  clojure -M:run:sew-host -- -A -p data/params/phase-aa-governance.edn || mc_fail=$((mc_fail + 1))
   echo ""
 
   echo "── Phase AD: Governance Bandwidth Floor (AA safeguard) ───────────────────"
-  clojure -M:run:with-sew -- -D -p data/params/phase-ad-governance-floor.edn || mc_fail=$((mc_fail + 1))
+  clojure -M:run:sew-host -- -D -p data/params/phase-ad-governance-floor.edn || mc_fail=$((mc_fail + 1))
   echo ""
 
   echo "── Phase F: Collusion Ring Deterrence ────────────────────────────────────"
-  clojure -M:run:with-sew -- -W -p data/params/phase-f-baseline.edn || mc_fail=$((mc_fail + 1))
+  clojure -M:run:sew-host -- -W -p data/params/phase-f-baseline.edn || mc_fail=$((mc_fail + 1))
   echo ""
 
   if [ "$mc_fail" -eq 0 ]; then
@@ -72,17 +72,17 @@ run_long_horizon() {
   : > "$lh_meta_file"
 
   echo "── Phase T: Governance capture (100 epochs) ───────────────────────────────"
-  clojure -M:run:with-sew -- -H -p data/params/phase-t-governance-capture.edn || lh_fail=$((lh_fail + 1))
+  clojure -M:run:sew-host -- -H -p data/params/phase-t-governance-capture.edn || lh_fail=$((lh_fail + 1))
   echo ""
 
   echo "── Phase AH: Trajectory sweep (100/500/1000 epochs, runtime-safe profile) ─"
-  clojure -M:run:with-sew -- -U -p data/params/phase-ah-trajectory-sweep-long-horizon.edn || lh_fail=$((lh_fail + 1))
+  clojure -M:run:sew-host -- -U -p data/params/phase-ah-trajectory-sweep-long-horizon.edn || lh_fail=$((lh_fail + 1))
   echo ""
 
   echo "── Phase AI: Escalation trap (200 epochs) ─────────────────────────────────"
   local ai_log
   ai_log="$(mktemp)"
-  clojure -M:run:with-sew -- -V -p data/params/phase-ai-escalation-trap.edn >"$ai_log" 2>&1 || lh_fail=$((lh_fail + 1))
+  clojure -M:run:sew-host -- -V -p data/params/phase-ai-escalation-trap.edn >"$ai_log" 2>&1 || lh_fail=$((lh_fail + 1))
   cat "$ai_log"
   if grep -Eq "Status: ❌ FAIL|✗ FAIL" "$ai_log"; then
     echo "HARD GATE: Phase AI reported critical failure; marking long-horizon as failed."
@@ -97,7 +97,7 @@ run_long_horizon() {
   echo "── Phase Z: Legitimacy loop (100 epochs) ──────────────────────────────────"
   local z_log
   z_log="$(mktemp)"
-  clojure -M:run:with-sew -- -Z -p data/params/phase-z-legitimacy.edn >"$z_log" 2>&1 || lh_fail=$((lh_fail + 1))
+  clojure -M:run:sew-host -- -Z -p data/params/phase-z-legitimacy.edn >"$z_log" 2>&1 || lh_fail=$((lh_fail + 1))
   cat "$z_log"
   if grep -Eq "Hypothesis holds\? ❌ NO|UNEXPECTED DEATH SPIRAL" "$z_log"; then
     echo "HARD GATE: Phase Z reported legitimacy instability; marking long-horizon as failed."
@@ -110,7 +110,7 @@ run_long_horizon() {
   echo ""
 
   echo "── Phase J: Baseline stable (100 epochs) ──────────────────────────────────"
-  clojure -M:run:with-sew -- -m -p data/params/phase-j-baseline-stable.edn || lh_fail=$((lh_fail + 1))
+  clojure -M:run:sew-host -- -m -p data/params/phase-j-baseline-stable.edn || lh_fail=$((lh_fail + 1))
   echo ""
 
   if [ "$lh_fail" -eq 0 ]; then

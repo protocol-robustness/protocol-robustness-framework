@@ -9,8 +9,8 @@
   broke Clerk notebook boot on the assurance-lab host.
 
   Usage:
-    clojure -M:with-sew:check -m scripts.check-load
-    clojure -M:with-sew:check -m scripts.check-load --roots src protocols_src
+    clojure -M:sew-host:check -m scripts.check-load
+    clojure -M:sew-host:check -m scripts.check-load --roots src protocols_src
 
   Exit code is non-zero if any namespace fails to load. A short reason string
   (first line of the exception) is printed per failure."

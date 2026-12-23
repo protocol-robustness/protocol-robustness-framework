@@ -92,7 +92,7 @@ def run_execution(suite_key: str | None, output_base: Path,
 
     run_expr = ("(require '[resolver-sim.core]) "
                 "(->> *command-line-args* (map str) (apply resolver-sim.core/-main))")
-    cmd = ["clojure", "-M:with-sew", "-e", run_expr, "--", "--invariants"]
+    cmd = ["clojure", "-M:sew-host", "-e", run_expr, "--", "--invariants"]
     if suite_key:
         cmd.extend(["--suite", str(suite_key)])
     output_dir = output_base / label
