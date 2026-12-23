@@ -289,3 +289,21 @@ PRF-side removal, once the Sew repository has the patch and the pin moves:
 Each removal lowers `scripts/checks/sew-reverse-deps.edn`; the ratchet fails
 until it is lowered. Not done in PRF: nothing is deleted before the Sew side
 exists.
+
+## Step 8: cross-repository qualification (2026-12-23)
+
+Run: `clojure -M:test:sew-host` with `replay_batch_test`, `replay_temporal_test`
+and `replay_batch_appeal_test`, against `prf-sew-model-extensions` `a3d3b341`
+(model `fc4b0308`, runner `a3d3b341`) and PRF at this change.
+
+Result: all three namespaces load (the earlier `semantic/force-authorisation-actions`
+load failure is gone with the current pins). 29 tests, 103 assertions pass, 17
+fail, 0 errors. The failures are `:ok` expected but `:rejected` (held-custody
+admission rejecting Sew scenario setup) and the resulting `:pass`/`:fail` outcome
+mismatches in `replay_temporal_test`. This is the already-documented
+held-custody fixture gap, not a regression from the extraction. The Sew runner
+package still pins `prf-core` `4c4b9ac4`, which `:sew-host` overrides to
+`72c4048f`; aligning those pins with PRF HEAD is the model owner's change.
+
+Not run: the full parallel suite, the Foundry suite, and the Sew repository's
+own tests against PRF HEAD.
