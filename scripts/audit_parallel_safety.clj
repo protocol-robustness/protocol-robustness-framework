@@ -26,7 +26,7 @@
                              member runs in the parallel pool.
 
    Run:
-     clojure -M:test:sew-host -m scripts.audit-parallel-safety [unit|scenario|parallel-test-runner|all]
+     clojure -M:test:host -m scripts.audit-parallel-safety [unit|scenario|parallel-test-runner|all]
 
    Defaults to `all`.  Exits 1 when any hard hazard is found in a lane without
    an exclusion, or when a scenario-group namespace is in the parallel-test-
@@ -35,7 +35,6 @@
    §1)."
   (:require [clojure.string :as str]
             [scripts.parallel-audit :as pa]
-            [scripts.run-sew-tests :as rst]
             [scripts.parallel-test-runner :as ptr]))
 
 (defn- print-report
@@ -90,13 +89,20 @@
                  (str exclusion-label " (required for fingerprint stability)."))
         {:hard-count (count hard-hits) :unexcluded []}))))
 
+(defn- rst-var
+  "A var of the optional `scripts.run-sew-tests` (published by the Sew package),
+   or nil when that tooling is not on the classpath."
+  [sym]
+  (try (some-> (requiring-resolve (symbol "scripts.run-sew-tests" (name sym))) deref)
+       (catch java.io.FileNotFoundException _ nil)))
+
 (defn- scenario-lane-check
   "In the parallel-test-runner lane, any namespace that is a scenario-group
    member (scripts.run-sew-tests scenario-test-namespaces) is validated
    sequential-only and must never run in a parallel pool — so it must be in the
    ptr exclusion set.  Returns the unexcluded scenario members (empty = ok)."
   [audits exclusion-set]
-  (let [scen (set rst/scenario-test-namespaces)
+  (let [scen (set (rst-var 'scenario-test-namespaces))
         in-scen (filter scen (mapv :namespace audits))
         unexcluded (remove exclusion-set in-scen)]
     (when (seq in-scen)
@@ -119,14 +125,14 @@
         mode-specs
         (case which
           "unit"
-          [["unit" rst/unit-test-namespaces
-            rst/parallel-excluded-namespaces
+          [["unit" (rst-var 'unit-test-namespaces)
+            (rst-var 'parallel-excluded-namespaces)
             "scripts.run-sew-tests/parallel-excluded-namespaces"
             true]]
 
           "scenario"
-          [["scenario" rst/scenario-test-namespaces
-            rst/parallel-excluded-namespaces
+          [["scenario" (rst-var 'scenario-test-namespaces)
+            (rst-var 'parallel-excluded-namespaces)
             "scripts.run-sew-tests/parallel-excluded-namespaces"
             false]]
 
@@ -137,12 +143,12 @@
             true]]
 
           "all"
-          [["unit" rst/unit-test-namespaces
-            rst/parallel-excluded-namespaces
+          [["unit" (rst-var 'unit-test-namespaces)
+            (rst-var 'parallel-excluded-namespaces)
             "scripts.run-sew-tests/parallel-excluded-namespaces"
             true]
-           ["scenario" rst/scenario-test-namespaces
-            rst/parallel-excluded-namespaces
+           ["scenario" (rst-var 'scenario-test-namespaces)
+            (rst-var 'parallel-excluded-namespaces)
             "scripts.run-sew-tests/parallel-excluded-namespaces"
             false]
            ["parallel-test-runner" ptr/parallel-runner-namespaces
@@ -153,6 +159,9 @@
           (do (println "Usage: -m scripts.audit-parallel-safety"
                        "[unit|scenario|parallel-test-runner|all]")
               (System/exit 1)))
+        mode-specs (filterv (fn [[label syms]]
+                              (or syms (do (println (str "  " label ": skipped (Sew test tooling not on the classpath)")) false)))
+                            mode-specs)
         summaries
         (mapv (fn [[label syms exclusion-set exclusion-label gating?]]
                 (let [audits (mapv pa/audit-one syms)

@@ -5,17 +5,11 @@
 #   ./scripts/test.sh            # run PRF-owned default targets
 #   ./scripts/test.sh unit       # Clojure unit tests only
 #   ./scripts/test.sh generators # Generator + equilibrium regression tests (pinned seeds)
-#   ./scripts/test.sh invariants # S01–S100 deterministic invariant scenarios only
 #   ./scripts/test.sh yield-provider-scenarios # Standalone yield-v1 file-backed scenarios
 #   ./scripts/test.sh yield-scenarios          # Compatibility alias: runs both yield path suites (deprecated)
 #   ./scripts/test.sh lint:cleanup          # Clean up lint warnings (interactive)
 #   ./scripts/test.sh contracts  # Cross-layer contract checks (proto/service/wire compatibility)
-#   ./scripts/test.sh suites     # fixture suite runner (all-invariants + equilibrium-validation + spe-validation + spe-regression)
-#   ./scripts/test.sh reference-validation  # public reference evidence harness (suites/reference-validation-v1)
 #   ./scripts/test.sh triage     # Failure triage grouped by purpose/threat-tag
-#   ./scripts/test.sh equivalence-new # New equivalence comparison stack (auth/race/escalation/accounting)
-#   ./scripts/test.sh monte-carlo # Representative Monte Carlo phase sweep (5 domains)
-#   ./scripts/test.sh long-horizon # Extended horizon scenarios (100/200/500/1000 epochs)
 #
 # Target-level parallelism (opt-in): set PARALLEL_TARGETS=1 to run the
 # independent targets in `all`/`ci` concurrently, each in its own isolated
@@ -48,7 +42,6 @@
 # Exit code: 0 = all passed, 1 = any failure.
 
 cd "$(dirname "$0")/.."
-source "$(dirname "$0")/monte_carlo.sh"
 
 MODE="${1:-all}"
 FAILURES=0
@@ -75,9 +68,6 @@ all_target_pairs() {
   # Keep this root matrix scoped to PRF-owned tests and published integration
   # surfaces, whose source and test paths are present in this checkout.
   ALL_TARGETS=(unit extension-packages contracts coverage triage)
-  if [ "$FAST_MODE" = false ]; then
-    ALL_TARGETS=(monte-carlo "${ALL_TARGETS[@]}")
-  fi
   ALL_TARGET_PAIRS=()
   local target
   for target in "${ALL_TARGETS[@]}"; do
@@ -312,7 +302,7 @@ run_targets_parallel() {
 run_unit() {
   require_clojure || return $?
   echo "Running unit tests (framework + PRF integration, parallel namespaces)..."
-  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:sew-host -m scripts.parallel-test-runner \
+  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:host -m scripts.parallel-test-runner \
     resolver-sim.core-tests \
     resolver-sim.commands.backstop-test \
     resolver-sim.protocol-alignment-test \
@@ -321,11 +311,8 @@ run_unit() {
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
     resolver-sim.sim.waterfall-test \
-    resolver-sim.io.scenario-fixture-parity-test \
     resolver-sim.contract-model.replay-batch-test \
     resolver-sim.contract-model.replay-batch-slash-domain-test \
-    resolver-sim.financial.pro-rata-characterization-test \
-    resolver-sim.validation.scenario-registry-test \
     resolver-sim.run.overview-test \
     resolver-sim.benchmark.packs.partial-fill.evidence-test \
     resolver-sim.benchmark.researcher-decision-v2-test \
@@ -357,7 +344,6 @@ run_unit() {
     resolver-sim.assurance.cancellation-gates-test \
     resolver-sim.assurance.deterministic-evidence-test \
     resolver-sim.assurance.consumer-enforcement-test \
-    resolver-sim.evidence.node-test \
     resolver-sim.evidence.attestation-dag-test \
     resolver-sim.economics.payoffs-test \
     resolver-sim.economics.with-bounty.stage-a-test \
@@ -372,7 +358,6 @@ run_unit() {
     resolver-sim.ordering.priority-test \
     resolver-sim.ordering.priority-composition-test \
     resolver-sim.evidence.chain-test \
-    resolver-sim.evidence.commitment-root-test \
     resolver-sim.evidence.finalization-test
   return $?
 }
@@ -386,7 +371,7 @@ run_extension_packages() {
 run_lab() {
   require_clojure || return $?
   echo "Running Assurance Lab tests (registry, validation, security, execution)..."
-  clojure -M:test:sew-host -e "
+  clojure -M:test:host -e "
 (require '[clojure.test]
          'resolver-sim.lab.registry-test
          'resolver-sim.lab.validation-test
@@ -444,126 +429,6 @@ run_framework() {
   return $?
 }
 
-run_sew() {
-  require_clojure || return $?
-  echo "Running Sew protocol unit tests..."
-  clojure -M:test:sew-host -e "
-(require 'resolver-sim.evidence.chain
-         '[clojure.test :as t]
-         'resolver-sim.core-tests
-         'resolver-sim.protocols.sew.replay-test
-         'resolver-sim.protocols.sew.forking-strategist-expectations-test
-         'resolver-sim.scenario.expectations-test
-         'resolver-sim.scenario.equilibrium-test
-         'resolver-sim.protocols.sew.phase-m-test
-         'resolver-sim.contract-model.replay-batch-slash-domain-test
-         'resolver-sim.protocols.sew.lifecycle-test
-         'resolver-sim.protocols.sew.resolution-test
-         'resolver-sim.protocols.sew.state-machine-test
-         'resolver-sim.protocols.sew.governance-test
-         'resolver-sim.protocols.sew.integration-test
-         'resolver-sim.protocols.sew.accounting-test
-         'resolver-sim.protocols.sew.governance-gates-test
-                'resolver-sim.protocols.sew.governance-identity-test
-         'resolver-sim.protocols.sew.governance-identity-test
-         'resolver-sim.protocols.sew.yield-reorg-race-test
-         'resolver-sim.protocols.sew.yield-solvency-test
-         'resolver-sim.protocols.sew.yield.failure-test
-         'resolver-sim.protocols.sew.yield.policy-test
-         'resolver-sim.protocols.sew.yield.finalize-parity-test
-         'resolver-sim.protocols.sew.resolver-yield-accrual-test
-         'resolver-sim.protocols.sew.invariant-registry-test
-         'resolver-sim.protocols.sew.invariant-runner-test
-         'resolver-sim.protocols.sew.dispute-capacity-test
-         'resolver-sim.protocols.sew.funds-ledger-projection-test
-         'resolver-sim.protocols.sew.snapshot-test
-         'resolver-sim.protocols.sew.snapshot-boundary-test
-         'resolver-sim.protocols.sew.claimable-classification-test
-         'resolver-sim.protocols.sew.replay-bridge-test
-         'resolver-sim.protocols.sew.replay-dedupe-policy-test
-         'resolver-sim.protocols.sew.replay-event-id-scenario-test
-         'resolver-sim.protocols.sew.replay-idempotency-test
-         'resolver-sim.protocols.sew.require-event-id-test
-         'resolver-sim.protocols.sew.temporal-boundary-test
-         'resolver-sim.protocols.sew.temporal-generator-test
-         'resolver-sim.protocols.sew.trace-export-idempotency-test
-         'resolver-sim.protocols.sew.authority-test
-         'resolver-sim.protocols.sew.idempotence-checklist-test
-         'resolver-sim.protocols.sew.invariants.solvency-test
-         'resolver-sim.protocols.sew.invariants.temporal-test
-         'resolver-sim.scenario.subgame-counterfactual-test
-         'resolver-sim.scenario.yield-expectations-test
-         'resolver-sim.scenario.yield-scenario-lint-test
-         'resolver-sim.scenario.report-test
-         'resolver-sim.scenario.runner-test
-         'resolver-sim.scenario.theory-test
-         'resolver-sim.scenario.golden-test
-         'resolver-sim.scenario.phase-3-spe-test
-         'resolver-sim.scenario.spe-fork-event-id-test
-         'resolver-sim.properties.invariants-test
-         'resolver-sim.definitions.registry-test
-         'resolver-sim.evidence.registry-test
-         'resolver-sim.evidence.qol-test)
-(binding [resolver-sim.evidence.chain/*allow-dirty* true]
-  (let [results (t/run-tests
-                'resolver-sim.core-tests
-                'resolver-sim.protocols.sew.replay-test
-                'resolver-sim.protocols.sew.forking-strategist-expectations-test
-                'resolver-sim.scenario.expectations-test
-                'resolver-sim.scenario.equilibrium-test
-                'resolver-sim.protocols.sew.phase-m-test
-                'resolver-sim.contract-model.replay-batch-slash-domain-test
-                'resolver-sim.protocols.sew.lifecycle-test
-                'resolver-sim.protocols.sew.resolution-test
-                'resolver-sim.protocols.sew.state-machine-test
-                'resolver-sim.protocols.sew.governance-test
-                'resolver-sim.protocols.sew.integration-test
-                'resolver-sim.protocols.sew.accounting-test
-                'resolver-sim.protocols.sew.governance-gates-test
-                'resolver-sim.protocols.sew.yield-reorg-race-test
-                'resolver-sim.protocols.sew.yield-solvency-test
-                'resolver-sim.protocols.sew.yield.failure-test
-                'resolver-sim.protocols.sew.yield.policy-test
-                'resolver-sim.protocols.sew.yield.finalize-parity-test
-                'resolver-sim.protocols.sew.resolver-yield-accrual-test
-                'resolver-sim.protocols.sew.invariant-registry-test
-                'resolver-sim.protocols.sew.invariant-runner-test
-                'resolver-sim.protocols.sew.dispute-capacity-test
-                'resolver-sim.protocols.sew.funds-ledger-projection-test
-                'resolver-sim.protocols.sew.snapshot-test
-                'resolver-sim.protocols.sew.snapshot-boundary-test
-                'resolver-sim.protocols.sew.claimable-classification-test
-                'resolver-sim.protocols.sew.replay-bridge-test
-                'resolver-sim.protocols.sew.replay-dedupe-policy-test
-                'resolver-sim.protocols.sew.replay-event-id-scenario-test
-                'resolver-sim.protocols.sew.replay-idempotency-test
-                'resolver-sim.protocols.sew.require-event-id-test
-                'resolver-sim.protocols.sew.temporal-boundary-test
-                'resolver-sim.protocols.sew.temporal-generator-test
-                'resolver-sim.protocols.sew.trace-export-idempotency-test
-                'resolver-sim.protocols.sew.authority-test
-                'resolver-sim.protocols.sew.idempotence-checklist-test
-                'resolver-sim.protocols.sew.invariants.solvency-test
-                'resolver-sim.protocols.sew.invariants.temporal-test
-                'resolver-sim.scenario.subgame-counterfactual-test
-                'resolver-sim.scenario.yield-expectations-test
-                'resolver-sim.scenario.yield-scenario-lint-test
-                'resolver-sim.scenario.report-test
-                'resolver-sim.scenario.runner-test
-                'resolver-sim.scenario.theory-test
-                'resolver-sim.scenario.golden-test
-                'resolver-sim.scenario.phase-3-spe-test
-                'resolver-sim.scenario.spe-fork-event-id-test
-                'resolver-sim.properties.invariants-test
-                'resolver-sim.definitions.registry-test
-                'resolver-sim.evidence.qol-test
-                'resolver-sim.evidence.registry-test)]
-              (when (pos? (+ (:error results) (:fail results)))
-                (System/exit 1))))"
-  local test_status=$?
-  [ "$test_status" -eq 0 ] || return "$test_status"
-  run_sew_extracted_package_tests
-}
 
 run_yield() {
   require_clojure || return $?
@@ -598,69 +463,13 @@ run_yield() {
   return $?
 }
 
-run_invariants() {
-  require_clojure || return $?
-  echo "Running deterministic invariant scenarios (S01–S100)..."
-  clojure -M:sew-host -e "
-(require 'resolver-sim.evidence.chain
-         '[resolver-sim.io.scenario-runner :as sr])
-(binding [resolver-sim.evidence.chain/*allow-dirty* true]
-  (sr/run-registry-suite-and-report))"
-  return $?
-}
 
-run_dispute_resolution() {
-  require_clojure || return $?
-  export CI_VALIDATION_RUN_ID="$RUN_ID"
-  export CI_VALIDATION_REQUIRED_SUITES="resolver-sim.protocols.sew.dispute-resolution-coverage-test"
-  echo "Running dispute resolution coverage scenarios (S-DR-* via test namespace)..."
-  PRF_ARTIFACT_DIR="$ARTIFACT_DIR" clojure -M:test:sew-host -e "
-(require 'resolver-sim.evidence.chain
-         '[resolver-sim.io.event-evidence :as evidence]
-         '[clojure.test :as t]
-         '[clojure.data.json :as json]
-         'resolver-sim.protocols.sew.dispute-resolution-coverage-test)
-(binding [resolver-sim.evidence.chain/*allow-dirty* true]
-  (let [results (t/run-tests 'resolver-sim.protocols.sew.dispute-resolution-coverage-test)
-        checks (+ (:pass results) (:fail results) (:error results))
-        failed (+ (:fail results) (:error results))
-        suite {:suite/id \"resolver-sim.protocols.sew.dispute-resolution-coverage-test\"
-               :run_id (System/getenv \"CI_VALIDATION_RUN_ID\")
-               :status (cond (zero? (:test results)) \"inconclusive\"
-                             (zero? checks) \"inconclusive\"
-                             (pos? failed) \"failed\"
-                             :else \"passed\")
-               :status_keys [] :error_keys (if (pos? failed) [\"test/failure\"] [])
-               :warning_keys [] :errors [] :warnings []
-               :metrics {:checks checks :passed (:pass results) :failed failed :warnings 0}}]
-    (let [input-dir (java.io.File. (str (System/getenv \"PRF_ARTIFACT_DIR\") \"/ci-validation-input\"))]
-      (.mkdirs input-dir)
-      (spit (java.io.File. input-dir \"suite-dispute-resolution-coverage-test.json\")
-            (json/write-str suite {:key-fn evidence/qualified-key})))
-    (when (or (zero? (:test results)) (zero? checks) (pos? failed))
-      (System/exit 1))))"
-  local dr_exit=$?
-  # Rebuild the required root only from this invocation's captured suite result.
-  python3 scripts/evidence/emit_validation_root.py \
-    --input-dir "$ARTIFACT_DIR/ci-validation-input" \
-    --output-dir "$ARTIFACT_DIR" \
-    --run-id "$CI_VALIDATION_RUN_ID" || return $?
-  # CI Gate: validate artifact registry
-  echo "Running CI gate validation..."
-  python3 scripts/validate/ci_gate_validation.py "$ARTIFACT_DIR/validation-root.json" \
-    --expected-run-id "$CI_VALIDATION_RUN_ID" || return $?
-
-  # CI Gate: coverage gates
-  python3 scripts/validate/coverage_gates.py --artifact-dir "$ARTIFACT_DIR" --max-unhit-transitions "$MAX_UNHIT_TRANSITIONS" || return $?
-
-  return $dr_exit
-}
 
 run_named_path_suite() {
   require_clojure || return $?
   local suite="$1"
   echo "Running registry-backed scenario path suite: $suite"
-  clojure -M:sew-host -e "
+  clojure -M:host -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.scenario-runner :as sr])
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
@@ -685,17 +494,14 @@ run_yield_scenarios() {
 run_generators() {
   require_clojure || return $?
   echo "Running generator regression tests (pinned seeds, parallel)..."
-  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:sew-host -m scripts.parallel-test-runner \
-    resolver-sim.generators.equilibrium-test \
-    resolver-sim.generators.fixtures-test \
-    resolver-sim.properties.invariants-test
+  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:host -m scripts.parallel-test-runner
   return $?
 }
 
 run_fast_smoke() {
   require_clojure || return $?
   echo "Running focused replay and accounting smoke tests..."
-  clojure -M:test:sew-host -e "
+  clojure -M:test:host -e "
 (require '[clojure.test :as t]
          'resolver-sim.yield.accrual-test
          'resolver-sim.contract-model.replay-simple-characterization-test
@@ -742,181 +548,10 @@ run_triage() {
   return $?
 }
 
-run_suites() {
-   require_clojure || return $?
-   local max_workers="${PARALLEL_WORKERS:-4}"
-   echo "Running all canonical fixture suites (parallel=${max_workers})..."
 
-   # Suite keyword list — must match :suites/* fixture file names
-   local suites=(
-     :suites/all-invariants
-     :suites/baseline-safety
-     :suites/equilibrium-validation
-     :suites/spe-validation
-     :suites/spe-regression
-     :suites/equivalence-auth-paths
-     :suites/equivalence-race-pairs
-     :suites/equivalence-escalation-boundaries
-     :suites/equivalence-accounting-min
-     :suites/equivalence-money-path-integrity
-     :suites/dr3-critical
-     :suites/governance-decay
-     :suites/same-block-ordering
-     :suites/timelock-regression
-     :suites/equivalence-economic-stress
-     :suites/forking-strategist
-   )
 
-   local suites_ran=${#suites[@]} suites_failed=0
-   PRF_PROTOCOL_ID=sew-v1 clojure -M:test:sew-host -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
 
-   echo ""
-   echo "=== Suite Run Complete ==="
-   echo "  suites: $suites_ran  failed: $suites_failed"
 
-   # Extract suite failures into risk digest format for test-summary.json visibility
-   python3 scripts/evidence/suite_failures_to_risk.py --artifact-dir "$ARTIFACT_DIR" --run-id "$RUN_ID"
-
-   return $suites_failed
-}
-
-run_routed_suites() {
-  require_clojure || return $?
-  local routed=$(python3 scripts/validate/route_suites.py)
-  if [ "$routed" = "none" ]; then
-    echo "No suites impacted by changes. Skipping."
-    return 0
-  fi
-
-  local suite_filter
-  if [ "$routed" = "all" ]; then
-    echo "Changes impact all suites. Running full suite."
-    suite_filter="[:suites/all-invariants :suites/equilibrium-validation :suites/spe-validation :suites/spe-regression]"
-  else
-    echo "Changes impact suites: $routed"
-    suite_filter="[$(echo $routed | sed 's/,/ /g')]"
-  fi
-
-  clojure -M:test:sew-host -e "
-(require '[resolver-sim.sim.fixtures :as f])
-(require '[resolver-sim.io.fixtures :as io-fix])
-(let [suites $suite_filter
-      verify-opts {:golden-verify-mode :replay-and-theory}
-      protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
-      results (map (fn [id] [id (io-fix/run-suite-from-key id :verify protocol verify-opts)]) suites)
-      any-fail (some (fn [[_ r]] (not (:ok? r))) results)]
-  (doseq [[suite-id result] results]
-    (f/emit-suite-result suite-id result)
-    (println (str suite-id " → " (if (:ok? result) "PASS" "FAIL")))
-    (when-not (:ok? result)
-      (doseq [r (:results result)]
-        (when (not= :pass (:outcome r))
-          (println (str "  FAIL: " (:trace-id r) " [" (:outcome r) "]")))))))
-  (when any-fail (System/exit 1)))"
-  return $?
-}
-
-run_reference_validation() {
-  require_clojure || return $?
-  echo "Running reference validation suite v1..."
-  make clean-reference-validation-v1 >/dev/null
-  make reference-validation-v1
-  make verify-reference-validation-v1
-  return $?
-}
-
-run_dr3_coverage() {
-  require_clojure || return $?
-  echo "Running DR3 critical suite + release-mapping drift checks..."
-
-  # 1) Run the dedicated DR3-critical suite.
-  local tmpfile=$(mktemp /tmp/dr3-coverage-XXXXXX.clj)
-  cat > "$tmpfile" << 'CLOJURE'
-(require '[resolver-sim.sim.fixtures :as f])
-(require '[resolver-sim.io.fixtures :as io-fix])
-(let [protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
-      r (io-fix/run-suite-from-key :suites/dr3-critical nil protocol {})]
-  (f/emit-suite-result :suites/dr3-critical r)
-  (println (str :suites/dr3-critical " → " (if (:ok? r) "PASS" "FAIL")))
-  (when-not (:ok? r)
-    (doseq [x (:results r)]
-      (when (not= :pass (:outcome x))
-        (println (str "  FAIL: " (:trace-id x) " [" (:outcome x) "]"))))
-    (System/exit 1)))
-CLOJURE
-  clojure -M:test:sew-host -i "$tmpfile"
-  local dr3_exit=$?
-  rm -f "$tmpfile"
-  if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
-
-  # 2) Verify DR3 release mapping file references valid traces and suite IDs.
-  local tmpfile=$(mktemp /tmp/dr3-coverage-XXXXXX.clj)
-  cat > "$tmpfile" << 'CLOJURE'
-(require '[clojure.edn :as edn]
-         '[clojure.java.io :as io])
-
-(let [m (edn/read-string (slurp "data/fixtures/protocol/dr3-release-modules.edn"))
-      traces (:dr3-critical-traces m)
-      suites (:dr3-critical-suites m)
-      missing-traces (->> traces
-                          (map name)
-                          (map #(str "data/fixtures/traces/" % ".trace.json"))
-                          (remove #(-> % io/file .exists))
-                          vec)
-      missing-suites (->> suites
-                          (map name)
-                          (map #(str "data/fixtures/suites/" % ".edn"))
-                          (remove #(-> % io/file .exists))
-                          vec)]
-  (when (seq missing-traces)
-    (println "Missing DR3 mapped traces:")
-    (doseq [p missing-traces] (println " -" p))
-    (System/exit 1))
-  (when (seq missing-suites)
-    (println "Missing DR3 mapped suites:")
-    (doseq [p missing-suites] (println " -" p))
-    (System/exit 1))
-  (println "DR3 mapping drift checks passed"))
-CLOJURE
-  clojure -M:test:sew-host -i "$tmpfile"
-  local dr3_exit=$?
-  rm -f "$tmpfile"
-  if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
-
-  return $?
-}
-
-run_equivalence_new() {
-  require_clojure || return $?
-  echo "Running new equivalence comparison suites (auth/race/escalation/accounting + money-path)..."
-  local tmpfile=$(mktemp /tmp/equiv-XXXXXX.clj)
-  cat > "$tmpfile" << 'CLOJURE'
-(require '[resolver-sim.sim.fixtures :as f])
-(require '[resolver-sim.io.fixtures :as io-fix])
-(let [suites [:suites/equivalence-auth-paths
-          :suites/equivalence-race-pairs
-          :suites/equivalence-escalation-boundaries
-          :suites/equivalence-accounting-min
-          :suites/equivalence-money-path-integrity]
-  protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
-  results (map (fn [id] [id (io-fix/run-suite-from-key id nil protocol {})]) suites)
-      any-fail (some (fn [[_ r]] (not (:ok? r))) results)]
-  (doseq [[suite-id result] results]
-    (f/emit-suite-result suite-id result)
-    (println (str suite-id " → " (if (:ok? result) "PASS" "FAIL")))
-    (when-not (:ok? result)
-      (doseq [r (:results result)]
-        (when (not= :pass (:outcome r))
-          (println (str "  FAIL: " (:trace-id r) " [" (:outcome r) "]")))))))
-  (when any-fail (System/exit 1)))
-CLOJURE
-  clojure -M:test:sew-host -i "$tmpfile"
-  local dr3_exit=$?
-  rm -f "$tmpfile"
-  if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
-
-  return $?
-}
 
 run_comparison_lint() {
   echo "Running comparison metadata lint..."
@@ -1047,17 +682,6 @@ write_provenance
 
 
 
-emit_claimable_classification() {
-  require_clojure || return 0
-  echo "Emitting claimable-classification v2..."
-  if [ "${CLAIMABLE_CLASSIFICATION_TAXONOMY_ONLY:-0}" = "1" ]; then
-    clojure -M:sew-host -m resolver-sim.io.claimable-classification-emitter \
-      "$CLAIMABLE_CLASSIFICATION_FILE" taxonomy-only
-  else
-    clojure -M:sew-host -m resolver-sim.io.claimable-classification-emitter \
-      "$CLAIMABLE_CLASSIFICATION_FILE" aggregated "$RUN_ID"
-  fi
-}
 
 run_outcome_classification_report() {
   echo ""
@@ -1130,15 +754,6 @@ case "$MODE" in
   framework)
     run_framework || FAILURES=$((FAILURES + 1))
     ;;
-  sew)
-    run_sew || FAILURES=$((FAILURES + 1))
-    ;;
-  invariants)
-    run_invariants || FAILURES=$((FAILURES + 1))
-    ;;
-  dispute-resolution)
-    run_dispute_resolution || FAILURES=$((FAILURES + 1))
-    ;;
   yield-provider-scenarios)
     run_yield_provider_scenarios || FAILURES=$((FAILURES + 1))
     ;;
@@ -1157,21 +772,6 @@ case "$MODE" in
   triage)
     run_target triage run_triage || FAILURES=$((FAILURES + 1))
     ;;
-  suites)
-    run_target suites run_suites || FAILURES=$((FAILURES + 1))
-    ;;
-  routed-suites)
-    run_target routed-suites run_routed_suites || FAILURES=$((FAILURES + 1))
-    ;;
-  reference-validation)
-    run_target reference-validation run_reference_validation || FAILURES=$((FAILURES + 1))
-    ;;
-  dr3-coverage)
-    run_target dr3-coverage run_dr3_coverage || FAILURES=$((FAILURES + 1))
-    ;;
-  equivalence-new)
-    run_target equivalence-new run_equivalence_new || FAILURES=$((FAILURES + 1))
-    ;;
   comparison-lint)
     run_target comparison-lint run_comparison_lint || FAILURES=$((FAILURES + 1))
     ;;
@@ -1179,12 +779,6 @@ case "$MODE" in
     run_target coverage run_coverage_gates || FAILURES=$((FAILURES + 1))
     ;;
 
-  monte-carlo)
-    run_target monte-carlo run_monte_carlo || FAILURES=$((FAILURES + 1))
-    ;;
-  long-horizon)
-    run_target long-horizon run_long_horizon || FAILURES=$((FAILURES + 1))
-    ;;
     all)
       : > "$ARTIFACT_DIR/.targets-${RUN_ID}.csv"
       echo "Starting full test suite..."
@@ -1195,8 +789,6 @@ case "$MODE" in
         # Strategy changes; the resolved target set does not.
         run_targets_parallel "${ALL_TARGET_PAIRS[@]}"
         FAILURES=$((FAILURES + $?))
-        echo ""
-        run_target reference-validation run_reference_validation || FAILURES=$((FAILURES + 1))
       else
         for pair in "${ALL_TARGET_PAIRS[@]}"; do
           target="${pair%%:*}"
@@ -1253,14 +845,10 @@ case "$MODE" in
 
       if [ "$PARALLEL_TARGETS" = "1" ]; then
         run_targets_parallel \
-          "monte-carlo:run_monte_carlo" \
           "unit:run_unit" \
           "extension-packages:run_extension_packages" \
-          "invariants:run_invariants" \
           "contracts:run_contracts"
         FAILURES=$((FAILURES + $?))
-        echo ""
-        run_target reference-validation run_reference_validation || FAILURES=$((FAILURES + 1))
       else
         run_target unit run_unit || FAILURES=$((FAILURES + 1))
         echo ""
@@ -1268,11 +856,6 @@ case "$MODE" in
         echo ""
         run_target contracts run_contracts || FAILURES=$((FAILURES + 1))
         echo ""
-        run_target invariants run_invariants || FAILURES=$((FAILURES + 1))
-        echo ""
-        run_target reference-validation run_reference_validation || FAILURES=$((FAILURES + 1))
-        echo ""
-        run_target monte-carlo run_monte_carlo || FAILURES=$((FAILURES + 1))
       fi
 
       echo ""
@@ -1294,7 +877,6 @@ case "$MODE" in
       echo "Starting SLOW test suite (long-running tests)..."
       echo "========================================"
 
-      run_target monte-carlo run_monte_carlo || FAILURES=$((FAILURES + 1))
       # Add other slow tests here as needed
 
       echo ""
@@ -1312,7 +894,7 @@ case "$MODE" in
       ;;
   *)
     echo "Unknown test mode: $MODE"
-    echo "Usage: $0 [unit|extension-packages|framework|sew|invariants|...|all]"
+    echo "Usage: $0 [unit|extension-packages|framework|contracts|triage|coverage|all]"
     exit 1
     ;;
 esac

@@ -29,7 +29,7 @@ run() {
 }
 
 if [ "$MODE" = "fast" ]; then
-  exec clojure -M:cli/sew backstop fast
+  exec clojure -M:cli:host backstop fast
 fi
 
 run "yield unit tests"   ./scripts/test.sh yield
@@ -38,7 +38,7 @@ run "yield scenarios"    ./scripts/test.sh yield-scenarios
 # Default gate: stdout-only CLI backstop (no canonical bundle)
 if [ "$MODE" = "default" ]; then
   echo "▶ backstop: CLI default gate (stdout only)"
-  clojure -M:cli/sew backstop || FAILED=$((FAILED + 1))
+  clojure -M:cli:host backstop || FAILED=$((FAILED + 1))
 fi
 
 # Full gate: authoritative canonical evidence run
@@ -47,7 +47,7 @@ if [ "$MODE" = "full" ]; then
 
   echo "▶ backstop: canonical invariants run"
   echo "  run-root: $RUN_ROOT"
-  if clojure -M:cli/sew invariants run --run-root "$RUN_ROOT"; then
+  if clojure -M:cli:host invariants run --run-root "$RUN_ROOT"; then
     echo "  ✓ invariants run completed"
   else
     echo "  ✗ invariants run failed"
@@ -55,7 +55,7 @@ if [ "$MODE" = "full" ]; then
   fi
 
   echo "▶ backstop: verify run"
-  if clojure -M:cli/sew verify-run --run-root "$RUN_ROOT"; then
+  if clojure -M:cli:host verify-run --run-root "$RUN_ROOT"; then
     echo "  ✓ verify-run passed"
   else
     echo "  ✗ verify-run failed"
@@ -63,7 +63,7 @@ if [ "$MODE" = "full" ]; then
   fi
 
   echo "▶ backstop: package assurance"
-  if clojure -M:cli/sew assure-package --run-root "$RUN_ROOT"; then
+  if clojure -M:cli:host assure-package --run-root "$RUN_ROOT"; then
     echo "  ✓ package assurance passed"
   else
     echo "  ✗ package assurance failed"

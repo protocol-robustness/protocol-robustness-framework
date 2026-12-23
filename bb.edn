@@ -31,9 +31,6 @@
   {:doc "Compatibility alias for profile boundary and load checking. Usage: bb profile:test <profile-name>"
    :task (apply shell "bb" "profile:check" *command-line-args*)}
 
-  sim:run {:doc "Run a simulation with EDN params"
-            :task (apply clojure {:dir "." :extra-deps {}} "-M:run" *command-line-args*)}
-
   public-claims:generate
   {:doc "Validate the public headline-claim registry and generate public copy."
    :task (shell "clojure" "-M" "-m" "scripts.generate-public-headline-claims")}
@@ -57,20 +54,6 @@ Example: bb cli scenario list --search yield"
  run:scenario:search
  {:doc "Find scenarios matching text and run each in an isolated run root."
   :task (apply clojure "-M:cli" "scenario" "run-search" *command-line-args*)}
-
- artifacts:refresh
-  {:doc "Refresh results/test-artifacts and golden reports by running all canonical fixture suites in :save mode.
-         Outputs new .report.edn files to data/fixtures/golden/ and emits test artifacts.
-         Clerk watches the fixture and artifact data directories for updates."
-   :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "suites")}
-
-  regenerate-goldens
-  {:doc "Regenerate golden report files (data/fixtures/golden/*.report.edn) by running all fixture suites in :save mode.
-         The golden reports are the pinned per-scenario replay outcomes that the report notebook loads.
-         Run this after fixing a failing scenario to update its golden artifact.
-         A running Clerk server watches the updated data directories.
-         See also: scripts/scenarios/regenerate_goldens.clj, deps.edn :regenerate-goldens alias."
-    :task (shell "scripts/with-test-artifact-lock.sh" "clojure" "-M:regenerate-goldens")}
 
   evidence:sign
   {:doc "Sign the focused or latest run manifest after ensuring artifact registry exists. Usage: bb evidence:sign <path-to-private-key>"
@@ -96,9 +79,6 @@ Example: bb cli scenario list --search yield"
          A running Clerk server watches the updated data directories."
    :task (clojure {:dir "."} "-M:generate-missing-traces")}
 
-  docs:scenarios {:doc "Regenerate S01–S23 table in docs/scenarios.md from doc-summaries.clj"
-                  :task (clojure {:dir "."} "-M:generate-scenario-docs")}
-
    test {:doc "Run PRF-owned validation targets (Sew tests are run from the Sew repository)."
          :task (shell "scripts/with-sdkman-java.sh"
                       "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "all")}
@@ -109,9 +89,9 @@ and fail on any that won't load. Catches silent source truncation where a file
 compiles standalone but is missing symbols referenced by consumers. Run before
 deploying notebooks so a corrupt repo never ships to the host.
 Usage: bb check:load [--roots src protocols_src]
-The classpath includes :sew-host: core commands and validation namespaces
-require the scenario runner, which is supplied by the Sew runner component."
-    :task (apply shell "clojure" "-M:check:sew-host" "-m" "scripts.check-load" *command-line-args*)}
+The classpath includes :host: core commands and validation namespaces
+that need a scenario runner require a host that supplies one."
+    :task (apply shell "clojure" "-M:check:host" "-m" "scripts.check-load" *command-line-args*)}
 
    check
    {:doc "Run all corruption guards (check:load + check:defs + check:ownership) in sequence."
@@ -131,12 +111,6 @@ check:ownership
   and any core→non-core requires as advisory.
    Usage: bb check:ownership --manifest PATH [--report|--rootzones]"
      :task (apply shell "clojure" "-M" "-m" "scripts.ownership-audit" *command-line-args*)}
-
-    check:corpus
-    {:doc "Run corpus-verification checks: validate corpus integrity, intent registry contracts, and aggregate invariants.
-         Reports any issues found without failing the run.
-         Usage: bb check:corpus"
-     :task (shell "clojure" "-M" "-m" "scripts.corpus-verification")}
 
     test:concurrent
    {:doc "Run canonical validation gate with a dedicated artifact dir. Can run alongside bb test, bb backstop, etc."
@@ -183,9 +157,8 @@ check:ownership
                     (when (pos? (+ fail error)) (System/exit 1)))")}
 
    test:evidence
-   {:doc "Run evidence-chain unit tests (node, chain, registry, attestation, integrity, qol) with noop capture"
+   {:doc "Run evidence-chain unit tests (chain, registry, attestation, integrity, qol) with noop capture"
     :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
-                 "resolver-sim.evidence.node-test"
                  "resolver-sim.evidence.chain-test"
                  "resolver-sim.evidence.registry-test"
                  "resolver-sim.evidence.qol-test"
@@ -197,8 +170,7 @@ check:ownership
                   "resolver-sim.evidence.attestation-adversarial-test"
                   "resolver-sim.evidence.attestation-policy-test"
                   "resolver-sim.evidence.timestamping-test"
-                  "resolver-sim.evidence.revocation-test"
-                   "resolver-sim.evidence.commitment-root-test")}
+                  "resolver-sim.evidence.revocation-test")}
 
    test:evidence-known-gaps
    {:doc "Run attestation known-gap characterisation tests (non-gating). These tests document
@@ -239,16 +211,14 @@ check:ownership
                    (clojure.test/run-tests (quote resolver-sim.benchmark.report-test))")}
 
    test:strategic-contract
-  {:doc "Run strategic partial-fill artifact, adapter, game-theory contract, and JSON/EDN fixture tests."
+  {:doc "Run strategic partial-fill artifact, adapter, and JSON/EDN fixture tests."
    :task (clojure {:dir "."} "-M:test" "-e"
                   "(require (quote resolver-sim.yield.strategic-partial-fill-test))
                    (require (quote resolver-sim.benchmark.strategic-property-results-test))
-                   (require (quote resolver-sim.benchmark.game-theory-validation-test))
                    (require (quote resolver-sim.validation.gate-test))
                    (let [summary (clojure.test/run-tests
                                   (quote resolver-sim.yield.strategic-partial-fill-test)
                                   (quote resolver-sim.benchmark.strategic-property-results-test)
-                                  (quote resolver-sim.benchmark.game-theory-validation-test)
                                   (quote resolver-sim.validation.gate-test))]
                      (when (or (pos? (:fail summary)) (pos? (:error summary)))
                        (System/exit 1)))")}
@@ -343,27 +313,6 @@ check:ownership
    :task (clojure {:dir "." :extra-deps {}}
                   "-M:test" "-m" "scripts.scenarios.generate-risk-projection")}
 
-  shadow:check
-  {:doc "Check simulation namespaces for Solidity shadow registry coverage. Flags unregistered namespaces."
-   :task (clojure {:dir "." :extra-deps {}}
-                  "-M"
-                  "-e" "(require (quote resolver-sim.definitions.solidity-shadow-registry))
-                        (let [unregistered (resolver-sim.definitions.solidity-shadow-registry/check-shadow-coverage)]
-                          (if (seq unregistered)
-                            (do (println \"Unregistered namespaces:\")
-                                (doseq [m unregistered]
-                                  (println \"  \" (:namespace m)))
-                                (println (str (count unregistered) \" unregistered namespace(s)\"))
-                                (System/exit 1))
-                            (println \"All simulation namespaces have shadow entries.\")))")}
-
-  shadow:report
-  {:doc "Print a human-readable summary of the Solidity shadow registry."
-   :task (clojure {:dir "." :extra-deps {}}
-                  "-M"
-                  "-e" "(require (quote resolver-sim.definitions.solidity-shadow-registry))
-                        (println (resolver-sim.definitions.solidity-shadow-registry/format-shadow-report))")}
-
   run:scenario:suites
   {:doc "Compatibility alias for suite:list."
    :task (run 'suite:list)}
@@ -380,41 +329,12 @@ check:ownership
   test:contracts {:doc "Run PRF-owned scenario and claim contract checks"
                   :task (shell "./scripts/test.sh contracts")}
 
-test:invariants {:doc "Run canonical deterministic invariant target (S01–S41)"
-                   :task (shell "./scripts/test.sh invariants")}
-
-   test:dispute-resolution {:doc "Run dispute resolution coverage scenarios (S-DR-*)"
-                            :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "dispute-resolution")}
-
-   test:suites {:doc "Run canonical fixture suites target (serial)"
-                :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "suites")}
-
-   test:reference-validation
-   {:doc "Run reference validation suite v1 (full run + verify)"
-    :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "reference-validation")}
-
-   test:suites:parallel
-   {:doc "Run canonical fixture suites in parallel (default 4 workers, set PARALLEL_WORKERS to tune)"
-    :task (shell "env" "PARALLEL_WORKERS=4" "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "suites")}
-
    test:fast
-   {:doc "Run core regression targets; excludes explicit slow targets such as monte-carlo and long-horizon"
+   {:doc "Run core regression targets; PRF-owned targets only"
     :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "fast")}
 
-   test:slow
-  {:doc "Run slow tests only (monte-carlo, long-horizon, etc.)"
-   :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "slow")}
-
-   test:dr3-coverage
-   {:doc "Run DR3 critical suite + release-mapping drift checks."
-    :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "dr3-coverage")}
-
-   test:long-horizon
-   {:doc "Run extended horizon scenarios (100/200/500/1000 epochs)."
-    :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "long-horizon")}
-
   test:ci
-  {:doc "CI-optimized test suite (fast tests + monte-carlo, < 2 minutes total)"
+  {:doc "CI-optimized test suite (PRF-owned fast tests)"
    :task (shell "scripts/with-test-artifact-lock.sh" "./scripts/test.sh" "ci")}
 
   test:ci:parallel
@@ -843,20 +763,15 @@ test:community {:doc "Run community participation tests"
          the authoritative definition in types.clj or the structural transition graph."
    :task (shell "bash" "scripts/validate/lint-terminal-states.sh")}
 
-  db:setup {:doc "Truncate XTDB and seed with sample telemetry"
-            :task (do
-                    (clojure "-M" "-e" "(require 'resolver-sim.db.store 'resolver-sim.db.xtdb) (resolver-sim.db.store/truncate! (resolver-sim.db.xtdb/->datasource))")
-                    (clojure "-M:telemetry-seed" "20"))}
-
-explorer:seed
+  explorer:seed
    {:doc "Reset and seed XTDB with the demonstrative XTDB Temporal Explorer dataset
          (execution + temporal + synthetic index-correction history).
          DESTRUCTIVE: requires PRF_EXPLORER_DEMO=1 and the local composed XTDB."
-    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:seed is destructive — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; clojure -M:sew-host:explorer-seed")}
+    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:seed is destructive — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; clojure -M:host:explorer-seed")}
 
   explorer:reset-seed
    {:doc "Truncate only the explorer sim_* tables (execution + temporal). DESTRUCTIVE."
-    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:reset-seed is destructive — set PRF_EXPLORER_DEMO=1 to confirm demo mode'; exit 1; }; clojure -M:sew-host:explorer-seed reset")}
+    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:reset-seed is destructive — set PRF_EXPLORER_DEMO=1 to confirm demo mode'; exit 1; }; clojure -M:host:explorer-seed reset")}
 
   explorer:demo
    {:doc "One-command XTDB Temporal Explorer demo: start XTDB, wait until healthy,
@@ -868,14 +783,14 @@ explorer:seed
          start XTDB, seed the explorer dataset, start Metabase (analytics profile),
          ensure admin setup + read-only XTDB datasource + collection + saved native-SQL
          questions + 4-tab dashboard, then print the dashboard URL. DESTRUCTIVE (reseeds XTDB)."
-    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:metabase reseeds XTDB — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && bb explorer:seed && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:sew-host:explorer-metabase")}
+    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:metabase reseeds XTDB — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && bb explorer:seed && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:host:explorer-metabase")}
 
   explorer:metabase:check
    {:doc "Read-only contract smoke: assert the provisioned External Explorer holds
          (datasource, collection, dashboard = 4 tabs / 17 cards, current=8 runs,
          history>=2 correction versions, as-known-then=WRONG-ROOT,
          best-known-now=correct-root)."
-    :task (shell "bash" "-c" "make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:sew-host:explorer-metabase check")}
+    :task (shell "bash" "-c" "make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:host:explorer-metabase check")}
 
   test:forensic-python {:doc "Run forensic Python unit tests (verify.py, preflight.py, etc.)"
                         :task (shell "python3" "-m" "pytest" "framework/test/forensic_python/" "-v")}
@@ -887,9 +802,6 @@ explorer:seed
   test:forensic-validate
   {:doc "Run force-authorisation lifecycle validation unit tests"
    :task (shell "python3" "-m" "pytest" "framework/test/forensic_python/test_validate.py" "-v")}
-
-  test:integration {:doc "Run DB integration tests"
-                    :task (clojure "-M:test" "-e" "(require 'clojure.test 'resolver-sim.db.telemetry-integration-test) (clojure.test/run-tests 'resolver-sim.db.telemetry-integration-test)")}
 
   xtdb:up {:doc "Start XTDB via Docker Compose"
            :task (shell "docker compose -f tooling/config/docker-compose.yaml up -d xtdb")}
@@ -1260,10 +1172,6 @@ Usage: bb forensic:mailbox:keygen --runner-id <id> --out <dir>"
   build:prf-runnable
   {:doc "Build prf-runnable.jar — runnable framework CLI distribution."
    :task (clojure "-T:build" "uberjar" ":variant" "prf-runnable")}
-
-  build:sew
-  {:doc "Build the Sew-enabled runnable distribution from the pinned :sew-host dependency closure."
-   :task (clojure "-T:build" "uberjar" ":variant" "sew")}
 
   build
   {:doc "Build the supported PRF library and runnable CLI distributions."

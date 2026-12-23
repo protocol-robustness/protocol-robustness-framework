@@ -1272,28 +1272,6 @@
    :command/positional-args {:min 0 :max 0}
    :command/description "Sync trace files from Clojure invariant scenario source."}
 
-  {:command/id :shadow-check
-   :command/path ["shadow" "check"]
-   :command/title "Check shadow registry"
-   :command/category :validation
-   :command/surface :bb
-   :command/jar-availability :none
-   :command/runtime :bb
-   :command/bb-task "shadow:check"
-   :command/positional-args {:min 0 :max 0}
-   :command/description "Check simulation namespaces for Solidity shadow registry coverage."}
-
-  {:command/id :shadow-report
-   :command/path ["shadow" "report"]
-   :command/title "Shadow registry report"
-   :command/category :validation
-   :command/surface :bb
-   :command/jar-availability :none
-   :command/runtime :bb
-   :command/bb-task "shadow:report"
-   :command/positional-args {:min 0 :max 0}
-   :command/description "Print a human-readable summary of the Solidity shadow registry."}
-
   {:command/id :monitor
    :command/path ["monitor"]
    :command/title "Start JMX monitor"
@@ -1351,30 +1329,6 @@
     :command/bb-task "test:yield-scenarios"
     :command/positional-args {:min 0 :max 0}
     :command/description "Run yield provider and Sew-yield integration JSON scenarios."}
-
-   {:command/id :test-dr3-coverage
-    :command/path ["test" "dr3-coverage"]
-    :command/title "Run DR3 critical suite"
-    :command/category :validation
-    :command/surface :bb
-    :command/backstop-tier :manual
-    :command/jar-availability :external
-    :command/runtime :bb
-    :command/bb-task "test:dr3-coverage"
-    :command/positional-args {:min 0 :max 0}
-    :command/description "Run DR3 critical suite + release-mapping drift checks."}
-
-   {:command/id :test-long-horizon
-    :command/path ["test" "long-horizon"]
-    :command/title "Run long horizon scenarios"
-    :command/category :validation
-    :command/surface :bb
-    :command/backstop-tier :manual
-    :command/jar-availability :external
-    :command/runtime :bb
-    :command/bb-task "test:long-horizon"
-    :command/positional-args {:min 0 :max 0}
-    :command/description "Run extended horizon scenarios (100/200/500/1000 epochs)."}
 
    {:command/id :notebook-focus
     :command/path ["notebook" "focus"]

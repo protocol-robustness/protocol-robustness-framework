@@ -1,6 +1,6 @@
 (ns resolver-sim.commands.scenario-runner-availability-test
   "P1-30 negative control: the canonical scenario runner is an optional component
-   (classpath alias :sew-host). Without it the ordinary scenario command must fail,
+   (classpath alias :host). Without it the ordinary scenario command must fail,
    with the cause named, and must never report a pass."
   (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.commands.scenario :as scenario-command]))

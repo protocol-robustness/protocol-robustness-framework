@@ -124,7 +124,7 @@ same operation ID, and idempotent replay; final payment remains exactly the
 Run the replay test with:
 
 ```sh
-clojure -M:sew-host:test -e '(require (quote clojure.test) (quote resolver-sim.protocols.research-withdrawal-test)) (clojure.test/run-tests (quote resolver-sim.protocols.research-withdrawal-test))'
+clojure -M:host:test -e '(require (quote clojure.test) (quote resolver-sim.protocols.research-withdrawal-test)) (clojure.test/run-tests (quote resolver-sim.protocols.research-withdrawal-test))'
 ```
 
 The saved evidence is local synthetic fixture evidence. The ordinary

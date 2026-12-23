@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+- **Sew no longer a dependency of PRF (Step 5).** PRF's `deps.edn` has no Sew
+  coordinates and no `prf-core` `72c4048f` override; the `:sew-host` alias is
+  retired. Use the neutral `:host` alias (adds the protocol and benchmark-data
+  paths only); Sew supplies its own launch from `prf-sew-model-extensions`.
+  `:cli/sew` is now `:cli:host`. The `:test` alias adds the `prf-force-authorisation`
+  and `prf-held-custody` extensions from prf-extensions.
+- Removed bb tasks and `scripts/test.sh` targets that ran Sew content (now in
+  `prf-sew-model-extensions`): `build:sew`, `shadow:check`, `shadow:report`,
+  `db:setup`, `test:integration`, `artifacts:refresh`, `test:invariants`,
+  `test:dispute-resolution`, `test:suites`, `test:suites:parallel`,
+  `test:reference-validation`, `test:slow`, `test:dr3-coverage`,
+  `test:long-horizon`, `sim:run`, `regenerate-goldens`, `check:corpus`,
+  `docs:scenarios`. Removed the `build.clj` `:sew` variant and their command
+  registry entries. `:cli/sew`, `:telemetry-seed`, `:regenerate-goldens`,
+  `:sync-trace-fixtures`, `:generate-scenario-docs` aliases are gone.
+- New host capability keys (resolved from `prf/host.edn`):
+  `:assurance/evidence-adapter-for`, `:scenario/resolve-path-run-request`. New
+  protocol capabilities (via `register-capability!`): `:analysis/scenario-extraction`
+  (`:replay-metrics-observed?`, `:mechanism-projection`, `:claimable-classification`)
+  and `:analysis/post-replay-invariants`. Scenario extraction, child-process
+  post-checks, witness building and scenario resolution use them instead of
+  naming Sew; a protocol that registers nothing gets neutral behaviour.
+- `resolver-sim.time.invariants` no longer defaults `:terminal-states` to Sew's;
+  callers must pass it (Sew's invariants already do).
+- `resolver-sim.io.diff-runner` is back in PRF (generic trace diffing).
+- Notebook host-load checks skip notebooks whose required libraries are not on
+  the classpath and name the missing libraries in the skip reason.
+- The explorer seed (`bb explorer:seed`) now writes `protocol_id` "explorer-seed"
+  instead of "sew-v1".
+- `scripts/checks/sew-reverse-deps.edn` is empty and the reverse-dependency
+  test is strict: no source may reference `protocols.sew` or `adapters.sew`.
+
 - Renamed the `deps.edn` launch alias `:with-sew` to `:sew-host`. It is only a
   dependency list of externally owned Sew packages; PRF has no host logic in it.
   Commands, scripts and bb tasks that passed `-M:with-sew` or `:test:with-sew`

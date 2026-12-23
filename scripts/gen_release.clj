@@ -6,7 +6,7 @@
    envelope whose own root is the one stable subject external reviewers verify.
 
    Deterministic: the same committed files produce the same release root.
-   Run: clojure -M:test:sew-host -i scripts/gen_release.clj"
+   Run: clojure -M:test:host -i scripts/gen_release.clj"
   (:require [resolver-sim.conformance.canonical :as canonical]
             [resolver-sim.conformance.registry :as registry]
             [resolver-sim.conformance.issue]

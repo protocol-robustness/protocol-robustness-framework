@@ -4,12 +4,13 @@
    Variants:
      :prf — strict framework profile/view library, with no executable entry point
      :prf-runnable — framework plus the unified CLI bootstrapper
-     :sew — Sew-enabled runnable distribution using the pinned :sew-host deps alias
 
    Usage:
      clojure -T:build uberjar :variant prf
      clojure -T:build uberjar :variant prf-runnable
-     clojure -T:build uberjar :variant sew"
+
+   Protocol-bundled distributions are built by the repository that owns the
+   protocol, against a pinned PRF revision."
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
             [clojure.java.shell :as shell]
@@ -49,9 +50,9 @@
                   (string? variant) (keyword variant)
                   (instance? clojure.lang.Symbol variant) (keyword (name variant))
                   :else (throw (ex-info "Unsupported variant type" {:variant variant})))
-        _ (when-not (#{:prf :prf-runnable :sew} variant)
+        _ (when-not (#{:prf :prf-runnable} variant)
             (throw (ex-info "Unknown JAR build variant"
-                            {:variant variant :supported [:prf :prf-runnable :sew]})))
+                            {:variant variant :supported [:prf :prf-runnable]})))
         is-prf (= variant :prf)
         main-cls (when-not is-prf (or main "resolver-sim.cli-bootstrap"))
         lib (symbol (str "resolver-sim/prf-runner-" (name variant)))
@@ -90,31 +91,22 @@
                            scicloj/tablecloth {:mvn/version "7.029.2"}}
                     :paths ["framework/src" "framework/packages/prf-execution/clj/src"
                             "yield_runtime_src" "pro-rata/contract-source" "framework/resources"]})
-        deps-path (when-not (= variant :sew)
-                    (str (System/getProperty "java.io.tmpdir")
-                         "/prf-build-deps-" (System/nanoTime) ".edn"))
-        _ (when deps-path (spit deps-path deps-str))
-        basis (if (= variant :sew)
-                (b/create-basis {:project "deps.edn" :aliases [:sew-host :with-concepts]})
-                (b/create-basis {:project deps-path}))
+        deps-path (str (System/getProperty "java.io.tmpdir")
+                       "/prf-build-deps-" (System/nanoTime) ".edn")
+        _ (spit deps-path deps-str)
+        basis (b/create-basis {:project deps-path})
         src-dirs (case variant
                    :prf [".profile-view/framework"]
                    :prf-runnable ["framework/src" "framework/packages/prf-execution/clj/src"
                                   "yield_runtime_src"
                                   "pro-rata/contract-source" "framework/resources"
-                                  "evaluation/scenarios"]
-                   :sew ["framework/src" "framework/packages/prf-execution/clj/src"
-                         "yield_runtime_src"
-                         "pro-rata/contract-source" "framework/resources"
-                         "evaluation/scenarios" "evaluation/benchmarks"
-                         "evaluation/suites" "protocols_src"])
+                                  "evaluation/scenarios"])
         class-dir (str (System/getProperty "java.io.tmpdir")
                        "/prf-build-" (System/nanoTime))
         jar-file (or output
                      (case variant
                        :prf "target/prf.jar"
-                       :prf-runnable "target/prf-runnable.jar"
-                       :sew "target/prf-runner-sew-0.1.0-uber.jar"))]
+                       :prf-runnable "target/prf-runnable.jar"))]
     (println "\n=== Build:" (name variant) "===")
     (printf "  Main class: %s\n" main-cls)
     (printf "  Source dirs: %s\n" (pr-str src-dirs))
@@ -129,8 +121,7 @@
         (b/copy-dir {:src-dirs [sd] :target-dir class-dir})))
     (doseq [extra-dir (case variant
                         :prf []
-                        :prf-runnable ["data" "config" "framework/resources/prf"]
-                        :sew ["data" "config" "framework/resources/prf"])]
+                        :prf-runnable ["data" "config" "framework/resources/prf"])]
       (when (.exists (java.io.File. extra-dir))
         (.mkdirs (java.io.File. class-dir extra-dir))
         (b/copy-dir {:src-dirs [extra-dir]

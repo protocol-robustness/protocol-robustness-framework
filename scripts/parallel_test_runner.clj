@@ -104,7 +104,6 @@
     resolver-sim.yield.pro-rata-propagation-properties-test
     resolver-sim.yield.strategic-partial-fill-test
     resolver-sim.benchmark.decision-subject-test
-    resolver-sim.benchmark.game-theory-validation-test
     resolver-sim.benchmark.packs.partial-fill.evidence-test
     resolver-sim.benchmark.researcher-decision-v2-test
     resolver-sim.benchmark.review-aggregate-check-test
@@ -130,17 +129,12 @@
     resolver-sim.evidence.attestation-registry-test
     resolver-sim.evidence.attestation-test
     resolver-sim.evidence.chain-test
-    resolver-sim.evidence.commitment-root-test
     resolver-sim.evidence.finalization-test
     resolver-sim.evidence.integrity-test
-    resolver-sim.evidence.node-test
     resolver-sim.evidence.qol-test
     resolver-sim.evidence.registry-test
     resolver-sim.evidence.revocation-test
     resolver-sim.evidence.timestamping-test
-    resolver-sim.financial.pro-rata-characterization-test
-    resolver-sim.generators.equilibrium-test
-    resolver-sim.generators.fixtures-test
     resolver-sim.grounded-amount-test
     resolver-sim.hash.algorithm-test
     resolver-sim.hash.attestor-hash-test
@@ -149,11 +143,9 @@
     resolver-sim.hash.framing-view-test
     resolver-sim.hash.sequence-test
     resolver-sim.hash.admission-profile-test
-    resolver-sim.io.scenario-fixture-parity-test
     resolver-sim.io.scenario-runner-test
     resolver-sim.ordering.priority-composition-test
     resolver-sim.ordering.priority-test
-    resolver-sim.properties.invariants-test
     resolver-sim.protocol-alignment-test
     resolver-sim.protocols.sew.dispute-resolution-coverage-test
     resolver-sim.protocols.sew.forking-strategist-expectations-test
@@ -165,7 +157,6 @@
     resolver-sim.protocols.sew.with-bounty-test
     resolver-sim.protocols.sew.with-bounty-contract-test
     resolver-sim.run.overview-test
-    resolver-sim.scenario.equilibrium-test
     resolver-sim.scenario.expectations-test
     resolver-sim.scenario.suites-test
     resolver-sim.sim.defection-test
@@ -174,7 +165,6 @@
     resolver-sim.sim.waterfall-test
     resolver-sim.time.context-test
     resolver-sim.time.model-test
-    resolver-sim.validation.scenario-registry-test
     resolver-sim.workflow-group-test])
 
 (defn- sew-scenario-test-namespaces

@@ -168,7 +168,7 @@ def run(cmd):
     return r.returncode, r.stdout, r.stderr
 
 clj_env = {**os.environ, "FUZZ_CASES_DIR": CASES_DIR, "FUZZ_MANIFEST": manifest_path}
-clj = subprocess.run(["clojure", "-M:test:sew-host", "-i", "scripts/fuzz_batch.clj"],
+clj = subprocess.run(["clojure", "-M:test:host", "-i", "scripts/fuzz_batch.clj"],
                      capture_output=True, text=True, timeout=300, env=clj_env)
 clj_results = {}
 for line in (clj.stdout or "").splitlines():

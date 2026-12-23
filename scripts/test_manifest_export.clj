@@ -3,7 +3,7 @@
    machine-readable ``_manifest.json`` JSON export consumed by
    scripts/evidence/consolidate_test_artifacts.py.
 
-   Run: clojure -M:test:sew-host -i scripts/test_manifest_export.clj"
+   Run: clojure -M:test:host -i scripts/test_manifest_export.clj"
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
             [scripts.artifact-scope :as scope]))

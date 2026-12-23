@@ -6,4 +6,4 @@ PRF_CLI_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 PRF_CLI_CALLER_DIR="$PWD"
 export PRF_CLI_CALLER_DIR
 cd -- "$PRF_CLI_ROOT"
-exec clojure -Srepro -M:sew-host -m resolver-sim.cli.main "$@"
+exec clojure -Srepro -M:host -m resolver-sim.cli.main "$@"

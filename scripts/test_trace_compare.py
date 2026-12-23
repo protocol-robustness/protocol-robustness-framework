@@ -94,7 +94,7 @@ class TraceCompareTests(unittest.TestCase):
             out = root / "comparison" / "baseline.json"
 
             def fake_cli(argv, *, cwd, check, capture_output, text):
-                self.assertIn("-M:sew-host:test", argv)
+                self.assertIn("-M:host:test", argv)
                 self.assertIn("resolver-sim.cli.main", argv)
                 self.assertIn("run-scenario", argv)
                 run_root = Path(argv[argv.index("--run-root") + 1])

@@ -77,7 +77,7 @@ if find "${ROOTS[@]}" -type f \
      \( -name '*.clj' -o -name '*.cljc' \) \
      -print 2>/dev/null |
    sort |
-   clojure -M:test:sew-host "$checker"
+   clojure -M:test:host "$checker"
 then
   echo "OK"
 else

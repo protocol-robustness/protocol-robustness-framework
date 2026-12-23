@@ -50,7 +50,7 @@ def main():
         + ((" :output-dir \"" + output_dir + "\"") if output_dir else "")
         + "} {}))))"
     )
-    cmd = ["clojure", "-M:sew-host", "-e", clojure_expr]
+    cmd = ["clojure", "-M:host", "-e", clojure_expr]
     result = subprocess.run(cmd, cwd=os.getcwd())
     exit_code = result.returncode
     dur_ms = int((time.time() - t0) * 1000)

@@ -26,7 +26,7 @@ clojure -T:build uberjar :variant prf
 java -cp target/prf.jar clojure.main -m resolver-sim.reference.bounded-transfer ...
 ```
 
-It does not use `:sew-host`, `protocols_src/`, Sew resources, claims, or
+It does not use `:host`, `protocols_src/`, Sew resources, claims, or
 policies. It writes temporary packages to `actual/`, verifies their integrity
 and semantic replay, then compares them with the committed canonical expected
 packages:

@@ -5,7 +5,7 @@
 
 (deftest public-claim-bindings-are-ci-valid
   (let [{:keys [exit out err]}
-        (shell/sh "clojure" "-M:sew-host" "-m" "scripts.validate-claim-bindings")
+        (shell/sh "clojure" "-M:host" "-m" "scripts.validate-claim-bindings")
         report (json/read-str (slurp "target/claim-binding-report.json"))]
     (is (zero? exit) (str out err))
     (is (= "passed" (get report "status")))

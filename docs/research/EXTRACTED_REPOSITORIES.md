@@ -329,3 +329,14 @@ profile for about 50 files (bb tasks, `scripts/`, CLI entry points, the
 `prf-core` `72c4048f` override), and 15 PRF sources still reference Sew namespaces
 (`scripts/checks/sew-reverse-deps.edn`). Removing the alias means moving or
 retiring each of those; it is a separate piece of work, not a test move.
+
+## Step 5: dependency direction (Sew depends on PRF)
+
+PRF's `deps.edn` carries no Sew coordinates, and its `:test` alias uses prf-core's
+own sources (prf-extensions packages exclude `prf-core`). Sew packages pin PRF and
+register host capabilities (`prf/host.edn`) and protocol capabilities
+(`:analysis/scenario-extraction`, `:analysis/post-replay-invariants`). Sew-dependent
+tests moved to `prf-sew-model-extensions/extensions/sew-integration-tests`; 30 of
+them are recorded in its `known-gaps.edn` as untriaged move regressions or
+environment needs. `deploy` baselines under `etc/deployments` reference the moved
+`solidity_shadow_registry.clj` path as frozen historical artifacts.
