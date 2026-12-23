@@ -73,13 +73,79 @@
   (let [r (verify/verify-repository (assoc-in (fx/repo {}) [:relationships :declared?] false))]
     (is (= #{:relationships} (failing-checks r)))))
 
-(deftest publication-history-fails-on-missing-report
-  (let [repo (assoc (fx/repo {})
-                    :publications [{:record/root "P" :artifact "x" :state :candidate
-                                    :report-root "missing" :decision-root "d"}]
-                    :gate-decisions {"d" {:permitted? true :report-root "missing"}})
-        r (verify/verify-repository repo)]
-    (is (= #{:publication-history} (failing-checks r)))))
+(defn- errors-of [report check-id]
+  (set (map :error (:errors (first (filter #(= check-id (:check %)) (:checks report)))))))
+
+;; One candidate publication by the gate over the fixture repository, with its
+;; decision and record. Its report is a prior report in :reports.
+(def ^:private published (fx/with-publication (fx/repo {})))
+
+(defn- publication-errors [repo]
+  (errors-of (verify/verify-repository repo) :publication-history))
+
+(deftest gate-published-record-verifies
+  (let [r (verify/verify-repository published)]
+    (is (:ok? r))
+    (is (empty? (errors-of r :publication-history)))))
+
+(deftest publication-record-with-changed-state-but-kept-root-fails
+  (let [repo (assoc-in published [:publications 0 :state] :claim)]
+    (is (= #{:publication-history} (failing-checks (verify/verify-repository repo))))
+    (is (contains? (publication-errors repo) :publication-record-root-mismatch))
+    (is (contains? (publication-errors repo) :publication-binding-mismatch))))
+
+(deftest publication-record-with-changed-artifact-but-kept-root-fails
+  (let [repo (assoc-in published [:publications 0 :artifact] "sha256:other")]
+    (is (= #{:publication-history} (failing-checks (verify/verify-repository repo))))
+    (is (contains? (publication-errors repo) :publication-record-root-mismatch))))
+
+(deftest publication-record-with-changed-root-only-fails
+  (let [repo (assoc-in published [:publications 0 :record/root] "sha256:bad")]
+    (is (= #{:publication-history} (failing-checks (verify/verify-repository repo))))
+    (is (= #{:publication-record-root-mismatch} (publication-errors repo)))))
+
+(deftest publication-with-decision-for-a-different-artifact-fails
+  (let [a (fx/artifact-from-run {:id :a :author "alice" :adapter-id :shared-funds
+                                 :scenario (fx/shared-capital-scenario) :state :candidate})
+        b (fx/artifact-from-run {:id :b :author "alice" :adapter-id :transfer
+                                 :scenario (fx/broken-transfer-scenario) :state :candidate})
+        base (fx/repo {:artifacts [a b]})
+        pub (fx/with-publication base {:artifact (:artifact/root b)
+                                       :qualification-label :candidate/not-qualified})
+        record (first (:publications pub))
+        repo (assoc pub :publications
+                    [(fx/rerooted-record record {:artifact (:artifact/root a)})])]
+    (is (true? (:decision/permitted? (first (vals (:gate-decisions pub))))))
+    (is (= #{:publication-binding-mismatch} (publication-errors repo)))))
+
+(deftest publication-whose-decision-content-does-not-match-its-key-fails
+  (let [k (ffirst (:gate-decisions published))
+        repo (assoc-in published [:gate-decisions k :requirements] [])]
+    (is (= #{:publication-decision-root-mismatch} (publication-errors repo)))))
+
+(deftest denied-decision-fails-the-publication
+  (let [denied (fx/with-publication (fx/repo {}) {:state :claim :label nil})]
+    (is (false? (:decision/permitted? (first (vals (:gate-decisions denied))))))
+    (is (contains? (publication-errors denied) :publication-decision-not-permitted))))
+
+(deftest publication-with-unknown-decision-root-fails
+  (let [record (first (:publications published))
+        repo (assoc published :publications
+                    [(fx/rerooted-record record {:decision-root "sha256:unknown"})])]
+    (is (= #{:publication-decision-missing} (publication-errors repo)))))
+
+(deftest publication-with-missing-report-fails
+  (let [repo (assoc published :reports #{})]
+    (is (= #{:publication-report-missing} (publication-errors repo)))))
+
+(deftest publication-whose-report-is-not-the-decided-report-fails
+  (let [record (first (:publications published))
+        other "sha256:other-report"
+        repo (-> published
+                 (assoc :reports #{(:report-root record) other})
+                 (assoc :publications
+                        [(fx/rerooted-record record {:report-root other})]))]
+    (is (= #{:publication-report-mismatch} (publication-errors repo)))))
 
 (deftest report-root-is-deterministic-and-content-sensitive
   (let [a (verify/verify-repository (fx/repo {}))
@@ -104,3 +170,18 @@
                                        (:checks (verify/verify-repository tampered)))))]
     (is (some #(= :summary-replay-mismatch (:error %)) errors))
     (is (not-any? #(= :artifact-root-mismatch (:error %)) errors))))
+
+(deftest malformed-signed-checkpoints-fail-the-checkpoint-check-without-throwing
+  (let [cps (fx/checkpoint-chain (fx/author-keypair) "sha256:manifest" "policy-root" 2
+                                 (fn [i] {:commitments {:length (str (inc i)) :head "c"}}))
+        r (verify/verify-repository (assoc (fx/repo {}) :checkpoints cps))]
+    (is (= #{:checkpoints} (failing-checks r)))
+    (is (contains? (errors-of r :checkpoints) :checkpoint-chain-invalid))
+    (is (false? (:ok? r)))))
+
+(deftest malformed-identity-type-is-a-failed-check-not-an-unhashable-report
+  (let [cp (first (:checkpoints (fx/repo {})))
+        r (verify/verify-repository
+           (assoc (fx/repo {}) :checkpoints [(assoc cp :repository/identity 1.5)]))]
+    (is (false? (:ok? r)))
+    (is (= #{:checkpoints} (failing-checks r)))))

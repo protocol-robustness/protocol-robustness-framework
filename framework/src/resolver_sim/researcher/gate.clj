@@ -23,7 +23,8 @@
 
    A nil state fails with the single requirement {:n 0 :reason :state-unlabelled}.
    A failed requirement is recorded and cannot be bypassed by relabelling."
-  (:require [resolver-sim.hash.canonical :as canonical]))
+  (:require [resolver-sim.hash.canonical :as canonical]
+            [resolver-sim.researcher.roots :as roots]))
 
 (def ^:private attestation-rank {:unattested 0 :signed 1 :signed+timestamped 2})
 
@@ -105,8 +106,7 @@
                   :decision/artifact (:artifact target)
                   :decision/report-root (:report/root report)
                   :requirements reqs}]
-    (assoc decision :decision/root
-           (canonical/domain-hash "PRF_RESEARCHER_GATE_DECISION_V1" decision))))
+    (assoc decision :decision/root (roots/gate-decision-root decision))))
 
 (defn publication-record
   "The publication record for a permitted decision, or nil when denied. The
@@ -117,5 +117,4 @@
                   :state (:decision/state decision)
                   :report-root (:report/root report)
                   :decision-root (:decision/root decision)}]
-      (assoc record :record/root
-             (canonical/domain-hash "PRF_RESEARCHER_PUBLICATION_RECORD_V1" record)))))
+      (assoc record :record/root (roots/publication-record-root record)))))

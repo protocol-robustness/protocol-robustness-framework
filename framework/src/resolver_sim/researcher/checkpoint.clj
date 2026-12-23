@@ -48,36 +48,86 @@
            :checkpoint/root root
            :signature (sed/ed25519-sign-bytes (signable-bytes root) private-key))))
 
-(defn- well-formed? [cp]
-  (and (map? cp)
-       (= body-fields (set (keys cp)))
-       (let [identity (:repository/identity cp)
-             seq-no (:checkpoint/seq cp)]
-         (and (string? identity) (re-matches #"[0-9a-f]{64}" identity)
-              (integer? seq-no) (not (neg? seq-no))
-              (if (zero? seq-no)
-                (nil? (:checkpoint/previous cp))
-                (string? (:checkpoint/previous cp)))
-              (string? (:checkpoint/manifest-root cp))
-              (string? (:checkpoint/policy-set-root cp))
-              (map? (:checkpoint/heads cp))
-              (map? (:checkpoint/lineage-heads cp))
-              (string? (:checkpoint/root cp))
-              (string? (:signature cp))))))
+(defn- nonneg-int? [x]
+  (and (integer? x) (not (neg? x))))
 
-(defn verify-checkpoint
-  "Verify one checkpoint from its own content and signature.
-   Returns {:ok? bool :errors [:malformed | :root-mismatch | :bad-signature]}."
+(defn- log-heads-ok?
+  "Every entry maps a keyword log to exactly {:length non-negative-integer :head string}."
+  [heads]
+  (and (map? heads)
+       (every? (fn [[log entry]]
+                 (and (keyword? log)
+                      (map? entry)
+                      (= #{:length :head} (set (keys entry)))
+                      (nonneg-int? (:length entry))
+                      (string? (:head entry))))
+               heads)))
+
+(defn- lineage-heads-ok?
+  "Every entry maps a keyword lineage identity to a string head."
+  [heads]
+  (and (map? heads)
+       (every? (fn [[lineage-id head]] (and (keyword? lineage-id) (string? head)))
+               heads)))
+
+(defn- malformed-detail
+  "The reasons `cp` has an unexpected shape, as {:field f :problem p} records.
+   Empty when the shape is as specified. Never throws, whatever `cp` is."
   [cp]
   (cond
-    (not (well-formed? cp)) {:ok? false :errors [:malformed]}
-    (not= (:checkpoint/root cp) (root-of-body (body-of cp)))
-    {:ok? false :errors [:root-mismatch]}
-    (not (sed/ed25519-verify-bytes (signable-bytes (:checkpoint/root cp))
-                                   (:signature cp)
-                                   (:repository/identity cp)))
-    {:ok? false :errors [:bad-signature]}
-    :else {:ok? true :errors []}))
+    (not (map? cp)) [{:field :checkpoint :problem :not-a-map}]
+    (not= body-fields (set (keys cp))) [{:field :checkpoint :problem :fields-invalid}]
+    :else
+    (let [identity (:repository/identity cp)
+          seq-no (:checkpoint/seq cp)
+          previous (:checkpoint/previous cp)]
+      (cond-> []
+        (not (and (string? identity) (re-matches #"[0-9a-f]{64}" identity)))
+        (conj {:field :repository/identity :problem :not-hex-public-key})
+
+        (not (nonneg-int? seq-no))
+        (conj {:field :checkpoint/seq :problem :not-non-negative-integer})
+
+        (not (or (nil? previous) (string? previous)))
+        (conj {:field :checkpoint/previous :problem :not-nil-or-string})
+
+        (and (nonneg-int? seq-no)
+             (if (zero? seq-no) (some? previous) (not (string? previous))))
+        (conj {:field :checkpoint/previous :problem :does-not-match-seq})
+
+        (not (string? (:checkpoint/manifest-root cp)))
+        (conj {:field :checkpoint/manifest-root :problem :not-string})
+
+        (not (string? (:checkpoint/policy-set-root cp)))
+        (conj {:field :checkpoint/policy-set-root :problem :not-string})
+
+        (not (log-heads-ok? (:checkpoint/heads cp)))
+        (conj {:field :checkpoint/heads :problem :not-log-head-map})
+
+        (not (lineage-heads-ok? (:checkpoint/lineage-heads cp)))
+        (conj {:field :checkpoint/lineage-heads :problem :not-lineage-head-map})
+
+        (not (string? (:checkpoint/root cp)))
+        (conj {:field :checkpoint/root :problem :not-string})
+
+        (not (string? (:signature cp)))
+        (conj {:field :signature :problem :not-string})))))
+
+(defn verify-checkpoint
+  "Verify one checkpoint from its own content and signature. Never throws.
+   Returns {:ok? bool :errors [:malformed | :root-mismatch | :bad-signature]}.
+   A :malformed result also carries :detail, the shape reasons."
+  [cp]
+  (let [detail (malformed-detail cp)]
+    (cond
+      (seq detail) {:ok? false :errors [:malformed] :detail detail}
+      (not= (:checkpoint/root cp) (root-of-body (body-of cp)))
+      {:ok? false :errors [:root-mismatch]}
+      (not (sed/ed25519-verify-bytes (signable-bytes (:checkpoint/root cp))
+                                     (:signature cp)
+                                     (:repository/identity cp)))
+      {:ok? false :errors [:bad-signature]}
+      :else {:ok? true :errors []})))
 
 ;; ── Head comparisons ────────────────────────────────────────────────────────
 
@@ -115,15 +165,21 @@
 ;; ── Chains ──────────────────────────────────────────────────────────────────
 
 (defn verify-chain
-  "Verify the checkpoints of ONE identity as a chain.
-   Errors: :chain-gap :chain-previous-mismatch :heads-regress
-           :lineage-head-without-supersession, plus any per-checkpoint error."
+  "Verify the checkpoints of ONE identity as a chain. Never throws.
+   Every checkpoint is verified first. If any is invalid the result is
+   {:ok? false :errors [:checkpoint-invalid] :invalid [{:checkpoint/seq s :errors [..]}]}
+   and no comparisons are made. Otherwise the errors are:
+   :chain-gap :chain-previous-mismatch :heads-regress
+   :lineage-head-without-supersession :chain-mixed-identities."
   [cps]
-  (let [per (map verify-checkpoint cps)
-        invalid (keep (fn [[cp r]] (when-not (:ok? r) {:checkpoint cp :errors (:errors r)}))
-                      (map vector cps per))]
+  (let [invalid (vec (keep (fn [cp]
+                             (let [r (verify-checkpoint cp)]
+                               (when-not (:ok? r)
+                                 {:checkpoint/seq (when (map? cp) (:checkpoint/seq cp))
+                                  :errors (:errors r)})))
+                           cps))]
     (if (seq invalid)
-      {:ok? false :errors (vec (distinct (mapcat :errors invalid))) :invalid (vec invalid)}
+      {:ok? false :errors [:checkpoint-invalid] :invalid invalid}
       (let [identities (set (map :repository/identity cps))
             sorted (sort-by :checkpoint/seq cps)
             errs

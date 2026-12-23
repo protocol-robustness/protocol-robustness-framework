@@ -118,3 +118,25 @@
       (is (= (get validation/profile-required-roles profile)
              (schema-profile-roles profile))
           (str "JSON Schema minima differ for profile " profile)))))
+
+(defn- researcher-policy-manifest []
+  (let [refs (definition/canonical-references
+              (conj (:manifest/refs (catalogue-body))
+                    (manifest-ref :researcher-policy :test/policy :test/policy.v1 root-b)))
+        body (assoc (catalogue-body) :manifest/refs refs)]
+    (assoc body :manifest/root (definition/manifest-root body))))
+
+(deftest extra-roles-are-accepted-for-one-call-only
+  (let [m (researcher-policy-manifest)
+        unsupported? (fn [result]
+                       (some #(= :manifest/reference-role-unsupported (:error %))
+                             (:errors result)))
+        ref (first (filter #(= :researcher-policy (:ref/role %)) (:manifest/refs m)))]
+    (is (unsupported? (validation/validate-sealed-manifest m)))
+    (is (unsupported? (validation/validate-manifest m)))
+    (is (unsupported? (validation/validate-manifest m {:extra-roles #{:other-role}})))
+    (is (unsupported? (validation/validate-sealed-manifest m {:extra-roles #{:other-role}})))
+    (is (:valid? (validation/validate-sealed-manifest m {:extra-roles #{:researcher-policy}})))
+    (is (not (unsupported? (validation/validate-manifest m {:extra-roles #{:researcher-policy}}))))
+    (is (seq (validation/reference-errors ref 0)))
+    (is (empty? (validation/reference-errors ref 0 #{:researcher-policy})))))

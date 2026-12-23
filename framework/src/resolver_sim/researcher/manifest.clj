@@ -7,13 +7,12 @@
    form of `policy-set-root` (the validator requires `sha256:<hex>`).
 
    Upstream dependency D1: `:researcher-policy` is not yet a registered
-   reference role in `resolver-sim.manifest.definition`. It is registered
-   locally, and only for the duration of this validation, below. No upstream
-   namespace is modified. The only role set the validator consults for a
-   reference is `definition/reference-roles`; `profile-required-roles` names
-   required roles of an existing profile and needs no change."
+   reference role in `resolver-sim.manifest.definition`. It is accepted
+   through the per-call `:extra-roles` option of the validator, so no global
+   role set is mutated and concurrent validations are unaffected. No upstream
+   namespace is modified. `profile-required-roles` names required roles of an
+   existing profile and needs no change."
   (:require [resolver-sim.hash.reference :as hash-ref]
-            [resolver-sim.manifest.definition :as definition]
             [resolver-sim.manifest.validation :as validation]
             [resolver-sim.researcher.policy-set :as policy-set]))
 
@@ -26,10 +25,9 @@
   (hash-ref/sha256-ref (policy-set/policy-set-root policy-set)))
 
 (defn- validate-with-researcher-role [manifest]
-  ;; D1: remove when :researcher-policy is registered in manifest.definition
-  (with-redefs [definition/reference-roles
-                (conj definition/reference-roles :researcher-policy)]
-    (validation/validate-sealed-manifest manifest)))
+  ;; D1: the role set is passed per call until :researcher-policy is registered
+  ;; in manifest.definition; remove the :extra-roles option then.
+  (validation/validate-sealed-manifest manifest {:extra-roles #{:researcher-policy}}))
 
 (defn verify-manifest
   "Verify a sealed research manifest against a policy set.

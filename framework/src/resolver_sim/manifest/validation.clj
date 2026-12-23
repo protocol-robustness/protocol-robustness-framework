@@ -19,39 +19,44 @@
   (or (namespaced-keyword? value)
       (and (string? value) (not-empty value))))
 
-(defn reference-errors [reference index]
-  (let [role (:ref/role reference)]
-    (cond-> []
-      (not (map? reference))
-      (conj {:error :manifest/reference-not-a-map :index index})
+(defn reference-errors
+  "Errors for one manifest reference. A role is supported when it is in
+   `definition/reference-roles` or in `extra-roles` (default none), the roles
+   accepted for this call only. Nothing global is consulted or changed."
+  ([reference index] (reference-errors reference index #{}))
+  ([reference index extra-roles]
+   (let [role (:ref/role reference)]
+     (cond-> []
+       (not (map? reference))
+       (conj {:error :manifest/reference-not-a-map :index index})
 
-      (and (map? reference) (not= definition/reference-fields (set (keys reference))))
-      (conj {:error :manifest/reference-fields-invalid :index index
-             :expected definition/reference-fields :actual (set (keys reference))})
+       (and (map? reference) (not= definition/reference-fields (set (keys reference))))
+       (conj {:error :manifest/reference-fields-invalid :index index
+              :expected definition/reference-fields :actual (set (keys reference))})
 
-      (and (map? reference) (not (contains? definition/reference-roles role)))
-      (conj {:error :manifest/reference-role-unsupported :index index :role role})
+       (and (map? reference)
+            (not (or (contains? definition/reference-roles role)
+                     (contains? extra-roles role))))
+       (conj {:error :manifest/reference-role-unsupported :index index :role role})
 
-      (and (map? reference) (not (namespaced-keyword? (:ref/id reference))))
-      (conj {:error :manifest/reference-id-invalid :index index :id (:ref/id reference)})
+       (and (map? reference) (not (namespaced-keyword? (:ref/id reference))))
+       (conj {:error :manifest/reference-id-invalid :index index :id (:ref/id reference)})
 
-      (and (map? reference) (not (valid-schema-id? (:ref/schema reference))))
-      (conj {:error :manifest/reference-schema-invalid :index index
-             :schema (:ref/schema reference)})
+       (and (map? reference) (not (valid-schema-id? (:ref/schema reference))))
+       (conj {:error :manifest/reference-schema-invalid :index index
+              :schema (:ref/schema reference)})
 
-      (and (map? reference) (not (hash-ref/valid-sha256-ref? (:ref/root reference))))
-      (conj {:error :manifest/reference-root-invalid :index index
-             :root (:ref/root reference)}))))
+       (and (map? reference) (not (hash-ref/valid-sha256-ref? (:ref/root reference))))
+       (conj {:error :manifest/reference-root-invalid :index index
+              :root (:ref/root reference)})))))
 
-(defn validate-manifest
-  "Validate a Manifest V1 definition. An absent root means it is a valid draft;
-   a supplied root must be well-formed and recompute exactly."
-  [manifest]
+(defn- validate-manifest*
+  [manifest extra-roles]
   (let [refs (:manifest/refs manifest)
         refs-vector? (vector? refs)
         refs (if refs-vector? refs [])
         ref-errors (vec (mapcat (fn [[index reference]]
-                                  (reference-errors reference index))
+                                  (reference-errors reference index extra-roles))
                                 (map-indexed vector refs)))
         ref-identities (mapv (juxt :ref/role :ref/id) (filter map? refs))
         duplicate-identities (->> ref-identities frequencies
@@ -130,11 +135,21 @@
      :root (when (empty? errors) (or root expected-root))
      :errors (vec errors)}))
 
+(defn validate-manifest
+  "Validate a Manifest V1 definition. An absent root means it is a valid draft;
+   a supplied root must be well-formed and recompute exactly.
+   `opts` may carry :extra-roles, reference roles accepted for this call only."
+  ([manifest] (validate-manifest manifest {}))
+  ([manifest {:keys [extra-roles] :or {extra-roles #{}}}]
+   (validate-manifest* manifest extra-roles)))
+
 (defn validate-sealed-manifest
-  "Validate a manifest and require its immutable root."
-  [manifest]
-  (let [result (validate-manifest manifest)
-        errors (cond-> (:errors result)
-                 (and (:valid? result) (not (:sealed? result)))
-                 (conj {:error :manifest/root-required}))]
-    (assoc result :valid? (empty? errors) :errors (vec errors))))
+  "Validate a manifest and require its immutable root. `opts` is as for
+   `validate-manifest`."
+  ([manifest] (validate-sealed-manifest manifest {}))
+  ([manifest opts]
+   (let [result (validate-manifest manifest opts)
+         errors (cond-> (:errors result)
+                  (and (:valid? result) (not (:sealed? result)))
+                  (conj {:error :manifest/root-required}))]
+     (assoc result :valid? (empty? errors) :errors (vec errors)))))

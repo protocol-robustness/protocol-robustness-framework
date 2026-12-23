@@ -14,8 +14,11 @@
             [resolver-sim.protocols.transfer :as transfer]
             [resolver-sim.researcher.checkpoint :as checkpoint]
             [resolver-sim.researcher.evidence :as evidence]
+            [resolver-sim.researcher.gate :as gate]
             [resolver-sim.researcher.manifest :as manifest]
             [resolver-sim.researcher.policy-set :as policy-set]
+            [resolver-sim.researcher.roots :as roots]
+            [resolver-sim.researcher.verify :as verify]
             [resolver-sim.scenario.simulate :as simulate]
             [resolver-sim.support.ed25519 :as ed25519]))
 
@@ -156,3 +159,52 @@
   []
   {:execution-status :completed :qualification :qualified :checks {}
    :persistence :persisted :attestation :signed})
+
+;; ── Publications ────────────────────────────────────────────────────────────
+
+(def publication-policy
+  "The gate policy under which the publication fixtures are decided."
+  (select-keys (policy-set/default-profile)
+               [:publication-policy :disclosure-policy :evidence-policy]))
+
+(defn- candidate-target [artifact]
+  {:artifact (:artifact/root artifact) :state :candidate
+   :label :candidate/unreplicated :disclosure {:class :public}
+   :output-class :primary-evidence :derived-from []})
+
+(defn record-of
+  "The publication record for `decision` over `report`, built exactly as
+   `gate/publication-record` builds it. The gate records only permitted
+   decisions; this is used for the denied ones."
+  [report decision]
+  (let [record {:artifact (:decision/artifact decision)
+                :state (:decision/state decision)
+                :report-root (:report/root report)
+                :decision-root (:decision/root decision)}]
+    (assoc record :record/root (roots/publication-record-root record))))
+
+(defn rerooted-record
+  "`record` with `changes` merged in and its root recomputed, so that only the
+   changed fields disagree with the decision, not the record root."
+  [record changes]
+  (let [r (merge (dissoc record :record/root) changes)]
+    (assoc r :record/root (roots/publication-record-root r))))
+
+(defn with-publication
+  "`repo` with one publication of its first artifact (or the artifact named by
+   the :artifact override). The report of `repo` as it stands becomes a prior
+   report (:reports). The gate decides over that report with the candidate
+   target merged with `target-overrides`, and the decision is recorded under
+   its root. The publication record is the gate's record when the decision
+   permits publication, and `record-of` the decision otherwise."
+  ([repo] (with-publication repo {}))
+  ([repo target-overrides]
+   (let [report (verify/verify-repository repo)
+         target (merge (candidate-target (first (:artifacts repo))) target-overrides)
+         decision (gate/evaluate-publication report target publication-policy)
+         record (or (gate/publication-record report decision)
+                    (record-of report decision))]
+     (assoc repo
+            :publications [record]
+            :reports #{(:report/root report)}
+            :gate-decisions {(:decision/root decision) decision}))))

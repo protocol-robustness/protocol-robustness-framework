@@ -26,7 +26,8 @@
             [resolver-sim.researcher.evidence :as evidence]
             [resolver-sim.researcher.manifest :as manifest]
             [resolver-sim.researcher.policy-set :as policy-set]
-            [resolver-sim.researcher.relations :as relations]))
+            [resolver-sim.researcher.relations :as relations]
+            [resolver-sim.researcher.roots :as roots]))
 
 (def report-schema "researcher-verification-report.v1")
 
@@ -99,16 +100,25 @@
     (check :artifact-replay (map :artifact/root replayable)
            (mapcat #(check-artifact adapters %) replayable))))
 
+(defn- report-field
+  "A checkpoint field in canonical-safe form for the report. Strings are kept;
+   anything else (possible only in a malformed checkpoint) is its printed form,
+   so that a malformed checkpoint cannot make the report unhashable."
+  [v]
+  (if (string? v) v (pr-str v)))
+
 (defn- check-checkpoints [{:keys [checkpoints]}]
   (let [by-identity (group-by :repository/identity checkpoints)
-        chain-errors (for [[identity cps] (sort-by key by-identity)
+        ;; sorted by printed form: identities of malformed checkpoints may not be comparable
+        chain-errors (for [[identity cps] (sort-by (comp pr-str key) by-identity)
                            :let [r (checkpoint/verify-chain cps)]
                            :when (not (:ok? r))]
-                       {:error :checkpoint-chain-invalid :identity identity
-                        :errors (:errors r)})
+                       {:error :checkpoint-chain-invalid :identity (report-field identity)
+                        :errors (vec (distinct (concat (:errors r)
+                                                       (mapcat :errors (:invalid r)))))})
         {:keys [conflicts]} (checkpoint/detect-conflicts checkpoints)
         conflict-errors (for [c conflicts] (assoc c :error :observed-conflict))]
-    (check :checkpoints (map :checkpoint/root checkpoints)
+    (check :checkpoints (map (comp report-field :checkpoint/root) checkpoints)
            (concat (when (empty? checkpoints) [{:error :no-checkpoints}])
                    chain-errors conflict-errors))))
 
@@ -117,25 +127,44 @@
          (when-not (true? (:declared? relationships))
            [{:error :relationships-undeclared}])))
 
+(defn- publication-errors
+  "Errors for one recorded publication. The record must recompute its own
+   root, cite a stored gate decision whose content and key agree and which
+   permitted this artifact and state, and cite a report that existed and that
+   the decision was made over."
+  [reports gate-decisions
+   {:keys [record/root artifact state report-root decision-root] :as record}]
+  (let [decision (get gate-decisions decision-root)
+        decision-ok-root? (and (some? decision)
+                               (= (roots/gate-decision-root decision) decision-root)
+                               (= (roots/gate-decision-root decision) (:decision/root decision)))]
+    (concat
+     (when-not (= root (roots/publication-record-root record))
+       [{:error :publication-record-root-mismatch :record root}])
+     (when-not (contains? reports report-root)
+       [{:error :publication-report-missing :record root}])
+     (cond
+       (nil? decision)
+       [{:error :publication-decision-missing :record root}]
+
+       (not decision-ok-root?)
+       [{:error :publication-decision-root-mismatch :record root}]
+
+       (not (true? (:decision/permitted? decision)))
+       [{:error :publication-decision-not-permitted :record root}]
+
+       (not (and (= artifact (:decision/artifact decision))
+                 (= state (:decision/state decision))))
+       [{:error :publication-binding-mismatch :record root}]
+
+       (not= report-root (:decision/report-root decision))
+       [{:error :publication-report-mismatch :record root}]
+
+       :else nil))))
+
 (defn- check-publication-history [{:keys [publications reports gate-decisions]}]
   (check :publication-history (map :record/root publications)
-         (for [{:keys [record/root report-root decision-root]} publications
-               :let [decision (get gate-decisions decision-root)]
-               error (concat
-                      (when-not (contains? reports report-root)
-                        [{:error :publication-report-missing :record root}])
-                      (cond
-                        (nil? decision)
-                        [{:error :publication-decision-missing :record root}]
-
-                        (not (true? (:permitted? decision)))
-                        [{:error :publication-decision-not-permitted :record root}]
-
-                        (not= report-root (:report-root decision))
-                        [{:error :publication-decision-report-mismatch :record root}]
-
-                        :else nil))]
-           error)))
+         (mapcat #(publication-errors reports gate-decisions %) publications)))
 
 (defn verify-repository
   "Verify a repository. `repo` is a map with :manifest :policy-set :pins
