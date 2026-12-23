@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Removed `resolver-sim.io.phase-z-persist` from PRF; the Sew model package owns
+  it (same namespace; `clojure -M:phase-z-persist` with `:with-sew` is unchanged).
+  The `:with-sew` pin for `prf-sew-protocol-model` is now `fc4b0308`.
+
 - Removed `resolver-sim.sew.kernel-bridge` and `resolver-sim.sew.phase-z-scenarios`
   from PRF; the Sew model package owns them (same namespace names under
   `:with-sew`). Multi-epoch kernel validation

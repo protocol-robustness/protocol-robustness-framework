@@ -107,7 +107,7 @@
                   :deps/root "extensions/sew-prf-runtime"}
                  org.protocol-robustness/prf-sew-protocol-model
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "dbb7c0cbc26f5ddb18cc40f83890dcced2dcbdc1"
+                  :git/sha "fc4b0308c77b0d58d8d9367ab29c3eb76a1f7d70"
                   :deps/root "packages/sew-protocol-model"}
                  org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
@@ -354,7 +354,7 @@
                   :deps/root "extensions/sew-prf-runtime"}
                  org.protocol-robustness/prf-sew-protocol-model
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"
-                  :git/sha "dbb7c0cbc26f5ddb18cc40f83890dcced2dcbdc1"
+                  :git/sha "fc4b0308c77b0d58d8d9367ab29c3eb76a1f7d70"
                   :deps/root "packages/sew-protocol-model"}
                  org.protocol-robustness/prf-sew-runner
                  {:git/url "https://github.com/Sew-Protocol/prf-sew-model-extensions.git"

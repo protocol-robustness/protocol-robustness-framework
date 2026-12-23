@@ -500,7 +500,6 @@
  "resolver-sim.io.monte-carlo-emitter" ("emit-mc-summary!")
  "resolver-sim.io.params" ("load-edn" "merge-defaults" "validate-and-merge" "validate-scenario")
  "resolver-sim.io.paths" ("artf-dir" "artifacts-registry" "artifacts-validation" "clj-ext" "completion" "edn-ext" "fixtures-dir" "golden-dir" "json-ext" "registry-file" "run-lock" "run-package-index" "run-state" "runs-root" "scenarios-edn-dir" "sensitivity-report" "traces-dir")
- "resolver-sim.io.phase-z-persist" ("-main" "persist-top-n!" "persist-top-percent!")
  "resolver-sim.io.reasoning-capsule" ("generate-capsule" "schema-version")
  "resolver-sim.io.reasoning-registry" ("classify-semantic-impact" "register-classifier!" "registry")
  "resolver-sim.io.resource-path" ("canonical-registry-path" "edn-read" "file-path" "file-prefix" "open-input-stream" "pack-registry-path" "path-exists?" "relative-to" "resolve-path" "resolve-path!" "resource-path" "resource-prefix" "slurp-path")
