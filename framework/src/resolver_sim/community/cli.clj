@@ -702,7 +702,7 @@
 (defn- print-help []
   (println "PRF Community CLI — External researcher participation")
   (println)
-  (println "Usage: clojure -M:sew-host -m resolver-sim.community.cli <command> [options]")
+  (println "Usage: clojure -M:host -m resolver-sim.community.cli <command> [options]")
   (println)
   (println "Commands:")
   (println "  task:list                              List community tasks")

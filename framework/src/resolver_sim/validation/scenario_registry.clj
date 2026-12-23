@@ -6,15 +6,14 @@
      `:invariant/validate-all-scenarios!` and `:invariant/scenario-type-registry`)
    - file-backed scenario suite registry (`resolver-sim.scenario.suites`)
 
-   The file-backed validation path intentionally reuses
-   `resolver-sim.io.scenario-runner/resolve-path-run-request` so registry
+   The file-backed validation path intentionally reuses the host-supplied
+   capability `:scenario/resolve-path-run-request` so registry
    validation exercises the same protocol inference, dispatcher selection,
    scenario-id checks, and metadata normalization used during actual scenario
    execution."
   (:require [clojure.string :as str]
             [resolver-sim.capability :as cap]
             [resolver-sim.io.resource-path :as rp]
-            [resolver-sim.io.scenario-runner :as sr]
             [resolver-sim.io.scenarios :as sc]
             [resolver-sim.protocols.registry :as preg]
             [resolver-sim.scenario.suites :as suites]))
@@ -109,9 +108,11 @@
                      :suite/protocol-id protocol-id
                      :scenario/path     path
                      :reason            :missing-scenario-file})))
-  (let [{request :scenario-run/request}
-        (sr/resolve-path-run-request [path] {:suite-id suite-key
-                                             :protocol protocol-id})
+  (let [resolve-request (cap/require-capability :scenario/resolve-path-run-request
+                                                "file-backed scenario registry validation")
+        {request :scenario-run/request}
+        (resolve-request [path] {:suite-id suite-key
+                                 :protocol protocol-id})
         entry                  (first (:entries request))
         explicit-scenario-id   (get-in entry [:scenario :scenario-id])
         expected-dispatcher-id (keyword "protocol" protocol-id)]

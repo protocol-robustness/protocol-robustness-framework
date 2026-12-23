@@ -6,7 +6,7 @@
 
    Reuses existing pure validators from:
      - resolver-sim.scenario.equilibrium
-     - resolver-sim.protocols.sew.equilibrium
+     - the protocol's `:analysis/mechanism-property-validators` capability
      - resolver-sim.sim.fixtures (run-suite, with resource: path support)"
 
   (:require [clojure.java.io :as io]
@@ -36,9 +36,9 @@
 ;; ── Equilibrium check catalog ───────────────────────────────────────────────
 
 (def mechanism-properties
-  "Available mechanism-property validators across generic and Sew-specific.
+  "Available mechanism-property validators across generic and protocol-specific.
    These are merged from resolver-sim.scenario.equilibrium/mechanism-validators
-   and resolver-sim.protocols.sew.equilibrium/mechanism-property-validators.
+   and the protocol's `:analysis/mechanism-property-validators` capability.
 
    Metadata fields:
      :catalogued?   — present in this catalogue (always true here).

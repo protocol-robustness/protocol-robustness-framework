@@ -159,7 +159,7 @@
     (is (= (:git/sha concepts-dep)
            (second (re-find #"(?s)org\.protocol-robustness/prf-concepts\s+\{.*?:git/sha \"([0-9a-f]{40})\""
                             build-source))))
-    (is (str/includes? build-source ":aliases [:sew-host :with-concepts]"))))
+    (is (not (str/includes? build-source ":sew")))))
 
 (defn- module-owners [contract]
   (into {'resolver-sim.accounting.reductions :accounting

@@ -29,7 +29,7 @@
 (def ^:private reconstruction-runner
   {:id "deployment-bound-forensic-v0"
    :action :reconstruct-forensic-view
-   :argv ["clojure" "-M:sew-host" "-m"
+   :argv ["clojure" "-M:host" "-m"
           "resolver-sim.evidence.deployment-bound"
           "<retained-bundle-dir>" "<new-forensic-output-dir>"]
    :input-profile profile

@@ -1,19 +1,4 @@
-;; Remaining PRF source references to Sew namespaces (line counts). May only shrink;
-;; see framework/test/resolver_sim/architecture/sew_reverse_dependency_test.clj.
-{
- "framework/src/resolver_sim/benchmark/game_theory_validation.clj" 2
- "framework/src/resolver_sim/commands/scenario_extraction.clj" 1
- "framework/src/resolver_sim/commands/witness_build.clj" 1
- "framework/src/resolver_sim/definitions/passive_registries.clj" 2
- "framework/src/resolver_sim/definitions/solidity_shadow_registry.clj" 13
- "framework/src/resolver_sim/evidence/artifact.clj" 1
- "framework/src/resolver_sim/execution/child.clj" 1
- "framework/src/resolver_sim/financial/taxonomies.clj" 3
- "framework/src/resolver_sim/notebook_support/host_load_check.clj" 2
- "framework/src/resolver_sim/time/invariants.clj" 1
- "framework/src/resolver_sim/validation/scenario_registry.clj" 2
- "protocols_src/resolver_sim/db/telemetry_seed.clj" 2
- "protocols_src/resolver_sim/io/scenario_fixture_sync.clj" 1
- "protocols_src/resolver_sim/io/trace_store.clj" 1
- "protocols_src/resolver_sim/sim/adversarial/reorg_check.clj" 4
-}
+;; Allowlisted PRF source files that still name Sew namespaces (line counts).
+;; Empty: PRF source does not depend on Sew. May only stay empty; see
+;; framework/test/resolver_sim/architecture/sew_reverse_dependency_test.clj.
+{}

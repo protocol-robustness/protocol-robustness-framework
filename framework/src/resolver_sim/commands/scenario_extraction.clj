@@ -93,12 +93,24 @@
                 (vals (or module-data {}))))
         (vals (or (:yield/risk world) {}))))
 
+(defn- extraction-capability
+  "The protocol's optional scenario-extraction projections (capability
+   `:analysis/scenario-extraction`): `:replay-metrics-observed?`,
+   `:mechanism-projection` and `:claimable-classification`. Empty when the
+   protocol declares none."
+  [protocol-id]
+  (or (when (string? protocol-id)
+        (protocol-registry/get-capability protocol-id :analysis/scenario-extraction))
+      {}))
+
 (defn metrics-summary [replay provenance]
   (let [metrics (:metrics replay {})
-        ;; The generic replay engine initializes Sew-oriented counters to
+        ;; The generic replay engine initializes escrow-oriented counters to
         ;; zero for every adapter. Those defaults are not observations for
-        ;; protocols that do not emit the corresponding metrics.
-        metrics (if (= "sew-v1" (:protocol/id replay)) metrics {})
+        ;; protocols that do not declare the corresponding metrics.
+        metrics (if (:replay-metrics-observed? (extraction-capability (:protocol/id replay)))
+                  metrics
+                  {})
         metric-names ["escrow-unrealized" "escrow-realized" "invariant-violations"
                       "attack-attempts" "claimable" "batch-conflicts"]
         projected (into {}
@@ -160,19 +172,11 @@
               "protocol_id" protocol-id
               "outcome" (or (:outcome replay) "unknown")
               "derived_from" provenance}]
-    (if (= "sew-v1" protocol-id)
+    (if-let [project (:mechanism-projection (extraction-capability protocol-id))]
       (merge base
-             {"summary_status" "protocol-projection"
-              "escrow" {"created" (count-action "create_escrow") "released" (count-action "release_escrow")
-                        "disputed" (count-action "raise_dispute")
-                        "finalized" (+ (count-action "release_escrow") (count-action "release_claimable") (count-action "finalize_claimable"))}
-              "dispute" {"raised" (count-action "raise_dispute") "resolved" (count-action "execute_resolution")
-                         "appealed" (count-action "escalate_dispute") "outcome" (:outcome replay)}
-              "slashing" {"attempts" (count-action "propose_fraud_slash") "executed" (count-action "execute_fraud_slash")
-                          "unmet_obligations" (metric metrics "unrealized" 0)}
-              "claimable" {"total_claimable" (metric metrics "claimable" 0) "stale_claimables" 0}
-              "temporal" {"steps" (count trace) "clock_mode" "discrete-step"
-                          "consistent" (every? #(or (:time %) (:block-time %)) trace)}})
+             {"summary_status" "protocol-projection"}
+             (project {:replay replay :trace trace :metrics metrics
+                       :count-action count-action :metric metric}))
       (merge base
              {"summary_status" "not-applicable"
               "action_counts" (into (sorted-map) (frequencies (map action-name trace)))
@@ -374,8 +378,8 @@
   (let [protocol-id (or (:protocol/id replay) "unknown")
         world (:world replay {})
         scenario-id (get-in replay [:source :scenario-id])]
-    (if (= "sew-v1" protocol-id)
-      (let [build-document (requiring-resolve 'resolver-sim.protocols.sew.claimable-classification/build-document)]
+    (if-let [build-document (:claimable-classification (extraction-capability protocol-id))]
+      (do
         (build-document
          :worlds [world]
          :contexts [{:world world :scenario-id scenario-id :outcome (:outcome replay)}]

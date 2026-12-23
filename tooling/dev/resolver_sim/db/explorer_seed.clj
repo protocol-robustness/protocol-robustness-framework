@@ -24,7 +24,7 @@
             [resolver-sim.db.temporal :as temporal]
             [resolver-sim.db.xtdb :as xtdb]
             [resolver-sim.io.paths :as paths]
-            [resolver-sim.protocols.sew :as sew]
+            [resolver-sim.protocols.protocol :as proto]
             [resolver-sim.run.package-index :as pi])
   (:import [java.nio.file Files]
            [java.nio.file.attribute FileAttribute]))
@@ -142,11 +142,17 @@
 ;; Temporal replays (constructed records, as the replay recorder would write)
 ;; ---------------------------------------------------------------------------
 
+(def ^:private seed-protocol
+  "Protocol stand-in for constructed temporal records: the seed carries no
+   protocol behaviour, only the identifier recorded with each run."
+  (reify proto/SimulationAdapter
+    (protocol-id [_] "explorer-seed")))
+
 (defn- seed-temporal-run!
   [ds run-id scenario-id outcome block-time steps invariants]
   (temporal/record-temporal-run!
    ds
-   {:run {:run-id run-id :batch-id :explorer-seed :protocol sew/protocol
+   {:run {:run-id run-id :batch-id :explorer-seed :protocol seed-protocol
           :suite-id :explorer :scenario-id scenario-id :seed 1 :git-sha "explorer-seed"
           :outcome outcome :block-time block-time}
     :steps steps

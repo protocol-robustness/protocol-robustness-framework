@@ -5,7 +5,7 @@
   (:gen-class))
 
 (defn -main
-  "Usage: clojure -M:sew-host -m resolver-sim.scripts.evidence-pack <pack|verify> <run-id-or-dir> [<out-dir>] [--tar]"
+  "Usage: clojure -M:host -m resolver-sim.scripts.evidence-pack <pack|verify> <run-id-or-dir> [<out-dir>] [--tar]"
   [& args]
   (let [[action & rest-args] args]
     (case action

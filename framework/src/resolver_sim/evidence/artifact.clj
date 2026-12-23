@@ -10,7 +10,7 @@
    core content addressing without coupling to a legacy domain namespace.
 
    BOUNDARY GUARD — This namespace MUST NOT import or depend on:
-     - resolver-sim.protocols.sew
+     - any protocol namespace (resolver-sim.protocols.*)
      - any form under protocols_src/
      - any extension namespace (prf.extensions.*)"
   (:require [clojure.edn :as edn]

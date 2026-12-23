@@ -1,12 +1,7 @@
 (ns resolver-sim.time.invariants
   "Cross-cutting temporal invariants for simulation traces/world transitions.
-   Protocol-specific defaults are loaded lazily so this namespace loads cleanly
-   in prf-only mode (without protocols_src on the classpath)."
+   Protocol-specific vocabulary (terminal states) is supplied by the caller."
   (:require [resolver-sim.time.context :as time-ctx]))
-
-(def ^:private sew-terminal-states
-  (delay (try @(requiring-resolve 'resolver-sim.protocols.sew.types/terminal-states)
-              (catch java.io.FileNotFoundException _ nil))))
 
 (defn non-decreasing-time?
   "Transition invariant: block-time must be monotonic non-decreasing."
@@ -33,12 +28,13 @@
 
 (defn no-action-after-finality?
   "Transition invariant: terminal escrow states must remain terminal and unchanged.
-   This is temporal framing over terminal-state irreversibility."
+   This is temporal framing over terminal-state irreversibility. `:terminal-states`
+   is the protocol's terminal-state set; with none supplied nothing is checked."
   [world-before world-after & {:keys [entities-before-fn state-after-fn terminal-states]
                                :or   {entities-before-fn (fn [w] (:escrow-transfers w {}))
                                       state-after-fn     (fn [w entity-id]
                                                            (get-in w [:escrow-transfers entity-id :escrow-state]))
-                                      terminal-states    @sew-terminal-states}}]
+                                      terminal-states    nil}}]
   (let [terminals terminal-states
         violations
         (for [[entity-id entity-before] (entities-before-fn world-before)

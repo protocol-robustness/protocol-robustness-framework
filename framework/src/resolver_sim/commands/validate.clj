@@ -26,7 +26,7 @@
     :argv ["clojure" "-M:lint/core"]
     :timeout-ms 900000}
    {:id :notebook-support
-    :argv ["clojure" "-M:sew-host" "-e"
+    :argv ["clojure" "-M:host" "-e"
            "(require 'resolver-sim.notebook-support.checks)"]
     :timeout-ms 120000}
    {:id :all-notebooks

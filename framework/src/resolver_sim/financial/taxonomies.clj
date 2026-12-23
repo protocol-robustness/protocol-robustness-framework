@@ -16,11 +16,8 @@
    **Solvency** — can the protocol prove, from verifiable state commitments,
    that assets are sufficient to meet obligations?
 
-   For protocol-specific classifiers that read world state to classify against
-   these taxonomies, see the Sew reference implementation:
-     resolver-sim.protocols.sew.financial.finality
-     resolver-sim.protocols.sew.financial.loss
-     resolver-sim.protocols.sew.financial.solvency"
+   Protocol-specific classifiers that read world state to classify against these
+   taxonomies belong with the protocol that owns that state."
 
   (:refer-clojure :exclude [phase]))
 

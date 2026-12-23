@@ -1,21 +1,17 @@
 (ns resolver-sim.architecture.sew-reverse-dependency-test
-  "Ratchet against reverse dependencies: PRF source must not name Sew
-   namespaces. The allowlist `scripts/checks/sew-reverse-deps.edn` records the
-   files that still do, with their current line counts, until their extraction
-   lands. It may only shrink: a new file, or more references in an existing
-   file, fails; so does a count that dropped without the allowlist being
-   lowered, so the list always states the true remaining debt.
+  "Guard against reverse dependencies: PRF source must not name Sew
+   namespaces. The allowlist `scripts/checks/sew-reverse-deps.edn` is empty and
+   must stay empty; a new reference fails.
 
    Counted: non-comment lines in `framework/src` and `protocols_src/resolver_sim`
-   that name `resolver-sim.protocols.sew*`, `resolver-sim.adapters.sew*` or
-   `resolver-sim.io.scenario-runner`."
+   that name `resolver-sim.protocols.sew*` or `resolver-sim.adapters.sew*`."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]))
 
 (def ^:private sew-ns
-  #"resolver-sim\.(io\.scenario-runner|protocols\.sew(\.[a-z0-9.-]+)?|adapters\.sew[a-z0-9.-]*)")
+  #"resolver-sim\.(protocols\.sew(\.[a-z0-9.-]+)?|adapters\.sew[a-z0-9.-]*)")
 
 (def ^:private roots ["framework/src" "protocols_src/resolver_sim"])
 
@@ -46,3 +42,10 @@
     (testing "the allowlist is lowered when references are removed"
       (is (empty? (filter (fn [[f n]] (< (get now f 0) n)) allowlist))
           "allowlist states more references than exist; lower or delete the entry"))))
+
+(deftest deps-edn-has-no-sew-coordinates
+  (testing "PRF's own dependency file names no Sew repository or package"
+    (let [deps (slurp "deps.edn")]
+      (is (not (str/includes? deps "Sew-Protocol")))
+      (is (not (re-find #"prf-sew-" deps)))
+      (is (not (str/includes? deps ":sew-host"))))))

@@ -7,6 +7,7 @@
   (:require [clojure.java.io :as io]
             [clojure.data.json :as json]
             [clojure.edn :as edn]
+            [resolver-sim.capability :as cap]
             [resolver-sim.evidence.chain :as chain]
             [resolver-sim.assurance.trust-sequence-definition :as tsd]
             [resolver-sim.assurance.procedure-execution-witness :as pew]
@@ -128,25 +129,24 @@
 
 (defn load-adapter
   "Load the evidence adapter for a protocol.
-   
-   The protocol descriptor selects the adapter. Returns the adapter map.
-   
-   Throws when the adapter namespace cannot be resolved — there is no
-   silent fallback for a configured trust sequence."
+
+   The host supplies the adapter resolver (capability
+   `:assurance/evidence-adapter-for`), which maps the protocol descriptor id to
+   the adapter map. Throws when the host supplies no resolver, or the resolver
+   has no adapter for the protocol -- there is no silent fallback for a
+   configured trust sequence."
   [protocol-id]
-  (let [adapter-sym (case protocol-id
-                      :protocol/sew
-                      'resolver-sim.protocols.sew.procedure-evidence/sew-evidence-adapter
-                      nil)]
-    (if (nil? adapter-sym)
-      (throw (ex-info "No evidence adapter registered for protocol"
-                      {:protocol/id protocol-id}))
-      (try
-        @(requiring-resolve adapter-sym)
-        (catch Exception e
-          (throw (ex-info "Failed to load evidence adapter"
-                          {:protocol/id protocol-id :adapter adapter-sym
-                           :error (.getMessage e)})))))))
+  (let [adapter-for (cap/require-capability :assurance/evidence-adapter-for
+                                            "trust-sequence witness building")
+        adapter (try
+                  (adapter-for protocol-id)
+                  (catch Exception e
+                    (throw (ex-info "Failed to load evidence adapter"
+                                    {:protocol/id protocol-id
+                                     :error (.getMessage e)}))))]
+    (or adapter
+        (throw (ex-info "No evidence adapter registered for protocol"
+                        {:protocol/id protocol-id})))))
 
 ;; ── Definition resolution ──────────────────────────────────────────────────
 

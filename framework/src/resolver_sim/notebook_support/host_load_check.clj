@@ -65,25 +65,24 @@
             (and (seq? form) (= 'ns (first form))) form
             :else (recur)))))))
 
-(defn- sew-dependent-notebook? [^java.io.File file]
-  (let [ns-form (namespace-form file)
-        sew-namespace? (fn [library]
-                         (let [library-name (str library)]
-                           (and (symbol? library)
-                                (or (= "resolver-sim.protocols.sew" library-name)
-                                    (str/starts-with? library-name
-                                                      "resolver-sim.protocols.sew.")))))
-        sew-dependent-support-namespaces #{'resolver-sim.io.scenario-fixture-sync}]
-    (boolean
-     (some (fn [clause]
-             (and (seq? clause)
-                  (= :require (first clause))
-                  (some (fn [libspec]
-                          (let [library (if (vector? libspec) (first libspec) libspec)]
-                            (or (sew-namespace? library)
-                                (contains? sew-dependent-support-namespaces library))))
-                        (rest clause))))
-           (drop 2 ns-form)))))
+(defn- library-available?
+  "True when `library` is already loaded or its source is on the classpath."
+  [library]
+  (let [path (-> (str library) (str/replace "-" "_") (str/replace "." "/"))]
+    (boolean (or (find-ns library)
+                 (io/resource (str path ".clj"))
+                 (io/resource (str path ".cljc"))))))
+
+(defn- unavailable-required-libraries
+  "Libraries the notebook requires that the current classpath cannot supply."
+  [^java.io.File file]
+  (let [ns-form (namespace-form file)]
+    (vec (for [clause (drop 2 ns-form)
+               :when (and (seq? clause) (= :require (first clause)))
+               libspec (rest clause)
+               :let [library (if (vector? libspec) (first libspec) libspec)]
+               :when (and (symbol? library) (not (library-available? library)))]
+           library))))
 
 (defn notebook-files []
   (let [registry (edn/read-string (slurp expected-files-path))
@@ -287,8 +286,11 @@
   (let [files (notebook-files)
         inventory (notebook-inventory-differences files)
         entries (mapv (fn [file]
-                        (let [skip-reason (when (sew-dependent-notebook? file)
-                                            "Requires Sew namespaces; omitted from PRF-only notebook loading")]
+                        (let [missing (unavailable-required-libraries file)
+                              skip-reason (when (seq missing)
+                                            (str "Requires namespaces not on this classpath ("
+                                                 (str/join ", " missing)
+                                                 "); omitted from host-independent notebook loading"))]
                           {:path (str (.relativize package-root (.toPath file)))
                            :file file
                            :namespace (read-ns-form file)

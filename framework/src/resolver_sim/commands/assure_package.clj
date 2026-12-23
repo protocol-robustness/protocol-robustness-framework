@@ -6,7 +6,7 @@
    not modify execution artifacts.  The result is written as a derived artifact
    that binds the completion hash.
 
-   Usage:  clojure -M:cli/sew assure-package --run-root DIR"
+   Usage:  clojure -M:cli:host assure-package --run-root DIR"
   (:require [clojure.java.io :as io]
             [clojure.data.json :as json]))
 

@@ -71,11 +71,12 @@
           result (binding [chain/*allow-dirty* (or (:allow-dirty? request) chain/*allow-dirty* false)
                            evidence-config/*artifact-dir* (.getPath artifact-dir)]
                    (run-replay))
-          post-check (when (and (= "sew-v1" protocol) (:world result))
+          post-check (when-let [check-all (and (:world result)
+                                               (protocols/get-capability
+                                                protocol :analysis/post-replay-invariants))]
                        (binding [chain/*allow-dirty* (or (:allow-dirty? request) chain/*allow-dirty* false)
                                  evidence-config/*artifact-dir* (.getPath artifact-dir)]
-                         (:results ((requiring-resolve 'resolver-sim.protocols.sew.invariants/check-all)
-                                    (:world result)))))
+                         (:results (check-all (:world result)))))
           summary {:execution/id execution-id
                    :scenario/id (or (:scenario/id scenario) (:scenario-id scenario) (:id scenario))
                    :protocol protocol
