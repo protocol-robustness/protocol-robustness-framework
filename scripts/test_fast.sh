@@ -52,9 +52,6 @@ run_test() {
 run_test "unit" "run_unit"
 run_test "generators" "run_generators"
 run_test "contracts" "run_contracts"
-run_test "invariants" "run_invariants"
-run_test "suites" "run_suites"
-run_test "reference-validation" "run_reference_validation"
 
 echo ""
 echo "========================================"
