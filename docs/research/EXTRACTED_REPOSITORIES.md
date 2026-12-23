@@ -307,3 +307,11 @@ package still pins `prf-core` `4c4b9ac4`, which `:sew-host` overrides to
 
 Not run: the full parallel suite, the Foundry suite, and the Sew repository's
 own tests against PRF HEAD.
+
+Update (model `e086a425`, held-admission wiring merged in `prf-sew-model-extensions`
+PR #9): the same three PRF replay test namespaces still give 29 tests, 103 pass,
+17 fail. The failures are the PRF-side Sew scenario tests building worlds
+without a rooted operation resolution; a pin move cannot fix them. These tests
+(`replay_batch_test`, `replay_temporal_test`, `replay_batch_appeal_test`) import
+Sew namespaces and belong with the Sew-inclusive suites that move to the Sew
+repository when `:sew-host` is removed.
