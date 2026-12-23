@@ -244,3 +244,24 @@ the command that needs it with `{:error/category :missing-capability ...}`; PRF
 remains usable for evidence verification and artifact inspection. A synthetic,
 test-only counter model (increment, decrement, reject below zero) is the
 permanent independence fixture. Pass 2 is owned by the extraction owner.
+
+### Pass 2 finding (2026-12-23): the host-supplied contract already exists
+
+PRF already has the explicit-capability seam; it was not used consistently:
+`proto/SimulationAdapter` (an adapter instance passed by the host),
+`replay/replay-events adapter scenario`, and the generic
+`scenario.runner/run-scenario` (takes `:replay-fn`). `protocols.dummy` is a
+no-op double. The remaining coupling is the call sites that bypass that seam by
+resolving the extracted `resolver-sim.io.scenario-runner` by name
+(`requiring-resolve` in `minimal_runner` and `scenario_orchestration`, static
+requires in `suite_list`, `invariants` and `scenario_registry`) and the
+deprecated bridges in `contract_model/replay.clj` that look up `"sew-v1"` in the
+protocol registry. A second abstraction is therefore not needed; those sites
+should take the adapter or `:replay-fn` explicitly and report
+`:missing-capability` when absent.
+
+The independence fixture is in place and runs under plain `:test` (no
+`:with-sew`): `framework/test/resolver_sim/protocols/counter_fixture.clj` (a
+counter with increment, decrement and a below-zero guard) and
+`counter_independence_test.clj` (pass, rejection, invariant halt, deterministic
+replay, and no Sew or runner namespace loaded by the generic path).
