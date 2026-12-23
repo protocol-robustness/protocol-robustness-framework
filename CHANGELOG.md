@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The Sew host capability map now ships with the Sew runner package
+  (`extensions/sew-runner/resources/prf/host.edn`, `prf-sew-model-extensions`
+  `a3d3b341`); PRF's `protocols_src/prf/host.edn` is removed. The capability
+  keys are unchanged, and `:with-sew` launches still resolve all six. Builds that
+  relied on PRF's own copy without the Sew runner on the classpath no longer
+  supply these capabilities.
+
 - Removed the Sew benchmark packs (`evaluation/benchmarks/packs/sew/`) from PRF;
   the Sew model package owns and ships them (`prf-sew-model-extensions`
   `dbb7c0cb`, resources). `scripts/benchmarks_validate.clj` now checks only the
