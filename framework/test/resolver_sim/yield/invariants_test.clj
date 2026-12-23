@@ -1,6 +1,9 @@
 (ns resolver-sim.yield.invariants-test
   (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.contract-model.replay :as replay]
+            [resolver-sim.contract-model.replay.execution :as execution]
+            [resolver-sim.protocols.protocol :as proto]
+            [resolver-sim.protocols.yield :as yp]
             [resolver-sim.io.scenarios :as io-sc]
             [resolver-sim.scenario.expectations :as expectations]
             [resolver-sim.scenario.normalize :as normalize]
@@ -147,3 +150,24 @@
                  :yield/risk {:m {:t {:liquidity-mode :shortfall}}}
                  :yield/market-state {:m {:t {:available-ratio 0.5}}}}]
       (is (inv/holds? :yield/shortfall-detected world)))))
+
+(deftest transition-invariant-is-reported-as-checked-and-a-regression-still-fails
+  (let [token "USDC"
+        before {:yield/indices {:aave-v3 {token 1.05}}}
+        up     {:yield/indices {:aave-v3 {token 1.06}}}
+        down   {:yield/indices {:aave-v3 {token 1.04}}}]
+    (testing "an evaluated transition reports the ids it checked"
+      (let [r (proto/check-invariants-transition yp/protocol before up)]
+        (is (:ok? r))
+        (is (= #{:yield/index-monotone} (:checked r)))))
+    (testing "a decreasing index still fails and is not derived as a pass"
+      (let [r (proto/check-invariants-transition yp/protocol before down)]
+        (is (not (:ok? r)))
+        (is (contains? (:violations r) :yield/index-monotone))))))
+
+(deftest derived-invariant-results-never-overwrite-a-recorded-failure
+  (let [trace [{:invariants-checked #{:yield/index-monotone :yield/status-fsm}}]]
+    (is (= {:yield/index-monotone :fail :yield/status-fsm :pass}
+           (:invariant-results
+            (execution/with-derived-invariant-results
+              {:invariant-results {:yield/index-monotone :fail}} trace))))))

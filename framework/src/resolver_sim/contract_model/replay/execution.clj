@@ -668,7 +668,7 @@
 ;;                            evidence; true only on positive evidence.
 ;; ---------------------------------------------------------------------------
 
-(defn- with-derived-invariant-results
+(defn with-derived-invariant-results
   "Metrics accumulation records only :fail. Add :pass for every invariant id an
    adapter reported as checked (optional :checked key of its invariant results)
    that never failed during the run."

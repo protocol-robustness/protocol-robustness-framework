@@ -245,6 +245,10 @@
   (check-invariants-transition [_ world-before world-after]
     (let [results (yield-trans/check-all-transitions world-before world-after)]
       {:ok? (every? :holds? (vals results))
+       ;; Ids evaluated on this transition. Replay records a per-invariant
+       ;; :pass only for ids an adapter reports as checked; a transition
+       ;; invariant cannot be re-derived from the final world.
+       :checked (set (keys results))
        :violations (into {}
                          (keep (fn [[k r]] (when-not (:holds? r) {k r}))
                                results))}))

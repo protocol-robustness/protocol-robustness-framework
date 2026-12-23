@@ -80,7 +80,10 @@
        :scenario-id scenario-id
        :events-processed (count trace)
        :trace trace
-       :metrics metrics
+       ;; Same derivation as the generic loop: an invariant an adapter reported
+       ;; as checked, and that never failed, is recorded as :pass. Without it a
+       ;; transition invariant has no per-invariant result and is :not-evaluated.
+       :metrics (execution/with-derived-invariant-results metrics trace)
        :execution {:mode :yield-sequential}
        :protocol protocol
        :world world}

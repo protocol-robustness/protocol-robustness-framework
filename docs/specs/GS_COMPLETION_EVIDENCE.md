@@ -37,10 +37,22 @@ contract-model or economics test directories; 152).
 - `research_withdrawal_test`: 59 failures and 9 errors at baseline; 22 failures
   and 9 errors now. The remainder need `resolver_sim/io/scenario_runner.clj`,
   which is absent at baseline too.
-- **`yield/invariants_test`: 1 failure at baseline, 10 now.** Introduced by the
-  GS-00 foundation remediation commit (`zzmptqok`) and unchanged since; see
-  `GS00_SIMULATOR_EXTRACTION_INVENTORY.md` R8. Not caused by this work, not
-  repaired by it.
+- **`yield/invariants_test`: 1 failure at baseline, 10 after GS-00 remediation
+  (`zzmptqok`), 1 after repair.** The 9 added failures were one cause: the legacy
+  yield replay loop recorded no per-invariant result, so the transition invariant
+  `:yield/index-monotone` was `:not-evaluated` under strict qualification. Repaired
+  without relaxing strictness: the yield adapter's transition check now reports
+  the ids it evaluated (`:checked`), and `replay.yield/run-yield-loop` derives
+  per-invariant results through `execution/with-derived-invariant-results`, the
+  same derivation as the generic loop. A recorded failure is never overwritten
+  (tests: `transition-invariant-is-reported-as-checked-and-a-regression-still-fails`,
+  `derived-invariant-results-never-overwrite-a-recorded-failure`). The remaining
+  failure (`y03-replay-passes-invariant-expectations`) is the baseline one and is a
+  scenario expectation mismatch, not an invariant: terminal position status
+  `:active` against expected `:unwinding`, `:yield/position-deferred` 0 against
+  5500, and the metric `:yield/loss-reason` absent. It is open and unrelated to
+  invariant evaluation. Yield-referencing namespaces (12) show no other change
+  against the same run without the repair.
 
 ## 2. Simulator decoupling (logical)
 
