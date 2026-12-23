@@ -54,6 +54,7 @@ bin/prf research assign --input assignment-spec.edn --output assignment.edn
 bin/prf research run --input execution-context.edn --output execution.edn
 bin/prf research submit --input submission.edn
 bin/prf research verify --input verification-context.edn
+bin/prf research availability --input availability.edn [--output out.edn] [--format edn|text]
 bin/prf research reproduce --input reproduction.edn
 bin/prf research diff --input comparison.edn
 bin/prf research compare --input comparison.edn
@@ -69,6 +70,17 @@ take `--input`. `research compare` is an alias for the differential analysis
 also exposed as `research diff`. `submit` admits a research execution artifact.
 The reward commands check eligibility, create a proposal, and create an
 obligation, respectively. Reward approval does not authorize or record payment.
+`research availability` (first pass of
+`docs/specs/PRF_RESEARCH_ARTIFACT_AVAILABILITY_AND_INCENTIVISED_CONTRIBUTION_V1.md`;
+status: implemented and unit-tested, not independently qualified) reads a
+`research-availability-input.v1` file and prints a rooted
+`research-availability-assessment.v1`: per-requirement and overall
+satisfied/unmet/unknown/conflict at an effective time or half-open window using
+only evidence admitted by the cutoff, with late and excluded evidence retained
+and RCC status reported separately. It exits 0 only when satisfied (and RCC
+complete when supplied), 1 for a valid unsatisfied assessment (still written),
+2 for invalid input. It performs no reward or payment action; reward
+recognition and comparative reporting for the other examples are later passes.
 `research export` packages the selected file and RO-Crate metadata; it does not
 verify the artifact or discover related evidence automatically.
 

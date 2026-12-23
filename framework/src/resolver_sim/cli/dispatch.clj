@@ -123,6 +123,7 @@
    :research-verify 'resolver-sim.commands.research/verify
    :research-combine 'resolver-sim.commands.research/combine
    :research-complete 'resolver-sim.commands.research/complete
+   :research-availability 'resolver-sim.commands.research/availability
    :research-reproduce 'resolver-sim.commands.research/reproduce
    :research-diff 'resolver-sim.commands.research/diff
    :research-inspect 'resolver-sim.commands.research/inspect
@@ -167,7 +168,7 @@
   ;; closure in scripts/build.clj.
   #{:backstop :backstop-fast :check-ownership :commands-validate :fmt-check
     :dx-inspect :forensic-reproduce :forensic-run :forensic-validate :forensic-verify
-    :research-verify :research-combine :research-complete
+    :research-verify :research-combine :research-complete :research-availability
     :execution-checkpoint-create :execution-checkpoint-verify :execution-checkpoint-compare
     :execution-recover
     :execution-recovery-verify :execution-resume

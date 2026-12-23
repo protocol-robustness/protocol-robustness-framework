@@ -9,6 +9,7 @@
             [resolver-sim.benchmark.research-completion :as completion]
             [resolver-sim.benchmark.research-analysis-comparison :as analysis-comparison]
             [resolver-sim.benchmark.researcher-reward :as reward]
+            [resolver-sim.research.availability :as availability-model]
             [resolver-sim.composition.semantic :as composition]
             [resolver-sim.commands.boundary :as boundary]
             [resolver-sim.hash.reference :as hash-ref]))
@@ -152,6 +153,44 @@
 (defn diff [opts]
   (invoke opts (fn [{:keys [left right]}] (workflow/differential left right))
           #(true? (or (:claimable? %) (:comparison/claimable? %))) false))
+
+(defn- emit-text! [path text]
+  (if path
+    (spit path text)
+    (print text))
+  (flush))
+
+(defn availability
+  "Evaluate artifact availability from a research-availability-input.v1 EDN file.
+   Exit 0 only when the assessment is complete; 1 for a valid non-satisfied
+   assessment (still written); 2 for unreadable or invalid input or bad options."
+  [opts]
+  (let [format (or (:format opts) "edn")]
+    (if-not (contains? #{"edn" "text"} format)
+      (do (println "--format must be edn or text")
+          {:exit-code 2})
+      (let [{:keys [input error]} (try {:input (boundary/read-edn (:input opts))}
+                                       (catch Exception e {:error (.getMessage e)}))]
+        (if error
+          (do (println error) {:exit-code 2})
+          (let [validation (availability-model/validate-input input)]
+            (if-not (:ok? validation)
+              (do (println (str "invalid research availability input: "
+                                (pr-str (:errors validation))))
+                  {:exit-code 2})
+              (try
+                (let [assessment (availability-model/assess input)
+                      text (if (= "text" format)
+                             (availability-model/render-text assessment)
+                             (with-out-str (pprint/pprint assessment)))]
+                  (emit-text! (:output opts) text)
+                  {:exit-code (if (and (= :satisfied (:status assessment))
+                                       (:complete? assessment))
+                                0 1)
+                   :result assessment})
+                (catch Exception e
+                  (println (.getMessage e))
+                  {:exit-code 1})))))))))
 
 (defn inspect [opts]
   (invoke opts (fn [context]
