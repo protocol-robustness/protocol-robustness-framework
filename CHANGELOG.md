@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Removed `resolver-sim.sew.kernel-bridge` and `resolver-sim.sew.phase-z-scenarios`
+  from PRF; the Sew model package owns them (same namespace names under
+  `:with-sew`). Multi-epoch kernel validation
+  (`:kernel-validation-sample-size`) now resolves the host capability
+  `:kernel/run-validation` instead of requiring the Sew namespace; without a host
+  that supplies it, kernel validation reports an exception result as before.
+
 - Removed `resolver-sim.protocols.sew.replay-extension`,
   `resolver-sim.sew.adversarial-search` and the
   `resolver-sim.protocols.sew.prf-snapshot-fixtures` test helper from PRF; the

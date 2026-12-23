@@ -24,7 +24,7 @@
      the Sew replay kernel to check protocol-param self-consistency."
   (:require [resolver-sim.sim.batch         :as batch]
             [resolver-sim.sim.shared-batch         :as shared-batch]
-            [resolver-sim.sew.kernel-bridge        :as kernel-bridge]
+            [resolver-sim.capability               :as capability]
             [resolver-sim.sim.reputation           :as rep]
             [resolver-sim.sim.trial-router         :as router]
             [resolver-sim.sim.trajectory           :as trajectory]
@@ -201,7 +201,8 @@
          kernel-validation
          (when (pos? kv-samples)
            (try
-             (let [kv-result (kernel-bridge/run-kernel-validation decayed-params kv-samples rng-kv)
+             (let [kv-result ((capability/require-capability :kernel/run-validation "kernel validation")
+                            decayed-params kv-samples rng-kv)
                    pass-rate (:pass-rate kv-result 0.0)]
                (if (and (pos? kv-min-pass-rate) (< pass-rate kv-min-pass-rate))
                  (assoc kv-result

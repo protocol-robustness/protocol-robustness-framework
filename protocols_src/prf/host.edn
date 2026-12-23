@@ -7,4 +7,5 @@
  :scenario/suite-summaries          resolver-sim.io.scenario-runner/known-suite-summaries
  :invariant/run-registry-suite      resolver-sim.io.scenario-runner/run-registry-suite-and-report
  :invariant/validate-all-scenarios! resolver-sim.protocols.sew.invariant-scenarios/validate-all-scenarios!
- :invariant/scenario-type-registry  resolver-sim.protocols.sew.invariant-scenarios/scenario-type-registry}
+ :invariant/scenario-type-registry  resolver-sim.protocols.sew.invariant-scenarios/scenario-type-registry
+ :kernel/run-validation             resolver-sim.sew.kernel-bridge/run-kernel-validation}
