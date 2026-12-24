@@ -876,7 +876,9 @@
                                                :halt-reason (:halt-reason replay-result)
                                                :events-processed (:events-processed replay-result)
                                                :invariant-results inv-results})))]
-    (merge entry
+    ;; The row is hashed per execution (chunk results) before evidence-level
+    ;; normalisation, so it must already carry portable values, not world fns.
+    (merge (normalize-runtime-values entry)
            {:file path
             :scenario/id (or public-id (:scenario-id entry) (:scenario-id scenario))
             ;; This is the portable protocol representation exposed to

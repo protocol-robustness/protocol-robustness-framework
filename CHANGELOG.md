@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Benchmark execution rows are normalised to portable values before the per-execution
+  chunk result root is computed. Previously a replay result whose world held yield
+  module functions made the coordinated runner fail with "Value is outside the
+  canonical type domain". Evidence content is unchanged (it was already normalised
+  at the evidence level).
+
 - **Sew no longer a dependency of PRF (Step 5).** PRF's `deps.edn` has no Sew
   coordinates and no `prf-core` `72c4048f` override; the `:sew-host` alias is
   retired. Use the neutral `:host` alias (adds the protocol and benchmark-data
