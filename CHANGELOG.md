@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `scenario compare --json` now keeps namespaces in JSON keys: `execution/status`,
+  `observed/equal?` and `hypothesis/verdict` instead of `status` (colliding with the
+  error `status`), `equal?` and `verdict`. Previously `execution/status` and `status`
+  produced the same key, so the error status was lost. Consumers reading the old
+  `equal?`/`verdict` keys must update.
+
 - New resource-only package `packages/benchmark-data` (`:deps/root`) exposes PRF's
   `evaluation/` and `data/` directories on a consumer's classpath (resource names
   relative to those directories, e.g. `benchmarks/packs/prf-core/...`,

@@ -306,6 +306,7 @@ run_unit() {
     resolver-sim.core-tests \
     resolver-sim.commands.backstop-test \
     resolver-sim.commands.forensic-command-test \
+    resolver-sim.commands.scenario-compare-json-test \
     resolver-sim.protocol-alignment-test \
     resolver-sim.scenario.expectations-test \
     resolver-sim.sim.multi-epoch-test \

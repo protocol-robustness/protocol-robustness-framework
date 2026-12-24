@@ -54,7 +54,11 @@
 
 (defn- emit-json! [stdout value]
   (binding [*out* stdout]
-    (println (json/write-str value :indent true))))
+    (println (json/write-str value
+                             :indent true
+                             ;; Keep namespaces: :execution/status and :status must not
+                             ;; collapse into one "status" key.
+                             :key-fn (fn [k] (if (keyword? k) (subs (str k) 1) (str k)))))))
 
 (defn compare-scenarios
   [{:keys [out json? cmd/args comparison-mode mode]}]
