@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New resource-only package `packages/benchmark-data` (`:deps/root`) exposes PRF's
+  `evaluation/` and `data/` directories on a consumer's classpath (resource names
+  relative to those directories, e.g. `benchmarks/packs/prf-core/...`,
+  `scenarios/edn/...`, `params/...`), so applications need no PRF checkout in the
+  working directory. No data moved.
+
 - Benchmark execution rows are normalised to portable values before the per-execution
   chunk result root is computed. Previously a replay result whose world held yield
   module functions made the coordinated runner fail with "Value is outside the
