@@ -511,8 +511,8 @@
                    {:adapter-id :prf/deployment-bound-gate-e
                     :adapter-version 1
                     :nodes nodes
-                    :artifact-roots (vec (sort (into (mapv (comp artifact-ref val) artifact-hashes)
-                                                     (map #(get-in % [:extensions :forensic/subject :subject/root]) derived-nodes))))
+                    :artifact-roots (vec (sort (distinct (into (mapv (comp artifact-ref val) artifact-hashes)
+                                                                (map #(get-in % [:extensions :forensic/subject :subject/root]) derived-nodes)))))
                     :profile {:forensic-profile/requirements []}})
                   :graph)]
     {:nodes nodes :graph graph
