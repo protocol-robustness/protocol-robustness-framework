@@ -102,7 +102,7 @@
           (doseq [line (line-seq reader)] (println line)))))))
 
 (defn notebook-report-valid?
-  "True when every expected notebook is discovered and either loaded or explicitly skipped as Sew-dependent."
+  "True when every expected notebook is discovered and either loaded or explicitly skipped because required namespaces are not on the classpath."
   [report]
   (let [rows (:namespaces report)
         expected (:expectedCount report)
@@ -127,7 +127,7 @@
                    (or (= "passed" (:status row))
                        (and (= "skipped" (:status row))
                             (string? (:skip-reason row))
-                            (re-find #"(?i)sew" (:skip-reason row)))))
+                            (re-find #"(?i)^Requires namespaces not on this classpath" (:skip-reason row)))))
                  rows))))
 
 (defn- latest-notebook-report-file []

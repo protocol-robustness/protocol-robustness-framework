@@ -43,12 +43,12 @@
     (is (not (sut/notebook-report-valid?
               (report {:namespaces [{:status "passed"} {:status "failed"}]}))))))
 
-(deftest notebook-validation-allows-only-explicit-sew-skips
+(deftest notebook-validation-allows-only-explicit-classpath-skips
   (let [prf-only-report (report {:attempted 1
                                  :skipped 1
                                  :namespaces [{:status "passed"}
                                               {:status "skipped"
-                                               :skip-reason "Sew-dependent namespace; skipped by PRF-only validation"}]})]
+                                               :skip-reason "Requires namespaces not on this classpath (x.y); omitted from host-independent notebook loading"}]})]
     (is (sut/notebook-report-valid? prf-only-report))
     (is (not (sut/notebook-report-valid?
               (assoc-in prf-only-report [:namespaces 1 :skip-reason]
