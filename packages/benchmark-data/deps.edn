@@ -1,0 +1,9 @@
+;; PRF-owned benchmark data as an independently consumable classpath resource.
+;; Resource names are relative to the repository's evaluation/ and data/
+;; directories, e.g. "scenarios/edn/S02_dr3-dispute-release.edn",
+;; "benchmarks/packs/prf-core/deterministic-replay-v1.edn", "params/...".
+
+;; evaluation/ and data/ are symlinks to the repository directories, so the
+;; data is not duplicated or moved.
+;; Consumers pin it by git sha with :deps/root "packages/benchmark-data".
+{:paths ["evaluation" "data"]}
