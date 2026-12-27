@@ -54,12 +54,34 @@
   (or (run "jj" "root")
       (run "git" "rev-parse" "--show-toplevel")))
 
+(defn- jj-status->dirty?
+  "Interpret `jj status` output: true when changes are reported, false when the
+   working copy is clean, nil when there is no output to interpret."
+  [status-str]
+  (when status-str
+    (not (or (str/includes? status-str "The working copy is clean")
+             (str/includes? status-str "The working copy has no changes")))))
+
+(defn- git-status->dirty?
+  "Interpret `git status --porcelain` output: true when any entry is listed,
+   false when empty."
+  [porcelain]
+  (when (some? porcelain)
+    (not (str/blank? porcelain))))
+
 (defn dirty?
-  "True when the working copy has uncommitted changes."
+  "Working-copy state as a tri-state:
+     true  - uncommitted changes are present
+     false - the working copy is clean
+     nil   - no VCS could report the state (unknown, not clean)."
   []
-  (let [dirty-str (or (run "jj" "status" "--color" "never")
-                      (run "git" "status" "--short"))]
-    (and dirty-str (not (str/includes? dirty-str "The working copy is clean")))))
+  (let [jj-out (run "jj" "status" "--color" "never")]
+    (if (some? jj-out)
+      (jj-status->dirty? jj-out)
+      (let [{:keys [exit out]} (try (sh "git" "status" "--porcelain")
+                                    (catch Exception _ {:exit 1}))]
+        (when (zero? exit)
+          (git-status->dirty? out))))))
 
 (defn remotes
   "List of remote URLs."
