@@ -55,6 +55,7 @@ bin/prf research run --input execution-context.edn --output execution.edn
 bin/prf research submit --input submission.edn
 bin/prf research verify --input verification-context.edn
 bin/prf research availability --input availability.edn [--output out.edn] [--format edn|text]
+bin/prf research availability-recognise --input recognition.edn --store slot-dir [--output out.edn]
 bin/prf research reproduce --input reproduction.edn
 bin/prf research diff --input comparison.edn
 bin/prf research compare --input comparison.edn
@@ -81,6 +82,14 @@ and RCC status reported separately. It exits 0 only when satisfied (and RCC
 complete when supplied), 1 for a valid unsatisfied assessment (still written),
 2 for invalid input. It performs no reward or payment action; reward
 recognition and comparative reporting for the other examples are later passes.
+`research availability-recognise` evaluates one contributor's verified
+satisfaction change against a frozen `:artifact-availability` reward policy and
+commits at most one obligation per funded slot in the `--store` directory
+(implemented and unit-tested, not independently qualified). It exits 0 when the
+slot is committed or an exact retry returns the existing receipt, 1 when the
+contribution is ineligible, held, rejected, or only assessable without the
+designated funding authority, and 2 for invalid input. It records an obligation
+only; it moves no funds and does not approve payment.
 `research export` packages the selected file and RO-Crate metadata; it does not
 verify the artifact or discover related evidence automatically.
 

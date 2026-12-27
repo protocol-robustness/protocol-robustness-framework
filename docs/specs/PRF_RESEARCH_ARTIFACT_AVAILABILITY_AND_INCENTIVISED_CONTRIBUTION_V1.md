@@ -100,7 +100,7 @@ Qualification requires the owner runs, exact input and output roots, command log
 
 ### First-pass implementation record
 
-Status: **implemented and unit-tested; not independently qualified.** `research availability` (`resolver-sim.research.availability`, `resolver-sim.commands.research/availability`) implements the assessment rules of section 4 for examples 01, 03 and 04 as Clojure tests with failure controls and mutation checks. Examples 02 and 05, the comparative change report beyond `compare-contribution`, the reward adapter and the second-pass acceptance runs are **not** implemented. Choices the specification leaves open:
+Status: **implemented and unit-tested; not independently qualified.** `research availability` (`resolver-sim.research.availability`, `resolver-sim.commands.research/availability`) implements the assessment rules of section 4 for examples 01, 03 and 04 as Clojure tests with failure controls and mutation checks. Examples 02 and 05, the comparative change report beyond `compare-contribution`, the reward adapter and the second-pass acceptance runs were not part of the first pass; see the second-pass record below for what has since been implemented. Choices the specification leaves open:
 
 - The cutoff K applies to **admitted** time; observer-declared time is not used for it (see `PRF_RESEARCHER_REPACKAGING_REPOSITORY_V1.md` 7.1.1).
 - Required points are per requirement; a requirement with no point inside the effective scope is rejected (`:no-required-points`), never vacuously satisfied. A `{:time t}` scope therefore needs a required point equal to t.
@@ -108,6 +108,14 @@ Status: **implemented and unit-tested; not independently qualified.** `research 
 - Independence counts distinct admitted origins; copies from one origin add attribution, not weight.
 - The assessment root binds the counted evidence and the policy, and is independent of input order.
 - Input keywords must be valid EDN (`:r/req-1`, not `:r/1`).
+
+### Second-pass implementation record (partial)
+
+Status: **implemented and unit-tested; not independently qualified.**
+
+- **Candidate selection (example 05).** `resolver-sim.research.availability-selection` classifies candidates `:eligible`, `:pending` or `:excluded` from per-check statuses, ranks only under a declared preference rule, rejects incompatible units and compares two selections. A verified failure (`:unmet`) of any mandatory check excludes the candidate even when another check is in conflict; a conflict or unknown check leaves it pending. The check-level conjunction order (conflict, unmet, unknown) in section 4 is unchanged. No command exposes it yet.
+- **Recognition (section 6).** `resolver-sim.research.availability-recognition` and `research availability-recognise` apply the frozen reward policy through the existing reward owner (`researcher-reward`, contribution type `:artifact-availability`, additive). The slot commitment is a reward-owner record store: one file per slot key (programme, tranche, slot, epoch) created atomically under a file lock, holding the proposal and obligation together. It enforces a programme-and-tranche budget, binds requirement and policy to the slot, returns the same receipt on an exact retry, rejects a competing claimant with the existing receipt, and returns an assessment-only result without the designated funding authority. `verify-store` recomputes roots and budgets. **It moves no balance and defines no financial effect**; if a funded slot must change financial state, its effect contract must first be pinned in `economics/financial_effects`.
+- **Not implemented:** example 02 (split-resistance counterexample completing an investigation); running all five examples through owner commands with persisted evidence; fresh-process verification; a two-process race on one slot (the cross-process file lock is exercised only by in-process tests); tampered-dependency runs beyond the unit controls; challenge handling beyond a pending-dispute hold; a command for candidate selection.
 
 ### Reuse boundaries
 
