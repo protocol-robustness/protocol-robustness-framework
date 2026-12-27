@@ -58,7 +58,7 @@
                 :benchmark {:benchmark/id :benchmark/prf-yield-partial-fill-v1
                             :manifest \"evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn\"}
                 :metrics {:passed 15 :total 15}
-                :results [{:scenario/id :s108-negative-yield-mild
+                :results [{:scenario/id :y06-multi-party-pro-rata-shortfall
                            :module #object[resolver_sim.yield.modules.liquid_lending$accrue 0x1 \"x\"]}]}")
         (let [evidence (sharing/read-evidence-file evidence-path)]
           (is (= "abc" (:evidence/hash evidence)))
@@ -162,12 +162,12 @@
 
 (deftest opaque-fns-do-not-alter-committed-bundle-root-hash
   (testing "Runtime fn objects in :results normalize to a deterministic :type :fn marker, so their identity does not affect the bundle-root hash"
-    (let [base {:benchmark {:benchmark/id :benchmark/sew-yield-shortfall-v1}
+    (let [base {:benchmark {:benchmark/id :benchmark/prf-yield-partial-fill-v1}
                 :metrics {:passed 15 :total 15}
-                :results [{:scenario/id :s108-negative-yield-mild :module (fn [x] x)}]}
-          different-fn {:benchmark {:benchmark/id :benchmark/sew-yield-shortfall-v1}
+                :results [{:scenario/id :y06-multi-party-pro-rata-shortfall :module (fn [x] x)}]}
+          different-fn {:benchmark {:benchmark/id :benchmark/prf-yield-partial-fill-v1}
                         :metrics {:passed 15 :total 15}
-                        :results [{:scenario/id :s108-negative-yield-mild :module (fn [x] (* x 2))}]}]
+                        :results [{:scenario/id :y06-multi-party-pro-rata-shortfall :module (fn [x] (* x 2))}]}]
       (is (= (hc/hash-with-intent {:hash/intent :bundle-root} base)
              (hc/hash-with-intent {:hash/intent :bundle-root} different-fn))))))
 
@@ -186,9 +186,9 @@
             semantic :evidence/hash (the reproducible bundle root), even though their raw file SHAs
             are transport checksums that are not the basis of the reproducibility verdict."
     (let [mk (fn [fn-obj]
-               {:benchmark {:benchmark/id :benchmark/sew-yield-shortfall-v1}
+               {:benchmark {:benchmark/id :benchmark/prf-yield-partial-fill-v1}
                 :metrics {:passed 15 :total 15}
-                :results [{:scenario/id :s108-negative-yield-mild :module fn-obj}]})
+                :results [{:scenario/id :y06-multi-party-pro-rata-shortfall :module fn-obj}]})
           bundle-a (assoc (mk (fn [x] x)) :evidence/hash
                           (hc/hash-with-intent {:hash/intent :bundle-root} (mk (fn [x] x))))
           bundle-b (assoc (mk (fn [x] (* x 2))) :evidence/hash
@@ -249,9 +249,9 @@
                    modules)]
       (try
         (runner/write-evidence
-         {:benchmark {:benchmark/id :benchmark/sew-yield-shortfall-v1}
+         {:benchmark {:benchmark/id :benchmark/prf-yield-partial-fill-v1}
           :metrics {:passed 1 :total 1}
-          :results [{:scenario/id :s108-negative-yield-mild
+          :results [{:scenario/id :y06-multi-party-pro-rata-shortfall
                      :world module}]}
          evidence-path)
         (let [raw (slurp evidence-path)]

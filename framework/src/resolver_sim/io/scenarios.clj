@@ -24,7 +24,7 @@
   ".edn")
 
 (defn scenario-path
-  "Convert a scenario ID (e.g. \"S01_baseline-happy-path\") to a canonical file path.
+  "Convert a scenario ID (e.g. \"Y04_vault-recovery-claim-deferred\") to a canonical file path.
    Uses *scenario-dir* and *scenario-ext* for source checkouts, with the known
    resource layouts used by runnable JAR variants as classpath fallbacks."
   [scenario-id]

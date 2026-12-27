@@ -104,7 +104,7 @@
   (let [root (temp-root)]
     (try
       (let [result (orchestration/run-scenario!
-                    (context root "evaluation/scenarios/edn/DR-A-001-capacity-exhaustion-grief.edn"))
+                    (context root "evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn"))
             index-file (io/file root "manifest/run-package-index.json")
             completion-file (io/file root "completion.json")
             index (json/read-str (slurp index-file) :key-fn keyword)
@@ -131,7 +131,7 @@
   (let [root (temp-root)]
     (try
       (orchestration/run-scenario!
-       (context root "evaluation/scenarios/edn/DR-A-001-capacity-exhaustion-grief.edn"))
+       (context root "evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn"))
       (let [index-file (io/file root "manifest/run-package-index.json")
             validation-path "manifest/artifact-registry-validation.json"
             validation-file (io/file root validation-path)
@@ -163,7 +163,7 @@
   (let [root (temp-root)]
     (try
       (orchestration/run-scenario!
-       (context root "evaluation/scenarios/edn/DR-A-001-capacity-exhaustion-grief.edn"))
+       (context root "evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn"))
       (let [index-file (io/file root "manifest/run-package-index.json")
             assurance-path "manifest/canonical-integrity.json"
             assurance-file (io/file root assurance-path)
@@ -192,7 +192,7 @@
   (let [root (temp-root)]
     (try
       (orchestration/run-scenario!
-       (context root "evaluation/scenarios/edn/DR-A-001-capacity-exhaustion-grief.edn"))
+       (context root "evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn"))
       (let [index-file (io/file root "manifest/run-package-index.json")
             index (json/read-str (slurp index-file) :key-fn keyword)
             run-final-path (get-in index [:artifacts :run-finalization :ref])
@@ -223,18 +223,17 @@
       (finally (delete-tree! root)))))
 
 (deftest canonical-adversarial-claim-seals-runnable-package
-  ;; DR-N-002 is a positive adversarial-robustness scenario: its claim ("an L1
-  ;; reversal reviewer's rejected appeal leaves the auto-slash executed, bond
-  ;; forfeited, slash not reversed") holds, so the replay completes as a
-  ;; SEMANTIC PASS. No committed scenario is designed to produce an
-  ;; unsatisfiable expectation, so the failure-sealing property is covered by
+  ;; Y02 is a positive vault-shortfall stress scenario: its expectations (a
+  ;; deferred withdrawal under a zero available-liquidity ratio) hold, so the replay
+  ;; completes as a SEMANTIC PASS. No committed scenario is designed to produce
+  ;; an unsatisfiable expectation, so the failure-sealing property is covered by
   ;; the tamper-based package tests in this file and by the invariant unit
-  ;; suites. This test verifies the adversarial-claim path seals a runnable
+  ;; suites. This test verifies the stress-scenario path seals a runnable
   ;; package and that the sealed semantic outcome faithfully reflects the run.
   (let [root (temp-root)]
     (try
       (let [result (orchestration/run-scenario!
-                    (context root "evaluation/scenarios/edn/DR-N-002-reversal-slash-appeal-rejected.edn"))
+                    (context root "evaluation/scenarios/edn/Y02_vault-shortfall-partial-withdraw.edn"))
             index-file (io/file root "manifest/run-package-index.json")
             completion-file (io/file root "completion.json")]
         (is (= :completed (:command/status result)))

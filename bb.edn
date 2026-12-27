@@ -697,7 +697,7 @@ test:quick
                       (println "   bb test:invariants")
                       (println "")
                       (println "3) Run a specific scenario:")
-                      (println "   bb run:scenario S01_baseline-happy-path.json")
+                      (println "   bb run:scenario Y06_multi-party-pro-rata-shortfall")
                       (println "   bb run:scenario:search escalation-abuse")
                       (println "")
                       (println "4) Reference validation suite:")

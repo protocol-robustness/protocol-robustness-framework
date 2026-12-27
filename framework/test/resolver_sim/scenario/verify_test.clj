@@ -31,7 +31,7 @@
 
 (defn- run-scenario! [root]
   (scenario/run-argv
-   ["evaluation/scenarios/edn/S-DR-084-evidence-after-settlement-rejected.edn"
+   ["evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn"
     "--run-root" (.getPath root)]))
 
 (defn- provenance-check [root field]
@@ -57,7 +57,7 @@
   (let [root (temp-root)]
     (try
       (let [run-result (scenario/run-argv
-                        ["evaluation/scenarios/edn/S-DR-084-evidence-after-settlement-rejected.edn"
+                        ["evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn"
                          "--run-root" (.getPath root)])]
         (is (= :completed (:command/status run-result)))
         (let [verified (verify/verify! root)

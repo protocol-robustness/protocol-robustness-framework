@@ -4,8 +4,8 @@
 
 (deftest bare-bundled-scenario-path-is-forced-to-classpath-resolution
   (testing "A checkout-local scenario file cannot mask a missing JAR resource"
-    (is (= "classpath:scenarios/edn/S-DR-001-basic-release-ruling.edn"
-           (#'validator/classpath-ref "evaluation/scenarios/edn/S-DR-001-basic-release-ruling.edn")))))
+    (is (= "classpath:scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
+           (#'validator/classpath-ref "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn")))))
 
 (deftest validation-rejects-legacy-discovery-and-filesystem-inputs
   (let [errors (atom [])

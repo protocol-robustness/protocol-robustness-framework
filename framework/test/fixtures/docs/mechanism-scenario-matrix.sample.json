@@ -4,8 +4,8 @@
   "mechanism-map/version": "mechanism-map.shortfall.v1",
   "mechanism-map/hash": "3d4a0f8e5d7a2b9c1e6d4f0a6b7c8d9e0f112233445566778899aabbccddeeff",
   "scenarios": [
-    "S104_resolver-stake-shortfall",
-    "S103_negative-yield-shortfall-cascade"
+    "Y06_multi-party-pro-rata-shortfall",
+    "Y02_vault-shortfall-partial-withdraw"
   ],
   "mechanisms": [
     "mechanism/partial-fill",
@@ -14,11 +14,11 @@
     "mechanism/evidence-integrity"
   ],
   "cells": {
-    "S104_resolver-stake-shortfall|mechanism/pro-rata-fairness": {
+    "Y06_multi-party-pro-rata-shortfall|mechanism/pro-rata-fairness": {
       "status": "passed",
       "applicability": "required"
     },
-    "S103_negative-yield-shortfall-cascade|mechanism/shortfall-detection": {
+    "Y02_vault-shortfall-partial-withdraw|mechanism/shortfall-detection": {
       "status": "not-applicable",
       "applicability": "not-applicable"
     }
