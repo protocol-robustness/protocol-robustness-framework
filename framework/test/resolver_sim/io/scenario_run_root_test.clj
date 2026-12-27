@@ -12,9 +12,9 @@
             [resolver-sim.hash.reference :as hash-ref]))
 
 (def ^:private legacy-roots [hash-ref/results-runs-dir hash-ref/test-artifacts-dir "results/evidence" "prf-runs" "prf-artifacts" "target/run"])
-(def ^:private settlement-scenario "evaluation/scenarios/edn/S-DR-084-evidence-after-settlement-rejected.edn")
+(def ^:private settlement-scenario "evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn")
 (def ^:private pro-rata-scenario "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn")
-(def ^:private settlement-slug "S-DR-084-evidence-after-settlement-rejected")
+(def ^:private settlement-slug "Y01_vault-shared-liquidity")
 (def ^:private settlement-directory-slug (scenario-command/scenario-slug settlement-scenario))
 
 (defn- delete-tree! [path]

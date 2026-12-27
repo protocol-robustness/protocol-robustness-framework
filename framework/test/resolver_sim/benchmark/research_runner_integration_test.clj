@@ -30,14 +30,14 @@
    :measure/satisfying-direction :at-least})
 
 (def source
-  ;; 2 x 2 grid = 4 frozen research cases, matching the 4 executions of
-  ;; benchmark/prf-shortfall-allocation-v0 (run-count 1).
+  ;; 3 x 3 grid = 9 frozen research cases, matching the 9 executions of
+  ;; benchmark/prf-yield-partial-fill-v1 (nine yield-v1 scenarios, run-count 1).
   {:artifact/schema "research-source.v1"
-   :research/id :study/shortfall-allocation-v0
+   :research/id :study/yield-partial-fill-v1
    :research/title "Shortfall allocation coverage"
    :research/question "What coverage margin remains across shortfall conditions?"
-   :research/vary {:parameter/condition-a [1N 2N]
-                   :parameter/condition-b [10N 20N]}
+   :research/vary {:parameter/condition-a [1N 2N 3N]
+                   :parameter/condition-b [10N 20N 30N]}
    :research/measures [coverage-measure]
    :research/hypotheses []})
 
@@ -57,25 +57,25 @@
             evidence (with-redefs [repo/metadata (fn [] {:repo {:commit "test-commit" :dirty? false}})
                                    vcs/source-provenance (constantly clean-source-provenance)]
                        (runner/run-benchmark
-                        "evaluation/benchmarks/packs/prf-core/shortfall-allocation-v0.edn"
+                        "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn"
                         runner/default-adapter
                         {:scenario-output-dir (.getPath output)
                          :research-context frozen}))
             results (:results evidence)]
-        (is (= 4 (count results)))
+        (is (= 9 (count results)))
         (testing "results carry the rooted research lineage"
           (is (every? #(contains? % :research-definition/root) results))
           (is (every? #(contains? % :research-case-axis/root) results))
           (is (every? #(contains? % :research-case/key) results))
           (is (every? #(contains? % :research-execution-projection/root) results))
           (is (every? #(= (:research-definition/root frozen) (:research-definition/root %)) results))
-          (is (= (set (range 4)) (into #{} (map :research-case/key) results))))
+          (is (= (set (range 9)) (into #{} (map :research-case/key) results))))
         (testing "C × M matrix is derived from genuine results and binds D + C + M (not E)"
           (let [compiled (proj/compile-research-matrix-from-results
                           frozen results observed-invariants-pass
                           "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
                 matrix (:matrix compiled)]
-            (is (= 4 (count (:matrix/values matrix))))
+            (is (= 9 (count (:matrix/values matrix))))
             (is (= (:research-definition/root frozen) (:research-definition/root matrix)))
             (is (= (proj/research-case-axis-root frozen) (:case-axis/root matrix)))
             (is (not= (:execution-case-set/root compiled) (:case-axis/root matrix)))

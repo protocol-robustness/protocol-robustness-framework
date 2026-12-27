@@ -25,7 +25,7 @@
            (set)))))
 
 (defn- normalize-scenario-id
-  "Convert S112_aave-partial-liquidity-recovery → s112-aave-partial-liquidity-recovery"
+  "Convert S107_isolated-shortfall → s107-isolated-shortfall"
   [sid]
   (if-let [[_ num rest] (re-matches #"^S(\d+[a-z]?)_(.+)$" sid)]
     (str "s" num "-" rest)

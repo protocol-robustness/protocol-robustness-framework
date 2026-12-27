@@ -1,0 +1,392 @@
+{:scoring/classification
+ {:classification-label "Scenario replay passed",
+  :scoring/summary "Ratio of passing scenarios to total scenarios"},
+ :reproduce
+ {:command
+  "bb benchmark:reproduce evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn"},
+ :conclusion
+ {:outcome :incomplete,
+  :statement
+  "The benchmark conclusion is incomplete because required claim evaluation is absent or not fully passing.",
+  :limits
+  ["Applies only to the declared benchmark scenarios, protocol model, runner, and policies."
+   "Does not establish production equivalence or comprehensive protocol assurance."],
+  :evidence/hash
+  "8e4a7f27ec0e53d526273c74dc856bc34cec14c8e9073dd63571f9829f829ab2",
+  :benchmark-run/hash nil},
+ :concept/section nil,
+ :total-scenarios 9,
+ :claim-results [],
+ :benchmark/concept-summary
+ [#:concept{:id :allocation/partial-fill,
+            :source :benchmark-local,
+            :title "Partial fill allocation",
+            :framework-concepts []}
+  #:concept{:id :allocation/shortfall,
+            :source :benchmark-local,
+            :title "Shortfall detection",
+            :framework-concepts []}
+  #:concept{:id :allocation/pro-rata-fairness,
+            :source :global,
+            :title "Pro-rata fairness in allocation",
+            :framework-concepts []}
+  #:concept{:id :allocation/redistribution-fairness,
+            :source :global,
+            :title "Redistribution fairness",
+            :framework-concepts []}
+  #:concept{:id :consensus/evidence,
+            :source :global,
+            :title "Consensus evidence",
+            :framework-concepts []}
+  #:concept{:id :verifiable-assurance/forensic-confidence,
+            :source :global,
+            :title "Verifiable assurance — forensic confidence",
+            :framework-concepts []}],
+ :benchmark/evidence-class :protocol-kernel-evidence,
+ :scenario/suite :suite/yield-partial-fill-v1,
+ :purpose
+ "Evaluate partial-fill accounting and allocation invariants across edge cases\n  without changing canonical pro-rata allocation semantics.",
+ :benchmark/domain-description
+ "Protocol value accounting, allocation correctness, shortfall visibility, and liability classification across settlement, yield, bonds, and slashing",
+ :claim/maturity nil,
+ :dimensions
+ [{:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y06_multi-party-pro-rata-shortfall",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}
+  {:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y07_adversarial-shortfall-exploit",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}
+  {:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y08_optimal-strategy-load-stress",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}
+  {:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y09_shared-pool-zero-liquidity-pro-rata",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000004",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}
+  {:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y10_shared-pool-largest-remainder-pro-rata",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000005",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}
+  {:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y11_cap-constrained-pro-rata-redistribution",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000006",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}
+  {:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y12_cascading-cap-redistribution",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000007",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}
+  {:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y13_all-caps-residual-liquidity",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000008",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}
+  {:declared-claim :conservation,
+   :invariants/pass? nil,
+   :scenario/id "Y14_round-two-shared-liquidity",
+   :claim-results [],
+   :scenario/pass? true,
+   :outcome :pass,
+   :claims/pass? nil,
+   :pass-condition
+   "Scenario outcome is :pass and invariants hold:\n                      :yield/shortfall-splits, :yield/value-conservation.",
+   :concept/maps-to
+   {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+    :claims [:evidence-root-present :replay-result-present],
+    :invariants
+    [:yield/shortfall-splits
+     :yield/value-conservation
+     :allocation-complete],
+    :evidence [:evidence/settlement-path :evidence/value-transfer]},
+   :scenario/evidence-root
+   "sha256:0000000000000000000000000000000000000000000000000000000000000009",
+   :halt-reason nil,
+   :concept/stakeholder-language
+   "If there is not enough value to pay everyone in full, the protocol should\n    distribute what is available in a predictable way.",
+   :dimension :allocation/partial-fill,
+   :concept/title "Partial fill allocation",
+   :concept/summary
+   "When available value is insufficient, the protocol pays the recoverable\n    portion of valid claims instead of pretending all claims can be satisfied.",
+   :invariant-results nil,
+   :concept/why-it-matters
+   "This is the visible part of the benchmark's shortfall behavior: partial\n     recovery should remain fair and reproducible.",
+   :pass-condition-met? true,
+   :dimension/pass? true}],
+ :scenario/suite-description
+ "Nine existing yield-v1 scenarios covering partial-fill behavior from\n  multi-party shortfall through zero liquidity, rounding, capped redistribution,\n  residual liquidity, and round-two lineage. This is a semantic coverage pack,\n  not a throughput workload.",
+ :benchmark/concepts
+ [#:concept{:id :allocation/partial-fill,
+            :source :benchmark-local,
+            :title "Partial fill allocation",
+            :maps-to
+            {:scenarios ["S-DR-043-payout-shortfall-deferred"],
+             :claims [:evidence-root-present :replay-result-present],
+             :invariants
+             [:yield/shortfall-splits
+              :yield/value-conservation
+              :allocation-complete],
+             :evidence
+             [:evidence/settlement-path :evidence/value-transfer]}}
+  #:concept{:id :allocation/shortfall,
+            :source :benchmark-local,
+            :title "Shortfall detection",
+            :maps-to
+            {:scenarios ["S103_negative-yield-shortfall-cascade"],
+             :claims [:evidence-root-present :replay-result-present],
+             :invariants
+             [:yield/shortfall-splits
+              :yield/value-conservation
+              :conservation],
+             :evidence [:evidence/shortfall :evidence/metrics]}}
+  #:concept{:id :allocation/pro-rata-fairness,
+            :source :global,
+            :title "Pro-rata fairness in allocation",
+            :maps-to nil}
+  #:concept{:id :allocation/redistribution-fairness,
+            :source :global,
+            :title "Redistribution fairness",
+            :maps-to nil}
+  #:concept{:id :consensus/evidence,
+            :source :global,
+            :title "Consensus evidence",
+            :maps-to nil}
+  #:concept{:id :verifiable-assurance/forensic-confidence,
+            :source :global,
+            :title "Verifiable assurance — forensic confidence",
+            :maps-to nil}],
+ :use-case-registry nil,
+ :score 1.0,
+ :passed-scenarios 9,
+ :benchmark/id :benchmark/prf-yield-partial-fill-v1,
+ :evidence/path
+ "data/fixtures/benchmark-reports/yield-partial-fill-v1.evidence.edn",
+ :environment
+ {:os-name "Linux", :os-version "fixture", :java-version "fixture"},
+ :benchmark/framework-concepts [],
+ :evidence/hash
+ "8e4a7f27ec0e53d526273c74dc856bc34cec14c8e9073dd63571f9829f829ab2",
+ :invariant-summary
+ {:per-invariant {},
+  :total-checks 0,
+  :passed-checks 0,
+  :all-pass? true},
+ :benchmark/domain :domain/protocol-value-conservation,
+ :claim/status :declared-not-verified,
+ :all-pass? true}

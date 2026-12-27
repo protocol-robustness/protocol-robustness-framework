@@ -76,7 +76,7 @@
         "  clojure -M:run -- --invariants --protocol sew-v1  # S01–S100 invariant registry"
         "  clojure -M:run -- --invariants --protocol research-v1 --suite yield-provider-scenarios"
         "  clojure -M:run -- --invariants --protocol sew-v1 --fixture-suite evaluation/suites/all-invariants"
-        "  clojure -M:run -- --invariants --protocol sew-v1 --scenario evaluation/scenarios/edn/S62_load-gradual-fallback.edn"
+        "  clojure -M:run -- --invariants --protocol yield-v1 --scenario evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
         "  clojure -M:run -- --diff-traces --baseline results/a.json --candidate results/b.json"
         "  clojure -M:diff-traces --baseline results/a.json --candidate results/b.json"]
        (str/join "\n")))

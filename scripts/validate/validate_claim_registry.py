@@ -165,7 +165,13 @@ def main() -> int:
     invariants: set[str] = set(payload.get("invariants") or [])
 
     if not claims:
-        fail("registry claims map is empty")
+        # The generic registry defines no claims; applications contribute claims
+        # through a prf/definitions-overlay.edn classpath resource and validate
+        # them with this script on a classpath that includes the overlay.
+        if claim_map:
+            fail("claim-scenario-map has entries but the claims map is empty")
+        print("[claim-registry] PASS: no claims registered (generic registry); nothing to validate")
+        return
 
     if set(claims.keys()) != set(claim_map.keys()):
         missing_in_map = sorted(set(claims.keys()) - set(claim_map.keys()))

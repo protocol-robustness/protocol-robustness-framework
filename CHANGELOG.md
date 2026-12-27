@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **Sew-owned scenarios, suites and packs removed from PRF.** The 286 Sew scenario EDN files
+  under `evaluation/scenarios/edn` (PRF keeps Y01-Y14, `yield/`, `S107_isolated-shortfall`,
+  `S99` and `catalog.edn`), the suites `dispute-resolution-v2` and `ef-review-v1`, the
+  `prf-core` packs `protocol-robustness-v0`, `redistribution-fairness-v0` and
+  `shortfall-allocation-v0` (and their registry/`BENCHMARKS.edn` entries and
+  `:capability/protocol-robustness`), `packs/sew/reversal-slashing-v1.edn`,
+  `resolver-sim.scenario.dispute-coverage` and the `build-ef-review-packet.sh`,
+  `ef-review-acceptance.sh`, `generate_scenario_index_docs.clj` and
+  `scenarios/generate_fixtures.clj` scripts are gone; Sew owns them. The default
+  shortfall manifest path (`:prf-core-shortfall-manifest`) now resolves to
+  `yield-partial-fill-v1.edn`, and the `shortfall-allocation-v0` scoring/concept files and
+  `mechanisms/shortfall-v1.edn` map to Y-scenarios. `io.scenario-export/default-export-metadata`
+  is removed; pass Sew titles through the existing `:metadata` argument of
+  `export-scenario-files!`.
+- **Definitions registry claims are supplied by classpath overlay.** `definitions.registry/claims`
+  and `claim-scenario-map` are empty in PRF and are extended by every classpath resource
+  `prf/definitions-overlay.edn` (keys `:claims`, `:claim-scenario-map`). `bb assurance:verify-checkpoint`
+  accepts either a registered name or a path to a checkpoint `.edn`; the search-docs sentinel
+  `-main` accepts an optional queries-file argument.
 - **Default suite registry is generic only.** `resolver-sim.scenario.suites/suites` and
   `pack-suites` no longer define Sew (`sew-v1`) suites (`:dispute-resolution-scenarios`,
   `:sew-yield-scenarios`, `:sew-reversal-slashing`, `:sew-reference-v1`,

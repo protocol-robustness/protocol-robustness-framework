@@ -110,92 +110,6 @@
                (assoc :allow-open-disputes? true))]
     (attach-public-metadata base scenario)))
 
-(def default-export-metadata
-  {"s19-dr3-kleros-escalation-rejected-l0-resolves"
-   {:title "DR3 Kleros: Escalation Rejected, L0 Resolves"
-    :purpose "regression"
-    :threat-tags ["appeal-escalation"]}
-
-   "s62-cross-token-isolation-under-dispute-load"
-   {:title "Cross-Token Isolation Under Concurrent Disputes"
-    :purpose "regression"
-    :threat-tags ["cross-token-contamination" "accounting-integrity" "concurrent-disputes"]}
-
-   "s62-cross-token-fee-on-transfer-under-dispute-load"
-   {:title "Fee-on-Transfer Under Concurrent Disputes"
-    :purpose "regression"
-    :threat-tags ["fee-on-transfer" "accounting-integrity" "concurrent-disputes"]}
-
-   "s62-cross-token-parallel-appeal-depths-under-dispute-load"
-   {:title "Parallel Appeal Depths Under Concurrent Disputes"
-    :purpose "regression"
-    :threat-tags ["appeal-escalation" "cross-token-contamination" "concurrent-disputes"]}
-
-   "s62-resolver-capacity-concurrent-dispute-load"
-   {:title "Resolver Capacity Under Concurrent Dispute Load"
-    :purpose "regression"
-    :threat-tags ["resolver-capacity" "dispute-flooding" "concurrent-disputes"]}
-
-   "s26-forking-strategist-l1-reversal"
-   {:title "Forking Strategist: L1 Reversal"
-    :purpose "adversarial-robustness"
-    :threat-tags ["forking-strategist" "appeal-escalation"]}
-
-   "s27-forking-strategist-l2-fork"
-   {:title "Forking Strategist: L2 Fork"
-    :purpose "adversarial-robustness"
-    :threat-tags ["forking-strategist" "appeal-escalation"]}
-
-   "s28-forking-strategist-late-escalation-rejected"
-   {:title "Forking Strategist: Late Escalation Rejected"
-    :purpose "adversarial-robustness"
-    :threat-tags ["forking-strategist" "appeal-escalation"]}
-
-   "s29-forking-strategist-seller-escalates"
-   {:title "Forking Strategist: Seller Escalates"
-    :purpose "adversarial-robustness"
-    :threat-tags ["forking-strategist" "appeal-escalation"]}
-
-   "s30-forking-strategist-double-loss"
-   {:title "Forking Strategist: Double Loss"
-    :purpose "adversarial-robustness"
-    :threat-tags ["forking-strategist" "appeal-escalation"]}
-
-   "s31-forking-strategist-all-levels-confirm"
-   {:title "Forking Strategist: All Levels Confirm"
-    :purpose "adversarial-robustness"
-    :threat-tags ["forking-strategist" "appeal-escalation"]}
-
-   "s32-forking-strategist-premature-settlement-rejected"
-   {:title "Forking Strategist: Premature Settlement Rejected"
-    :purpose "adversarial-robustness"
-    :threat-tags ["forking-strategist" "appeal-escalation"]}
-
-   "s33-forking-strategist-two-escrow-fork-isolation"
-   {:title "Fork Isolation Across Two Disputed Escrows"
-    :purpose "adversarial-robustness"
-    :threat-tags ["fork-isolation" "state-isolation" "appeal-escalation"]}
-
-   "s20-dr3-kleros-max-escalation-guard"
-   {:title "DR3 Kleros: Max Escalation Guard"
-    :purpose "regression"
-    :threat-tags ["appeal-escalation"]}
-
-   "s21-dr3-kleros-pending-cleared-on-escalation"
-   {:title "DR3 Kleros: Pending Cleared On Escalation"
-    :purpose "regression"
-    :threat-tags ["appeal-escalation"]}
-
-   "s22-status-leak-agree-cancel-over-dispute"
-   {:title "Status Leak: Agree-Cancel Over Dispute"
-    :purpose "regression"
-    :threat-tags ["state-transition" "concurrent-disputes"]}
-
-   "s23-preemptive-escalation-blocked"
-   {:title "DR3 Kleros: Preemptive Escalation Blocked"
-    :purpose "regression"
-    :threat-tags ["escalation-abuse"]}})
-
 (defn write-json-file
   [doc path]
   (io/make-parents path)
@@ -223,13 +137,11 @@
 (defn export-scenario-files!
   "Write trace fixture and optional public scenario EDN for one scenario map.
    Metadata is resolved in this order (last wins):
-     1. hardcoded default-export-metadata map (by scenario-id)
-     2. inline keys from the scenario map itself (:title, :purpose, :threat-tags)
-     3. caller-supplied :metadata argument"
+     1. inline keys from the scenario map itself (:title, :purpose, :threat-tags)
+     2. caller-supplied :metadata argument (e.g. Sew-owned title tables)"
   [scenario & {:keys [metadata write-public-json?]}]
   (let [sid         (:scenario-id scenario)
-        meta        (merge (get default-export-metadata sid {})
-                           (scenario-inline-metadata scenario)
+        meta        (merge (scenario-inline-metadata scenario)
                            metadata)
         trace-doc   (scenario->trace-document scenario meta)
         trace-p     (str (paths/traces-dir) "/" sid ".trace.json")

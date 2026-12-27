@@ -13,8 +13,7 @@
   ["scenarios/eq-v10-incentive-compat-fail-attack-success" ; guards+tags, theory-falsification
    "scenarios/eq-v4-dominant-strategy-pass"                 ; 2 guards+tags, regression
    "scenarios/eq-v9-nash-fail-attack-success"               ; guards+tags, theory-falsification
-   "scenarios/eq-v11-spe-pass-honest-resolver"              ; no guards, no tags (sparse)
-   "scenarios/s115-claim-deferred-yield-recovery"])         ; no guards (different suite)
+   "scenarios/eq-v11-spe-pass-honest-resolver"])            ; no guards, no tags (sparse)
 
 (defn real-artifacts
   "Committed fixture artifacts: coverage, traces, golden reports."

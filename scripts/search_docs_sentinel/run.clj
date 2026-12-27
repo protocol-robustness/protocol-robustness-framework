@@ -330,9 +330,10 @@
 
 (defn -main
   ([] (-main "."))
-  ([root-dir]
+  ([root-dir] (-main root-dir queries-path))
+  ([root-dir queries-file]
    (println "Search-docs sentinel starting... (scanning" (count scan-paths) "directories)\n")
-   (let [queries (edn/read-string (slurp queries-path))
+   (let [queries (edn/read-string (slurp queries-file))
          query-findings (mapv #(run-query % root-dir) queries)
          structural-checks (run-structural-checks root-dir)
          all-findings (concat query-findings structural-checks)
@@ -340,7 +341,7 @@
      (println)
      (print-structural-report structural-checks)
      (println (str "Scan paths: " (pr-str scan-paths)))
-     (println (str "Queries file: " queries-path))
+     (println (str "Queries file: " queries-file))
      summary)))
 
 ;; When run via clojure -M:notebooks:search-docs, -main is called by -m

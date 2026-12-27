@@ -45,22 +45,18 @@
      "ids" ["evidence-root-present"
             "replay-result-present"
             "scenario-hash-present"]}]}]
+ ;; Derived yield-v1 applicability (not a proof of equivalence with the Sew
+ ;; scenarios that previously carried this block; those rows live with Sew).
  "scenario-applicability"
- [{"scenario/id" "S-DR-043-payout-shortfall-deferred"
+ [{"scenario/id" "Y06_multi-party-pro-rata-shortfall"
    "mechanisms"
    {"mechanism/partial-fill" "required"
     "mechanism/shortfall-detection" "optional"
     "mechanism/pro-rata-fairness" "optional"
     "mechanism/evidence-integrity" "required"}}
-  {"scenario/id" "S103_negative-yield-shortfall-cascade"
+  {"scenario/id" "Y05_auto-generated-shortfall"
    "mechanisms"
    {"mechanism/partial-fill" "not-applicable"
     "mechanism/shortfall-detection" "required"
     "mechanism/pro-rata-fairness" "optional"
-    "mechanism/evidence-integrity" "required"}}
-   {"scenario/id" "S104_resolver-stake-shortfall"
-    "mechanisms"
-    {"mechanism/partial-fill" "optional"
-     "mechanism/shortfall-detection" "optional"
-     "mechanism/pro-rata-fairness" "not-applicable"
-     "mechanism/evidence-integrity" "required"}}]}
+    "mechanism/evidence-integrity" "required"}}]}

@@ -132,15 +132,9 @@
    "Are deferred claims treated fairly across epoch boundaries?"
    :concept/maps-to
    {:benchmark-domain :domain/protocol-value-conservation
-    :scenarios ["S82_shortfall-recovery-cycle"
-                "S103_negative-yield-shortfall-cascade"
-                "S105_policy-response-cascade"
-                "S108_senior-coverage-consumed-by-slash"
-                "S110_multi-junior-coverage"
-                "S114_multi-escrow-pool-shortage"
-                "S-DR-043-payout-shortfall-deferred"
-                "Y04_vault-recovery-claim-deferred"
-                "Y04_vault-recovery-claim-deferred"]
+    ;; Application (Sew) scenario mappings live with the Sew copy of this concept.
+    :scenarios ["Y04_vault-recovery-claim-deferred"
+                "Y05_auto-generated-shortfall"]
     :claims [:claim/evidence-root-present]
     :evidence [:evidence/claimable-classification
                :evidence/allocation-result]}}
@@ -170,10 +164,8 @@
    "Does surplus cascade correctly between priority levels?"
    :concept/maps-to
    {:benchmark-domain :domain/protocol-value-conservation
-    :scenarios ["S103_negative-yield-shortfall-cascade"
-                "S105_policy-response-cascade"
-                "S108_senior-coverage-consumed-by-slash"
-                "S110_multi-junior-coverage"]
+    :scenarios ["Y11_cap-constrained-pro-rata-redistribution"
+                "Y12_cascading-cap-redistribution"]
     :claims [:claim/evidence-root-present]
     :evidence [:evidence/claimable-classification
                :evidence/allocation-result]}}
@@ -203,7 +195,8 @@
    "Are pool boundaries respected during shortage conditions?"
    :concept/maps-to
    {:benchmark-domain :domain/protocol-value-conservation
-    :scenarios ["S114_multi-escrow-pool-shortage"]
+    ;; No yield-v1 equivalent: the cross-pool scenario maps are Sew-only (see the Sew copy).
+    :scenarios []
     :claims [:claim/evidence-root-present]
      :evidence [:evidence/claimable-classification
                 :evidence/allocation-result]}

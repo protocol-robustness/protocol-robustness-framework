@@ -37,344 +37,14 @@
               :total-requested 100
               :fill-mode :waterfall}})
 
-(deftest strategic-claim-validation-emits-auditable-artifact
-  (let [out-dir (str (System/getProperty "java.io.tmpdir")
-                     "/prf-game-theory-validation-test")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
-                                         :dimension :allocation/partial-fill
-                                         :claim :allocation-complete}
-                                        {:scenario/id "S103_negative-yield-shortfall-cascade"
-                                         :dimension :allocation/shortfall
-                                         :claim :conservation}
-                                        {:scenario/id "S104_resolver-stake-shortfall"
-                                         :dimension :allocation/stake-liquidity-blocking
-                                         :claim :no-invariant-errors}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
-                      :scenario-title "Payout shortfall deferred"
-                      :scenario-purpose "Partial fill should defer the remainder."
-                      :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        scenario-103 {:scenario-id "s103-negative-yield-shortfall-cascade"
-                      :title "Negative Yield and Liquidity Shortfall Cascade"
-                      :purpose "yield-stress"
-                      :threat-tags ["negative-yield" "shortfall" "deferred-recovery"]}
-        scenario-104 {:scenario-id "s104-resolver-stake-shortfall"
-                      :title "Resolver stake shortfall"
-                      :purpose "liquidity-stress"
-                      :threat-tags ["stake" "liquidity" "blocking"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "a"))
-                             :partial-fill-decisions [valid-partial-fill-decision]
-                             :invariant-results [{:id :inv/a :result :pass}]}
-                            {:file "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "b"))
-                             :invariant-results [{:id :inv/b :result :pass}]}
-                            {:file "evaluation/scenarios/edn/S104_resolver-stake-shortfall.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S104_resolver-stake-shortfall.edn"
-                             :outcome :fail
-                             :halt-reason :invariant-violation
-                             :scenario/evidence-root (apply str (repeat 64 "c"))
-                             :invariant-results [{:id :inv/c :result :fail}]}]}
-        {:keys [exit-code artifact output-files]}
-        (with-redefs [resolver-sim.benchmark.runner/load-manifest (fn [_] manifest)
-                      resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
-                      resolver-sim.scenario.suites/suite-paths
-                      (fn [_]
-                        ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                         "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                         "evaluation/scenarios/edn/S104_resolver-stake-shortfall.edn"])
-                      resolver-sim.io.scenarios/load-scenario-file
-                      (fn [path]
-                        (case path
-                          "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn" scenario-043
-                          "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn" scenario-103
-                          "evaluation/scenarios/edn/S104_resolver-stake-shortfall.edn" scenario-104
-                          (throw (ex-info "unexpected scenario path" {:path path}))))
-                      resolver-sim.yield.strategic-partial-fill/validate-strategic-properties
-                      (fn [& _]
-                        {:summary {:states-examined 100}
-                         :properties
-                         [{:property :strategy/split-invariance
-                           :status :verified :verdict :verified
-                           :state-count 100 :violation-count 0}]})]
-          (sut/run-strategic-claim-validation :out-dir out-dir))
-        level-verdicts (into {}
-                             (map (juxt :mechanism-level identity))
-                             (:level-verdicts artifact))
-        evidence-roots (->> (:matched-scenarios artifact)
-                            (mapcat :evidence-references)
-                            (filter #(= :scenario-evidence-root (:reference/type %)))
-                            (map :reference/value))
-        matched-scenario-ids (set (map :scenario/id (:matched-scenarios artifact)))]
-    (testing "artifact summary and claim identity"
-      (is (= (if (get-in artifact [:summary :valid?]) 0 1) exit-code))
-      (is (= :game-theoretic-validation (:artifact/kind artifact)))
-      (is (= "game-theoretic-validation.artifact.v3" (:artifact/version artifact)))
-      (is (= :claim/pro-rata-shortfall-conservation (:claim/id artifact)))
-      (is (= 2 (get-in artifact [:summary :matched-scenario-count])))
-      (is (false? (get-in artifact [:summary :valid?]))
-          "an integrity-only fixture cannot pass without economic checks"))
-
-    (testing "artifact scopes its claim strength"
-      (is (string? (:claim/interpretation artifact)))
-      (is (re-find #"non-gating" (:claim/interpretation artifact)))
-      (is (vector? (:claim/validation-classes artifact)))
-      (is (contains? (set (:claim/validation-classes artifact))
-                     :validation.class/algebraic-integrity))
-      (is (not (contains? (set (:claim/validation-classes artifact))
-                          :validation.class/deviation-resistance))))
-
-    (testing "matched scenarios carry auditable reasons and evidence references"
-      (is (= #{"S-DR-043-payout-shortfall-deferred"
-               "S103_negative-yield-shortfall-cascade"}
-             matched-scenario-ids))
-      (is (= #{{:scenario/id "S-DR-043-payout-shortfall-deferred"
-                :dimension :allocation/partial-fill
-                :claim :allocation-complete}
-               {:scenario/id "S103_negative-yield-shortfall-cascade"
-                :dimension :allocation/shortfall
-                :claim :conservation}}
-             (set (map :benchmark/declaration (:matched-scenarios artifact)))))
-      (is (every? #(= #{:benchmark/dimension
-                        :scenario/threat-tags
-                        :scenario/evidence-root}
-                      (set (map :reason/id (:match-reasons %))))
-                  (:matched-scenarios artifact)))
-      (is (= 2 (count evidence-roots)))
-      (is (every? #(re-matches #"[0-9a-f]{64}" %) evidence-roots)))
-
-    (testing "mechanism levels are partitioned and checked deterministically"
-      (is (= [:allocation/partial-fill :allocation/shortfall]
-             (mapv :mechanism-level (:level-verdicts artifact))))
-      (is (= :pass (get-in level-verdicts [:allocation/partial-fill :verdict])))
-      (is (= :pass (get-in level-verdicts [:allocation/shortfall :verdict])))
-      (is (= [] (:coverage-gaps artifact))))
-
-    (testing "artifact files are emitted and readable"
-      (is (= 2 (count output-files)))
-      (doseq [path output-files]
-        (is (.exists (io/file path)))
-        (is (seq (slurp path))))
-      (is (= :claim/pro-rata-shortfall-conservation
-             (:claim/id (edn/read-string (slurp (first output-files))))))
-      (let [json-artifact (json/read-str (slurp (second output-files)))]
-        (is (= "game-theoretic-validation"
-               (get json-artifact "kind")))
-        (is (= "game-theoretic-validation.artifact.v3"
-               (get json-artifact "version")))
-        (is (= "Pro-rata shortfall conservation"
-               (get json-artifact "title")))))))
-
-(deftest strategic-claim-validation-runs-against-real-shortfall-pack
-  (let [out-dir (str (System/getProperty "java.io.tmpdir")
-                     "/prf-game-theory-validation-real")
-        ;; Mock run-benchmark to avoid requiring distribution binding infrastructure.
-        ;; Returns evidence matching the real shortfall pack scenarios.
-        mock-evidence {:results
-                       [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                         :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                         :outcome :pass
-                         :halt-reason nil
-                         :scenario/evidence-root (apply str (repeat 64 "a"))
-                         :invariant-results [{:id :inv/a :result :pass}]}
-                        {:file "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                         :simulator/scenario-path "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                         :outcome :pass
-                         :halt-reason nil
-                         :scenario/evidence-root (apply str (repeat 64 "b"))
-                         :invariant-results [{:id :inv/b :result :pass}]}]}
-        {:keys [exit-code artifact output-files]}
-        (with-redefs [resolver-sim.benchmark.runner/run-benchmark (fn [_] mock-evidence)]
-          (binding [resolver-sim.evidence.chain/*allow-dirty* true]
-            (sut/run-strategic-claim-validation :out-dir out-dir)))
-        level-verdicts (into {}
-                             (map (juxt :mechanism-level identity))
-                             (:level-verdicts artifact))
-        evidence-roots (->> (:matched-scenarios artifact)
-                            (mapcat :evidence-references)
-                            (filter #(= :scenario-evidence-root (:reference/type %)))
-                            (map :reference/value))
-        matched-scenario-ids (set (map :scenario/id (:matched-scenarios artifact)))]
-    (testing "real benchmark artifact reflects the current shortfall pack"
-      (is (= 1 exit-code))
-      (is (= :game-theoretic-validation (:artifact/kind artifact)))
-      (is (= :claim/pro-rata-shortfall-conservation (:claim/id artifact)))
-      (is (= :benchmark/prf-shortfall-allocation-v0 (:benchmark/id artifact)))
-      (is (= :suite/sew-shortfall-allocation-v0 (:benchmark/scenario-suite artifact)))
-      (is (= 2 (get-in artifact [:summary :matched-scenario-count])))
-      (is (= 1 (get-in artifact [:summary :passed-level-count])))
-      (is (= 0 (get-in artifact [:summary :failed-level-count])))
-      (is (= 1 (get-in artifact [:summary :uncovered-level-count])))
-      (is (false? (get-in artifact [:summary :valid?]))))
-
-    (testing "real matching and level verdicts remain auditable"
-      (is (= #{"S-DR-043-payout-shortfall-deferred"
-               "S103_negative-yield-shortfall-cascade"}
-             matched-scenario-ids))
-      (is (= :uncovered (get-in level-verdicts [:allocation/partial-fill :verdict])))
-      (is (= :pass (get-in level-verdicts [:allocation/shortfall :verdict])))
-      (is (= [{:mechanism-level :allocation/partial-fill :reason :no-partial-fill-decision-artifacts}]
-             (:coverage-gaps artifact)))
-      (is (= 2 (count evidence-roots)))
-      (is (every? #(re-matches #"[0-9a-f]{64}" %) evidence-roots)))
-
-    (testing "real benchmark artifact files are emitted"
-      (is (= 2 (count output-files)))
-      (doseq [path output-files]
-        (is (.exists (io/file path)))
-        (is (seq (slurp path))))
-      (let [json-artifact (json/read-str (slurp (second output-files)))]
-        (is (= "game-theoretic-validation"
-               (get json-artifact "kind")))
-        (is (= "game-theoretic-validation.artifact.v3"
-               (get json-artifact "version")))))))
-
 (deftest unknown-equilibrium-suite-is-rejected
   (is (thrown-with-msg?
        clojure.lang.ExceptionInfo
        #"Unknown game-theory validation suite"
        (sut/run-equilibrium-validation :suite :suites/not-registered
-                                       :protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+                                       :protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "yield-v1")
                                        :out-dir (str (System/getProperty "java.io.tmpdir")
                                                      "/prf-game-theory-invalid-suite")))))
-
-(deftest strategic-property-violation-propagates-to-artifact
-  (let [out-dir (str (System/getProperty "java.io.tmpdir")
-                     "/prf-game-theory-strategic-violation")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
-                                         :dimension :allocation/partial-fill
-                                         :claim :allocation-complete}
-                                        {:scenario/id "S103_negative-yield-shortfall-cascade"
-                                         :dimension :allocation/shortfall
-                                         :claim :conservation}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
-                      :scenario-title "Payout shortfall deferred"
-                      :scenario-purpose "Partial fill should defer the remainder."
-                      :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        scenario-103 {:scenario-id "s103-negative-yield-shortfall-cascade"
-                      :title "Negative Yield and Liquidity Shortfall Cascade"
-                      :purpose "yield-stress"
-                      :threat-tags ["negative-yield" "shortfall" "deferred-recovery"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "a"))
-                             :partial-fill-decisions [valid-partial-fill-decision]
-                             :invariant-results [{:id :inv/a :result :pass}]}
-                            {:file "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "b"))
-                             :invariant-results [{:id :inv/b :result :pass}]}]}
-        {:keys [_exit-code artifact]}
-        (with-redefs [resolver-sim.benchmark.runner/load-manifest (fn [_] manifest)
-                      resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
-                      resolver-sim.scenario.suites/suite-paths
-                      (fn [_]
-                        ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                         "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"])
-                      resolver-sim.io.scenarios/load-scenario-file
-                      (fn [path]
-                        (case path
-                          "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn" scenario-043
-                          "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn" scenario-103
-                          (throw (ex-info "unexpected scenario path" {:path path}))))
-                      resolver-sim.yield.strategic-partial-fill/validate-strategic-properties
-                      (fn [& _]
-                        {:summary {:states-examined 100}
-                         :properties
-                         [{:property :allocation/exact-merge-invariance
-                           :status :violated :verdict :violated
-                           :state-count 100 :violation-count 1
-                           :counterexample {:claims [1 1 1] :liquidity 1}}]})]
-          (sut/run-strategic-claim-validation
-           :claim-id :claim/pro-rata-shortfall-conservation
-           :out-dir out-dir))
-        strategic-results (:strategic-property-results artifact)]
-    (testing "a diagnostic counterexample remains visible but is non-gating"
-      (is (some #(= :allocation/exact-merge-invariance (:property %))
-                strategic-results))
-      (is (= :blocked (get-in artifact [:gates :strategic :verdict])))
-      (is (= :economic-model-blocked (:gates-summary artifact)))
-      (is (false? (get-in artifact [:summary :valid?])))
-      (is (= 0 (get-in artifact [:summary :strategic-property-violations])))
-      (is (= [] (:strategic-declared-property-results artifact)))
-      (is (= 1 (get-in artifact [:summary :strategic-property-count]))))))
-
-(deftest strategic-property-verified-keeps-artifact-valid
-  (let [out-dir (str (System/getProperty "java.io.tmpdir")
-                     "/prf-game-theory-strategic-verified")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
-                                         :dimension :allocation/partial-fill
-                                         :claim :allocation-complete}
-                                        {:scenario/id "S103_negative-yield-shortfall-cascade"
-                                         :dimension :allocation/shortfall
-                                         :claim :conservation}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
-                      :scenario-title "Payout shortfall deferred"
-                      :scenario-purpose "Partial fill should defer the remainder."
-                      :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        scenario-103 {:scenario-id "s103-negative-yield-shortfall-cascade"
-                      :title "Negative Yield and Liquidity Shortfall Cascade"
-                      :purpose "yield-stress"
-                      :threat-tags ["negative-yield" "shortfall" "deferred-recovery"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "a"))
-                             :partial-fill-decisions [valid-partial-fill-decision]
-                             :invariant-results [{:id :inv/a :result :pass}]}
-                            {:file "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "b"))
-                             :invariant-results [{:id :inv/b :result :pass}]}]}
-        {:keys [_exit-code artifact]}
-        (with-redefs [resolver-sim.benchmark.runner/load-manifest (fn [_] manifest)
-                      resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
-                      resolver-sim.scenario.suites/suite-paths
-                      (fn [_]
-                        ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                         "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"])
-                      resolver-sim.io.scenarios/load-scenario-file
-                      (fn [path]
-                        (case path
-                          "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn" scenario-043
-                          "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn" scenario-103
-                          (throw (ex-info "unexpected scenario path" {:path path}))))
-                      resolver-sim.yield.strategic-partial-fill/validate-strategic-properties
-                      (fn [& _]
-                        {:summary {:states-examined 100}
-                         :properties
-                         [{:property :strategy/split-invariance
-                           :status :verified :verdict :verified
-                           :state-count 100 :violation-count 0}]})]
-          (sut/run-strategic-claim-validation
-           :claim-id :claim/pro-rata-shortfall-conservation
-           :out-dir out-dir))]
-    (testing "a verified strategic property keeps the gate verified and artifact valid"
-      (is (some #(and (= :strategy/split-invariance (:property %))
-                      (= :pass (:status %)))
-                (:strategic-property-results artifact)))
-      (is (= :blocked (get-in artifact [:gates :strategic :verdict])))
-      (is (= :economic-model-blocked (:gates-summary artifact)))
-      (is (false? (get-in artifact [:summary :valid?])))
-      (is (zero? (get-in artifact [:summary :strategic-property-violations]))))))
 
 (deftest catalog-scope-respects-claim-subject
   (let [catalog scv/strategic-claim-catalog
@@ -387,103 +57,6 @@
       (is (nil? (:deviation-set-ids fairness))
           "pro-rata cross-product fairness is not a deviation-resistance subject")
       (is (some? (:deviation-set-ids default))))))
-
-(deftest claim-without-deviation-sets-has-no-strategic-failure
-  (let [out-dir (str (System/getProperty "java.io.tmpdir")
-                     "/prf-game-theory-rounding-claim")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
-                                         :dimension :allocation/partial-fill
-                                         :claim :allocation-complete}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
-                      :scenario-title "Payout shortfall deferred"
-                      :scenario-purpose "Partial fill should defer the remainder."
-                      :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "a"))
-                             :partial-fill-decisions [valid-partial-fill-decision]
-                             :invariant-results [{:id :inv/a :result :pass}]}]}
-        {:keys [artifact]}
-        (with-redefs [resolver-sim.benchmark.runner/load-manifest (fn [_] manifest)
-                      resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
-                      resolver-sim.scenario.suites/suite-paths
-                      (fn [_] ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"])
-                      resolver-sim.io.scenarios/load-scenario-file
-                      (fn [_path] scenario-043)]
-          (sut/run-strategic-claim-validation
-           :claim-id :claim/partial-fill-rounding-integrity
-           :out-dir out-dir))]
-    (testing "a rounding-scoped claim does not inherit the default claim's strategic violations"
-      (is (zero? (get-in artifact [:summary :strategic-property-count])))
-      (is (= [] (:strategic-property-results artifact)))
-      (is (nil? (:strategic-deviation-scope artifact)))
-      (is (not= :strategic-violated (:gates-summary artifact)))
-      (is (false? (get-in artifact [:summary :valid?]))
-          "missing economic checks keep an integrity-only claim unqualified")
-      (is (not (re-find #"declared deviation sets" (:claim/interpretation artifact)))
-          "claims without deviation sets must not over-claim deviation coverage"))))
-
-(deftest strategic-property-inconclusive-keeps-artifact-invalid
-  (let [out-dir (str (System/getProperty "java.io.tmpdir")
-                     "/prf-game-theory-strategic-inconclusive")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
-                                         :dimension :allocation/partial-fill
-                                         :claim :allocation-complete}
-                                        {:scenario/id "S103_negative-yield-shortfall-cascade"
-                                         :dimension :allocation/shortfall
-                                         :claim :conservation}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
-                      :scenario-title "Payout shortfall deferred"
-                      :scenario-purpose "Partial fill should defer the remainder."
-                      :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        scenario-103 {:scenario-id "s103-negative-yield-shortfall-cascade"
-                      :title "Negative Yield and Liquidity Shortfall Cascade"
-                      :purpose "yield-stress"
-                      :threat-tags ["negative-yield" "shortfall" "deferred-recovery"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "a"))
-                             :partial-fill-decisions [valid-partial-fill-decision]
-                             :invariant-results [{:id :inv/a :result :pass}]}
-                            {:file "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :outcome :pass
-                             :halt-reason nil
-                             :scenario/evidence-root (apply str (repeat 64 "b"))
-                             :invariant-results [{:id :inv/b :result :pass}]}]}
-        {:keys [artifact]}
-        (with-redefs [resolver-sim.benchmark.runner/load-manifest (fn [_] manifest)
-                      resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
-                      resolver-sim.scenario.suites/suite-paths
-                      (fn [_]
-                        ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                         "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"])
-                      resolver-sim.io.scenarios/load-scenario-file
-                      (fn [path]
-                        (case path
-                          "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn" scenario-043
-                          "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn" scenario-103
-                          (throw (ex-info "unexpected scenario path" {:path path}))))
-                      resolver-sim.yield.strategic-partial-fill/validate-strategic-properties
-                      (fn [& _]
-                        {:summary {:states-examined 100}
-                         :properties
-                         [{:property :strategy/split-invariance
-                           :status :pending
-                           :state-count 100 :violation-count 0}]})]
-          (sut/run-strategic-claim-validation :out-dir out-dir))]
-    (testing "an inconclusive diagnostic observation is non-gating"
-      (is (= :economic-model-blocked (:gates-summary artifact)))
-      (is (= :blocked (get-in artifact [:gates :strategic :verdict])))
-      (is (false? (get-in artifact [:summary :valid?]))))))
 
 (deftest real-strategic-properties-propagate-through-adapter-and-gate
   (let [artifact (strategic-partial-fill/validate-strategic-properties
@@ -741,31 +314,31 @@
 (deftest diagnostic-transformations-are-non-gating-observations
   (let [out-dir (str (System/getProperty "java.io.tmpdir")
                      "/prf-game-theory-diagnostic-non-gating")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
+        manifest {:benchmark/id :benchmark/prf-yield-partial-fill-v1
+                  :benchmark/scenario-suite :suite/yield-partial-fill-v1
+                  :benchmark/scenarios [{:scenario/id "Y05_auto-generated-shortfall"
                                          :dimension :allocation/partial-fill
                                          :claim :allocation-complete}
-                                        {:scenario/id "S103_negative-yield-shortfall-cascade"
+                                        {:scenario/id "Y06_multi-party-pro-rata-shortfall"
                                          :dimension :allocation/shortfall
                                          :claim :conservation}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
+        scenario-043 {:scenario-id "y05-auto-generated-shortfall"
                       :scenario-title "Payout shortfall deferred"
                       :scenario-purpose "Partial fill should defer the remainder."
                       :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        scenario-103 {:scenario-id "s103-negative-yield-shortfall-cascade"
+        scenario-103 {:scenario-id "y06-multi-party-pro-rata-shortfall"
                       :title "Negative Yield and Liquidity Shortfall Cascade"
                       :purpose "yield-stress"
                       :threat-tags ["negative-yield" "shortfall" "deferred-recovery"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
+        evidence {:results [{:file "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
+                             :simulator/scenario-path "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
                              :outcome :pass
                              :halt-reason nil
                              :scenario/evidence-root (apply str (repeat 64 "a"))
                              :partial-fill-decisions [valid-partial-fill-decision]
                              :invariant-results [{:id :inv/a :result :pass}]}
-                            {:file "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
+                            {:file "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
+                             :simulator/scenario-path "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
                              :outcome :pass
                              :halt-reason nil
                              :scenario/evidence-root (apply str (repeat 64 "b"))
@@ -775,13 +348,13 @@
                       resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
                       resolver-sim.scenario.suites/suite-paths
                       (fn [_]
-                        ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                         "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"])
+                        ["evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
+                         "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"])
                       resolver-sim.io.scenarios/load-scenario-file
                       (fn [path]
                         (case path
-                          "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn" scenario-043
-                          "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn" scenario-103
+                          "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn" scenario-043
+                          "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn" scenario-103
                           (throw (ex-info "unexpected scenario path" {:path path}))))
                       resolver-sim.yield.strategic-partial-fill/validate-strategic-properties
                       (fn [& _]
@@ -825,17 +398,17 @@
 (deftest outer-artifact-has-closed-shape-validation
   (let [out-dir (str (System/getProperty "java.io.tmpdir")
                      "/prf-game-theory-closed-shape")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
+        manifest {:benchmark/id :benchmark/prf-yield-partial-fill-v1
+                  :benchmark/scenario-suite :suite/yield-partial-fill-v1
+                  :benchmark/scenarios [{:scenario/id "Y05_auto-generated-shortfall"
                                          :dimension :allocation/partial-fill
                                          :claim :allocation-complete}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
+        scenario-043 {:scenario-id "y05-auto-generated-shortfall"
                       :scenario-title "Payout shortfall deferred"
                       :scenario-purpose "Partial fill should defer the remainder."
                       :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
+        evidence {:results [{:file "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
+                             :simulator/scenario-path "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
                              :outcome :pass
                              :halt-reason nil
                              :scenario/evidence-root (apply str (repeat 64 "a"))
@@ -846,7 +419,7 @@
             (with-redefs [resolver-sim.benchmark.runner/load-manifest (fn [_] manifest)
                           resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
                           resolver-sim.scenario.suites/suite-paths
-                          (fn [_] ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"])
+                          (fn [_] ["evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"])
                           resolver-sim.io.scenarios/load-scenario-file
                           (fn [_path] scenario-043)
                           resolver-sim.yield.strategic-partial-fill/validate-strategic-properties
@@ -891,31 +464,31 @@
 (deftest claim-level-epistemic-contract-fields-are-well-formed
   (let [out-dir (str (System/getProperty "java.io.tmpdir")
                      "/prf-game-theory-epistemic-contract")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
+        manifest {:benchmark/id :benchmark/prf-yield-partial-fill-v1
+                  :benchmark/scenario-suite :suite/yield-partial-fill-v1
+                  :benchmark/scenarios [{:scenario/id "Y05_auto-generated-shortfall"
                                          :dimension :allocation/partial-fill
                                          :claim :allocation-complete}
-                                        {:scenario/id "S103_negative-yield-shortfall-cascade"
+                                        {:scenario/id "Y06_multi-party-pro-rata-shortfall"
                                          :dimension :allocation/shortfall
                                          :claim :conservation}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
+        scenario-043 {:scenario-id "y05-auto-generated-shortfall"
                       :scenario-title "Payout shortfall deferred"
                       :scenario-purpose "Partial fill should defer the remainder."
                       :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        scenario-103 {:scenario-id "s103-negative-yield-shortfall-cascade"
+        scenario-103 {:scenario-id "y06-multi-party-pro-rata-shortfall"
                       :title "Negative Yield and Liquidity Shortfall Cascade"
                       :purpose "yield-stress"
                       :threat-tags ["negative-yield" "shortfall" "deferred-recovery"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
+        evidence {:results [{:file "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
+                             :simulator/scenario-path "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
                              :outcome :pass
                              :halt-reason nil
                              :scenario/evidence-root (apply str (repeat 64 "a"))
                              :partial-fill-decisions [valid-partial-fill-decision]
                              :invariant-results [{:id :inv/a :result :pass}]}
-                            {:file "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
+                            {:file "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
+                             :simulator/scenario-path "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
                              :outcome :pass
                              :halt-reason nil
                              :scenario/evidence-root (apply str (repeat 64 "b"))
@@ -925,13 +498,13 @@
                       resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
                       resolver-sim.scenario.suites/suite-paths
                       (fn [_]
-                        ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                         "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"])
+                        ["evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
+                         "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"])
                       resolver-sim.io.scenarios/load-scenario-file
                       (fn [path]
                         (case path
-                          "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn" scenario-043
-                          "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn" scenario-103
+                          "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn" scenario-043
+                          "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn" scenario-103
                           (throw (ex-info "unexpected scenario path" {:path path}))))
                       resolver-sim.yield.strategic-partial-fill/validate-strategic-properties
                       (fn [& _]
@@ -985,17 +558,17 @@
 (deftest claim-without-deviation-sets-lacks-strategic-deviation-scope
   (let [out-dir (str (System/getProperty "java.io.tmpdir")
                      "/prf-game-theory-no-deviation-scope")
-        manifest {:benchmark/id :benchmark/prf-shortfall-allocation-v0
-                  :benchmark/scenario-suite :suite/sew-shortfall-allocation-v0
-                  :benchmark/scenarios [{:scenario/id "S-DR-043-payout-shortfall-deferred"
+        manifest {:benchmark/id :benchmark/prf-yield-partial-fill-v1
+                  :benchmark/scenario-suite :suite/yield-partial-fill-v1
+                  :benchmark/scenarios [{:scenario/id "Y05_auto-generated-shortfall"
                                          :dimension :allocation/partial-fill
                                          :claim :allocation-complete}]}
-        scenario-043 {:scenario-id "s-dr-043-payout-shortfall-deferred"
+        scenario-043 {:scenario-id "y05-auto-generated-shortfall"
                       :scenario-title "Payout shortfall deferred"
                       :scenario-purpose "Partial fill should defer the remainder."
                       :threat-tags ["dispute-resolution" "shortfall" "yield"]}
-        evidence {:results [{:file "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
-                             :simulator/scenario-path "evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"
+        evidence {:results [{:file "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
+                             :simulator/scenario-path "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
                              :outcome :pass
                              :halt-reason nil
                              :scenario/evidence-root (apply str (repeat 64 "a"))
@@ -1005,7 +578,7 @@
         (with-redefs [resolver-sim.benchmark.runner/load-manifest (fn [_] manifest)
                       resolver-sim.benchmark.runner/run-benchmark (fn [_] evidence)
                       resolver-sim.scenario.suites/suite-paths
-                      (fn [_] ["evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn"])
+                      (fn [_] ["evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"])
                       resolver-sim.io.scenarios/load-scenario-file
                       (fn [_path] scenario-043)
                       resolver-sim.yield.strategic-partial-fill/validate-strategic-properties

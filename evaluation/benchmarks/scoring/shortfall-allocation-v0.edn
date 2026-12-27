@@ -14,17 +14,10 @@
    :score-fn          "Ratio of passing scenarios to total scenarios"
    :dimensions
    [{:dimension/id    :allocation/partial-fill
-     :scenario       "S-DR-043-payout-shortfall-deferred"
+     :scenario       "Y06_multi-party-pro-rata-shortfall"
      :pass-condition "Scenario outcome is :pass and invariants hold:
-                      :yield/shortfall-splits, :yield/value-conservation,
-                      :allocation-complete."}
+                      :yield/shortfall-splits, :yield/value-conservation."}
     {:dimension/id    :allocation/shortfall
-     :scenario       "S103_negative-yield-shortfall-cascade"
+     :scenario       "Y05_auto-generated-shortfall"
      :pass-condition "Scenario outcome is :pass and invariants hold:
-                      :yield/shortfall-splits, :yield/value-conservation,
-                      :conservation."}
-    {:dimension/id    :allocation/stake-liquidity-blocking
-     :scenario       "S104_resolver-stake-shortfall"
-     :pass-condition "Scenario outcome is :pass and invariants hold:
-                      :yield/shortfall-splits, :yield/position-consistency,
-                      :yield/exposure."}]}}
+                      :yield/shortfall-splits, :yield/value-conservation."}]}}

@@ -1,0 +1,3 @@
+{:scenario-id "synthetic-checkpoint-scenario-1"
+ :protocol "dummy"
+ :events []}
