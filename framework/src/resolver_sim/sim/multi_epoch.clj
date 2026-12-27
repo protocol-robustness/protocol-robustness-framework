@@ -21,10 +21,11 @@
      instead of running independent honest/malicious batches. Models genuine
      competition: n-trials disputes total, split between resolver groups.
    - :kernel-validation-sample-size N — validate N scenarios per epoch through
-     the Sew replay kernel to check protocol-param self-consistency."
+     the validation function supplied as :kernel-validation-fn (a protocol
+     replay kernel supplied by the application) to check protocol-param
+     self-consistency."
   (:require [resolver-sim.sim.batch         :as batch]
             [resolver-sim.sim.shared-batch         :as shared-batch]
-            [resolver-sim.sew.kernel-bridge        :as kernel-bridge]
             [resolver-sim.sim.reputation           :as rep]
             [resolver-sim.sim.trial-router         :as router]
             [resolver-sim.sim.trajectory           :as trajectory]
@@ -116,8 +117,13 @@
                                      so honest and malicious resolvers compete over
                                      the same n-trials disputes (not independent 2n).
       :kernel-validation-sample-size — when set to N>0, validate N scenarios per
-                                       epoch through the Sew replay kernel; results
+                                       epoch through :kernel-validation-fn; results
                                        added to :kernel-validation in epoch-summary.
+      :kernel-validation-fn          — (fn [params n-samples rng]) -> result map with
+                                       :pass-rate. Required when the sample size is
+                                       >0; a missing function throws ex-info
+                                       :kernel-validation/validation-fn-missing and
+                                       never skips validation silently.
       :kernel-validation-min-pass-rate — when set >0 with kv-sample-size, marks the
                                          epoch as below-threshold if pass-rate falls
                                          below this value (default: 0.0 = no gate).
@@ -198,10 +204,15 @@
 
           ;; ── Optional kernel validation ────────────────────────────────────
          kv-min-pass-rate (:kernel-validation-min-pass-rate params 0.0)
+         kv-validate-fn (:kernel-validation-fn params)
+         _ (when (and (pos? kv-samples) (not (ifn? kv-validate-fn)))
+             (throw (ex-info "Kernel validation requested but no :kernel-validation-fn was supplied"
+                             {:reason :kernel-validation/validation-fn-missing
+                              :kernel-validation-sample-size kv-samples})))
          kernel-validation
          (when (pos? kv-samples)
            (try
-             (let [kv-result (kernel-bridge/run-kernel-validation decayed-params kv-samples rng-kv)
+             (let [kv-result (kv-validate-fn decayed-params kv-samples rng-kv)
                    pass-rate (:pass-rate kv-result 0.0)]
                (if (and (pos? kv-min-pass-rate) (< pass-rate kv-min-pass-rate))
                  (assoc kv-result
