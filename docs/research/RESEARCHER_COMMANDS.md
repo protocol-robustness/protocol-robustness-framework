@@ -56,6 +56,7 @@ bin/prf research submit --input submission.edn
 bin/prf research verify --input verification-context.edn
 bin/prf research availability --input availability.edn [--output out.edn] [--format edn|text]
 bin/prf research availability-recognise --input recognition.edn --store slot-dir [--output out.edn]
+bin/prf research availability-select --input candidates.edn [--output out.edn] [--format edn|text]
 bin/prf research reproduce --input reproduction.edn
 bin/prf research diff --input comparison.edn
 bin/prf research compare --input comparison.edn
@@ -90,6 +91,17 @@ slot is committed or an exact retry returns the existing receipt, 1 when the
 contribution is ineligible, held, rejected, or only assessable without the
 designated funding authority, and 2 for invalid input. It records an obligation
 only; it moves no funds and does not approve payment.
+`research availability-select` (example 05 of the availability specification;
+status: implemented and unit-tested, not independently qualified) reads a
+`research-candidate-selection-input.v1` file, classifies each candidate from its
+mandatory checks as eligible, pending or excluded, and prints a rooted
+`research-candidate-selection.v1` with the preferred candidate under the
+declared `:preference` (`{:minimise :value}` or `{:maximise :value}`). Pending and
+excluded candidates are never preferred, and incompatible units are rejected.
+It exits 0 when a preferred candidate exists, 1 for a valid selection with no
+preferred candidate (no preference declared or no eligible candidate; still
+written), and 2 for unreadable or invalid input or an unknown `--format`. It
+records nothing and performs no reward or payment action.
 `research export` packages the selected file and RO-Crate metadata; it does not
 verify the artifact or discover related evidence automatically.
 

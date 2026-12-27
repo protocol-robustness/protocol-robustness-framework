@@ -125,6 +125,7 @@
    :research-complete 'resolver-sim.commands.research/complete
    :research-availability 'resolver-sim.commands.research/availability
    :research-availability-recognise 'resolver-sim.commands.research/availability-recognise
+   :research-availability-select 'resolver-sim.commands.research/availability-select
    :research-reproduce 'resolver-sim.commands.research/reproduce
    :research-diff 'resolver-sim.commands.research/diff
    :research-inspect 'resolver-sim.commands.research/inspect
@@ -170,7 +171,7 @@
   #{:backstop :backstop-fast :check-ownership :commands-validate :fmt-check
     :dx-inspect :forensic-reproduce :forensic-run :forensic-validate :forensic-verify
     :research-verify :research-combine :research-complete :research-availability
-    :research-availability-recognise
+    :research-availability-recognise :research-availability-select
     :execution-checkpoint-create :execution-checkpoint-verify :execution-checkpoint-compare
     :execution-recover
     :execution-recovery-verify :execution-resume

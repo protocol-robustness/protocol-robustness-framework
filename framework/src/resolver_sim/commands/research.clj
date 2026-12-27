@@ -11,6 +11,7 @@
             [resolver-sim.benchmark.researcher-reward :as reward]
             [resolver-sim.research.availability :as availability-model]
             [resolver-sim.research.availability-recognition :as recognition]
+            [resolver-sim.research.availability-selection :as selection]
             [resolver-sim.composition.semantic :as composition]
             [resolver-sim.commands.boundary :as boundary]
             [resolver-sim.hash.reference :as hash-ref]))
@@ -219,6 +220,38 @@
             (catch Exception e
               (println (.getMessage e))
               {:exit-code 1})))))))
+
+(defn availability-select
+  "Select a candidate from a research-candidate-selection-input.v1 EDN file.
+   Exit 0 when a :preferred candidate exists; 1 for a valid selection with no
+   preferred candidate (no preference declared, or no eligible candidate; the
+   selection is still written); 2 for unreadable or invalid input or an unknown
+   format. Pending and excluded candidates are never preferred."
+  [opts]
+  (let [format (or (:format opts) "edn")]
+    (if-not (contains? #{"edn" "text"} format)
+      (do (println "--format must be edn or text")
+          {:exit-code 2})
+      (let [{:keys [input error]} (try {:input (boundary/read-edn (:input opts))}
+                                       (catch Exception e {:error (.getMessage e)}))]
+        (if error
+          (do (println error) {:exit-code 2})
+          (let [validation (selection/validate-input input)]
+            (if-not (:ok? validation)
+              (do (println (str "invalid research candidate selection input: "
+                                (pr-str (:errors validation))))
+                  {:exit-code 2})
+              (try
+                (let [result (selection/select-candidates input)
+                      text (if (= "text" format)
+                             (selection/render-text result)
+                             (with-out-str (pprint/pprint result)))]
+                  (emit-text! (:output opts) text)
+                  {:exit-code (if (:preferred result) 0 1)
+                   :result result})
+                (catch Exception e
+                  (println (.getMessage e))
+                  {:exit-code 1})))))))))
 
 (defn inspect [opts]
   (invoke opts (fn [context]
