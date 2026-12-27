@@ -1529,7 +1529,9 @@
    (evaluate-claims-coordinator-owned manifest results nil))
   ([manifest results evaluators]
    (try
-     (benchmark-claims/evaluate-manifest-claims manifest results {:evaluators evaluators})
+     (if evaluators
+       (benchmark-claims/evaluate-manifest-claims manifest results {:evaluators evaluators})
+       (benchmark-claims/evaluate-manifest-claims manifest results))
      (catch Exception e
        (log/warn! "benchmark/claim-evaluation-failed" {:error (.getMessage e)})
        [{:claim/evaluation-status :failed
