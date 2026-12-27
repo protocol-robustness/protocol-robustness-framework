@@ -68,30 +68,30 @@ jobs:
           make trace-provenance SEW_SOLIDITY_PATH=../sew-protocol
 
       - name: Clean previous artifacts
-        run: rm -rf evaluation/suites/reference-validation-v1/actual
+        run: rm -rf evaluation/suites/prf-reference-v1/actual
 
       - name: Run reference suite
         run: |
-          make reference-validation-v1
+          make prf-reference-v1
       - name: Verify reference outputs match pinned outcomes
         run: |
           echo "Checking actual/ exists..."
-          ls -la evaluation/suites/reference-validation-v1/actual/ || true
+          ls -la evaluation/suites/prf-reference-v1/actual/ || true
           echo "Checking expected/ exists..."
-          ls -la evaluation/suites/reference-validation-v1/expected/ | head -20 || true
+          ls -la evaluation/suites/prf-reference-v1/expected/ | head -20 || true
           echo "Running verify..."
-          ./evaluation/suites/reference-validation-v1/scripts/verify.sh
+          ./evaluation/suites/prf-reference-v1/scripts/verify.sh
       - name: Publish validation summary to step summary
         if: always()
         run: |
           python3 scripts/ci/emit-step-summary.py \
             --label "Reference Suite v1" \
-            --summary evaluation/suites/reference-validation-v1/actual/summary.json \
-            --file evaluation/suites/reference-validation-v1/actual/ \
+            --summary evaluation/suites/prf-reference-v1/actual/summary.json \
+            --file evaluation/suites/prf-reference-v1/actual/ \
             --gating || true
       - name: Upload reference artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reference-suite-artifacts
-          path: evaluation/suites/reference-validation-v1/actual/
+          path: evaluation/suites/prf-reference-v1/actual/

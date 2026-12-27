@@ -2,6 +2,8 @@
 
 > **Path note (2026-12-20).** Paths in this document that are marked *pre-extraction path; not in this checkout* no longer exist here. Other paths may predate the repository split. Current layout: [`../research/REPOSITORY_LAYOUT.md`](../research/REPOSITORY_LAYOUT.md); current pins: [`../research/EXTRACTED_REPOSITORIES.md`](../research/EXTRACTED_REPOSITORIES.md); open gaps: [`../research/DOCUMENTATION_GAP_REGISTER.md`](../research/DOCUMENTATION_GAP_REGISTER.md).
 
+> **Manifest split (2026-12-27).** This attestation was generated against the pre-split manifest (SHA-256 below, 18 records). The 8 `ref-*` and 5 `review-*` records now live in the Sew-owned manifest `extensions/sew-reference-validation/etc/trace-solidity-manifest.edn` (Sew repository); their `evaluation/suites/reference-validation-v1/...` and `evaluation/suites/ef-review-v1/...` source paths now resolve under `extensions/sew-reference-validation/resources/evaluation/suites/` in the Sew repository. PRF's manifest keeps the 5 `sew-*` records. This document has not been regenerated.
+
 **Generated:** 2026-08-04T14:07:34Z
 **Manifest:** `etc/trace-solidity-manifest.edn` (SHA-256: `408b9a2b35fb570bacc00bcefa248d78e2ee7bfca43484a014f8570baab5b863`)
 **Clojure repo:** `/home/user/Code/.workspaces/agent-c`

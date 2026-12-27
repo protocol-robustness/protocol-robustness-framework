@@ -13,6 +13,10 @@ Checks every constraint declared in the trace-solidity-manifest.edn:
 
 Usage:
   ./scripts/trace-solidity-verify [--sew-repo <path>] [--manifest <path>]
+                                  [--source-root <dir>]
+
+  --source-root resolves :source and :scenario paths (default: this repo's
+  root).  A Sew-owned manifest passes its own resources root here.
 """
 
 from __future__ import annotations
@@ -228,12 +232,17 @@ def main() -> None:
         default="etc/trace-solidity-manifest.edn",
         help="Path to the trace manifest (default: etc/trace-solidity-manifest.edn)",
     )
+    parser.add_argument(
+        "--source-root",
+        default=None,
+        help="Directory against which :source and :scenario paths resolve (default: repo root)",
+    )
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
-    repo_root = script_dir.parent
+    repo_root = Path(args.source_root).resolve() if args.source_root else script_dir.parent
 
-    manifest_path = (repo_root / args.manifest).resolve()
+    manifest_path = (script_dir.parent / args.manifest).resolve()
     if not manifest_path.exists():
         print(f"FAIL: Manifest not found at {manifest_path}")
         sys.exit(1)

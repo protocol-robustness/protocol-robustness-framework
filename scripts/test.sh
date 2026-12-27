@@ -11,7 +11,7 @@
 #   ./scripts/test.sh lint:cleanup          # Clean up lint warnings (interactive)
 #   ./scripts/test.sh contracts  # Cross-layer contract checks (proto/service/wire compatibility)
 #   ./scripts/test.sh suites     # fixture suite runner (all-invariants + equilibrium-validation + spe-validation + spe-regression)
-#   ./scripts/test.sh reference-validation  # public reference evidence harness (suites/reference-validation-v1)
+#   ./scripts/test.sh reference-validation  # public reference evidence harness (evaluation/suites/prf-reference-v1)
 #   ./scripts/test.sh triage     # Failure triage grouped by purpose/threat-tag
 #   ./scripts/test.sh equivalence-new # New equivalence comparison stack (auth/race/escalation/accounting)
 #   ./scripts/test.sh monte-carlo # Representative Monte Carlo phase sweep (5 domains)
@@ -760,10 +760,10 @@ run_routed_suites() {
 
 run_reference_validation() {
   require_clojure || return $?
-  echo "Running reference validation suite v1..."
-  make clean-reference-validation-v1 >/dev/null
-  make reference-validation-v1
-  make verify-reference-validation-v1
+  echo "Running PRF reference suite v1..."
+  make clean-prf-reference-v1 >/dev/null
+  make prf-reference-v1
+  make verify-prf-reference-v1
   return $?
 }
 

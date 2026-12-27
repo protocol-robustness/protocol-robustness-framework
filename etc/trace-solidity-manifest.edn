@@ -123,7 +123,20 @@
    {:path "test/foundry/traces/v2/negative/version/nv03-invalid-combo.json" :class :version-rejection}
    {:path "test/foundry/traces/v2/negative/version/nv04-unsupported-profile.json" :class :version-rejection}
    {:path "test/foundry/traces/v2/regression/inv-wf0-conservation.json" :class :harness-self-test}
-   {:path "test/foundry/traces/v2/regression/inv-wf0-two-escrows.json" :class :harness-self-test}]}
+   {:path "test/foundry/traces/v2/regression/inv-wf0-two-escrows.json" :class :harness-self-test}
+   {:path "test/foundry/traces/v2/ref-001.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/ref-002.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/ref-003.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/ref-004.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/ref-005.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/ref-006.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/ref-007.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/ref-008.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/review-s-dr-001.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/review-s-dr-084.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/review-nc-001.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/review-y06.json" :class :sew-owned}
+   {:path "test/foundry/traces/v2/review-dr-n-002.json" :class :sew-owned}]}
 
  :traces
  [
@@ -180,142 +193,9 @@
     :destination "test/foundry/traces/v2/sew-005.json"
     :cdrs-version "0.2"
     :purpose "Escalation supersedes pending settlement"}
-   ;; ═══════════════════════════════════════════════════════════════════
-  ;; Reference validation — adversarial / CI review traces
-  ;; ═══════════════════════════════════════════════════════════════════
-  {:id "ref-001-governance-sandwich"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/reference-validation-v1/expected/traces/001-governance-sandwich.trace.json"
-   :source-sha256 "632a3122bf4edb2ad75f72320617061a0fd32679d9a02b4559438ab5a2a74cb1"
-   :fixture-sha256 "632a3122bf4edb2ad75f72320617061a0fd32679d9a02b4559438ab5a2a74cb1"
-   :scenario "scenarios/edn/S61_governance-snapshot-mid-dispute-immutability.edn"
-   :destination "test/foundry/traces/v2/ref-001.json"
-   :cdrs-version "0.2"
-   :purpose "Governance sandwich attack — escrow settings immutable after creation"}
-  {:id "ref-002-malicious-resolver-verdict"
-   :record-status "semantic-divergence-unprovenanced"
-   :source "suites/reference-validation-v1/expected/traces/002-malicious-resolver-verdict.trace.json"
-   :source-sha256 "d456222975f9578065ec0f0c30b3fdc7683df38b76eae8aed0049a384656b39b"
-   :fixture-sha256 "a02b665fad371359c6cac2d7c9c1c1c592686fc81927e246acf3ca4c16e67975"
-   :scenario "scenarios/edn/S25_profit-maximizer-slash-lifecycle.edn"
-   :destination "test/foundry/traces/v2/ref-002.json"
-   :cdrs-version "0.2"
-   :purpose "Malicious resolver verdict bounded by economics"}
-  {:id "ref-003-dispute-flooding"
-   :record-status "metadata-only-unprovenanced"
-   :allowed-difference-keys "generated_by,trace_kind"
-   :source "suites/reference-validation-v1/expected/traces/003-dispute-flooding.trace.json"
-   :source-sha256 "afc24f7de798e8d2dbb923d50bf5537581824c54431b3e6cee78d0622df20070"
-   :fixture-sha256 "c4ab14c31ee4a6ae8109e16a2ee725f77ecd0d31a288897194946ac1b154ebc7"
-   :scenario "scenarios/edn/S62_resolver-throughput-exhaustion.edn"
-   :destination "test/foundry/traces/v2/ref-003.json"
-   :cdrs-version "0.2"
-   :purpose "Dispute flooding adversarial scenario"}
-  {:id "ref-004-bond-withdrawal-race"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/reference-validation-v1/expected/traces/004-bond-withdrawal-race.trace.json"
-   :source-sha256 "536223c0c467b411f3bfad95696acb9c7271241bdc7424cc5f566c8175d3c4d0"
-   :fixture-sha256 "536223c0c467b411f3bfad95696acb9c7271241bdc7424cc5f566c8175d3c4d0"
-   :scenario "scenarios/edn/S60_partial-withdraw-then-slash-ordering.edn"
-   :destination "test/foundry/traces/v2/ref-004.json"
-   :cdrs-version "0.2"
-   :purpose "Bond withdrawal race condition"}
-  {:id "ref-005-same-block-ordering"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/reference-validation-v1/expected/traces/005-same-block-ordering.trace.json"
-   :source-sha256 "8960f2f20240c2c75648a7d18d9d688e24d7d9ce324a2f7b1e2c11d62114da66"
-   :fixture-sha256 "8960f2f20240c2c75648a7d18d9d688e24d7d9ce324a2f7b1e2c11d62114da66"
-   :scenario "classpath:scenarios/edn/S56_same-block-dual-resolution-order-invariant.edn"
-   :destination "test/foundry/traces/v2/ref-005.json"
-   :cdrs-version "0.2"
-   :purpose "Same-block ordering between create and dispute"}
-  {:id "ref-006-autopush-settlement"
-   :record-status "semantic-divergence-unprovenanced"
-   :source "suites/reference-validation-v1/expected/traces/006-autopush-settlement.trace.json"
-   :source-sha256 "ed5870434e0d0d63efe42522364a88e6b6e029e7e2779b843a9aa15811896492"
-   :fixture-sha256 "e526f98849e90565e6a0147d845edd1ca4182ae076367c68e9e6d42c347b4e88"
-   :scenario "scenarios/edn/S05_pending-settlement-execute.edn"
-   :destination "test/foundry/traces/v2/ref-006.json"
-   :cdrs-version "0.2"
-   :purpose "Autopush settlement after keeper"}
-  {:id "ref-007-appeal-failure-cascade"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/reference-validation-v1/expected/traces/007-appeal-failure-cascade.trace.json"
-   :source-sha256 "11a3cecca00a92066cc3ec2d60aa0bcb41bebc89664cd6e08cd50b8c5fd01687"
-   :fixture-sha256 "11a3cecca00a92066cc3ec2d60aa0bcb41bebc89664cd6e08cd50b8c5fd01687"
-   :scenario "scenarios/edn/S20_dr3-kleros-max-escalation-guard.edn"
-   :destination "test/foundry/traces/v2/ref-007.json"
-   :cdrs-version "0.2"
-   :purpose "Appeal failure cascade"}
-  {:id "ref-008-yield-accrual-efficiency"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/reference-validation-v1/expected/traces/008-yield-accrual-efficiency.trace.json"
-   :source-sha256 "4121022b554bdc4263c7a37933ddef5d3647f36b31b192bb03f39c071ab7ecbb"
-   :fixture-sha256 "4121022b554bdc4263c7a37933ddef5d3647f36b31b192bb03f39c071ab7ecbb"
-   :scenario "scenarios/edn/S88_yield-accrual-efficiency.edn"
-   :destination "test/foundry/traces/v2/ref-008.json"
-   :cdrs-version "0.2"
-   :purpose "Yield accrual efficiency and protocol fee tracking"}
 
-  ;; ═══════════════════════════════════════════════════════════════════
-  ;; EF review scenarios — generated from .edn via trace-export into
-  ;; suites/ef-review-v1/expected/traces/ at sync time.
-  ;; The :scenario field tells sync how to (re)generate the source.
-  ;; ═══════════════════════════════════════════════════════════════════
-  {:id "review-s-dr-001-basic-release-ruling"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/ef-review-v1/expected/traces/review-s-dr-001.trace.json"
-   :source-sha256 "b2a619cbb7310c80ad136ed071492734167b7098e1a7b5965a927fbfdfdef307"
-   :fixture-sha256 "b2a619cbb7310c80ad136ed071492734167b7098e1a7b5965a927fbfdfdef307"
-   :scenario "scenarios/edn/S-DR-001-basic-release-ruling.edn"
-   :destination "test/foundry/traces/v2/review-s-dr-001.json"
-   :cdrs-version "0.2"
-   :review-scenario "S-DR-001-basic-release-ruling"
-   :purpose "EF review: straightforward successful lifecycle"}
-  {:id "review-s-dr-084-evidence-after-settlement-rejected"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/ef-review-v1/expected/traces/review-s-dr-084.trace.json"
-   :source-sha256 "aec7bd34f4877a9f9f43663981b47d7dfdcc5d7d581c82d9cf81abe303e134c1"
-   :fixture-sha256 "aec7bd34f4877a9f9f43663981b47d7dfdcc5d7d581c82d9cf81abe303e134c1"
-   :scenario "scenarios/edn/S-DR-084-evidence-after-settlement-rejected.edn"
-   :destination "test/foundry/traces/v2/review-s-dr-084.json"
-   :cdrs-version "0.2"
-   :review-scenario "S-DR-084-evidence-after-settlement-rejected"
-   :purpose "EF review: safe rejected-interaction control"}
-  {:id "review-nc-001-freeze-active-dispute"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/ef-review-v1/expected/traces/review-nc-001.trace.json"
-   :source-sha256 "5343c589f830462004bc847f2cf42bfb3f75c37eb1a9ea66c8090975b6fb8197"
-   :fixture-sha256 "5343c589f830462004bc847f2cf42bfb3f75c37eb1a9ea66c8090975b6fb8197"
-   :scenario "scenarios/edn/S-NC-001-freeze-active-dispute-negative-control.edn"
-   :destination "test/foundry/traces/v2/review-nc-001.json"
-   :cdrs-version "0.2"
-   :review-scenario "S-NC-001-freeze-active-dispute-negative-control"
-   :purpose "EF review: intentional semantic-failure negative control"}
-  {:id "review-y06-pro-rata-shortfall"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/ef-review-v1/expected/traces/review-y06.trace.json"
-   :source-sha256 "b0066145f7f3203e4f5df3823b2459581f8bb77de9b7e55e597064939e47587b"
-   :fixture-sha256 "b0066145f7f3203e4f5df3823b2459581f8bb77de9b7e55e597064939e47587b"
-   :scenario "scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
-   :destination "test/foundry/traces/v2/review-y06.json"
-   :cdrs-version "0.2"
-   :review-scenario "Y06_multi-party-pro-rata-shortfall"
-   :purpose "EF review: multi-party pro-rata shortfall allocation"}
-  {:id "review-dr-n-002-appeal-rejected"
-   :record-status "byte-identical-unprovenanced"
-   :source "suites/ef-review-v1/expected/traces/review-dr-n-002.trace.json"
-   :source-sha256 "352327a5e8deb902eda04146173262d2a8623521efab9fc77041ff2b9263da6b"
-   :fixture-sha256 "352327a5e8deb902eda04146173262d2a8623521efab9fc77041ff2b9263da6b"
-   :scenario "scenarios/edn/DR-N-002-reversal-slash-appeal-rejected.edn"
-   :destination "test/foundry/traces/v2/review-dr-n-002.json"
-   :cdrs-version "0.2"
-   :review-scenario "DR-N-002-reversal-slash-appeal-rejected.edn"
-    :purpose "EF review: reversal slash appeal rejected adversarial path"}
-
-  ;; ═══════════════════════════════════════════════════════════════════
-  ;; EF review benchmarks — multi-execution packs
-  ;; ═══════════════════════════════════════════════════════════════════
+  ;; Reference-validation (ref-*) and EF review (review-*) records moved to the
+  ;; Sew-owned manifest: extensions/sew-reference-validation/etc/trace-solidity-manifest.edn
   ]
 
  :benchmarks
