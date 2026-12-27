@@ -123,8 +123,7 @@ dependency (including tests); classify all files by semantic ownership, not loca
 or filename.
 
 Survey findings (not yet a classification):
-- 295 EDN files (the brief said 310; the directory has 295 `.edn` files plus 2 READMEs
-  outside that count; recount before the final inventory).
+- (Superseded by the final inventory below: the correct tracked count is 310 `.edn` files.)
 - 269 files contain Sew-style actions (`create_escrow`, `execute_resolution`,
   `raise_dispute`, `register_module`, `escalate`, `custom-resolver`, `disputeResolver`).
   Action vocabulary alone does NOT establish Sew ownership: generic PRF code also uses
@@ -140,3 +139,95 @@ the suite membership in framework/src/resolver_sim/scenario/suites.clj as the pr
 signal; record each file in MIGRATION_INVENTORY.md with the fields in the brief
 (scenario id, original location, destination, original and destination hash, referencing
 suites, expected outcome, validation status).
+
+
+## Scenario ownership inventory (final, supersedes the heuristic survey above)
+
+Scope: every tracked `.edn` under `evaluation/scenarios` and every `resolver_sim/sew` namespace.
+Inventory only; no file has been moved. Base: `sew-suite-extraction-inventory` and published
+`integration-dev` tip `52e3f9ea` (PR #38, the generator nil-default fix).
+
+Files: `docs/migration/scenario-ownership.tsv` (310 rows) and
+`docs/migration/sew-namespace-disposition.tsv` (9 rows).
+
+### Count reconciliation
+310 tracked `.edn` = 295 top-level scenarios + 13 in subdirectories (`appeal-primitive/` 6,
+`yield/` 7) + 2 indexes (`catalog.edn`, `appeal-primitive/manifest.edn`). So 308 scenarios
+plus 2 index files. The earlier 295 covered only the top level. The 2 indexes are counted so
+that every tracked file is represented exactly once.
+
+### Method
+1. All 310 files parsed as EDN (0 errors) with `clojure.edn`; features extracted per file.
+2. References resolved across `suites.clj`, suite manifests, benchmark packs, tests, scripts,
+   source, fixtures, goldens and docs (substring match on file and scenario id) plus Sew-repo
+   references and whether Sew already defines the scenario in `invariant_scenarios`.
+3. Review in six family batches by delegated reviewers, one outcome per file. Action
+   vocabulary, name, suite and provenance were treated as supporting evidence only.
+4. Coordinator verification: 36 rows read or executed by the coordinator (14 read, 22 executed).
+   All 22 PRF-owned yield scenarios plus `S107` were replayed under yield-v1 on a classpath with no
+   Sew entries (the 14 declared files pass 14/14; see the baseline-defect note for `yield/Y03`-`Y05`).
+   Of the 24 rows the reviewers marked medium confidence, 14 were re-read, 2 executed (`S107`, `Y08`),
+   and 8 were accepted on the reviewer's recorded conflicting evidence (`catalog.edn`, `DR-FA-001/002`,
+   `DR-PR-002`, `S-DR-043`, `S-DR-105/106`, `S-DR-109`). One reviewer decision was overturned (`S116`).
+   A stricter independent check ran for PRF tests that reference a plain-`move` scenario.
+5. Checked reconciliation (all pass): no duplicate paths; rows equal the tracked set exactly;
+   owner and disposition totals reconcile; every row has evidence and a reason; no low-confidence
+   rows; every Sew-defined scenario is owned by `sew`; no declared `yield-v1` scenario is owned by
+   `sew`; `replacement_required` is set only on move-and-replace rows and each names a PRF consumer;
+   orphan status is a separate column recomputed from PRF references.
+
+### Totals
+| final_owner | n | disposition |
+|---|---|---|
+| prf | 23 | retain 23 |
+| sew | 287 | move 222, move-and-replace-generic-fixture 62, preserve-pending-retirement-review 3 |
+| unresolved | 0 | |
+
+PRF's 23 are: the 14 top-level `Y01`-`Y14` (declare `yield-v1`; all 14 pass standalone), the 7
+`yield/Y01`-`Y07`, `S107_isolated-shortfall` (executed, passes under yield replay) and `catalog.edn`
+(an index; its 6 `sew-v1` entries must be regenerated after the move).
+
+Orphan status (PRF references are docs-only or none): 45, all `sew`. 76 rows are already defined
+as Clojure maps in Sew's `invariant_scenarios`, so the PRF EDN is a generated export and a move is
+duplicate resolution. 62 rows need a generic PRF replacement before moving; their consumers are named in
+`replacement_required`. 18 more are referenced by PRF registries, packs or exports that only need
+re-pointing (`prf_coupling`), and 57 are referenced in PRF source only by the unused `dispute_coverage.clj` catalogue.
+
+### Exceptions and decisions needing the owner
+- **Security flag:** `S99_sensitivity-demo.edn` is tracked in PRF and carries `:sensitivity/private`,
+  `:risk-severity critical` and `:contains-live-vulnerability`. Needs a security review before any
+  move or publication. Not analysed.
+- **Pre-existing PRF failure (not caused by this work):** `resolver-sim.yield.invariants-test/
+  y03-replay-passes-invariant-expectations` (`invariants_test.clj:81`) fails on published
+  `integration-dev` `52e3f9ea` as well as on this branch. `replay-yield-scenario` returns `:fail` for
+  `yield/Y03`, `Y04` and `Y05`; `liquid-lending-v1` expects `pass`. Ownership is unaffected (prf).
+- **Case-collision hazard:** 12 pairs of tracked files differ only in letter case
+  (for example `DR-N-001-...` and `dr-n-001-...`) with different content. Both members of every pair
+  are `sew`, so the move removes the hazard from PRF, but Sew must not land both on a
+  case-insensitive filesystem without renaming one.
+- **Identity effects of a physical move:** `config/paths`, `hash/reference`, `forensic/source_hash`,
+  `vcs/input-hash` and `all_manifest_smoke_test` read or hash `evaluation/scenarios`, and
+  `appeal-primitive/manifest.edn` pins a root (CHANGELOG.md, docs/archive). A move changes input and
+  source hashes and that manifest root; document these as legitimate identity changes.
+- **Medium-confidence semantic calls (owner `sew`, conflicting evidence recorded in the row):**
+  `DR-FA-001/002` (CHANGELOG says the force-authorisation benchmark moved to PRF core, but the suite
+  and implementation are `sew-v1`), `DR-PR-002`, `S-DR-043`, `S-DR-105/106` (PRF also has pro-rata
+  characterisation tests), `S-DR-109` (orphan, in no suite), `Y08` (PRF; the claim it supports is not
+  what it tests), and the two indexes.
+- **Preserved pending retirement review (3):** `S12_governance-snapshot-isolation` (same ids as `S12a`
+  and `S12b` but not equal content), `S34_pending-settlement-races-fraud-slash` (event-identical twin of
+  the Sew-defined `S34_profit-maximizer-...`; referenced by a golden and fixtures, so reconcile those
+  first), `debug-sweep`.
+
+### resolver_sim/sew namespaces
+See `sew-namespace-disposition.tsv`. `adversarial_search`, `kernel_bridge`, `phase_z_scenarios` and
+`io/phase_z_persist` are byte-identical to Sew's copies under `packages/sew-protocol-model`
+(application implementation, owner sew). `phase_z_scenarios_test` differs: PRF's is newer
+(wraps the scenario with `operation-resolution/selected-scenario`) and must be reconciled into Sew
+before PRF's copy is retired, or coverage is lost. `sim/multi_epoch.clj` is generic PRF but hard-requires
+`kernel-bridge`; it needs a validation function injected through params (explicit passing). The
+`deps.edn :with-sew` alias is a related reverse dependency, outside this scope.
+
+### Integration status (as of this inventory)
+Only `generator-missing-traces-nil-default` is merged into `integration-dev` (PR #38). The suite
+composition and explicit-lookup changes, `vcs-dirty-tristate` and this inventory are not.
