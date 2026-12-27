@@ -1525,14 +1525,16 @@
    downstream conclusion can never mistake 'no evaluation ran' for 'all claims
    passed'. Failures are surfaced (not propagated) in keeping with benchmark
    evidence policy: the run still produces an evidence bundle."
-  [manifest results]
-  (try
-    (benchmark-claims/evaluate-manifest-claims manifest results)
-    (catch Exception e
-      (log/warn! "benchmark/claim-evaluation-failed" {:error (.getMessage e)})
-      [{:claim/evaluation-status :failed
-        :claim/evaluation-error (.getMessage e)
-        :claim/outcome :error}])))
+  ([manifest results]
+   (evaluate-claims-coordinator-owned manifest results nil))
+  ([manifest results evaluators]
+   (try
+     (benchmark-claims/evaluate-manifest-claims manifest results {:evaluators evaluators})
+     (catch Exception e
+       (log/warn! "benchmark/claim-evaluation-failed" {:error (.getMessage e)})
+       [{:claim/evaluation-status :failed
+         :claim/evaluation-error (.getMessage e)
+         :claim/outcome :error}]))))
 
 ;; ── Certification claim binding (P0.0) ────────────────────────────────────────
 ;; The certification must independently identify the benchmark's declared claims
@@ -1706,6 +1708,7 @@
                                   execution/quiescence-timeout-seconds creation/provenance
                                   research-pack research-context benchmark/coordinator
                                   benchmark/run-id benchmark/sensitivity-root
+                                  benchmark/claim-evaluators
                                   benchmark/run-id-recorder
                                   benchmark/executable-artifact-root
                                   benchmark/executable-distribution
@@ -1846,7 +1849,8 @@
          all-invariants-pass? (= total-inv-checks passed-inv-checks)
 
 ;; ── Claim evaluation ────────────────────────────────────────────
-         claim-results (evaluate-claims-coordinator-owned manifest reconciled-results)
+         claim-results (evaluate-claims-coordinator-owned manifest reconciled-results
+                                                          claim-evaluators)
          _ (when (some #(= :failed (:claim/evaluation-status %)) claim-results)
              (throw (ex-info "Benchmark claim evaluation failed; canonical publication aborted"
                              {:reason :claim-evaluation-failed
