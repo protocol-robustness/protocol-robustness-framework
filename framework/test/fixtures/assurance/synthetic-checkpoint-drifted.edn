@@ -1,0 +1,12 @@
+;; Synthetic assurance checkpoint used by checkpoint_verification_test.clj.
+;; Binds one synthetic scenario file by sha256 and leaves provenance unknown, so
+;; verification reports PROVENANCE-INCOMPLETE rather than a full pass.
+{:checkpoint/id :synthetic-prf-checkpoint-drifted
+ :status :historical
+ :classification :synthetic
+ :prf {:repo "prf" :commit :unknown :model-root :unknown}
+ :scenarios
+ [{:scenario/id "synthetic-checkpoint-scenario-1"
+   :path "framework/test/fixtures/assurance/synthetic-scenario.edn"
+   :sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+   :classification :synthetic}]}

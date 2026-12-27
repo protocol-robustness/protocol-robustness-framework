@@ -9,13 +9,7 @@
   [{:id "prf/deterministic-replay-v1"
     :description "Deterministic replay for the declared Sew workload and runner policy"}]
   :experimental
-  [{:id "prf/protocol-robustness-v0"
-    :description "Protocol robustness research profile"}
-   {:id "prf/shortfall-allocation-v0"
-    :description "Shortfall allocation research profile"}
-   {:id "prf/redistribution-fairness-v0"
-    :description "Redistribution fairness research profile"}
-   {:id "prf/yield-partial-fill-v1"
+  [{:id "prf/yield-partial-fill-v1"
     :description "Yield partial-fill coverage profile"}
    {:id "prf/force-authorisation-custody-v1"
     :description "Exceptional authorization and custody isolation"}
@@ -33,15 +27,6 @@
   {:id "prf/evidence-integrity-v1"
    :description "[DEPRECATED] Superseded by deterministic replay"
    :manifest "evaluation/benchmarks/packs/prf-core/evidence-integrity-v1.edn"}
-  {:id "prf/protocol-robustness-v0"
-   :description "[EXPERIMENTAL] Protocol robustness research profile"
-   :manifest "evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn"}
-  {:id "prf/shortfall-allocation-v0"
-   :description "[EXPERIMENTAL] Shortfall allocation research profile"
-   :manifest "evaluation/benchmarks/packs/prf-core/shortfall-allocation-v0.edn"}
-  {:id "prf/redistribution-fairness-v0"
-   :description "[EXPERIMENTAL] Redistribution fairness research profile"
-   :manifest "evaluation/benchmarks/packs/prf-core/redistribution-fairness-v0.edn"}
   {:id "prf/yield-partial-fill-v1"
    :description "[EXPERIMENTAL] Yield partial-fill coverage profile"
    :manifest "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn"}

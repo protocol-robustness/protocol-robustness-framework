@@ -48,8 +48,6 @@ benchmarks that exercise those properties are:
 | Benchmark (CLI ID) | Registry ID | Status | What it checks |
 |---|---|---|---|
 | `sew/sew-yield-shortfall-v1` | `:benchmark/sew-yield-shortfall-v1` | `:experimental` | Yield preservation and closed-form partial-fill correctness across 15 yield-integration scenarios (AAVE-style partial liquidity, negative yield, shortfall recovery, reorg races, governance interactions). |
-| `prf-core/prf-shortfall-allocation-v0` | `:benchmark/prf-shortfall-allocation-v0` | `:experimental` | Shortfall detection, pro-rata allocation, and deferred claim recording across four conditions including yield-backed shortfall. |
-| `prf-core/prf-redistribution-fairness-v0` | `:benchmark/prf-redistribution-fairness-v0` | `:experimental` | Surplus cascade across priority levels, inter-epoch deferred-claim recovery, and cross-pool boundary enforcement. |
 
 All lending/yield benchmarks are currently `:experimental` — their definitions
 and runners are implemented, but none is a formal published claim.

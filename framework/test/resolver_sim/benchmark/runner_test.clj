@@ -48,14 +48,14 @@
   (let [root (doto (java.io.File/createTempFile "benchmark-artifacts-" "")
                (.delete)
                (.mkdirs))
-        scenario-file (java.io.File. root "S03_dr3-dispute-refund.edn")
+        scenario-file (java.io.File. root "Y06_multi-party-pro-rata-shortfall.edn")
         _ (spit scenario-file
-                "{:scenario-id \"S03\" :protocol \"sew-v1\" :model-params {:rate 0.1}}")
+                "{:scenario-id \"Y06\" :protocol \"sew-v1\" :model-params {:rate 0.1}}")
         missing-protocol-file (java.io.File. root "missing-protocol.edn")
-        _ (spit missing-protocol-file "{:scenario-id \"S03\"}")
+        _ (spit missing-protocol-file "{:scenario-id \"Y06\"}")
         source (input-source/source (.getPath scenario-file))
         missing-protocol-source (input-source/source (.getPath missing-protocol-file))
-        descriptor (execution-identity/descriptor source {:scenario-id "S03" :protocol "sew-v1"} 0)
+        descriptor (execution-identity/descriptor source {:scenario-id "Y06" :protocol "sew-v1"} 0)
         classified-plan (runner/build-execution-plan
                          {:benchmark/runs 1
                           :benchmark/evidence-class :protocol-kernel-evidence}
@@ -64,7 +64,7 @@
                        {:benchmark/runs 1 :benchmark/evidence-class :analytic}
                        [source])
         missing-protocol (try
-                           (execution-identity/descriptor source {:scenario-id "S03"} 0)
+                           (execution-identity/descriptor source {:scenario-id "Y06"} 0)
                            nil
                            (catch clojure.lang.ExceptionInfo e e))
         missing-plan-protocol (try
@@ -79,7 +79,7 @@
       (is (= :benchmark/missing-execution-protocol
              (:reason (ex-data missing-plan-protocol))))
       (testing "resolved execution identity binds flags, model and required checks"
-        (let [base {:scenario-id "S03" :protocol "sew-v1" :seed 7
+        (let [base {:scenario-id "Y06" :protocol "sew-v1" :seed 7
                     :options {:flags {:evaluate-theory? true}}
                     :checks {:expected-outcomes #{:completed}}}
               changed-flags (assoc-in base [:options :flags :evaluate-theory?] false)
@@ -287,10 +287,6 @@
 
 (deftest test-suite-resolution
   (testing "Pack suite keywords resolve to scenario paths"
-    (is (= 65 (count (suites/suite-paths :suite/sew-dispute-safety-v1)))
-        ":suite/sew-dispute-safety-v1 should resolve to 65 dispute-resolution scenarios")
-    (is (= 15 (count (suites/suite-paths :suite/sew-yield-safety-v1)))
-        ":suite/sew-yield-safety-v1 should resolve to 15 yield scenarios")
     (is (= 65 (count (suites/suite-paths :suite/prf-replay-v1)))
         ":suite/prf-replay-v1 should resolve to 65 core replay scenarios")
     (is (nil? (suites/suite-paths :suite/non-existent))
@@ -300,9 +296,7 @@
   (testing "Canonical pack manifests load and reference registered suites"
     (doseq [[path expected-suite expected-count]
             [["evaluation/benchmarks/packs/prf-core/deterministic-replay-v1.edn"
-              :suite/prf-replay-v1 65]
-             ["evaluation/benchmarks/packs/prf-core/protocol-robustness-v0.edn"
-              :suite/reference-validation-v1 3]]]
+              :suite/prf-replay-v1 65]]]
       (let [manifest (edn/read-string (slurp path))
             suite-kw (:benchmark/scenario-suite manifest)
             paths (suites/suite-paths suite-kw)]

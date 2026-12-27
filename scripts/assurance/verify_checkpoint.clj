@@ -120,8 +120,21 @@
     (seq (unknown-values checkpoint [])) :provenance-incomplete
     :else :verified))
 
-(defn check [mode checkpoint-id]
-  (let [checkpoint-path (get checkpoint-files checkpoint-id)]
+(defn resolve-checkpoint
+  "Resolve a checkpoint reference to [checkpoint-id checkpoint-path].
+   A reference is either a registered checkpoint keyword name or the path of a
+   checkpoint EDN file (so generic checkpoints, including test fixtures, can be
+   verified without registering them here). A file's own :checkpoint/id is used."
+  [checkpoint-ref]
+  (let [registered (get checkpoint-files (keyword checkpoint-ref))]
+    (cond
+      registered [(keyword checkpoint-ref) registered]
+      (and (str/ends-with? checkpoint-ref ".edn") (.isFile (io/file checkpoint-ref)))
+      [(:checkpoint/id (edn/read-string (slurp checkpoint-ref))) checkpoint-ref]
+      :else [(keyword checkpoint-ref) nil])))
+
+(defn check [mode checkpoint-ref]
+  (let [[checkpoint-id checkpoint-path] (resolve-checkpoint checkpoint-ref)]
     (when-not checkpoint-path
       (println "MISMATCH" {:error :unknown-checkpoint :checkpoint checkpoint-id
                             :known (sort (keys checkpoint-files))})
@@ -177,12 +190,11 @@
         (doseq [error all-errors] (println "DETAIL" error)))
       (System/exit (if (= status :mismatch) 1 0)))))
 
-(let [[command checkpoint-name] *command-line-args*
-      checkpoint-id (keyword (or checkpoint-name ""))]
+(let [[command checkpoint-name] *command-line-args*]
   (case command
-    "verify-checkpoint" (check :historical checkpoint-id)
-    "check-worktree" (check :worktree checkpoint-id)
+    "verify-checkpoint" (check :historical (or checkpoint-name ""))
+    "check-worktree" (check :worktree (or checkpoint-name ""))
     ;; Backward-compatible one-argument invocation verifies historical content.
-    nil (check :historical (keyword (or (first *command-line-args*) "")))
-    (do (println "Usage: verify-checkpoint <checkpoint> | check-worktree <checkpoint>")
+    nil (check :historical (or (first *command-line-args*) ""))
+    (do (println "Usage: verify-checkpoint <checkpoint|file.edn> | check-worktree <checkpoint|file.edn>")
         (System/exit 2))))

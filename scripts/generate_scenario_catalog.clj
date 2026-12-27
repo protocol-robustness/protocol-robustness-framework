@@ -47,7 +47,6 @@
   []
   (let [dirs ["evaluation/scenarios"
               "evaluation/suites/reference-validation-v1/scenarios"
-              "evaluation/suites/dispute-resolution-v2/scenarios"
               "evaluation/suites/yield-reference-v1/scenarios"]
         by-id (atom {})]
     (doseq [d dirs]
@@ -71,7 +70,6 @@
 
 (defn load-suite-manifests []
   (let [paths ["evaluation/suites/reference-validation-v1/manifest.edn"
-               "evaluation/suites/dispute-resolution-v2/manifest.edn"
                "evaluation/suites/yield-reference-v1/manifest.edn"]]
     (reduce (fn [acc mpath]
               (if-let [[data err] (parse-file (io/file mpath))]

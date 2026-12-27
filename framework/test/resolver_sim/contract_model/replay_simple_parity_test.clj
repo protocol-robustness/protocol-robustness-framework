@@ -15,10 +15,8 @@
             [resolver-sim.contract-model.replay.flags :as flags]
             [resolver-sim.contract-model.replay.profile-adapter :as adapter]
             [resolver-sim.protocols.dummy :as dummy]
-            [resolver-sim.protocols.registry :as preg]
             [resolver-sim.evidence.chain :as chain]
-            [resolver-sim.hash.canonical :as hc]
-            [resolver-sim.io.scenarios :as io-scenarios]))
+            [resolver-sim.hash.canonical :as hc]))
 
 ;; ===========================================================================
 ;; Helpers
@@ -244,40 +242,3 @@
     (is (= :pass (:outcome result)))
     (is (zero? (get-in (chain/registry-snapshot) [:artifact-count] 0))
         "Evidence registry is empty after simple-replay")))
-
-;; ===========================================================================
-;; 9. Real Sew scenario parity
-;; ===========================================================================
-
-(deftest parity-sew-basic-escrow-release
-  (let [scenario (io-scenarios/load-scenario-file "evaluation/scenarios/edn/S-DR-001-basic-release-ruling.edn")
-        protocol (preg/get-protocol "sew-v1")
-        simple-result (replay/simple-replay protocol scenario)
-        events-result (replay/replay-events protocol scenario {:minimal true})
-        diff (compare-results simple-result events-result)]
-    (if diff
-      (do (println "PARITY FAIL (sew-basic):" diff) (is false diff))
-      (is (= :pass (:outcome simple-result))
-          "S-DR-001 basic release passes under simple-replay"))))
-
-(deftest parity-sew-expected-error-scenario
-  (let [scenario (io-scenarios/load-scenario-file "evaluation/scenarios/edn/S-DR-003-duplicate-dispute-rejected.edn")
-        protocol (preg/get-protocol "sew-v1")
-        simple-result (replay/simple-replay protocol scenario)
-        events-result (replay/replay-events protocol scenario {:minimal true})
-        diff (compare-results simple-result events-result)]
-    (if diff
-      (do (println "PARITY FAIL (sew-expected-error):" diff) (is false diff))
-      (is (= :pass (:outcome simple-result))
-          "S-DR-003 passes (expected errors matched)"))))
-
-(deftest parity-sew-rich-scenario
-  (let [scenario (io-scenarios/load-scenario-file "evaluation/scenarios/edn/S-DR-030-biased-resolver-appealed.edn")
-        protocol (preg/get-protocol "sew-v1")
-        simple-result (replay/simple-replay protocol scenario)
-        events-result (replay/replay-events protocol scenario {:minimal true})
-        diff (compare-results simple-result events-result)]
-    (if diff
-      (do (println "PARITY FAIL (sew-rich):" diff) (is false diff))
-      (is (some? (:outcome simple-result))
-          "S-DR-030 runs under simple-replay"))))

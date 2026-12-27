@@ -47,9 +47,20 @@
 (deftest exported-trace-contract-matches-clojure-for-strict-scenarios
   (testing "trace export from Clojure matches contract fields (strict scenarios)"
     (doseq [s (scenarios-with-strict-expected-errors)
-            :let [exported (export/scenario->trace-document
-                            s
-                            (get export/default-export-metadata (:scenario-id s)))
+            :let [exported (export/scenario->trace-document s nil)
                   drift  (sync/trace-contract-drift s exported)]]
       (is (nil? drift)
           (str "Export drift for " (:scenario-id s) ": " (pr-str drift))))))
+
+(deftest synthetic-strict-scenario-export-carries-contract-fields
+  (testing "inline scenario with strict expected-errors exports the contract fields"
+    (let [s   {:scenario-id "synthetic-strict"
+               :schema-version "1.0"
+               :seed 1
+               :agents [{:id "a" :type "honest" :address "0xa"}]
+               :events []
+               :expected-errors [{:error :some-error}]
+               :strict-expected-errors? true}
+          doc (export/scenario->public-json-document s)]
+      (is (true? (:strict-expected-errors? doc)))
+      (is (= 1 (count (:expected-errors doc)))))))

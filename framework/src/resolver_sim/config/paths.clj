@@ -46,7 +46,7 @@
                             :env     "PRF_BENCHMARKS_SCORING_DIR"}
    :benchmarks-runners-dir {:default "evaluation/benchmarks/runners"
                             :env     "PRF_BENCHMARKS_RUNNERS_DIR"}
-   :prf-core-shortfall-manifest {:default "evaluation/benchmarks/packs/prf-core/shortfall-allocation-v0.edn"}
+   :prf-core-shortfall-manifest {:default "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn"}
    :prf-core-yield-manifest     {:default "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v0.edn"}
    :prf-core-deterministic-replay-manifest {:default "evaluation/benchmarks/packs/prf-core/deterministic-replay-v1.edn"}
    :results-root         {:default "results"

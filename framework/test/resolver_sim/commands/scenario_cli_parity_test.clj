@@ -6,7 +6,7 @@
             [clojure.string]
             [clojure.test :refer [deftest is]]))
 
-(def ^:private scenario "evaluation/scenarios/edn/S-DR-084-evidence-after-settlement-rejected.edn")
+(def ^:private scenario "evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn")
 
 (defn- delete-tree! [path]
   (let [file (io/file path)]

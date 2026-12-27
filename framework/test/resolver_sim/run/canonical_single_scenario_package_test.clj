@@ -61,7 +61,7 @@
   (let [root (temp-root)]
     (try
       (let [result (orchestration/run-scenario!
-                    (context root "evaluation/scenarios/edn/DR-A-001-capacity-exhaustion-grief.edn"))
+                    (context root "evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn"))
             index-file (io/file root "manifest/run-package-index.json")
             completion-file (io/file root "completion.json")]
         (is (= :completed (:command/status result)))

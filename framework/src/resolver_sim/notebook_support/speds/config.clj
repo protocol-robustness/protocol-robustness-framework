@@ -37,7 +37,8 @@
    :suite-id "dispute-resolution-validation-v1"
    :finding-category "dispute_resolution"
    :bundle-cert-label "BUNDLE_v1.1"
-   :default-theory-falsification-scenario-id (defaults/default [:scenarios :sew-default-theory-falsification] "scenarios/S26_forking-strategist-l1-reversal")
+   :default-theory-falsification-scenario-id (defaults/default [:sew :scenarios :default-theory-falsification]
+                                                               "scenarios/X01_hypothesis-boundary-check")
    :severity-rules
    {:invariant-severity-order [:high :medium]
     :tag-severity-map {"reentrancy" :high

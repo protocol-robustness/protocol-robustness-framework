@@ -18,7 +18,8 @@
    "If there is not enough value to pay everyone in full, the protocol should
     distribute what is available in a predictable way."
    :concept/maps-to
-   {:scenarios ["S-DR-043-payout-shortfall-deferred"]
+   {:scenarios ["Y06_multi-party-pro-rata-shortfall"
+                "Y09_shared-pool-zero-liquidity-pro-rata"]
     :claims [:evidence-root-present :replay-result-present]
     :invariants [:yield/shortfall-splits :yield/value-conservation :allocation-complete]
     :evidence [:evidence/settlement-path :evidence/value-transfer]}
@@ -40,7 +41,7 @@
    "The system should know when it cannot satisfy all valid claims and make
     that deficit visible instead of silently dropping it."
    :concept/maps-to
-   {:scenarios ["S103_negative-yield-shortfall-cascade"]
+   {:scenarios ["Y05_auto-generated-shortfall"]
     :claims [:evidence-root-present :replay-result-present]
     :invariants [:yield/shortfall-splits :yield/value-conservation :conservation]
     :evidence [:evidence/shortfall :evidence/metrics]}
@@ -62,7 +63,7 @@
    "A resolver whose stake is caught in a shortfall should not be able to act
     as if their full stake is available when it is not."
    :concept/maps-to
-   {:scenarios ["S104_resolver-stake-shortfall"]
+   {:scenarios [] ; Sew-only coverage: see the Sew copy of this concept file
     :claims [:evidence-root-present :replay-result-present]
     :invariants [:yield/shortfall-splits :yield/position-consistency :yield/exposure]
     :evidence [:evidence/settlement-path :evidence/invariant-results]}

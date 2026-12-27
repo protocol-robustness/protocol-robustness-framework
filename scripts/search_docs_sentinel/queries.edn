@@ -13,14 +13,10 @@
   :label "Yield shortfall + partial liquidity"
   :terms ["yield shortfall" "partial liquidity" "available-ratio" "shortfall"]
   :expected-paths ["docs/yield/YIELD_INVARIANTS.md"
-                   "evaluation/scenarios/edn/S78_yield-aave-partial-liquidity-release.edn"
-                   "evaluation/scenarios/edn/S79_yield-aave-partial-liquidity-dispute-resolution.edn"
-                   "evaluation/scenarios/edn/S80_yield-mostly-liquid-partial-liquidity.edn"
-                   "evaluation/scenarios/edn/S78_yield-negative-yield-release-path.edn"
-                   "evaluation/scenarios/edn/S79_yield-negative-yield-dispute-refund-path.edn"
-                   "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                   "evaluation/scenarios/edn/S82_shortfall-recovery-cycle.edn"
-                    "docs/evidence/S80_MOSTLY_LIQUID_END_TO_END_DEMO.md"]
+                   "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
+                   "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
+                   "evaluation/scenarios/edn/Y09_shared-pool-zero-liquidity-pro-rata.edn"
+                   "docs/evidence/S80_MOSTLY_LIQUID_END_TO_END_DEMO.md"]
   :tags [:yield :evidence :scenario]
   :note "Yield shortfall is a core claim; researchers must find authoritative scenario docs + evidence."}
 
@@ -37,23 +33,13 @@
    :tags [:evidence :schema :script]
    :note "Artifact registry is the evidence anchor; missing paths break the attestation chain."}
 
- {:id :fork-isolation
-  :label "Fork isolation (scenario S33)"
-  :terms ["fork isolation" "S33" "two-escrow-fork-isolation"]
-   :expected-paths ["evaluation/scenarios/edn/S33_forking-strategist-two-escrow-fork-isolation.edn"
-                    "docs/scenarios.md"
-                    "data/fixtures/suites/forking-strategist.edn"]
-  :tags [:scenario :invariant :adversarial]
-  :note "Fork isolation is a key safety property; must be traceable from docs to code."}
-
  {:id :partial-liquidity
   :label "Partial liquidity yield scenarios"
   :terms ["partial liquidity" "mostly-liquid" "available-ratio"
           "partial-liquidity-release" "partial-liquidity-dispute"]
-  :expected-paths ["evaluation/scenarios/edn/S78_yield-aave-partial-liquidity-release.edn"
-                   "evaluation/scenarios/edn/S79_yield-aave-partial-liquidity-dispute-resolution.edn"
-                   "evaluation/scenarios/edn/S80_yield-mostly-liquid-partial-liquidity.edn"
-                   "evaluation/scenarios/edn/S112_aave-partial-liquidity-recovery.edn"
+  :expected-paths ["evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
+                   "evaluation/scenarios/edn/Y09_shared-pool-zero-liquidity-pro-rata.edn"
+                   "evaluation/scenarios/edn/Y13_all-caps-residual-liquidity.edn"
                    "docs/evidence/S80_MOSTLY_LIQUID_END_TO_END_DEMO.md"]
   :tags [:yield :scenario :evidence]
   :note "Partial liquidity is a DeFi-specific risk; docs must be accessible."}
@@ -138,28 +124,16 @@
    :note "Evidence chain integrity is the framework's core value proposition."}
 
  {:id :yield-scenarios
-  :label "Yield scenario suite (S68-S115)"
-  :terms ["yield scenario" "yield-accrual" "yield-aave" "yield-fixed"
-          "S68" "S69" "S73" "S80" "S83" "S84" "S85"]
-  :expected-paths ["evaluation/scenarios/edn/S68_yield-aave-long-horizon-10y-monthly-accrual.edn"
-                   "evaluation/scenarios/edn/S69_yield-fixed-long-horizon-10y-quarterly-accrual.edn"
-                   "evaluation/scenarios/edn/S80_yield-mostly-liquid-partial-liquidity.edn"
-                   "evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn"
-                   "evaluation/scenarios/edn/S104_resolver-stake-shortfall.edn"
+  :label "Yield scenario suite (Y01-Y14)"
+  :terms ["yield scenario" "yield-accrual" "yield-v1" "Y01" "Y02" "Y06"]
+  :expected-paths ["evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn"
+                   "evaluation/scenarios/edn/Y02_vault-shortfall-partial-withdraw.edn"
+                   "evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn"
+                   "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn"
                    "notebooks/yield_scenarios_workbench.clj"
                    "docs/researcher/yield_scenario_guide.md"]
   :tags [:yield :scenario :notebook]
   :note "Yield is an active development area; complete knowledge mapping is critical."}
-
- {:id :adversarial-scenarios
-  :label "Adversarial + forking strategist suite"
-  :terms ["adversarial" "forking strategist" "S26" "S42" "bribery loop" "malicious resolver"]
-   :expected-paths ["evaluation/scenarios/edn/S26_forking-strategist-l1-reversal.edn"
-                    "evaluation/scenarios/edn/S42_resolver-buyer-bribery-loop.edn"
-                    "evaluation/scenarios/edn/S08_state-machine-attack-gauntlet.edn"
-                    "data/fixtures/suites/forking-strategist.edn"]
-  :tags [:adversarial :scenario :invariant]
-  :note "Adversarial scenarios are the main evidence of protocol robustness."}
 
  {:id :temporal-evidence
   :label "Temporal rules + deadline enforcement"
@@ -168,7 +142,7 @@
                     "framework/src/resolver_sim/time/model.clj"
                     "framework/src/resolver_sim/time/invariants.clj"
                     "docs/framework/temporal-rules.md"
-                    "evaluation/scenarios/edn/S04_dispute-timeout-autocancel.edn"]
+                    "evaluation/scenarios/edn/Y03_vault-risk-override-schedule-shadowing.edn"]
   :tags [:temporal :invariant :scenario]
   :note "Temporal rules govern all dispute windows; docs/code alignment is essential."}
 
