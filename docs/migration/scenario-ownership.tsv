@@ -1,0 +1,296 @@
+scenario_id	file	suite_groups	referenced_elsewhere	stage1_status
+DR-A-001-capacity-exhaustion-grief	evaluation/scenarios/edn/DR-A-001-capacity-exhaustion-grief.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./framework/test/resolver_sim/run/canonical_single_scenario_package_test.clj	unreferenced-in-suites-but-referenced
+DR-A-002-non-participant-raise-rejected	evaluation/scenarios/edn/DR-A-002-non-participant-raise-rejected.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-B-001-appeal-window-expiry-race	evaluation/scenarios/edn/DR-B-001-appeal-window-expiry-race.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-B-002-escalation-beyond-max-level	evaluation/scenarios/edn/DR-B-002-escalation-beyond-max-level.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-B-003-full-L0-L1-L2-chain-reversal	evaluation/scenarios/edn/DR-B-003-full-L0-L1-L2-chain-reversal.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-C-001-appeal-bond-sybil-scaling	evaluation/scenarios/edn/DR-C-001-appeal-bond-sybil-scaling.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-correction-2026-07-31.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-claim-overlay.edn	unreferenced-in-suites-but-referenced
+DR-C-002-slash-appeal-bond-lifecycle	evaluation/scenarios/edn/DR-C-002-slash-appeal-bond-lifecycle.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./framework/test/resolver_sim/assurance/checkpoint_verification_test.clj;./CHANGELOG.md;./docs/assurance/checkpoints/sew-v1x-appeal-bond-correction-2026-07-31.edn;./docs/assurance/checkpoints/sew-sep-2026-appeal-candidate.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-claim-overlay.edn	unreferenced-in-suites-but-referenced
+DR-C-003-appeal-bond-refund-on-reversal	evaluation/scenarios/edn/DR-C-003-appeal-bond-refund-on-reversal.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-correction-2026-07-31.edn;./docs/assurance/checkpoints/sew-sep-2026-appeal-candidate.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-claim-overlay.edn	unreferenced-in-suites-but-referenced
+DR-C-004-appeal-bond-resolver-payout	evaluation/scenarios/edn/DR-C-004-appeal-bond-resolver-payout.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-correction-2026-07-31.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-claim-overlay.edn	unreferenced-in-suites-but-referenced
+DR-C-005-appeal-bond-forfeit-reserve	evaluation/scenarios/edn/DR-C-005-appeal-bond-forfeit-reserve.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-correction-2026-07-31.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-claim-overlay.edn;./docs/archive/sew/architecture/appeal-bond-assurance/DR-C-005-forfeiture-provenance.md	unreferenced-in-suites-but-referenced
+DR-C-006-appeal-bond-distribution-failure-atomic	evaluation/scenarios/edn/DR-C-006-appeal-bond-distribution-failure-atomic.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-correction-2026-07-31.edn;./docs/assurance/checkpoints/sew-sep-2026-appeal-candidate.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-claim-overlay.edn	unreferenced-in-suites-but-referenced
+DR-D-001-reversal-slashing-auto-track	evaluation/scenarios/edn/DR-D-001-reversal-slashing-auto-track.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./framework/src/resolver_sim/definitions/registry.clj;./framework/test/resolver_sim/scenario/spe_fork_event_id_test.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+DR-D-002-concurrent-resolutions-same-level	evaluation/scenarios/edn/DR-D-002-concurrent-resolutions-same-level.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-E-001-rotate-mid-escalation-pending-blocked	evaluation/scenarios/edn/DR-E-001-rotate-mid-escalation-pending-blocked.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-E-002-rotate-before-resolution	evaluation/scenarios/edn/DR-E-002-rotate-before-resolution.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-E-002-rotate-mid-escalation-chain	evaluation/scenarios/edn/DR-E-002-rotate-mid-escalation-chain.edn			unreferenced-in-suites-orphan
+DR-F-001-circuit-breaker-dispute-block	evaluation/scenarios/edn/DR-F-001-circuit-breaker-dispute-block.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-FA-001-force-authorisation-basic	evaluation/scenarios/edn/DR-FA-001-force-authorisation-basic.edn		./framework/src/resolver_sim/scenario/suites.clj;./docs/archive/sew/conceptual/settlement-lifecycle.md;./docs/specs/SEW_CUSTODY_EXPOSURE_V1.md	unreferenced-in-suites-but-referenced
+DR-FA-002-force-authorisation-expired	evaluation/scenarios/edn/DR-FA-002-force-authorisation-expired.edn		./framework/src/resolver_sim/scenario/suites.clj;./docs/archive/sew/conceptual/settlement-lifecycle.md	unreferenced-in-suites-but-referenced
+DR-G-001-manual-reversal-slash-t2	evaluation/scenarios/edn/DR-G-001-manual-reversal-slash-t2.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn;./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+DR-G-002-cross-level-reversal-edge	evaluation/scenarios/edn/DR-G-002-cross-level-reversal-edge.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-H-001-challenge-bond-deterrence	evaluation/scenarios/edn/DR-H-001-challenge-bond-deterrence.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-I-001-superseded-pending-fallback	evaluation/scenarios/edn/DR-I-001-superseded-pending-fallback.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-J-001-dispute-liveness-timeout	evaluation/scenarios/edn/DR-J-001-dispute-liveness-timeout.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-J-002-concurrent-escalation-race	evaluation/scenarios/edn/DR-J-002-concurrent-escalation-race.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-J-003-automate-timed-actions-timeout	evaluation/scenarios/edn/DR-J-003-automate-timed-actions-timeout.edn			unreferenced-in-suites-orphan
+DR-K-001-fraud-slash-pending-blocks-second	evaluation/scenarios/edn/DR-K-001-fraud-slash-pending-blocks-second.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-L-001-track2-pending-slash-execute	evaluation/scenarios/edn/DR-L-001-track2-pending-slash-execute.edn			unreferenced-in-suites-orphan
+DR-L-002-track2-pending-slash-wrong-id	evaluation/scenarios/edn/DR-L-002-track2-pending-slash-wrong-id.edn			unreferenced-in-suites-orphan
+DR-L-003-track2-slash-appeal-rejected-execution	evaluation/scenarios/edn/DR-L-003-track2-slash-appeal-rejected-execution.edn			unreferenced-in-suites-orphan
+DR-L-004-track2-slash-appeal-upheld-refund	evaluation/scenarios/edn/DR-L-004-track2-slash-appeal-upheld-refund.edn			unreferenced-in-suites-orphan
+DR-M-001-slash-freeze-unfreeze-resume	evaluation/scenarios/edn/DR-M-001-slash-freeze-unfreeze-resume.edn			unreferenced-in-suites-orphan
+DR-M-002-finality-no-double-settle	evaluation/scenarios/edn/DR-M-002-finality-no-double-settle.edn			unreferenced-in-suites-orphan
+DR-M-003-freeze-vs-active-dispute	evaluation/scenarios/edn/DR-M-003-freeze-vs-active-dispute.edn			unreferenced-in-suites-orphan
+DR-N-001-reversal-slash-appeal-lifecycle	evaluation/scenarios/edn/DR-N-001-reversal-slash-appeal-lifecycle.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-N-001-rotation-capacity-leak	evaluation/scenarios/edn/DR-N-001-rotation-capacity-leak.edn			unreferenced-in-suites-orphan
+DR-N-002-escalation-bond-return	evaluation/scenarios/edn/DR-N-002-escalation-bond-return.edn		./evaluation/suites/dispute-resolution-v2/manifest.edn	unreferenced-in-suites-but-referenced
+DR-N-002-reversal-slash-appeal-rejected	evaluation/scenarios/edn/DR-N-002-reversal-slash-appeal-rejected.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-N-003-reversal-slash-appeal-window-expired	evaluation/scenarios/edn/DR-N-003-reversal-slash-appeal-window-expired.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-N-004-reversal-slash-appeal-wrong-party	evaluation/scenarios/edn/DR-N-004-reversal-slash-appeal-wrong-party.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-O-001-resolver-overflow-basic	evaluation/scenarios/edn/DR-O-001-resolver-overflow-basic.edn			unreferenced-in-suites-orphan
+DR-O-001-vindication-4-level	evaluation/scenarios/edn/DR-O-001-vindication-4-level.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-O-002-resolver-overflow-cap-exhaustion	evaluation/scenarios/edn/DR-O-002-resolver-overflow-cap-exhaustion.edn			unreferenced-in-suites-orphan
+DR-O-002-vindication-minimum-stake	evaluation/scenarios/edn/DR-O-002-vindication-minimum-stake.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-O-003-vindication-zero-stake	evaluation/scenarios/edn/DR-O-003-vindication-zero-stake.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-P-001-force-reversal-slash	evaluation/scenarios/edn/DR-P-001-force-reversal-slash.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-P-002-force-reversal-slash-idempotent	evaluation/scenarios/edn/DR-P-002-force-reversal-slash-idempotent.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-PR-001-fraud-group-prorata-appeal-stay	evaluation/scenarios/edn/DR-PR-001-fraud-group-prorata-appeal-stay.edn			unreferenced-in-suites-orphan
+DR-PR-002-fraud-group-prorata-shortfall	evaluation/scenarios/edn/DR-PR-002-fraud-group-prorata-shortfall.edn	dispute-resolution-scenario-ids		suite-referenced
+DR-PR-003-fraud-group-prorata-largest-remainder	evaluation/scenarios/edn/DR-PR-003-fraud-group-prorata-largest-remainder.edn			unreferenced-in-suites-orphan
+DR-Q-001-challenge-bounty-reversal	evaluation/scenarios/edn/DR-Q-001-challenge-bounty-reversal.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-Q-002-challenge-bounty-no-challenger	evaluation/scenarios/edn/DR-Q-002-challenge-bounty-no-challenger.edn	reversal-slashing-scenario-ids		suite-referenced
+DR-R-001-reversal-slash-insufficient-stake	evaluation/scenarios/edn/DR-R-001-reversal-slash-insufficient-stake.edn	reversal-slashing-scenario-ids		suite-referenced
+S-DR-001-basic-release-ruling	evaluation/scenarios/edn/S-DR-001-basic-release-ruling.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-002-basic-refund-ruling	evaluation/scenarios/edn/S-DR-002-basic-refund-ruling.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-003-duplicate-dispute-rejected	evaluation/scenarios/edn/S-DR-003-duplicate-dispute-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-004-timeout-default-resolution	evaluation/scenarios/edn/S-DR-004-timeout-default-resolution.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-010-missing-evidence	evaluation/scenarios/edn/S-DR-010-missing-evidence.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-011-contradictory-evidence	evaluation/scenarios/edn/S-DR-011-contradictory-evidence.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-012-late-evidence-rejected	evaluation/scenarios/edn/S-DR-012-late-evidence-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-013-evidence-at-deadline	evaluation/scenarios/edn/S-DR-013-evidence-at-deadline.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-020-false-claimant-slashed	evaluation/scenarios/edn/S-DR-020-false-claimant-slashed.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-021-griefing-claim-cost	evaluation/scenarios/edn/S-DR-021-griefing-claim-cost.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-022-lazy-counterparty-timeout	evaluation/scenarios/edn/S-DR-022-lazy-counterparty-timeout.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-030-biased-resolver-appealed	evaluation/scenarios/edn/S-DR-030-biased-resolver-appealed.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-031-colluding-resolver-detected	evaluation/scenarios/edn/S-DR-031-colluding-resolver-detected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-032-resolver-insufficient-stake	evaluation/scenarios/edn/S-DR-032-resolver-insufficient-stake.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-040-finality-blocked-during-appeal	evaluation/scenarios/edn/S-DR-040-finality-blocked-during-appeal.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-041-finality-after-appeal-window	evaluation/scenarios/edn/S-DR-041-finality-after-appeal-window.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-042-duplicate-claim-after-finality-rejected	evaluation/scenarios/edn/S-DR-042-duplicate-claim-after-finality-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-043-payout-shortfall-deferred	evaluation/scenarios/edn/S-DR-043-payout-shortfall-deferred.edn	dispute-resolution-scenario-ids;shortfall-scenario-ids;redistribution-fairness-scenario-ids		suite-referenced
+S-DR-044-slash-obligation-unmet-recorded	evaluation/scenarios/edn/S-DR-044-slash-obligation-unmet-recorded.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-050-resolution-module-plus-kleros	evaluation/scenarios/edn/S-DR-050-resolution-module-plus-kleros.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-051-challenge-without-escalation	evaluation/scenarios/edn/S-DR-051-challenge-without-escalation.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-052-custom-resolver-bypasses-module	evaluation/scenarios/edn/S-DR-052-custom-resolver-bypasses-module.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-053-module-false-fallthrough	evaluation/scenarios/edn/S-DR-053-module-false-fallthrough.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-054-missing-escalation-level	evaluation/scenarios/edn/S-DR-054-missing-escalation-level.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-055-sender-cancel-refund	evaluation/scenarios/edn/S-DR-055-sender-cancel-refund.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-056-evidence-non-disputed-rejected	evaluation/scenarios/edn/S-DR-056-evidence-non-disputed-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-060-rotate-resolver-mid-dispute	evaluation/scenarios/edn/S-DR-060-rotate-resolver-mid-dispute.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-061-slash-propose-execute	evaluation/scenarios/edn/S-DR-061-slash-propose-execute.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-062-rotate-resolver-rejected	evaluation/scenarios/edn/S-DR-062-rotate-resolver-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-063-slash-appeal-upheld	evaluation/scenarios/edn/S-DR-063-slash-appeal-upheld.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-064-slash-appeal-rejected-executed	evaluation/scenarios/edn/S-DR-064-slash-appeal-rejected-executed.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-070-empty-string-resolver-rejected	evaluation/scenarios/edn/S-DR-070-empty-string-resolver-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-071-governance-rotate-biased-ruling	evaluation/scenarios/edn/S-DR-071-governance-rotate-biased-ruling.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-072-resolver-unavailable-timeout	evaluation/scenarios/edn/S-DR-072-resolver-unavailable-timeout.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-073-capacity-exhaustion-permanent-lock	evaluation/scenarios/edn/S-DR-073-capacity-exhaustion-permanent-lock.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-074-governance-capacity-bypass	evaluation/scenarios/edn/S-DR-074-governance-capacity-bypass.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-075-insufficient-bond-deterrence	evaluation/scenarios/edn/S-DR-075-insufficient-bond-deterrence.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-076-non-governance-rotate-rejected	evaluation/scenarios/edn/S-DR-076-non-governance-rotate-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-080-stake-capacity-enforced	evaluation/scenarios/edn/S-DR-080-stake-capacity-enforced.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-081-stake-capacity-bypass	evaluation/scenarios/edn/S-DR-081-stake-capacity-bypass.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-082-stake-capacity-sufficient	evaluation/scenarios/edn/S-DR-082-stake-capacity-sufficient.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-083-evidence-after-resolution	evaluation/scenarios/edn/S-DR-083-evidence-after-resolution.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-084-evidence-after-settlement-rejected	evaluation/scenarios/edn/S-DR-084-evidence-after-settlement-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-085-repeated-frivolous-disputes	evaluation/scenarios/edn/S-DR-085-repeated-frivolous-disputes.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-086-evidence-after-resolver-rotation	evaluation/scenarios/edn/S-DR-086-evidence-after-resolver-rotation.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-087-evidence-after-governance-fee-update	evaluation/scenarios/edn/S-DR-087-evidence-after-governance-fee-update.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-088-evidence-before-deadline	evaluation/scenarios/edn/S-DR-088-evidence-before-deadline.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-089-freeze-recovery	evaluation/scenarios/edn/S-DR-089-freeze-recovery.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-090-circuit-breaker-recovery	evaluation/scenarios/edn/S-DR-090-circuit-breaker-recovery.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-091-unavailable-resolver-mid-dispute	evaluation/scenarios/edn/S-DR-091-unavailable-resolver-mid-dispute.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-092-automate-timed-actions	evaluation/scenarios/edn/S-DR-092-automate-timed-actions.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-093-evidence-during-freeze	evaluation/scenarios/edn/S-DR-093-evidence-during-freeze.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-094-evidence-at-capacity	evaluation/scenarios/edn/S-DR-094-evidence-at-capacity.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-095-evidence-after-settlement-attempt-rejected	evaluation/scenarios/edn/S-DR-095-evidence-after-settlement-attempt-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-096-evidence-forking-strategist-combined	evaluation/scenarios/edn/S-DR-096-evidence-forking-strategist-combined.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-097-appeal-ev-safe-calibrated	evaluation/scenarios/edn/S-DR-097-appeal-ev-safe-calibrated.edn	reversal-slashing-scenario-ids		suite-referenced
+S-DR-098-appeal-ev-under-deterred	evaluation/scenarios/edn/S-DR-098-appeal-ev-under-deterred.edn	reversal-slashing-scenario-ids		suite-referenced
+S-DR-099-appeal-ev-correct-blocked	evaluation/scenarios/edn/S-DR-099-appeal-ev-correct-blocked.edn	reversal-slashing-scenario-ids		suite-referenced
+S-DR-100-resolver-response-within-window	evaluation/scenarios/edn/S-DR-100-resolver-response-within-window.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-101-resolver-response-window-expired-fresh-resolver	evaluation/scenarios/edn/S-DR-101-resolver-response-window-expired-fresh-resolver.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-102-resolver-response-deadline-boundary	evaluation/scenarios/edn/S-DR-102-resolver-response-deadline-boundary.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-103-set-resolution-module-governance	evaluation/scenarios/edn/S-DR-103-set-resolution-module-governance.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-104-set-resolution-module-config-drift	evaluation/scenarios/edn/S-DR-104-set-resolution-module-config-drift.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-105-prorata-slash-allocation-capped	evaluation/scenarios/edn/S-DR-105-prorata-slash-allocation-capped.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-106-prorata-slash-allocation-zero-weight	evaluation/scenarios/edn/S-DR-106-prorata-slash-allocation-zero-weight.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-107-recipient-cancel-during-dispute-rejected	evaluation/scenarios/edn/S-DR-107-recipient-cancel-during-dispute-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-108-recipient-cancel-after-finality-rejected	evaluation/scenarios/edn/S-DR-108-recipient-cancel-after-finality-rejected.edn	dispute-resolution-scenario-ids		suite-referenced
+S-DR-109-release-with-valid-evidence-and-post-finality-rejection	evaluation/scenarios/edn/S-DR-109-release-with-valid-evidence-and-post-finality-rejection.edn			unreferenced-in-suites-orphan
+S-NC-001-freeze-active-dispute-negative-control	evaluation/scenarios/edn/S-NC-001-freeze-active-dispute-negative-control.edn		./etc/trace-solidity-manifest.edn;./evaluation/suites/ef-review-v1/manifest.edn;./docs/review/EQUIVALENCE_ATTESTATION.md;./docs/review/EF_REVIEW_GUIDE.md;./docs/review/SCENARIO_REVIEW_HIGHLIGHTS.md;./scripts/build-ef-review-packet.sh	unreferenced-in-suites-but-referenced
+S01_baseline-happy-path	evaluation/scenarios/edn/S01_baseline-happy-path.edn		./framework/src/resolver_sim/io/scenarios.clj;./framework/src/resolver_sim/benchmark/diagnostics.clj;./framework/test/resolver_sim/notebooks/speds/issues_shadow_report_test.clj;./framework/test/resolver_sim/notebooks/speds/findings_comparator_test.clj;./framework/test/resolver_sim/trace_metadata_test.clj;./bb.edn;./docs/overview/OUTCOME_MODEL.md;./scripts/search_docs_sentinel/run.clj	unreferenced-in-suites-but-referenced
+S02_dr3-dispute-release	evaluation/scenarios/edn/S02_dr3-dispute-release.edn		./framework/test/resolver_sim/scenario/phase_3_spe_test.clj	unreferenced-in-suites-but-referenced
+S03_dr3-dispute-refund	evaluation/scenarios/edn/S03_dr3-dispute-refund.edn		./framework/test/resolver_sim/benchmark/runner_test.clj	unreferenced-in-suites-but-referenced
+S04_dispute-timeout-autocancel	evaluation/scenarios/edn/S04_dispute-timeout-autocancel.edn		./docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md;./scripts/search_docs_sentinel/queries.edn	unreferenced-in-suites-but-referenced
+S05_pending-settlement-execute	evaluation/scenarios/edn/S05_pending-settlement-execute.edn	reference-validation-scenario-ids		suite-referenced
+S06_mutual-cancel	evaluation/scenarios/edn/S06_mutual-cancel.edn		./docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md	unreferenced-in-suites-but-referenced
+S07_unauthorized-resolver-rejected	evaluation/scenarios/edn/S07_unauthorized-resolver-rejected.edn			unreferenced-in-suites-orphan
+S08_state-machine-attack-gauntlet	evaluation/scenarios/edn/S08_state-machine-attack-gauntlet.edn		./scripts/search_docs_sentinel/queries.edn	unreferenced-in-suites-but-referenced
+S09_multi-escrow-solvency	evaluation/scenarios/edn/S09_multi-escrow-solvency.edn			unreferenced-in-suites-orphan
+S103_negative-yield-shortfall-cascade	evaluation/scenarios/edn/S103_negative-yield-shortfall-cascade.edn	yield-scenario-ids;shortfall-scenario-ids;redistribution-fairness-scenario-ids		suite-referenced
+S104_resolver-stake-shortfall	evaluation/scenarios/edn/S104_resolver-stake-shortfall.edn	shortfall-scenario-ids		suite-referenced
+S105_policy-response-cascade	evaluation/scenarios/edn/S105_policy-response-cascade.edn	redistribution-fairness-scenario-ids		suite-referenced
+S106_create-escrow-shortfall-block	evaluation/scenarios/edn/S106_create-escrow-shortfall-block.edn			unreferenced-in-suites-orphan
+S107_isolated-shortfall	evaluation/scenarios/edn/S107_isolated-shortfall.edn			unreferenced-in-suites-orphan
+S108_negative-yield-mild	evaluation/scenarios/edn/S108_negative-yield-mild.edn	yield-scenario-ids		suite-referenced
+S108_senior-coverage-consumed-by-slash	evaluation/scenarios/edn/S108_senior-coverage-consumed-by-slash.edn	redistribution-fairness-scenario-ids		suite-referenced
+S109_negative-yield-severe-repair	evaluation/scenarios/edn/S109_negative-yield-severe-repair.edn	yield-scenario-ids		suite-referenced
+S109_senior-coverage-exhausted-by-slash	evaluation/scenarios/edn/S109_senior-coverage-exhausted-by-slash.edn			unreferenced-in-suites-orphan
+S10_double-finalize-rejected	evaluation/scenarios/edn/S10_double-finalize-rejected.edn			unreferenced-in-suites-orphan
+S110_multi-junior-coverage	evaluation/scenarios/edn/S110_multi-junior-coverage.edn	redistribution-fairness-scenario-ids		suite-referenced
+S110_resolver-yield-accrual	evaluation/scenarios/edn/S110_resolver-yield-accrual.edn	yield-scenario-ids		suite-referenced
+S111_governance-upgrade-mid-dispute-forward-only	evaluation/scenarios/edn/S111_governance-upgrade-mid-dispute-forward-only.edn			unreferenced-in-suites-orphan
+S111_gradual-coverage-exhaustion	evaluation/scenarios/edn/S111_gradual-coverage-exhaustion.edn			unreferenced-in-suites-orphan
+S112_aave-partial-liquidity-recovery	evaluation/scenarios/edn/S112_aave-partial-liquidity-recovery.edn		./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md;./scripts/scenarios/generate_missing_traces.clj;./scripts/search_docs_sentinel/queries.edn;./data/fixtures/scenarios/S112_aave-partial-liquidity-recovery.json	unreferenced-in-suites-but-referenced
+S112_coverage-exceeded-error	evaluation/scenarios/edn/S112_coverage-exceeded-error.edn			unreferenced-in-suites-orphan
+S113_insurance-bps-override	evaluation/scenarios/edn/S113_insurance-bps-override.edn			unreferenced-in-suites-orphan
+S113_principal-loss-haircut	evaluation/scenarios/edn/S113_principal-loss-haircut.edn		./docs/yield/YIELD_BEARING_INVARIANTS.md;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md;./data/fixtures/scenarios/S113_principal-loss-haircut.json	unreferenced-in-suites-but-referenced
+S114_multi-escrow-pool-shortage	evaluation/scenarios/edn/S114_multi-escrow-pool-shortage.edn	redistribution-fairness-scenario-ids		suite-referenced
+S114_withdraw-fees-governance	evaluation/scenarios/edn/S114_withdraw-fees-governance.edn		./CHANGELOG.md;./scripts/scenarios/generate_fixtures.clj	unreferenced-in-suites-but-referenced
+S115_claim-deferred-yield-recovery	evaluation/scenarios/edn/S115_claim-deferred-yield-recovery.edn		./scripts/scenarios/generate_fixtures.clj	unreferenced-in-suites-but-referenced
+S115_historical-index-replay	evaluation/scenarios/edn/S115_historical-index-replay.edn		./docs/yield/YIELD_BEARING_INVARIANTS.md;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md;./data/fixtures/scenarios/S115_historical-index-replay.json	unreferenced-in-suites-but-referenced
+S116_superseded-pending-repeated-keeper	evaluation/scenarios/edn/S116_superseded-pending-repeated-keeper.edn		./docs/testing/IDEMPOTENCE_CHECKLIST.md	unreferenced-in-suites-but-referenced
+S117_challenge-resolution-dedupe	evaluation/scenarios/edn/S117_challenge-resolution-dedupe.edn		./docs/testing/IDEMPOTENCE_CHECKLIST.md	unreferenced-in-suites-but-referenced
+S118_withdraw-while-paused	evaluation/scenarios/edn/S118_withdraw-while-paused.edn			unreferenced-in-suites-orphan
+S11_zero-fee-edge-case	evaluation/scenarios/edn/S11_zero-fee-edge-case.edn			unreferenced-in-suites-orphan
+S120_over-slash-vulnerability	evaluation/scenarios/edn/S120_over-slash-vulnerability.edn			unreferenced-in-suites-orphan
+S12_governance-snapshot-isolation	evaluation/scenarios/edn/S12_governance-snapshot-isolation.edn			unreferenced-in-suites-orphan
+S12a_snapshot-isolation-fee-zero	evaluation/scenarios/edn/S12a_snapshot-isolation-fee-zero.edn			unreferenced-in-suites-orphan
+S12b_snapshot-isolation-fee-500	evaluation/scenarios/edn/S12b_snapshot-isolation-fee-500.edn			unreferenced-in-suites-orphan
+S13_pending-settlement-refund	evaluation/scenarios/edn/S13_pending-settlement-refund.edn			unreferenced-in-suites-orphan
+S14_dr3-module-authorized	evaluation/scenarios/edn/S14_dr3-module-authorized.edn			unreferenced-in-suites-orphan
+S15_dr3-module-unauthorized-rejected	evaluation/scenarios/edn/S15_dr3-module-unauthorized-rejected.edn			unreferenced-in-suites-orphan
+S16_ieo-create-release	evaluation/scenarios/edn/S16_ieo-create-release.edn			unreferenced-in-suites-orphan
+S17_ieo-dispute-no-resolver-timeout	evaluation/scenarios/edn/S17_ieo-dispute-no-resolver-timeout.edn		./docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md	unreferenced-in-suites-but-referenced
+S180	evaluation/scenarios/edn/S180.edn			unreferenced-in-suites-orphan
+S181_refund-release-refund-chain	evaluation/scenarios/edn/S181_refund-release-refund-chain.edn		./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md;./data/fixtures/scenarios/S181_refund-release-refund-chain.json	unreferenced-in-suites-but-referenced
+S182_fraud-slash-reversal	evaluation/scenarios/edn/S182_fraud-slash-reversal.edn		./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md;./data/fixtures/scenarios/S182_fraud-slash-reversal.json	unreferenced-in-suites-but-referenced
+S18_dr3-kleros-l0-resolves	evaluation/scenarios/edn/S18_dr3-kleros-l0-resolves.edn		./CHANGELOG.md	unreferenced-in-suites-but-referenced
+S19_dr3-kleros-escalation-rejected-l0-resolves	evaluation/scenarios/edn/S19_dr3-kleros-escalation-rejected-l0-resolves.edn		./framework/test/resolver_sim/io/serialization_test.clj;./docs/evidence/investigation_guide_S19.md	unreferenced-in-suites-but-referenced
+S20_dr3-kleros-max-escalation-guard	evaluation/scenarios/edn/S20_dr3-kleros-max-escalation-guard.edn		./etc/trace-solidity-manifest.edn;./evaluation/suites/reference-validation-v1/actual/scenario-results.json;./evaluation/suites/reference-validation-v1/actual/evidence-matrix.json;./evaluation/suites/reference-validation-v1/expected/scenario-results.json;./evaluation/suites/reference-validation-v1/expected/evidence-matrix.json;./evaluation/suites/reference-validation-v1/manifest.edn	unreferenced-in-suites-but-referenced
+S21_dr3-kleros-pending-cleared-on-escalation	evaluation/scenarios/edn/S21_dr3-kleros-pending-cleared-on-escalation.edn			unreferenced-in-suites-orphan
+S22_status-leak-agree-cancel-over-dispute	evaluation/scenarios/edn/S22_status-leak-agree-cancel-over-dispute.edn		./docs/testing/CANCELLATION_GAME_THEORY_GAP_CHECKLIST.md	unreferenced-in-suites-but-referenced
+S23_preemptive-escalation-blocked	evaluation/scenarios/edn/S23_preemptive-escalation-blocked.edn			unreferenced-in-suites-orphan
+S24_resolver-stake-depletion-cascade	evaluation/scenarios/edn/S24_resolver-stake-depletion-cascade.edn			unreferenced-in-suites-orphan
+S25_profit-maximizer-slash-lifecycle	evaluation/scenarios/edn/S25_profit-maximizer-slash-lifecycle.edn	reference-validation-scenario-ids		suite-referenced
+S26_forking-strategist-l1-reversal	evaluation/scenarios/edn/S26_forking-strategist-l1-reversal.edn		./framework/src/resolver_sim/definitions/registry.clj;./framework/src/resolver_sim/notebook_support/speds/config.clj;./framework/test/resolver_sim/notebooks/speds/issues_shadow_report_test.clj;./framework/test/resolver_sim/notebooks/speds/findings_comparator_test.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/overview/OUTCOME_MODEL.md;./docs/generated/claim-registry.md;./scripts/search_docs_sentinel/queries.edn	unreferenced-in-suites-but-referenced
+S27_forking-strategist-l2-fork	evaluation/scenarios/edn/S27_forking-strategist-l2-fork.edn		./framework/src/resolver_sim/definitions/registry.clj;./framework/test/resolver_sim/notebooks/speds/findings_comparator_test.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S28_forking-strategist-late-escalation-rejected	evaluation/scenarios/edn/S28_forking-strategist-late-escalation-rejected.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S29_forking-strategist-seller-escalates	evaluation/scenarios/edn/S29_forking-strategist-seller-escalates.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S30_forking-strategist-double-loss	evaluation/scenarios/edn/S30_forking-strategist-double-loss.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S31_forking-strategist-all-levels-confirm	evaluation/scenarios/edn/S31_forking-strategist-all-levels-confirm.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S32_forking-strategist-premature-settlement-rejected	evaluation/scenarios/edn/S32_forking-strategist-premature-settlement-rejected.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S33_forking-strategist-two-escrow-fork-isolation	evaluation/scenarios/edn/S33_forking-strategist-two-escrow-fork-isolation.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md;./scripts/search_docs_sentinel/queries.edn	unreferenced-in-suites-but-referenced
+S34_pending-settlement-races-fraud-slash	evaluation/scenarios/edn/S34_pending-settlement-races-fraud-slash.edn			unreferenced-in-suites-orphan
+S34_profit-maximizer-unchallenged-slash	evaluation/scenarios/edn/S34_profit-maximizer-unchallenged-slash.edn		./docs/archive/sew/framework/patch-fraud-slash-accounting.md	unreferenced-in-suites-but-referenced
+S35_profit-maximizer-governance-wins-appeal	evaluation/scenarios/edn/S35_profit-maximizer-governance-wins-appeal.edn			unreferenced-in-suites-orphan
+S36_profit-maximizer-pre-window-execute-rejected	evaluation/scenarios/edn/S36_profit-maximizer-pre-window-execute-rejected.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S37_profit-maximizer-two-resolver-split-outcomes	evaluation/scenarios/edn/S37_profit-maximizer-two-resolver-split-outcomes.edn			unreferenced-in-suites-orphan
+S38_dr3-bond-mix-valid	evaluation/scenarios/edn/S38_dr3-bond-mix-valid.edn			unreferenced-in-suites-orphan
+S39_dr3-senior-coverage-delegation	evaluation/scenarios/edn/S39_dr3-senior-coverage-delegation.edn			unreferenced-in-suites-orphan
+S40_dr3-freeze-post-slash	evaluation/scenarios/edn/S40_dr3-freeze-post-slash.edn			unreferenced-in-suites-orphan
+S41_dr3-reversal-slash-disabled	evaluation/scenarios/edn/S41_dr3-reversal-slash-disabled.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S42_resolver-buyer-bribery-loop	evaluation/scenarios/edn/S42_resolver-buyer-bribery-loop.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md;./scripts/search_docs_sentinel/queries.edn	unreferenced-in-suites-but-referenced
+S43_auth-rejected-then-authorized-recovery	evaluation/scenarios/edn/S43_auth-rejected-then-authorized-recovery.edn			unreferenced-in-suites-orphan
+S43_dr3-kleros-reversal-slash	evaluation/scenarios/edn/S43_dr3-kleros-reversal-slash.edn			unreferenced-in-suites-orphan
+S44_escalation-tier-mismatch-rejected	evaluation/scenarios/edn/S44_escalation-tier-mismatch-rejected.edn			unreferenced-in-suites-orphan
+S45_stale-module-snapshot-rejects-legacy-resolver	evaluation/scenarios/edn/S45_stale-module-snapshot-rejects-legacy-resolver.edn			unreferenced-in-suites-orphan
+S46_reorg-idempotence	evaluation/scenarios/edn/S46_reorg-idempotence.edn			unreferenced-in-suites-orphan
+S46a_settlement-before-escalation-window-edge	evaluation/scenarios/edn/S46a_settlement-before-escalation-window-edge.edn			unreferenced-in-suites-orphan
+S46b_escalation-before-settlement-window-edge	evaluation/scenarios/edn/S46b_escalation-before-settlement-window-edge.edn			unreferenced-in-suites-orphan
+S47a_appeal-window-last-second-settlement	evaluation/scenarios/edn/S47a_appeal-window-last-second-settlement.edn			unreferenced-in-suites-orphan
+S47b_appeal-window-plus-one-rejected	evaluation/scenarios/edn/S47b_appeal-window-plus-one-rejected.edn			unreferenced-in-suites-orphan
+S48_max-escalation-exact-boundary	evaluation/scenarios/edn/S48_max-escalation-exact-boundary.edn			unreferenced-in-suites-orphan
+S54_alias-poisoning-noncanonical-id-rejected	evaluation/scenarios/edn/S54_alias-poisoning-noncanonical-id-rejected.edn			unreferenced-in-suites-orphan
+S55_alias-rebinding-after-create-blocked	evaluation/scenarios/edn/S55_alias-rebinding-after-create-blocked.edn		./docs/proposed-solidity-upgrades-in-next-release/CROSS_CONTRACT_VERIFICATION.md;./docs/proposed-solidity-upgrades-in-next-release/SOLIDITY_UPGRADE_PLAN.md	unreferenced-in-suites-but-referenced
+S59_fot-rounding-multi-hop-conservation	evaluation/scenarios/edn/S59_fot-rounding-multi-hop-conservation.edn			unreferenced-in-suites-orphan
+S60_partial-withdraw-then-slash-ordering	evaluation/scenarios/edn/S60_partial-withdraw-then-slash-ordering.edn		./etc/trace-solidity-manifest.edn;./evaluation/suites/reference-validation-v1/actual/scenario-results.json;./evaluation/suites/reference-validation-v1/actual/evidence-matrix.json;./evaluation/suites/reference-validation-v1/expected/scenario-results.json;./evaluation/suites/reference-validation-v1/expected/evidence-matrix.json;./evaluation/suites/reference-validation-v1/manifest.edn	unreferenced-in-suites-but-referenced
+S61_governance-snapshot-mid-dispute-immutability	evaluation/scenarios/edn/S61_governance-snapshot-mid-dispute-immutability.edn		./etc/trace-solidity-manifest.edn;./evaluation/suites/reference-validation-v1/actual/scenario-results.json;./evaluation/suites/reference-validation-v1/actual/evidence-matrix.json;./evaluation/suites/reference-validation-v1/expected/scenario-results.json;./evaluation/suites/reference-validation-v1/expected/evidence-matrix.json;./evaluation/suites/reference-validation-v1/manifest.edn	unreferenced-in-suites-but-referenced
+S62_cross-token-fee-on-transfer-under-dispute-load	evaluation/scenarios/edn/S62_cross-token-fee-on-transfer-under-dispute-load.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S62_cross-token-isolation-under-dispute-load	evaluation/scenarios/edn/S62_cross-token-isolation-under-dispute-load.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S62_cross-token-parallel-appeal-depths-under-dispute-load	evaluation/scenarios/edn/S62_cross-token-parallel-appeal-depths-under-dispute-load.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S62_load-gradual-fallback	evaluation/scenarios/edn/S62_load-gradual-fallback.edn		./framework/src/resolver_sim/core/cli.clj	unreferenced-in-suites-but-referenced
+S62_mass-appeal-thresholds	evaluation/scenarios/edn/S62_mass-appeal-thresholds.edn			unreferenced-in-suites-orphan
+S62_resolver-capacity-concurrent-dispute-load	evaluation/scenarios/edn/S62_resolver-capacity-concurrent-dispute-load.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md	unreferenced-in-suites-but-referenced
+S62_resolver-throughput-exhaustion	evaluation/scenarios/edn/S62_resolver-throughput-exhaustion.edn	reference-validation-scenario-ids		suite-referenced
+S62_watchdog-rate-limit	evaluation/scenarios/edn/S62_watchdog-rate-limit.edn			unreferenced-in-suites-orphan
+S63_replay-idempotence-same-trace-double-run	evaluation/scenarios/edn/S63_replay-idempotence-same-trace-double-run.edn		./framework/test/resolver_sim/sim/determinism_test.clj	unreferenced-in-suites-but-referenced
+S64_replay-event-id-dedupe	evaluation/scenarios/edn/S64_replay-event-id-dedupe.edn		./framework/test/resolver_sim/contract_model/replay_fork_checkpoints_test.clj;./docs/testing/IDEMPOTENCE_CHECKLIST.md	unreferenced-in-suites-but-referenced
+S65_spe-fork-event-id-inheritance	evaluation/scenarios/edn/S65_spe-fork-event-id-inheritance.edn		./framework/test/resolver_sim/scenario/spe_fork_event_id_test.clj;./docs/testing/IDEMPOTENCE_CHECKLIST.md	unreferenced-in-suites-but-referenced
+S66_cooldown-boundary-reorg	evaluation/scenarios/edn/S66_cooldown-boundary-reorg.edn			unreferenced-in-suites-orphan
+S67_reentrancy-callback	evaluation/scenarios/edn/S67_reentrancy-callback.edn			unreferenced-in-suites-orphan
+S68_yield-aave-long-horizon-10y-monthly-accrual	evaluation/scenarios/edn/S68_yield-aave-long-horizon-10y-monthly-accrual.edn		./docs/evidence/S80_MOSTLY_LIQUID_END_TO_END_DEMO.md;./scripts/search_docs_sentinel/queries.edn	unreferenced-in-suites-but-referenced
+S69_yield-fixed-long-horizon-10y-quarterly-accrual	evaluation/scenarios/edn/S69_yield-fixed-long-horizon-10y-quarterly-accrual.edn		./scripts/search_docs_sentinel/queries.edn	unreferenced-in-suites-but-referenced
+S73_yield-rounding-drift-repeated-small-accruals	evaluation/scenarios/edn/S73_yield-rounding-drift-repeated-small-accruals.edn			unreferenced-in-suites-orphan
+S74_appeal-deadline-boundary	evaluation/scenarios/edn/S74_appeal-deadline-boundary.edn		./framework/src/resolver_sim/definitions/registry.clj;./docs/overview/SEMANTIC_REGISTRY.edn;./docs/generated/claim-registry.md;./data/fixtures/dispute-context/disagree.edn	unreferenced-in-suites-but-referenced
+S75_auto-release-vs-dispute-race	evaluation/scenarios/edn/S75_auto-release-vs-dispute-race.edn			unreferenced-in-suites-orphan
+S76_sponsored-appeal-third-party-funding	evaluation/scenarios/edn/S76_sponsored-appeal-third-party-funding.edn		./data/fixtures/dispute-context/disagree.edn	unreferenced-in-suites-but-referenced
+S77_appeal-window-challenge-clears-pending-without-next-resolver	evaluation/scenarios/edn/S77_appeal-window-challenge-clears-pending-without-next-resolver.edn			unreferenced-in-suites-orphan
+S78_yield-aave-partial-liquidity-release	evaluation/scenarios/edn/S78_yield-aave-partial-liquidity-release.edn	yield-scenario-ids		suite-referenced
+S78_yield-negative-yield-release-path	evaluation/scenarios/edn/S78_yield-negative-yield-release-path.edn	yield-scenario-ids		suite-referenced
+S79_yield-aave-partial-liquidity-dispute-resolution	evaluation/scenarios/edn/S79_yield-aave-partial-liquidity-dispute-resolution.edn	yield-scenario-ids		suite-referenced
+S79_yield-negative-yield-dispute-refund-path	evaluation/scenarios/edn/S79_yield-negative-yield-dispute-refund-path.edn	yield-scenario-ids		suite-referenced
+S80_yield-aave-partial-liquidity-governance-disable-post-create	evaluation/scenarios/edn/S80_yield-aave-partial-liquidity-governance-disable-post-create.edn	yield-scenario-ids		suite-referenced
+S80_yield-mostly-liquid-partial-liquidity	evaluation/scenarios/edn/S80_yield-mostly-liquid-partial-liquidity.edn	yield-scenario-ids		suite-referenced
+S81_appeal-deadline-boundary-before	evaluation/scenarios/edn/S81_appeal-deadline-boundary-before.edn			unreferenced-in-suites-orphan
+S81_escrow-yield-may-be-partially-deferred	evaluation/scenarios/edn/S81_escrow-yield-may-be-partially-deferred.edn	yield-scenario-ids		suite-referenced
+S82_shortfall-recovery-cycle	evaluation/scenarios/edn/S82_shortfall-recovery-cycle.edn	yield-scenario-ids;shortfall-scenario-ids;redistribution-fairness-scenario-ids		suite-referenced
+S83_terminal-conflict-race	evaluation/scenarios/edn/S83_terminal-conflict-race.edn			unreferenced-in-suites-orphan
+S83_yield-accrual-reorg-race	evaluation/scenarios/edn/S83_yield-accrual-reorg-race.edn	yield-scenario-ids		suite-referenced
+S84_yield-protocol-fee-mid-accrual	evaluation/scenarios/edn/S84_yield-protocol-fee-mid-accrual.edn			unreferenced-in-suites-orphan
+S85_fot-token-yield-accrual	evaluation/scenarios/edn/S85_fot-token-yield-accrual.edn			unreferenced-in-suites-orphan
+S86_escalation-timed-fallback-settlement	evaluation/scenarios/edn/S86_escalation-timed-fallback-settlement.edn			unreferenced-in-suites-orphan
+S87_resolver-frozen-while-yield-due	evaluation/scenarios/edn/S87_resolver-frozen-while-yield-due.edn	yield-scenario-ids		suite-referenced
+S88_yield-accrual-efficiency	evaluation/scenarios/edn/S88_yield-accrual-efficiency.edn	yield-scenario-ids		suite-referenced
+S99_sensitivity-demo	evaluation/scenarios/edn/S99_sensitivity-demo.edn			unreferenced-in-suites-orphan
+Y01_vault-shared-liquidity	evaluation/scenarios/edn/Y01_vault-shared-liquidity.edn	yield-provider-scenario-ids		suite-referenced
+Y02_vault-shortfall-partial-withdraw	evaluation/scenarios/edn/Y02_vault-shortfall-partial-withdraw.edn	yield-provider-scenario-ids		suite-referenced
+Y03_vault-risk-override-schedule-shadowing	evaluation/scenarios/edn/Y03_vault-risk-override-schedule-shadowing.edn	yield-provider-scenario-ids		suite-referenced
+Y04_vault-recovery-claim-deferred	evaluation/scenarios/edn/Y04_vault-recovery-claim-deferred.edn	yield-provider-scenario-ids;redistribution-fairness-scenario-ids		suite-referenced
+Y05_auto-generated-shortfall	evaluation/scenarios/edn/Y05_auto-generated-shortfall.edn	yield-provider-scenario-ids		suite-referenced
+Y06_multi-party-pro-rata-shortfall	evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+Y07_adversarial-shortfall-exploit	evaluation/scenarios/edn/Y07_adversarial-shortfall-exploit.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+Y08_optimal-strategy-load-stress	evaluation/scenarios/edn/Y08_optimal-strategy-load-stress.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+Y09_shared-pool-zero-liquidity-pro-rata	evaluation/scenarios/edn/Y09_shared-pool-zero-liquidity-pro-rata.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+Y10_shared-pool-largest-remainder-pro-rata	evaluation/scenarios/edn/Y10_shared-pool-largest-remainder-pro-rata.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+Y11_cap-constrained-pro-rata-redistribution	evaluation/scenarios/edn/Y11_cap-constrained-pro-rata-redistribution.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+Y12_cascading-cap-redistribution	evaluation/scenarios/edn/Y12_cascading-cap-redistribution.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+Y13_all-caps-residual-liquidity	evaluation/scenarios/edn/Y13_all-caps-residual-liquidity.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+Y14_round-two-shared-liquidity	evaluation/scenarios/edn/Y14_round-two-shared-liquidity.edn	yield-provider-scenario-ids;yield-partial-fill-v1-scenario-ids		suite-referenced
+debug-sweep	evaluation/scenarios/edn/debug-sweep.edn		./CHANGELOG.md	unreferenced-in-suites-but-referenced
+dr-f-001-finality-blocked-during-appeal	evaluation/scenarios/edn/dr-f-001-finality-blocked-during-appeal.edn		./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-i-001-appeal-without-bond-rejected	evaluation/scenarios/edn/dr-i-001-appeal-without-bond-rejected.edn		./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-i-002-appeal-insufficient-bond	evaluation/scenarios/edn/dr-i-002-appeal-insufficient-bond.edn		./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-n-001-reversal-slash-appeal-lifecycle	evaluation/scenarios/edn/dr-n-001-reversal-slash-appeal-lifecycle.edn		./evaluation/scenarios/edn/DR-N-001-reversal-slash-appeal-lifecycle.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-n-002-reversal-slash-appeal-rejected	evaluation/scenarios/edn/dr-n-002-reversal-slash-appeal-rejected.edn		./evaluation/scenarios/edn/DR-N-002-reversal-slash-appeal-rejected.edn;./evaluation/suites/ef-review-v1/expected/traces/review-dr-n-002.trace.json;./docs/assurance/checkpoints/sew-v1x-appeal-bond-correction-2026-07-31.edn;./docs/assurance/checkpoints/sew-sep-2026-appeal-candidate.edn;./docs/assurance/checkpoints/sew-v1x-appeal-bond-claim-overlay.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-n-003-reversal-slash-appeal-window-expired	evaluation/scenarios/edn/dr-n-003-reversal-slash-appeal-window-expired.edn		./evaluation/scenarios/edn/DR-N-003-reversal-slash-appeal-window-expired.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-n-004-reversal-slash-appeal-wrong-party	evaluation/scenarios/edn/dr-n-004-reversal-slash-appeal-wrong-party.edn		./evaluation/scenarios/edn/DR-N-004-reversal-slash-appeal-wrong-party.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-o-001-vindication-4-level	evaluation/scenarios/edn/dr-o-001-vindication-4-level.edn		./evaluation/scenarios/edn/DR-O-001-vindication-4-level.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-o-002-vindication-minimum-stake	evaluation/scenarios/edn/dr-o-002-vindication-minimum-stake.edn		./evaluation/scenarios/edn/DR-O-002-vindication-minimum-stake.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-o-003-vindication-zero-stake	evaluation/scenarios/edn/dr-o-003-vindication-zero-stake.edn		./evaluation/scenarios/edn/DR-O-003-vindication-zero-stake.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-p-001-force-reversal-slash	evaluation/scenarios/edn/dr-p-001-force-reversal-slash.edn		./evaluation/scenarios/edn/DR-P-001-force-reversal-slash.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-p-002-force-reversal-slash-idempotent	evaluation/scenarios/edn/dr-p-002-force-reversal-slash-idempotent.edn		./evaluation/scenarios/edn/DR-P-002-force-reversal-slash-idempotent.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-q-001-challenge-bounty-reversal	evaluation/scenarios/edn/dr-q-001-challenge-bounty-reversal.edn		./evaluation/scenarios/edn/DR-Q-001-challenge-bounty-reversal.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-q-002-challenge-bounty-no-challenger	evaluation/scenarios/edn/dr-q-002-challenge-bounty-no-challenger.edn		./evaluation/scenarios/edn/DR-Q-002-challenge-bounty-no-challenger.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-r-001-reversal-slash-insufficient-stake	evaluation/scenarios/edn/dr-r-001-reversal-slash-insufficient-stake.edn		./evaluation/scenarios/edn/DR-R-001-reversal-slash-insufficient-stake.edn;./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-r-002-reversal-without-prior-decision	evaluation/scenarios/edn/dr-r-002-reversal-without-prior-decision.edn		./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dr-r-003-reverse-reversal-without-reversal	evaluation/scenarios/edn/dr-r-003-reverse-reversal-without-reversal.edn		./docs/protocols/sew/TRANSITION_COVERAGE_GENERATED.md	unreferenced-in-suites-but-referenced
+dynamic-sweep	evaluation/scenarios/edn/dynamic-sweep.edn		./CHANGELOG.md;./scripts/scenarios/resilience_sweep.sh;./scripts/scenarios/resilience_sweep.clj;./scripts/run_sweep.sh	unreferenced-in-suites-but-referenced
+s12a_snapshot_isolation_fee_zero	evaluation/scenarios/edn/s12a_snapshot_isolation_fee_zero.edn			unreferenced-in-suites-orphan
+s12b_snapshot_isolation_fee_500	evaluation/scenarios/edn/s12b_snapshot_isolation_fee_500.edn			unreferenced-in-suites-orphan
+s43_auth_rejected_then_authorized_recovery	evaluation/scenarios/edn/s43_auth_rejected_then_authorized_recovery.edn			unreferenced-in-suites-orphan
+s44_escalation_tier_mismatch_rejected	evaluation/scenarios/edn/s44_escalation_tier_mismatch_rejected.edn			unreferenced-in-suites-orphan
+s45_stale_module_snapshot_rejects_legacy_resolver	evaluation/scenarios/edn/s45_stale_module_snapshot_rejects_legacy_resolver.edn			unreferenced-in-suites-orphan
+s46a_settlement_before_escalation_window_edge	evaluation/scenarios/edn/s46a_settlement_before_escalation_window_edge.edn			unreferenced-in-suites-orphan
+s46b_escalation_before_settlement_window_edge	evaluation/scenarios/edn/s46b_escalation_before_settlement_window_edge.edn			unreferenced-in-suites-orphan
+s47a_appeal_window_last_second_settlement	evaluation/scenarios/edn/s47a_appeal_window_last_second_settlement.edn			unreferenced-in-suites-orphan
+s47b_appeal_window_plus_one_rejected	evaluation/scenarios/edn/s47b_appeal_window_plus_one_rejected.edn			unreferenced-in-suites-orphan
+s48_max_escalation_exact_boundary	evaluation/scenarios/edn/s48_max_escalation_exact_boundary.edn			unreferenced-in-suites-orphan
+s49_max_escalation_plus_one_rejected	evaluation/scenarios/edn/s49_max_escalation_plus_one_rejected.edn			unreferenced-in-suites-orphan
+s50_multi_hop_pending_cleared_every_hop	evaluation/scenarios/edn/s50_multi_hop_pending_cleared_every_hop.edn			unreferenced-in-suites-orphan
+s51_held_delta_monotonic_under_resolution	evaluation/scenarios/edn/s51_held_delta_monotonic_under_resolution.edn			unreferenced-in-suites-orphan
+s52_fee_delta_monotonic_under_fot	evaluation/scenarios/edn/s52_fee_delta_monotonic_under_fot.edn			unreferenced-in-suites-orphan
+s53_pending_create_clear_balance_consistency	evaluation/scenarios/edn/s53_pending_create_clear_balance_consistency.edn			unreferenced-in-suites-orphan
