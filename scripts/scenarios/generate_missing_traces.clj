@@ -88,7 +88,7 @@
 
 (defn -main [& _]
   (let [golden-ids (set (golden-trace-ids))
-        existing (existing-trace-ids)
+        existing (or (existing-trace-ids) #{})
         orphans (sort (remove existing golden-ids))
         generated (atom 0)
         skipped (atom 0)]
