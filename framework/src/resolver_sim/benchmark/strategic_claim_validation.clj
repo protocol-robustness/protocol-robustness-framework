@@ -280,7 +280,7 @@
   (some-> scenario-id str str/lower-case (str/replace "_" "-")))
 
 (defn- scenario-index-for-suite
-  [suite-key]
+  [suite-key registry]
   (into {}
         (map (fn [path]
                (let [scenario (io-sc/load-scenario-file path)]
@@ -295,7 +295,7 @@
                         :scenario/tags (vec (or (:tags scenario) []))
                         :scenario/threat-tags (vec (or (:threat-tags scenario) []))
                         :scenario/events (mapv :action (:events scenario))}])))
-        (suites/suite-paths suite-key)))
+        (if registry (suites/suite-paths registry suite-key) (suites/suite-paths suite-key))))
 
 (defn- benchmark-scenario-declarations
   [manifest]
@@ -695,9 +695,9 @@
       (:root registry))))
 
 (defn- strategic-claim-artifact
-  [claim-spec manifest evidence]
+  [claim-spec manifest evidence registry]
   (let [suite-key (:benchmark/scenario-suite manifest)
-        scenario-meta-by-path (scenario-index-for-suite suite-key)
+        scenario-meta-by-path (scenario-index-for-suite suite-key registry)
         declaration-by-id (benchmark-scenario-declarations manifest)
         results-by-path (result-by-path (:results evidence))
         scenario-entries (->> scenario-meta-by-path
@@ -935,7 +935,7 @@
     :else x))
 
 (defn run-strategic-claim-validation
-  [& {:keys [claim-id out-dir claim-registry]
+  [& {:keys [claim-id out-dir claim-registry suite-registry]
       :or {claim-id :claim/pro-rata-shortfall-conservation
            out-dir "./prf-out/game-theory"
            claim-registry builtin-strategic-claim-registry}}]
@@ -944,8 +944,12 @@
                                        {:claim-id claim-id
                                         :known-claims (known-strategic-claim-ids claim-registry)})))
         manifest (runner/load-manifest (:benchmark/manifest-path claim-spec))
-        evidence (runner/run-benchmark (:benchmark/manifest-path claim-spec))
-        artifact (strategic-claim-artifact claim-spec manifest evidence)
+        evidence (if suite-registry
+                   (runner/run-benchmark (:benchmark/manifest-path claim-spec)
+                                         runner/default-adapter
+                                         {:suite/registry suite-registry})
+                   (runner/run-benchmark (:benchmark/manifest-path claim-spec)))
+        artifact (strategic-claim-artifact claim-spec manifest evidence suite-registry)
         claim-name (name claim-id)
         base-path (str out-dir "/" claim-name)
         edn-path (str base-path "/game-theoretic-validation-artifact.edn")

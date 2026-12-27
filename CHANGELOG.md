@@ -24,6 +24,7 @@
   `:kernel-validation/validation-fn-missing` instead of skipping validation.
   Param files that set the sample size (for example `phase-j-*.edn`) now need a host
   that supplies the function. Behaviour with a supplied function is unchanged.
+  `run-strategic-claim-validation` accepts `:suite-registry`; without one the generic default applies. Hosts must now supply their registry.
 
 - Added `docs/SYSTEM_OVERVIEW.md` as the canonical core/extension overview and
   refreshed the root-level docs for the post-extraction architecture. Superseded
