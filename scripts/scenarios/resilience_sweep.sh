@@ -7,13 +7,14 @@ for fee in 50 150 500; do
     cat <<INNER_EOF > scenarios/dynamic-sweep.json
 {
   "scenario-id": "sweep-$fee-$severity",
+  "protocol": "yield-v1",
   "protocol-params": {"resolver-fee-bps": $fee},
   "yield-config": {"modules": {"aave-v3": {"policy": "de-risking"}}},
   "events": [
     {"seq": 0, "time": 1000, "action": "set-yield-risk", "params": {"module-id": "aave-v3", "token": "USDC", "shortfall": {"available-ratio": $(echo "1.0 - $severity" | bc -l)}}},
-    {"seq": 1, "time": 1100, "action": "create-escrow", "params": {"token": "USDC", "to": "0xseller", "amount": 10000, "yield-preset": "aave-v3"}},
-    {"seq": 2, "time": 1200, "action": "raise-dispute", "params": {"workflow-id": 0}},
-    {"seq": 3, "time": 1300, "action": "trigger-accrue", "params": {"workflow-id": 0}}
+    {"seq": 1, "time": 1100, "agent": "0xOwnerA", "action": "yield_deposit", "params": {"token": "USDC", "amount": 10000, "owner-id": "0xOwnerA"}},
+    {"seq": 2, "time": 1200, "agent": "governance", "action": "yield_accrue", "params": {"token": "USDC", "dt": 100}},
+    {"seq": 3, "time": 1300, "agent": "0xOwnerA", "action": "yield_withdraw", "params": {"token": "USDC", "owner-id": "0xOwnerA"}}
   ]
 }
 INNER_EOF

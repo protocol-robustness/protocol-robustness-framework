@@ -55,7 +55,7 @@
                (str hash-ref/resource-prefix hash-ref/concept-registry-path)
                (str hash-ref/resource-prefix hash-ref/fixture-suite-manifest-path)
                (str hash-ref/resource-prefix hash-ref/evidence-config-path)
-               "resource:scenarios/edn/S01_baseline-happy-path.edn"
+               "resource:scenarios/edn/Y04_vault-recovery-claim-deferred.edn"
                hash-ref/reference-validation-suite-manifest]
         results (mapv (fn [p] {:path p :ok? (resource-exists? p)}) paths)
         missing (filterv #(not (:ok? %)) results)]
@@ -159,7 +159,7 @@
     :label "Scoring rule: robustness dimensions"}
    {:path (str hash-ref/resource-prefix hash-ref/evidence-config-path)
     :label "Evidence config"}
-   {:path "resource:scenarios/edn/S01_baseline-happy-path.edn"
+   {:path "resource:scenarios/edn/Y04_vault-recovery-claim-deferred.edn"
     :label "Executable scenario"}
    {:path hash-ref/reference-validation-suite-manifest
     :label "Reference validation suite"}])

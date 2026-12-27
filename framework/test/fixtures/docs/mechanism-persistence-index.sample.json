@@ -5,8 +5,8 @@
   "mechanism-map/hash": "3d4a0f8e5d7a2b9c1e6d4f0a6b7c8d9e0f112233445566778899aabbccddeeff",
   "episodes": [
     {
-      "episode/id": "S104_resolver-stake-shortfall:mechanism/pro-rata-fairness",
-      "scenario/id": "S104_resolver-stake-shortfall",
+      "episode/id": "Y06_multi-party-pro-rata-shortfall:mechanism/pro-rata-fairness",
+      "scenario/id": "Y06_multi-party-pro-rata-shortfall",
       "mechanism/id": "mechanism/pro-rata-fairness",
       "benchmark/id": "benchmark/prf-shortfall-allocation-v0",
       "status": "passed",
@@ -53,8 +53,8 @@
       "failure": null
     },
     {
-      "episode/id": "S103_negative-yield-shortfall-cascade:mechanism/shortfall-detection",
-      "scenario/id": "S103_negative-yield-shortfall-cascade",
+      "episode/id": "Y02_vault-shortfall-partial-withdraw:mechanism/shortfall-detection",
+      "scenario/id": "Y02_vault-shortfall-partial-withdraw",
       "mechanism/id": "mechanism/shortfall-detection",
       "benchmark/id": "benchmark/prf-shortfall-allocation-v0",
       "status": "not-applicable",
