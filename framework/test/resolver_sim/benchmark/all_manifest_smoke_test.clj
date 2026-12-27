@@ -138,7 +138,7 @@
               ;; Bounded test execution still binds a deterministic executable
               ;; artifact root through the runner's standard option.
               evidence (runner/run-benchmark manifest-path
-                                             (runner/->SewAdapter out-dir 1 1)
+                                             (runner/->SewAdapter out-dir 1 1 nil)
                                              {:scenario-output-dir out-dir
                                               :benchmark/executable-artifact-root
                                               "sha256:1111111111111111111111111111111111111111111111111111111111111111"})]

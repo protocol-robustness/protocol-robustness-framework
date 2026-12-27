@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Default suite registry is generic only.** `resolver-sim.scenario.suites/suites` and
+  `pack-suites` no longer define Sew (`sew-v1`) suites (`:dispute-resolution-scenarios`,
+  `:sew-yield-scenarios`, `:sew-reversal-slashing`, `:sew-reference-v1`,
+  `:suite/sew-*`, `:suite/prf-replay-v1`, `:suite/reference-validation-v1`,
+  `:suite/force-authorisation-custody-v1`, `:suite/prf-redistribution-fairness-v0`);
+  they are supplied by Sew (`resolver-sim.protocols.sew.suites`). `compose-suite-registry`
+  now merges host suites over the generic `suites` and `pack-suites` and rejects any key
+  collision. `benchmark.runner/run-benchmark` accepts `:suite/registry` (also carried by
+  `SewAdapter`'s new `suite-registry` field) and `build-execution-plan` has a registry arity;
+  `run-strategic-claim-validation` accepts `:suite-registry`; without one the generic default applies. Hosts must now supply their registry.
+
 - Added `docs/SYSTEM_OVERVIEW.md` as the canonical core/extension overview and
   refreshed the root-level docs for the post-extraction architecture. Superseded
   Sew-specific root documents are preserved under `docs/archive/` with status
