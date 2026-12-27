@@ -445,6 +445,21 @@ OVERLAP WARNING:
     :kind         :file-path-suite
     :ci-tier      :provider}})
 
+;; ── Host-supplied composition ─────────────────────────────────────────────────
+;; Pure: returns a new registry map; never mutates `suites`. A host (for example
+;; Sew) supplies its own suite definitions as data. Duplicate suite identities are
+;; rejected, so a host cannot silently shadow a generic suite.
+
+(defn compose-suite-registry
+  "Merge host-supplied suite definitions into the generic `suites` registry.
+   Throws if any host key collides with a generic suite key. Returns a new map."
+  [host-suites]
+  (let [duplicates (sort (filter #(contains? suites %) (keys host-suites)))]
+    (when (seq duplicates)
+      (throw (ex-info "Duplicate suite identity in host registry"
+                      {:duplicates (vec duplicates)})))
+    (merge suites host-suites)))
+
 ;; ── Suite path resolution ─────────────────────────────────────────────────────
 ;; Scenario IDs are resolved to file paths via sc/scenario-path.
 ;; Suite entries with :paths (trace references) are returned as-is.
