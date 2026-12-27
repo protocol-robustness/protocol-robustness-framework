@@ -10,7 +10,8 @@
 (def ^:const eligibility-schema-version "researcher-reward-eligibility.v1")
 (def ^:const proposal-schema-version "researcher-reward-proposal.v1")
 (def ^:const obligation-schema-version "researcher-reward-obligation.v1")
-(def ^:const contribution-types #{:approval :dissent :reproduction :adversarial-finding})
+(def ^:const contribution-types #{:approval :dissent :reproduction :adversarial-finding
+                                  :artifact-availability})
 
 (defn- root? [value] (hash-ref/valid-sha256-ref? value))
 

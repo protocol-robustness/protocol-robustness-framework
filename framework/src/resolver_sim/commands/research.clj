@@ -10,6 +10,7 @@
             [resolver-sim.benchmark.research-analysis-comparison :as analysis-comparison]
             [resolver-sim.benchmark.researcher-reward :as reward]
             [resolver-sim.research.availability :as availability-model]
+            [resolver-sim.research.availability-recognition :as recognition]
             [resolver-sim.composition.semantic :as composition]
             [resolver-sim.commands.boundary :as boundary]
             [resolver-sim.hash.reference :as hash-ref]))
@@ -191,6 +192,33 @@
                 (catch Exception e
                   (println (.getMessage e))
                   {:exit-code 1})))))))))
+
+(defn availability-recognise
+  "Recognise one artifact-availability contribution under a funded slot.
+   Exit 0 when committed or an exact retry returned the existing receipt;
+   1 when ineligible, held, rejected or assessment-only (result still written);
+   2 for unreadable or malformed input or a missing --store. Nothing is written
+   to the store unless the result is committed."
+  [opts]
+  (let [store (:store opts)]
+    (if (nil? store)
+      (do (println "--store is required") {:exit-code 2})
+      (let [{:keys [input error]} (try {:input (boundary/read-edn (:input opts))}
+                                       (catch Exception e {:error (.getMessage e)}))]
+        (if error
+          (do (println error) {:exit-code 2})
+          (try
+            (let [result (recognition/recognise store input)
+                  text (with-out-str (pprint/pprint result))]
+              (emit-text! (:output opts) text)
+              {:exit-code (if (contains? #{:committed :existing} (:status result)) 0 1)
+               :result result})
+            (catch clojure.lang.ExceptionInfo e
+              (println (.getMessage e))
+              {:exit-code (or (:exit-code (ex-data e)) 1)})
+            (catch Exception e
+              (println (.getMessage e))
+              {:exit-code 1})))))))
 
 (defn inspect [opts]
   (invoke opts (fn [context]
