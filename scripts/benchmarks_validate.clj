@@ -41,25 +41,31 @@
         (println "    FAIL" label "missing:" path))))
 
 (defn validate-reference-validation-manifest! [errors]
-  (println "  Checking reference-validation manifest...")
-  (let [[manifest parse-err] (parse-edn (io/file "evaluation/suites/reference-validation-v1/manifest.edn"))]
+  (println "  Checking PRF reference-suite manifest...")
+  (let [manifest-path "evaluation/suites/prf-reference-v1/manifest.edn"
+        [manifest parse-err] (parse-edn (io/file manifest-path))]
     (if parse-err
-      (do (swap! errors conj (str "evaluation/suites/reference-validation-v1/manifest.edn: " parse-err))
+      (do (swap! errors conj (str manifest-path ": " parse-err))
           (println "    FAIL manifest -" parse-err))
       (let [by-id (set (map :id (:scenarios manifest)))
             by-path (set (map :simulator/scenario-path (:scenarios manifest)))]
-        (doseq [id ["malicious-resolver-verdict-v1"
-                    "dispute-flooding-v1"
-                    "autopush-settlement-v1"]]
+        (doseq [id ["yield-shared-liquidity-v1"
+                    "yield-auto-shortfall-v1"
+                    "yield-largest-remainder-pro-rata-v1"
+                    "yield-adversarial-shortfall-v1"]]
           (when-not (by-id id)
-            (swap! errors conj (str "reference-validation manifest missing public scenario id " id))
+            (swap! errors conj (str "prf-reference-v1 manifest missing public scenario id " id))
             (println "    FAIL public scenario id missing:" id)))
-        (doseq [path ["evaluation/scenarios/edn/S25_profit-maximizer-slash-lifecycle.edn"
-                      "evaluation/scenarios/edn/S62_resolver-throughput-exhaustion.edn"
-                      "evaluation/scenarios/edn/S05_pending-settlement-execute.edn"]]
+        (doseq [path ["scenarios/edn/Y01_vault-shared-liquidity.edn"
+                      "scenarios/edn/Y05_auto-generated-shortfall.edn"
+                      "scenarios/edn/Y10_shared-pool-largest-remainder-pro-rata.edn"
+                      "scenarios/edn/Y07_adversarial-shortfall-exploit.edn"]]
           (when-not (by-path path)
-            (swap! errors conj (str "reference-validation manifest missing simulator path " path))
-            (println "    FAIL simulator path missing:" path)))))))
+            (swap! errors conj (str "prf-reference-v1 manifest missing simulator path " path))
+            (println "    FAIL simulator path missing:" path))
+          (when-not (file-exists? (str "evaluation/" path))
+            (swap! errors conj (str "prf-reference-v1 scenario file missing: evaluation/" path))
+            (println "    FAIL scenario file missing:" path)))))))
 
 (defn- file-stem
   "Strip known extensions from a file name."

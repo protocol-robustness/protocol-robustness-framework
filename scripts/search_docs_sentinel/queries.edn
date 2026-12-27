@@ -90,8 +90,7 @@
   :terms ["governance capture" "governance decay" "sandwich attack" "governance-sandwich"]
   :expected-paths ["data/params/phase-t-governance-capture.edn"
                    "data/params/phase-j-governance-decay.edn"
-                   "evaluation/suites/reference-validation-v1/scenarios/001-governance-sandwich.edn"
-                   "data/fixtures/suites/governance-decay.edn"
+                                      "data/fixtures/suites/governance-decay.edn"
                    "framework/src/resolver_sim/sim/governance_delay.clj"
                    "framework/src/resolver_sim/sim/governance_impact.clj"]
   :tags [:governance :adversarial :scenario]
@@ -159,14 +158,10 @@
   :note "Claim boundary invariants protect against accounting bugs; must have clear theory docs."}
 
  {:id :reference-validation-suite
-  :label "Reference validation v1 suite"
-  :terms ["reference validation" "reference-validation-v1" "evidence matrix"
+  :label "PRF reference suite v1"
+  :terms ["reference validation" "prf-reference-v1" "evidence matrix"
           "security evidence"]
-   :expected-paths ["evaluation/suites/reference-validation-v1/SUITE.yaml"
-                    "evaluation/suites/reference-validation-v1/manifest.edn"
-                    "evaluation/suites/reference-validation-v1/docs/scenario-catalog.md"
-                    "evaluation/suites/reference-validation-v1/docs/reproducibility-notes.md"
-                    "evaluation/suites/reference-validation-v1/docs/limitations.md"
-                    "evaluation/suites/reference-validation-v1/docs/interpreting-results.md"]
+   :expected-paths ["evaluation/suites/prf-reference-v1/SUITE.yaml"
+                    "evaluation/suites/prf-reference-v1/manifest.edn"]
   :tags [:suite :evidence :validation]
-  :note "Reference validation suite is the public-facing evidence package; every file must be present."}]
+  :note "The PRF reference suite is the protocol-neutral evidence package; every file must be present."}]

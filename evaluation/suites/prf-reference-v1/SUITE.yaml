@@ -1,0 +1,9 @@
+suite: prf-reference-v1
+version: "1.0.0"
+description: >
+  Small protocol-neutral PRF reference suite built only from retained
+  yield-v1 scenarios (Y01, Y05, Y07, Y10). It replaces the Sew-owned
+  reference-validation-v1 suite, which now lives in the Sew repository.
+simulator_backed: true
+protocol: yield
+created: "2026-12-27"

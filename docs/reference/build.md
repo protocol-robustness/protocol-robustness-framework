@@ -65,7 +65,7 @@ Classpath resource paths used for JAR portability:
 - `resource:concepts/registry.edn` — pinned concept bundle registry
 - `resource:concepts/definitions/*.edn` — concept definitions from the pinned package
 - `resource:concepts/mappings/*.edn` — shared and protocol-specific concept mappings
-- `resource:evaluation/suites/reference-validation-v1/manifest.edn` — reference validation suite
+- `resource:evaluation/suites/prf-reference-v1/manifest.edn` — PRF reference suite (the Sew-owned `reference-validation-v1` lives in the Sew repository)
 - `resource:config/evidence.json` — evidence chain configuration
 
 The scenario directory `*scenario-dir*` defaults to `evaluation/scenarios/edn` (bare

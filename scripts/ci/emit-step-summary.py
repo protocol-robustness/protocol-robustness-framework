@@ -22,7 +22,7 @@ Supported inputs (auto-detected by shape):
 
 Usage:
     emit-step-summary.py --label "Reference Suite v1" \
-        --summary suites/reference-validation-v1/actual/summary.json \
+        --summary suites/prf-reference-v1/actual/summary.json \
         [--file FILE] [--gating]
 """
 

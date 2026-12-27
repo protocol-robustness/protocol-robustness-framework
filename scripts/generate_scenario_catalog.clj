@@ -46,7 +46,6 @@
   "Scan all scenario directories and return a map of canonical ID → file info vector."
   []
   (let [dirs ["evaluation/scenarios"
-              "evaluation/suites/reference-validation-v1/scenarios"
               "evaluation/suites/yield-reference-v1/scenarios"]
         by-id (atom {})]
     (doseq [d dirs]
@@ -69,7 +68,7 @@
 ;; ── Suite manifests (rich annotations) ───────────────────────────────────────
 
 (defn load-suite-manifests []
-  (let [paths ["evaluation/suites/reference-validation-v1/manifest.edn"
+  (let [paths ["evaluation/suites/prf-reference-v1/manifest.edn"
                "evaluation/suites/yield-reference-v1/manifest.edn"]]
     (reduce (fn [acc mpath]
               (if-let [[data err] (parse-file (io/file mpath))]

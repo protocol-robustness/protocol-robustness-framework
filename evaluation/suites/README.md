@@ -5,7 +5,7 @@ Suite directories define scenario collections with lifecycle scripts
 
 | Suite | Status | Protocols | Scenarios | Notes |
 |---|---|---|---|---|
-| `reference-validation-v1` | **Canonical** | prf-core | 7 | Flagship suite; Makefile-integrated |
+| `prf-reference-v1` | **Canonical** | yield | 4 | Protocol-neutral replacement for the Sew-owned `reference-validation-v1`; Makefile-integrated |
 | `yield-reference-v1` | **Canonical** | yield | 13 | Makefile-integrated |
 | `liquid-lending-v1` | **Canonical** | yield | 7 | Recent; fully operational |
 

@@ -1,6 +1,6 @@
-.PHONY: reference-validation-v1
-reference-validation-v1:
-	./evaluation/suites/reference-validation-v1/scripts/run.sh
+.PHONY: prf-reference-v1
+prf-reference-v1:
+	./evaluation/suites/prf-reference-v1/scripts/run.sh
 
 .PHONY: speds-check
 speds-check:
@@ -63,28 +63,28 @@ docs-as-code-check-framework:
 	$(MAKE) semantic-registry-check
 	$(MAKE) core-generated-docs-check
 
-.PHONY: verify-reference-validation-v1
-verify-reference-validation-v1:
-	./evaluation/suites/reference-validation-v1/scripts/verify.sh
+.PHONY: verify-prf-reference-v1
+verify-prf-reference-v1:
+	./evaluation/suites/prf-reference-v1/scripts/verify.sh
 
-.PHONY: clean-reference-validation-v1
-clean-reference-validation-v1:
-	./evaluation/suites/reference-validation-v1/scripts/clean.sh
+.PHONY: clean-prf-reference-v1
+clean-prf-reference-v1:
+	./evaluation/suites/prf-reference-v1/scripts/clean.sh
 
-.PHONY: report-reference-validation-v1
-report-reference-validation-v1:
-	./evaluation/suites/reference-validation-v1/scripts/generate-report.sh
+.PHONY: report-prf-reference-v1
+report-prf-reference-v1:
+	./evaluation/suites/prf-reference-v1/scripts/generate-report.sh
 
-.PHONY: reference-validation-v1-check
-reference-validation-v1-check:
-	$(MAKE) clean-reference-validation-v1
-	$(MAKE) reference-validation-v1
-	$(MAKE) verify-reference-validation-v1
-	$(MAKE) report-reference-validation-v1
+.PHONY: prf-reference-v1-check
+prf-reference-v1-check:
+	$(MAKE) clean-prf-reference-v1
+	$(MAKE) prf-reference-v1
+	$(MAKE) verify-prf-reference-v1
+	$(MAKE) report-prf-reference-v1
 
-.PHONY: refresh-reference-validation-v1
-refresh-reference-validation-v1:
-	clojure -M:reference-validation --refresh-expected
+.PHONY: refresh-prf-reference-v1
+refresh-prf-reference-v1:
+	clojure -M:reference-validation --suite-root evaluation/suites/prf-reference-v1 --protocol yield --refresh-expected
 
 .PHONY: yield-reference-v1
 yield-reference-v1:

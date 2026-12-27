@@ -7,10 +7,10 @@ classifies existing scenario material without duplicating it.
 
 | Suite Keyword                           | Source Directory                      | Status      |
 |-----------------------------------------|---------------------------------------|-------------|
-| `:suite/sew-dispute-safety-v1`          | `suites/reference-validation-v1/`     | `active`    |
+| `:suite/sew-dispute-safety-v1`          | Sew repo (`reference-validation-v1`)  | `moved`     |
 | `:suite/sew-yield-safety-v1`            | `suites/yield-reference-v1/`          | `active`    |
-| `:suite/prf-replay-v1`                  | `suites/reference-validation-v1/`     | `active`    |
-| `:suite/reference-validation-v1`        | `suites/reference-validation-v1/`     | `active`    |
+| `:suite/prf-replay-v1`                  | Sew repo (`reference-validation-v1`)  | `moved`     |
+| `:suite/reference-validation-v1`        | Sew repo (`reference-validation-v1`)  | `moved`     |
 | `:suite/prf-evidence-v1`                | (not yet materialized)                | `planned`   |
 | `:suite/stablecoin-transfer-v0`         | (not yet materialized)                | `deferred`  |
 | `:suite/stablecoin-redemption-v0`       | (not yet materialized)                | `deferred`  |
