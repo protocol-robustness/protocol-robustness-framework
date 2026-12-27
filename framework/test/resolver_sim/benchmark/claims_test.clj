@@ -249,3 +249,15 @@
                  (claims/validate-evaluators! {:claim/x {:scope :benchmark}})))
     (is (thrown? clojure.lang.ExceptionInfo
                  (claims/validate-evaluators! [:not-a-map])))))
+
+(deftest runner-threads-explicit-evaluators-and-fails-closed
+  (let [evaluate (deref (requiring-resolve 'resolver-sim.benchmark.runner/evaluate-claims-coordinator-owned))
+        manifest {:benchmark/claims [{:claim/id :claim/reversal-reviewer-due-process}]}]
+    (testing "a supplied evaluator is used by the runner's claim evaluation"
+      (let [results (evaluate manifest [{} {}] stub-evaluators)]
+        (is (= [:claim/reversal-reviewer-due-process] (mapv :claim/id results)))
+        (is (= [:pass] (mapv :claim/outcome results)))))
+    (testing "negative control: without the evaluator the runner records a failed evaluation"
+      (let [results (evaluate manifest [{} {}])]
+        (is (= [:failed] (mapv :claim/evaluation-status results)))
+        (is (re-find #"No evaluator supplied" (:claim/evaluation-error (first results))))))))
