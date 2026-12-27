@@ -445,42 +445,63 @@ OVERLAP WARNING:
     :kind         :file-path-suite
     :ci-tier      :provider}})
 
+;; ── Host-supplied composition ─────────────────────────────────────────────────
+;; Pure: returns a new registry map; never mutates `suites`. A host (for example
+;; Sew) supplies its own suite definitions as data. Duplicate suite identities are
+;; rejected, so a host cannot silently shadow a generic suite.
+
+(defn compose-suite-registry
+  "Merge host-supplied suite definitions into the generic `suites` registry.
+   Throws if any host key collides with a generic suite key. Returns a new map."
+  [host-suites]
+  (let [duplicates (sort (filter #(contains? suites %) (keys host-suites)))]
+    (when (seq duplicates)
+      (throw (ex-info "Duplicate suite identity in host registry"
+                      {:duplicates (vec duplicates)})))
+    (merge suites host-suites)))
+
 ;; ── Suite path resolution ─────────────────────────────────────────────────────
 ;; Scenario IDs are resolved to file paths via sc/scenario-path.
 ;; Suite entries with :paths (trace references) are returned as-is.
 
-(defn- resolve-suite-registry
-  "Return the registry map for a suite keyword — checks `suites` first,
-   then `pack-suites` for benchmark pack references."
-  [suite-key]
-  (or (get suites suite-key) (get pack-suites suite-key)))
+(defn- resolve-suite-registry-map
+  "The generic registry: `pack-suites` merged under `suites`, so `suites` wins
+   on identical keys, as before."
+  []
+  (merge pack-suites suites))
 
 (defn suite-protocol-id
-  "Protocol registry id for a registered suite. Suites must declare it explicitly."
-  [suite-key]
-  (let [definition (resolve-suite-registry suite-key)
+  "Protocol registry id for a registered suite. Suites must declare it explicitly.
+   The one-argument form reads the generic registry; the two-argument form reads
+   the explicit registry map supplied by the caller."
+  ([suite-key] (suite-protocol-id (resolve-suite-registry-map) suite-key))
+  ([registry suite-key]
+  (let [definition (get registry suite-key)
         protocol-id (:protocol-id definition)]
     (when-not (and definition (string? protocol-id) (seq protocol-id))
       (throw (ex-info "Registered suite must declare a protocol id"
                       {:suite suite-key
                        :registered? (some? definition)
                        :protocol-id protocol-id})))
-    protocol-id))
+    protocol-id)))
 
 (defn suite-paths
   "Return resolved file paths for a registered suite keyword, or nil if unknown.
    Suite entries with :scenario-ids are resolved via sc/scenario-path.
-   Entries with :paths (trace/reference files) are returned as-is."
-  [suite-key]
-  (when-let [defn (resolve-suite-registry suite-key)]
-    (if-let [ids (:scenario-ids defn)]
-      (mapv sc/scenario-path ids)
-      (:paths defn))))
+   Entries with :paths (trace/reference files) are returned as-is.
+   The two-argument form resolves against the explicit registry map."
+  ([suite-key] (suite-paths (resolve-suite-registry-map) suite-key))
+  ([registry suite-key]
+   (when-let [definition (get registry suite-key)]
+     (if-let [ids (:scenario-ids definition)]
+       (mapv sc/scenario-path ids)
+       (:paths definition)))))
 
 (defn suite-definition
-  "Return the registry entry for a named suite keyword, or nil if unknown."
-  [suite-key]
-  (resolve-suite-registry suite-key))
+  "Return the registry entry for a named suite keyword, or nil if unknown.
+   The two-argument form reads the explicit registry map."
+  ([suite-key] (suite-definition (resolve-suite-registry-map) suite-key))
+  ([registry suite-key] (get registry suite-key)))
 
 (defn suite-metadata
   "Return suite metadata without the scenario list."
