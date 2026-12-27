@@ -190,40 +190,62 @@
             :claim/cap-adherence :not-exercised}
            outcomes))))
 
-(defn- reversal-result
-  [scenario-id invariant-overrides]
-  {:scenario/id scenario-id
-   :outcome :pass
-   :checks {:expectations {:ok? true}}
-   :invariant-results (mapv (fn [id]
-                              {:id id
-                               :result (get invariant-overrides id :pass)})
-                            [:slash-distribution-consistent
-                             :resolver/balances-conserved
-                             :conservation-of-funds])})
+(def ^:private stub-evaluators
+  {:claim/reversal-reviewer-due-process
+   {:scope :benchmark
+    :check (fn [ctx]
+             {:holds? (= 2 (count (:benchmark/results ctx)))
+              :violations [{:type :stub-violation}]})}})
 
-(deftest reversal-claims-verify-declared-coverage-and-conservation
-  (let [scenario-ids ["DR-N-001-reversal-slash-appeal-lifecycle"
-                      "DR-N-002-reversal-slash-appeal-rejected"
-                      "DR-N-003-reversal-slash-appeal-window-expired"
-                      "DR-N-004-reversal-slash-appeal-wrong-party"]
-        results (mapv #(reversal-result % {}) scenario-ids)
-        pass-result (claims/evaluate-claim
-                     :claim/reversal-reviewer-due-process
-                     {:benchmark/results results})
-        conservation-failure (claims/evaluate-claim
-                              :claim/reversal-reviewer-due-process
-                              {:benchmark/results
-                               (assoc results 0
-                                      (reversal-result (first scenario-ids)
-                                                       {:conservation-of-funds :fail}))})]
-    (testing "a claim passes only when every registered scenario supplies the required checks"
-      (is (= :pass (:claim/outcome pass-result)))
-      (is (= 4 (count (:claim/assertions pass-result))))
-      (is (every? :holds? (:claim/assertions pass-result))))
-    (testing "conservation of funds is an explicit required invariant"
-      (is (= :fail (:claim/outcome conservation-failure)))
-      (is (= [:reversal-claim-scenario-failed]
-             (:claim/evidence conservation-failure)))
-      (is (= [:conservation-of-funds]
-             (get-in conservation-failure [:claim/assertions 0 :invariants/failed]))))))
+(deftest application-evaluators-are-passed-explicitly
+  (testing "PRF carries no evaluator for application-evaluated claims"
+    (doseq [claim-id claims/application-evaluated-claims]
+      (is (nil? (claims/evaluator-resolver claim-id))
+          (str claim-id " must not be registered inside PRF"))))
+  (testing "an explicitly supplied evaluator is resolved and used"
+    (is (= :benchmark
+           (:scope (claims/evaluator-resolver :claim/reversal-reviewer-due-process
+                                              stub-evaluators))))
+    (let [result (claims/evaluate-claim :claim/reversal-reviewer-due-process
+                                        {:benchmark/results [{} {}]}
+                                        :low
+                                        stub-evaluators)]
+      (is (= :pass (:claim/outcome result))))
+    (let [manifest {:benchmark/claims [{:claim/id :claim/reversal-reviewer-due-process}]}
+          results (claims/evaluate-manifest-claims manifest [{} {} {}]
+                                                   {:evaluators stub-evaluators})]
+      (is (= :fail (:claim/outcome (first results))))
+      (is (= [:stub-violation] (:claim/evidence (first results)))))))
+
+(deftest missing-application-evaluator-fails-explicitly
+  (testing "negative control: no supplied evaluator throws instead of :not-implemented"
+    (let [e (is (thrown? clojure.lang.ExceptionInfo
+                         (claims/evaluate-claim :claim/reversal-reviewer-due-process
+                                                {:benchmark/results [{}]})))]
+      (is (= :benchmark.claims/missing-evaluator (:reason (ex-data e)))))
+    (let [manifest {:benchmark/claims [{:claim/id :claim/appeal-decision-rationality}]}
+          e (try (claims/evaluate-manifest-claims manifest [{}])
+                 nil
+                 (catch clojure.lang.ExceptionInfo e e))]
+      (is (some? e))
+      (is (= :benchmark.claims/missing-evaluator (:reason (ex-data e))))
+      (is (= :claim/appeal-decision-rationality (:claim/id (ex-data e))))))
+  (testing "an unrelated unknown claim keeps reporting :not-implemented"
+    (is (= :not-implemented
+           (:claim/outcome (claims/evaluate-claim :claim/unknown-example {}))))))
+
+(deftest application-evaluators-are-validated
+  (testing "an application evaluator may not shadow a PRF built-in"
+    (let [e (try (claims/validate-evaluators!
+                  {:claim/replay-identical-results
+                   {:scope :benchmark :check (fn [_] {:holds? true})}})
+                 nil
+                 (catch clojure.lang.ExceptionInfo e e))]
+      (is (= :benchmark.claims/evaluator-collision (:reason (ex-data e))))))
+  (testing "malformed evaluator entries are rejected"
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (claims/validate-evaluators! {:claim/x {:scope :bogus :check identity}})))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (claims/validate-evaluators! {:claim/x {:scope :benchmark}})))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (claims/validate-evaluators! [:not-a-map])))))

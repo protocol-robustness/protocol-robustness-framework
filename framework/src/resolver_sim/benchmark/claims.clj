@@ -145,145 +145,6 @@
          :violations failures
          :witnesses witnesses}))))
 
-(def ^:private reversal-claim-coverage
-  {:claim/reversal-reviewer-due-process
-   ["DR-N-001-reversal-slash-appeal-lifecycle"
-    "DR-N-002-reversal-slash-appeal-rejected"
-    "DR-N-003-reversal-slash-appeal-window-expired"
-    "DR-N-004-reversal-slash-appeal-wrong-party"]
-   :claim/reversal-slash-conservation
-   ["DR-N-001-reversal-slash-appeal-lifecycle"
-    "DR-R-001-reversal-slash-insufficient-stake"]
-   :claim/vindication-stability
-   ["DR-N-001-reversal-slash-appeal-lifecycle"
-    "DR-O-001-vindication-4-level"
-    "DR-O-002-vindication-minimum-stake"
-    "DR-O-003-vindication-zero-stake"]
-   :claim/challenge-bounty-correctness
-   ["DR-Q-001-challenge-bounty-reversal"
-    "DR-Q-002-challenge-bounty-no-challenger"]
-   :claim/governance-force-reversal-authorized
-   ["DR-P-001-force-reversal-slash"
-    "DR-P-002-force-reversal-slash-idempotent"]})
-
-(def ^:private reversal-claim-invariants
-  {:claim/reversal-reviewer-due-process
-   [:slash-distribution-consistent :resolver/balances-conserved :conservation-of-funds]
-   :claim/reversal-slash-conservation
-   [:slash-distribution-consistent :conservation-of-funds]
-   :claim/vindication-stability
-   [:slash-distribution-consistent :resolver/balances-conserved :conservation-of-funds]
-   :claim/challenge-bounty-correctness
-   [:slash-distribution-consistent :resolver/balances-conserved :conservation-of-funds]
-   :claim/governance-force-reversal-authorized
-   [:slash-distribution-consistent :resolver/balances-conserved :conservation-of-funds]})
-
-(defn- expectation-passed?
-  [result]
-  (true? (get-in result [:checks :expectations :ok?])))
-
-(defn- reversal-claim-check
-  "Verify that every scenario specifically registered for a reversal claim ran,
-   passed its replay and declared expectations, and produced passing accounting
-   invariants. Returns reviewer-readable assertions for each required scenario."
-  [claim-id results]
-  (let [required-scenarios (get reversal-claim-coverage claim-id)
-        required-invariants (get reversal-claim-invariants claim-id)
-        by-id (group-by (comp str/upper-case :scenario/id) results)
-        assertions
-        (mapv (fn [scenario-id]
-                (let [result (first (get by-id (str/upper-case scenario-id)))
-                      invariant-results (:invariant-results result)
-                      missing-invariants (->> required-invariants
-                                              (remove (fn [id]
-                                                        (some #(= id (:id %)) invariant-results)))
-                                              vec)
-                      failed-invariants (->> required-invariants
-                                             (keep (fn [id]
-                                                     (let [entry (some #(when (= id (:id %)) %) invariant-results)]
-                                                       (when (and entry (not= :pass (:result entry))) id))))
-                                             vec)]
-                  {:scenario/id scenario-id
-                   :scenario/present? (boolean result)
-                   :replay/outcome (:outcome result)
-                   :expectations/passed? (when result (expectation-passed? result))
-                   :invariants/missing missing-invariants
-                   :invariants/failed failed-invariants
-                   :holds? (and result
-                                (= :pass (:outcome result))
-                                (expectation-passed? result)
-                                (empty? missing-invariants)
-                                (empty? failed-invariants))}))
-              required-scenarios)
-        violations (->> assertions
-                        (keep (fn [assertion]
-                                (when-not (:holds? assertion)
-                                  {:type :reversal-claim-scenario-failed
-                                   :scenario/id (:scenario/id assertion)
-                                   :message "Required reversal-claim scenario did not satisfy replay, expectation, and invariant checks"
-                                   :details (dissoc assertion :holds?)})))
-                        vec)]
-    (if (empty? results)
-      {:outcome :not-exercised
-       :violations [{:type :missing-reversal-claim-results
-                     :message "No scenario results were supplied for reversal claim evaluation"}]
-       :assertions []}
-      {:holds? (empty? violations)
-       :violations violations
-       :assertions assertions})))
-
-(def ^:private appeal-ev-claim-coverage
-  "Scenarios exercising the :appeal-decision-rationality equilibrium check,
-   with the expected equilibrium verdict per regime."
-  {"S-DR-097-appeal-ev-safe-calibrated" :pass
-   "S-DR-098-appeal-ev-under-deterred"  :fail
-   "S-DR-099-appeal-ev-correct-blocked" :fail})
-
-(defn- appeal-decision-rationality-check
-  "Verify that the three appeal expected-value scenarios were evaluated by the
-   :appeal-decision-rationality equilibrium check and produced the expected
-   verdict per regime:
-     S-DR-097 (well-calibrated)  → :pass  (correct can appeal, wrong deterred)
-     S-DR-098 (under-deterred)   → :fail  (wrong resolvers profitably appeal)
-     S-DR-099 (correct-blocked)  → :fail  (correct resolvers cannot appeal)
-
-   Reads the equilibrium result carried on each scenario entry under
-   :checks :theory :result :equilibrium-results. Returns reviewer-readable
-   assertions per scenario."
-  [results]
-  (let [by-id (group-by (comp clojure.string/lower-case (fn [x] (or (:scenario-id x) ""))) results)
-        assertions
-        (mapv (fn [[scenario-id expected-verdict]]
-                (let [result (first (get by-id (clojure.string/lower-case scenario-id)))
-                      theory-result (get-in result [:checks :theory :result])
-                      eq-result (get-in theory-result [:equilibrium-results :appeal-decision-rationality])
-                      actual-verdict (:status eq-result)]
-                  {:scenario/id scenario-id
-                   :scenario/present? (boolean result)
-                   :equilibrium/evaluated? (boolean eq-result)
-                   :equilibrium/actual-verdict actual-verdict
-                   :equilibrium/expected-verdict expected-verdict
-                   :holds? (and result
-                                eq-result
-                                (= expected-verdict actual-verdict))}))
-              appeal-ev-claim-coverage)
-        violations (->> assertions
-                        (keep (fn [assertion]
-                                (when-not (:holds? assertion)
-                                  {:type :appeal-ev-equilibrium-mismatch
-                                   :scenario/id (:scenario/id assertion)
-                                   :message "Appeal EV scenario did not produce the expected :appeal-decision-rationality verdict"
-                                   :details (dissoc assertion :holds?)})))
-                        vec)]
-    (if (empty? results)
-      {:outcome :not-exercised
-       :violations [{:type :missing-appeal-ev-results
-                     :message "No scenario results were supplied for appeal EV claim evaluation"}]
-       :assertions []}
-      {:holds? (empty? violations)
-       :violations violations
-       :assertions assertions})))
-
 (def resolver-response-claim-coverage
   "Scenarios exercising the :resolver-response-deadline mechanism check."
   ["S-DR-100-resolver-response-within-window"
@@ -744,43 +605,7 @@
    :claim/resolver-response-deadline
    {:scope :benchmark
     :check (fn [ctx]
-             (resolver-response-deadline-check (:benchmark/results ctx)))}
-
-   ;; reversal-slashing-v1 pack: benchmark-scoped so each claim verifies its
-   ;; own registered scenario coverage rather than treating unrelated scenarios
-   ;; as evidence for every reversal property.
-   :claim/reversal-reviewer-due-process
-   {:scope :benchmark
-    :check (fn [ctx]
-             (reversal-claim-check :claim/reversal-reviewer-due-process (:benchmark/results ctx)))}
-
-   :claim/reversal-slash-conservation
-   {:scope :benchmark
-    :check (fn [ctx]
-             (reversal-claim-check :claim/reversal-slash-conservation (:benchmark/results ctx)))}
-
-   :claim/vindication-stability
-   {:scope :benchmark
-    :check (fn [ctx]
-             (reversal-claim-check :claim/vindication-stability (:benchmark/results ctx)))}
-
-   :claim/challenge-bounty-correctness
-   {:scope :benchmark
-    :check (fn [ctx]
-             (reversal-claim-check :claim/challenge-bounty-correctness (:benchmark/results ctx)))}
-
-   :claim/governance-force-reversal-authorized
-   {:scope :benchmark
-    :check (fn [ctx]
-             (reversal-claim-check :claim/governance-force-reversal-authorized (:benchmark/results ctx)))}
-
-   ;; reversal-slashing-v1 pack: economic rationality of slash-appeal decisions,
-   ;; evaluated against the :appeal-decision-rationality equilibrium results
-   ;; carried on the S-DR-097/098/099 scenario entries.
-   :claim/appeal-decision-rationality
-   {:scope :benchmark
-    :check (fn [ctx]
-             (appeal-decision-rationality-check (:benchmark/results ctx)))}})
+             (resolver-response-deadline-check (:benchmark/results ctx)))}})
 
 (def ^:private scoring-rule-paths
   {:scoring/robustness-dimensions-v0 hash-ref/scoring-robustness-dimensions-path
@@ -822,11 +647,60 @@
       (get severity-index (:claim/id claim-ref))
       :low))
 
+(def application-evaluated-claims
+  "Claim ids whose evaluators are owned by a protocol application, not by PRF.
+   PRF carries no evaluator for them; the application must pass one explicitly
+   through the `evaluators` argument (a map of claim id to {:scope :check}).
+   A manifest that declares one of these claims without a supplied evaluator
+   fails with ex-info rather than reporting :not-implemented."
+  #{:claim/reversal-reviewer-due-process
+    :claim/reversal-slash-conservation
+    :claim/vindication-stability
+    :claim/challenge-bounty-correctness
+    :claim/governance-force-reversal-authorized
+    :claim/appeal-decision-rationality})
+
+(defn validate-evaluators!
+  "Validate an explicit application evaluator registry and return it.
+   Each entry must be {:scope :scenario|:benchmark, :check <fn>}, and may not
+   shadow a PRF built-in evaluator. Throws ex-info otherwise."
+  [evaluators]
+  (when-not (or (nil? evaluators) (map? evaluators))
+    (throw (ex-info "Claim evaluators must be a map of claim id to {:scope :check}"
+                    {:reason :benchmark.claims/invalid-evaluators
+                     :evaluators-type (some-> evaluators type str)})))
+  (doseq [[claim-id {:keys [scope check]}] evaluators]
+    (when-not (and (keyword? claim-id) (#{:scenario :benchmark} scope) (fn? check))
+      (throw (ex-info (str "Invalid application evaluator for " claim-id)
+                      {:reason :benchmark.claims/invalid-evaluator
+                       :claim/id claim-id
+                       :scope scope})))
+    (when (contains? evaluator-registry claim-id)
+      (throw (ex-info (str "Application evaluator may not shadow built-in evaluator " claim-id)
+                      {:reason :benchmark.claims/evaluator-collision
+                       :claim/id claim-id}))))
+  evaluators)
+
 (defn evaluator-resolver
-  "Look up a claim evaluator by claim keyword.
-   Returns {:scope <kw> :check <fn>} or nil."
-  [claim-id]
-  (get evaluator-registry claim-id))
+  "Look up a claim evaluator by claim keyword: PRF built-ins first, then the
+   explicitly supplied application `evaluators` map (default none).
+   Returns {:scope <kw> :check <fn>} or nil. Pure lookup; never throws for a
+   missing evaluator (see `require-evaluator!` for the fail-closed form)."
+  ([claim-id]
+   (get evaluator-registry claim-id))
+  ([claim-id evaluators]
+   (or (get evaluator-registry claim-id)
+       (get evaluators claim-id))))
+
+(defn require-evaluator!
+  "Like `evaluator-resolver`, but throws ex-info when `claim-id` is an
+   application-evaluated claim and no evaluator was supplied for it."
+  [claim-id evaluators]
+  (or (evaluator-resolver claim-id evaluators)
+      (when (contains? application-evaluated-claims claim-id)
+        (throw (ex-info (str "No evaluator supplied for application-evaluated claim " claim-id)
+                        {:reason :benchmark.claims/missing-evaluator
+                         :claim/id claim-id})))))
 
 ;; ── Evaluation ────────────────────────────────────────────────────────────────
 
@@ -835,6 +709,8 @@
    context depends on scope — for :scenario claims it includes
    :scenario/result, for :benchmark claims it includes :benchmark/results.
    Returns {:claim/id <kw> :claim/outcome <kw> :claim/evidence [<coll>] :claim/severity <kw>}.
+   `evaluators` is an optional explicit application evaluator registry (see
+   `application-evaluated-claims`); a missing required evaluator throws ex-info.
    TODO(claim-outcome.v1):
    The evaluated-claim result below is currently a transient map. resolver-sim.claim-outcome
    formalizes it as claim-outcome.v1 (committed assertion about a committed subject, supported
@@ -843,13 +719,15 @@
    that hash them — defer until a versioned migration is acceptable. See GitHub issue:
    \"claim-outcome.v1 first-class evaluated-claim artifact\"."
   ([claim-id context]
-   (evaluate-claim claim-id context :low))
+   (evaluate-claim claim-id context :low nil))
   ([claim-id context severity]
+   (evaluate-claim claim-id context severity nil))
+  ([claim-id context severity evaluators]
    (let [scenario-result (:scenario/result context)
          scenario-fields (select-keys scenario-result
                                       [:scenario/id :simulator/scenario-path :file])]
      (with-provenance
-       (if-let [{:keys [scope check]} (evaluator-resolver claim-id)]
+       (if-let [{:keys [scope check]} (require-evaluator! claim-id evaluators)]
          (let [{:keys [holds? violations outcome assertions]} (check context)]
            (merge {:claim/id claim-id
                    :claim/outcome (or outcome (if holds? :pass :fail))
@@ -877,32 +755,40 @@
   "Evaluate all claims declared in a benchmark manifest against scenario results.
    Dispatches per-claim by scope: :scenario claims are evaluated once per result,
    :benchmark claims are evaluated once against the full result set.
+   `opts` may carry `:evaluators`, an explicit map of claim id to
+   {:scope :check} supplied by the application for claims PRF does not own
+   (see `application-evaluated-claims`); there is no global registry.
    Returns a flat vector of claim result maps."
-  [manifest results]
-  (let [claim-refs (normalize-claim-refs (:benchmark/claims manifest))
-        severity-index (manifest-severity-index manifest)]
-    (when (seq claim-refs)
-      (vec
-       (mapcat (fn [claim-ref]
-                 (let [claim-id (:claim/id claim-ref)
-                       severity (claim-severity severity-index claim-ref)]
-                   (if-let [{:keys [scope]} (evaluator-resolver claim-id)]
-                     (case scope
-                       :scenario
-                       (mapv (fn [result]
-                               (evaluate-claim claim-id
-                                               {:scenario/result result
-                                                :scenario/world (:world result)
-                                                :scenario/metrics (:metrics result)}
-                                               severity))
-                             results)
+  ([manifest results]
+   (evaluate-manifest-claims manifest results nil))
+  ([manifest results {:keys [evaluators]}]
+   (validate-evaluators! evaluators)
+   (let [claim-refs (normalize-claim-refs (:benchmark/claims manifest))
+         severity-index (manifest-severity-index manifest)]
+     (when (seq claim-refs)
+       (vec
+        (mapcat (fn [claim-ref]
+                  (let [claim-id (:claim/id claim-ref)
+                        severity (claim-severity severity-index claim-ref)]
+                    (if-let [{:keys [scope]} (require-evaluator! claim-id evaluators)]
+                      (case scope
+                        :scenario
+                        (mapv (fn [result]
+                                (evaluate-claim claim-id
+                                                {:scenario/result result
+                                                 :scenario/world (:world result)
+                                                 :scenario/metrics (:metrics result)}
+                                                severity
+                                                evaluators))
+                              results)
 
-                       :benchmark
-                       [(evaluate-claim claim-id
-                                        {:benchmark/results results
-                                         :benchmark/manifest manifest}
-                                        severity)]
+                        :benchmark
+                        [(evaluate-claim claim-id
+                                         {:benchmark/results results
+                                          :benchmark/manifest manifest}
+                                         severity
+                                         evaluators)]
 
-                       [(evaluate-claim claim-id {:error (str "Unknown scope: " scope)} severity)])
-                     [(evaluate-claim claim-id {:error (str "Unknown claim: " claim-id)} severity)])))
-               claim-refs)))))
+                        [(evaluate-claim claim-id {:error (str "Unknown scope: " scope)} severity)])
+                      [(evaluate-claim claim-id {:error (str "Unknown claim: " claim-id)} severity)])))
+                claim-refs))))))

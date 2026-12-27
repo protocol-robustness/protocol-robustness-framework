@@ -68,14 +68,18 @@
                   :policy/canonical-edn :policy/sha256 :evidence/packages]
         missing (filter #(not (contains? claim %)) required)
         implementation (:evaluator/implementation claim)
-        source (io/file (:path implementation))]
+        source (io/file (:path implementation))
+        ;; Application-evaluated claims (e.g. Sew reversal/appeal) have their
+        ;; evaluator and benchmark manifest in the owning application, which
+        ;; verifies them itself; PRF still binds the evaluator contract source.
+        external? (contains? benchmark-claims/application-evaluated-claims (:evaluator/id claim))]
     (vec (concat
           (map #(error id :binding-field-missing (name %)) missing)
           (when-not (and (string? id) (re-matches #"PHC-[0-9]{4}" id))
             [(error id :stable-claim-id-invalid (str id))])
           (when-not (and (string? (:claim/text claim)) (string? (:claim/scope claim)) (seq (:claim/assumptions claim)))
             [(error id :claim-text-or-scope-invalid "exact text, scope, and assumptions are required")])
-          (when-not (benchmark-claims/evaluator-resolver (:evaluator/id claim))
+          (when-not (or external? (benchmark-claims/evaluator-resolver (:evaluator/id claim)))
             [(error id :evaluator-unresolved (str (:evaluator/id claim)))])
           (when-not (and (.isFile source) (= (:sha256 implementation) (sha256 (slurp source))))
             [(error id :evaluator-source-stale (:path implementation))])
@@ -84,10 +88,10 @@
           (mapcat (fn [{:benchmark/keys [id] :keys [claims]}]
                     (let [manifest (get manifests id)]
                       (concat
-                       (when-not manifest [(error (:claim/id claim) :benchmark-unresolved (str id))])
+                       (when-not (or external? manifest) [(error (:claim/id claim) :benchmark-unresolved (str id))])
                        (mapcat (fn [claim-id]
                                  (concat
-                                  (when-not (and manifest (declared? manifest claim-id))
+                                  (when-not (or external? (and manifest (declared? manifest claim-id)))
                                     [(error (:claim/id claim) :benchmark-claim-unresolved (str id "/" claim-id))])
                                   (when-not (= claim-id (:evaluator/id claim))
                                     [(error (:claim/id claim) :evaluator-claim-mismatch (str claim-id))])))

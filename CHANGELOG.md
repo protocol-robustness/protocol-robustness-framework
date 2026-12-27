@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Reversal/appeal claim evaluators are supplied by the application.** `benchmark.claims` no
+  longer registers `:claim/reversal-reviewer-due-process`, `:claim/reversal-slash-conservation`,
+  `:claim/vindication-stability`, `:claim/challenge-bounty-correctness`,
+  `:claim/governance-force-reversal-authorized` or `:claim/appeal-decision-rationality`
+  (`application-evaluated-claims`); their coverage tables and evaluators moved to Sew.
+  `evaluate-manifest-claims` takes an optional third `{:evaluators {claim-id {:scope :check}}}`
+  argument, `evaluate-claim` an optional fourth `evaluators` argument, `evaluator-resolver` an
+  optional second `evaluators` argument, and `runner/run-benchmark` accepts
+  `:benchmark/claim-evaluators`. There is no global registry; a supplied evaluator may not shadow a
+  built-in. A manifest declaring an application-evaluated claim without a supplied evaluator now
+  fails with `ex-info` (`:reason :benchmark.claims/missing-evaluator`, surfaced by the runner as a
+  failed claim evaluation) instead of reporting `:not-implemented`. The `claims.clj` SHA-256
+  pinned by headline claims PHC-0001..PHC-0008 changed from `572441bb13c1...` to
+  `496f82159...` (all eight pin the same file), and the headline-claim generator and
+  `claim-bindings:validate` skip registry/benchmark-manifest resolution for application-evaluated
+  claims, whose Sew side verifies them.
 - **Sew-owned scenarios, suites and packs removed from PRF.** The 286 Sew scenario EDN files
   under `evaluation/scenarios/edn` (PRF keeps Y01-Y14, `yield/`, `S107_isolated-shortfall`,
   `S99` and `catalog.edn`), the suites `dispute-resolution-v2` and `ef-review-v1`, the

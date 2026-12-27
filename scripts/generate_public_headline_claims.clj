@@ -49,16 +49,20 @@
       (fail! (str (:claim/id claim) " evaluator source is missing: " path)))
     (when-not (= implementation-sha (sha256 (slurp path)))
       (fail! (str (:claim/id claim) " evaluator implementation hash does not match " path))))
-  (when-not (benchmark-claims/evaluator-resolver (:evaluator/id claim))
+  ;; Application-evaluated claims (Sew reversal/appeal) are verified by the
+  ;; owning application against its own evaluators and benchmark manifests.
+  (when-not (or (contains? benchmark-claims/application-evaluated-claims (:evaluator/id claim))
+                (benchmark-claims/evaluator-resolver (:evaluator/id claim)))
     (fail! (str (:claim/id claim) " references an unregistered evaluator " (:evaluator/id claim))))
   (doseq [{:benchmark/keys [id] :keys [claims]} (:benchmark/claims claim)]
     (when-not (and id (seq claims))
       (fail! (str (:claim/id claim) " has an invalid benchmark claim binding")))
-    (let [manifest (get manifests id)]
-      (when-not manifest
+    (let [manifest (get manifests id)
+          external? (contains? benchmark-claims/application-evaluated-claims (:evaluator/id claim))]
+      (when-not (or external? manifest)
         (fail! (str (:claim/id claim) " references unknown benchmark " id)))
       (doseq [claim-id claims]
-        (when-not (declared-claim? manifest claim-id)
+        (when-not (or external? (declared-claim? manifest claim-id))
           (fail! (str (:claim/id claim) " references undeclared claim " claim-id " in " id)))
         (when-not (= claim-id (:evaluator/id claim))
           (fail! (str (:claim/id claim) " evaluator must match bound claim " claim-id))))))
