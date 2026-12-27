@@ -472,7 +472,6 @@ run_sew() {
   require_clojure || return $?
   echo "Running active PRF-side Sew integration tests..."
   PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner --noop-capture \
-    resolver-sim.sew.phase-z-scenarios-test \
     resolver-sim.contract-model.replay-batch-test \
     resolver-sim.contract-model.replay-batch-appeal-test \
     resolver-sim.contract-model.replay-batch-slash-domain-test || return $?

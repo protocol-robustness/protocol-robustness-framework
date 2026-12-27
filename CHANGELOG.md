@@ -10,6 +10,12 @@
   Param files that set the sample size (for example `phase-j-*.edn`) now need a host
   that supplies the function. Behaviour with a supplied function is unchanged.
 
+- **Sew-owned namespaces removed from PRF.** `resolver-sim.sew.adversarial-search`,
+  `resolver-sim.sew.kernel-bridge`, `resolver-sim.sew.phase-z-scenarios` and
+  `resolver-sim.io.phase-z-persist` (and the `:phase-z-persist` alias) now live only
+  in the Sew model package (`packages/sew-protocol-model`), where byte-identical
+  copies already existed. Consumers load them from Sew.
+
 - Added `docs/SYSTEM_OVERVIEW.md` as the canonical core/extension overview and
   refreshed the root-level docs for the post-extraction architecture. Superseded
   Sew-specific root documents are preserved under `docs/archive/` with status
