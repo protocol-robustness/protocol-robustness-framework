@@ -319,6 +319,7 @@ run_unit() {
     resolver-sim.scenario.expectations-test \
     resolver-sim.sim.multi-epoch-test \
     resolver-sim.sim.multi-epoch-kernel-validation-test \
+    resolver-sim.benchmark.runner-suite-registry-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
     resolver-sim.sim.waterfall-test \

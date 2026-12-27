@@ -93,9 +93,11 @@
           suites))
 
 (defn- resolve-suite-scenarios
-  "Resolve a :suite/ keyword to stream-capable input sources."
-  [suite-kw]
-  (mapv input-source/source (suites/suite-paths suite-kw)))
+  "Resolve a :suite/ keyword to stream-capable input sources. `registry` is the
+   application-supplied suite registry map; nil selects the generic default."
+  [registry suite-kw]
+  (mapv input-source/source
+        (if registry (suites/suite-paths registry suite-kw) (suites/suite-paths suite-kw))))
 
 (defn- load-scenario [source]
   (io-sc/load-scenario-file (input-source/loadable-ref source)))
@@ -131,38 +133,42 @@
   [benchmark]
   (if (deterministic-replay-benchmark? benchmark) 2 1))
 
-(defn- scenario-for-benchmark [benchmark scenario-source]
-  (let [scenario (load-scenario scenario-source)
-        suite-protocol (when-let [suite-key (:benchmark/scenario-suite benchmark)]
-                         (suites/suite-protocol-id suite-key))
-        execution-protocol (:benchmark/execution-protocol benchmark)
-        declared-protocol (or execution-protocol suite-protocol)
-        scenario-protocol (:protocol scenario)
-        declared-class (:benchmark/evidence-class benchmark)
-        scenario-class (:benchmark/evidence-class scenario)]
-    (when (and execution-protocol suite-protocol
-               (not= execution-protocol suite-protocol))
-      (throw (ex-info "Benchmark execution protocol conflicts with its registered scenario suite"
-                      {:reason :benchmark/protocol-conflict
-                       :scenario-suite (:benchmark/scenario-suite benchmark)
-                       :suite-protocol suite-protocol
-                       :benchmark-protocol execution-protocol})))
-    (when (and declared-protocol scenario-protocol
-               (not= declared-protocol scenario-protocol))
-      (throw (ex-info "Scenario protocol conflicts with benchmark execution protocol"
-                      {:reason :benchmark/protocol-conflict
-                       :scenario-id (or (:scenario/id scenario) (:scenario-id scenario))
-                       :scenario-protocol scenario-protocol
-                       :benchmark-protocol declared-protocol})))
-    (when (and declared-class scenario-class (not= declared-class scenario-class))
-      (throw (ex-info "Scenario evidence class conflicts with benchmark manifest"
-                      {:reason :benchmark/evidence-class-conflict
-                       :scenario-id (or (:scenario/id scenario) (:scenario-id scenario))
-                       :scenario-evidence-class scenario-class
-                       :benchmark-evidence-class declared-class})))
-    (cond-> scenario
-      (and declared-protocol (nil? scenario-protocol))
-      (assoc :protocol declared-protocol))))
+(defn- scenario-for-benchmark
+  ([benchmark scenario-source] (scenario-for-benchmark benchmark scenario-source nil))
+  ([benchmark scenario-source registry]
+   (let [scenario (load-scenario scenario-source)
+         suite-protocol (when-let [suite-key (:benchmark/scenario-suite benchmark)]
+                          (if registry
+                            (suites/suite-protocol-id registry suite-key)
+                            (suites/suite-protocol-id suite-key)))
+         execution-protocol (:benchmark/execution-protocol benchmark)
+         declared-protocol (or execution-protocol suite-protocol)
+         scenario-protocol (:protocol scenario)
+         declared-class (:benchmark/evidence-class benchmark)
+         scenario-class (:benchmark/evidence-class scenario)]
+     (when (and execution-protocol suite-protocol
+                (not= execution-protocol suite-protocol))
+       (throw (ex-info "Benchmark execution protocol conflicts with its registered scenario suite"
+                       {:reason :benchmark/protocol-conflict
+                        :scenario-suite (:benchmark/scenario-suite benchmark)
+                        :suite-protocol suite-protocol
+                        :benchmark-protocol execution-protocol})))
+     (when (and declared-protocol scenario-protocol
+                (not= declared-protocol scenario-protocol))
+       (throw (ex-info "Scenario protocol conflicts with benchmark execution protocol"
+                       {:reason :benchmark/protocol-conflict
+                        :scenario-id (or (:scenario/id scenario) (:scenario-id scenario))
+                        :scenario-protocol scenario-protocol
+                        :benchmark-protocol declared-protocol})))
+     (when (and declared-class scenario-class (not= declared-class scenario-class))
+       (throw (ex-info "Scenario evidence class conflicts with benchmark manifest"
+                       {:reason :benchmark/evidence-class-conflict
+                        :scenario-id (or (:scenario/id scenario) (:scenario-id scenario))
+                        :scenario-evidence-class scenario-class
+                        :benchmark-evidence-class declared-class})))
+     (cond-> scenario
+       (and declared-protocol (nil? scenario-protocol))
+       (assoc :protocol declared-protocol)))))
 
 (defn- unique-scenario-count
   [results]
@@ -183,32 +189,34 @@
 (defn build-execution-plan
   "Plan benchmark executions before replay. The plan is the authoritative
    descriptor set; duplicate identities and directory-prefix collisions fail
-   before any execution output is created."
-  [benchmark scenarios]
-  (let [run-count (benchmark-run-count benchmark)
-        planned (mapv (fn [ordinal [repetition-index scenario-source]]
-                        (let [scenario (cond-> (scenario-for-benchmark benchmark scenario-source)
-                                         (:benchmark/evidence-class benchmark)
-                                         (assoc :benchmark/evidence-class
-                                                (:benchmark/evidence-class benchmark)))
-                              descriptor (execution-identity/descriptor scenario-source scenario repetition-index)
-                              execution-id (execution-identity/execution-id descriptor)]
-                          {:execution/ordinal (inc ordinal)
-                           :execution/id execution-id
-                           :execution/directory (execution-identity/directory-name (inc ordinal) descriptor)
-                           :execution/descriptor descriptor
-                           :scenario/source-ref (:input/ref scenario-source)}))
-                      (range)
-                      (for [repetition-index (range run-count)
-                            scenario-source scenarios]
-                        [repetition-index scenario-source]))
-        ids (map :execution/id planned)
-        prefixes (map #(subs (:execution/id %) (- (count (:execution/id %)) 16)) planned)]
-    (when-not (= (count ids) (count (set ids)))
-      (throw (ex-info "Benchmark execution plan contains duplicate execution IDs" {:ids ids})))
-    (when-not (= (count prefixes) (count (set prefixes)))
-      (throw (ex-info "Benchmark execution plan contains directory hash-prefix collisions" {:prefixes prefixes})))
-    planned))
+   before any execution output is created. `registry` is the application-supplied
+   suite registry map; the two-argument form uses the generic default."
+  ([benchmark scenarios] (build-execution-plan benchmark scenarios nil))
+  ([benchmark scenarios registry]
+   (let [run-count (benchmark-run-count benchmark)
+         planned (mapv (fn [ordinal [repetition-index scenario-source]]
+                         (let [scenario (cond-> (scenario-for-benchmark benchmark scenario-source registry)
+                                          (:benchmark/evidence-class benchmark)
+                                          (assoc :benchmark/evidence-class
+                                                 (:benchmark/evidence-class benchmark)))
+                               descriptor (execution-identity/descriptor scenario-source scenario repetition-index)
+                               execution-id (execution-identity/execution-id descriptor)]
+                           {:execution/ordinal (inc ordinal)
+                            :execution/id execution-id
+                            :execution/directory (execution-identity/directory-name (inc ordinal) descriptor)
+                            :execution/descriptor descriptor
+                            :scenario/source-ref (:input/ref scenario-source)}))
+                       (range)
+                       (for [repetition-index (range run-count)
+                             scenario-source scenarios]
+                         [repetition-index scenario-source]))
+         ids (map :execution/id planned)
+         prefixes (map #(subs (:execution/id %) (- (count (:execution/id %)) 16)) planned)]
+     (when-not (= (count ids) (count (set ids)))
+       (throw (ex-info "Benchmark execution plan contains duplicate execution IDs" {:ids ids})))
+     (when-not (= (count prefixes) (count (set prefixes)))
+       (throw (ex-info "Benchmark execution plan contains directory hash-prefix collisions" {:prefixes prefixes})))
+     planned)))
 
 (defn- expanded-plan-sources
   [benchmark plan scenarios]
@@ -495,7 +503,7 @@
                                 {:reason :invalid-staged-artifact-manifest
                                  :execution/id (:execution/id row)})))
             observed (artifact-manifest-for-dir directory
-                                               (:scenario/evidence-root row))]
+                                                (:scenario/evidence-root row))]
         (when-not (and observed
                        (= (:artifact-manifest/root manifest)
                           (:artifact-manifest/root observed)))
@@ -520,7 +528,7 @@
                                                 (Files/readAllBytes path))}))
                           (:artifacts manifest))]
           (let [rechecked (artifact-manifest-for-dir directory
-                                                    (:scenario/evidence-root row))]
+                                                     (:scenario/evidence-root row))]
             (when-not (= (:artifact-manifest/root manifest)
                          (:artifact-manifest/root rechecked))
               (throw (ex-info "Staged artifact directory changed while retaining its bytes"
@@ -1248,7 +1256,7 @@
                              :completion completion})))))
       (let [terminal (local-coordinator/mark-run-execution-complete! coordinator run-id)]
         (when-not (#{:execution-complete :idempotent-execution-complete}
-                    (:outcome terminal))
+                   (:outcome terminal))
           (throw (ex-info "Coordinator could not terminalize benchmark run"
                           {:run-id run-id :terminal terminal}))))
       (reduce-in-original-order plan
@@ -1344,11 +1352,11 @@
                            (rehash-canonical-manifest target worker-manifest)))))
             results))))
 
-(defrecord SewAdapter [scenario-output-dir parallelism chunk-size]
+(defrecord SewAdapter [scenario-output-dir parallelism chunk-size suite-registry]
   adapter/RepositoryAdapter
   (load-scenarios [_ benchmark]
     (if-let [suite-kw (:benchmark/scenario-suite benchmark)]
-      (resolve-suite-scenarios suite-kw)
+      (resolve-suite-scenarios suite-registry suite-kw)
       (mapv #(input-source/source (.getPath %))
             (find-scenarios-in-suites (:scenario-suites benchmark)))))
 
@@ -1356,7 +1364,7 @@
     ;; Compatibility protocol entry point. Canonical callers use the frozen-plan
     ;; path in run-benchmark below. This adapter can use bounded execution, but
     ;; direct calls do not by themselves establish canonical package authority.
-    (let [plan (build-execution-plan benchmark scenarios)
+    (let [plan (build-execution-plan benchmark scenarios suite-registry)
           source-by-id (into {}
                              (map (fn [entry source] [(:execution/id entry) source])
                                   plan
@@ -1378,7 +1386,7 @@
      :unique-scenario-count (unique-scenario-count results)
      :declared-run-count (apply max 1 (keep :benchmark/run-count results))}))
 
-(def default-adapter (->SewAdapter nil 1 1))
+(def default-adapter (->SewAdapter nil 1 1 nil))
 
 ;; ── Benchmark artifact index ──────────────────────────────────────────────────
 
@@ -1693,7 +1701,7 @@
   ([manifest-path] (run-benchmark manifest-path default-adapter {}))
   ([manifest-path adapter] (run-benchmark manifest-path adapter {}))
   ([manifest-path adapter {:keys [scenario-output-dir benchmark-index-path execution-plan-path
-                                  parallelism chunk-size execution/claimant-parallelism
+                                  parallelism chunk-size suite/registry execution/claimant-parallelism
                                   execution/claimant-parallel-threshold execution/budget
                                   execution/quiescence-timeout-seconds creation/provenance
                                   research-pack research-context benchmark/coordinator
@@ -1703,8 +1711,10 @@
                                   benchmark/executable-distribution
                                   benchmark/resolve-executable-distribution benchmark/raw-observation-projection]}]
    (let [adapter (if scenario-output-dir
-                   (->SewAdapter scenario-output-dir (or parallelism 1) (or chunk-size 1))
+                   (->SewAdapter scenario-output-dir (or parallelism 1) (or chunk-size 1)
+                                 (or registry (:suite-registry adapter)))
                    adapter)
+         suite-registry (or registry (:suite-registry adapter))
          manifest (load-manifest manifest-path)
          _ (when-not (:benchmark/id manifest)
              (throw (ex-info "Benchmark manifest missing :benchmark/id"
@@ -1726,7 +1736,7 @@
                              {:manifest manifest-path
                               :scenario-suite (:benchmark/scenario-suite manifest)
                               :scenario-suites (:scenario-suites manifest)})))
-         initial-plan (let [plan (build-execution-plan manifest scenarios)
+         initial-plan (let [plan (build-execution-plan manifest scenarios suite-registry)
                             plan (if research-pack
                                    (mapv #(assoc % :semantic-composition-root
                                                  (:research-pack/composition-root research-pack))
