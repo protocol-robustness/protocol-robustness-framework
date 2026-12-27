@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Multi-epoch kernel validation is caller-supplied.** `resolver-sim.sim.multi-epoch`
+  no longer requires the Sew `kernel-bridge`. When `:kernel-validation-sample-size`
+  is greater than zero, params must carry `:kernel-validation-fn`
+  (`(fn [params n-samples rng])` returning a map with `:pass-rate`); the run throws
+  `:kernel-validation/validation-fn-missing` instead of skipping validation.
+  Param files that set the sample size (for example `phase-j-*.edn`) now need a host
+  that supplies the function. Behaviour with a supplied function is unchanged.
+
 - Added `docs/SYSTEM_OVERVIEW.md` as the canonical core/extension overview and
   refreshed the root-level docs for the post-extraction architecture. Superseded
   Sew-specific root documents are preserved under `docs/archive/` with status
