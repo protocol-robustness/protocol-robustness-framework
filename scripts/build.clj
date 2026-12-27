@@ -17,6 +17,16 @@
 
 (def version "0.1.0")
 
+(defn- jar-build-instant []
+  (if-let [source-date-epoch (System/getenv "SOURCE_DATE_EPOCH")]
+    (try
+      (java.time.Instant/ofEpochSecond (Long/parseLong source-date-epoch))
+      (catch NumberFormatException e
+        (throw (ex-info "SOURCE_DATE_EPOCH must be an integer Unix timestamp"
+                        {:source-date-epoch source-date-epoch}
+                        e))))
+    (java.time.Instant/now)))
+
 (defn- sha256-file [file]
   (let [digest (java.security.MessageDigest/getInstance "SHA-256")]
     (with-open [in (io/input-stream file)]
@@ -138,7 +148,7 @@
     (.mkdirs (java.io.File. (str class-dir "/META-INF")))
     (spit (str class-dir "/META-INF/prf-runner.edn")
           (pr-str {:variant (name variant) :main main-cls :version version
-                   :source-only true :built-at (str (java.time.Instant/now))}))
+                   :source-only true :built-at (str (jar-build-instant))}))
     (if is-prf
       (b/jar {:class-dir class-dir :jar-file jar-file :lib lib :version version})
       (let [bootstrap-deps (pr-str '{:deps {org.clojure/clojure {:mvn/version "1.12.0"}}

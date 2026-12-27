@@ -13,6 +13,6 @@
   "main_class": "clojure.main",
   "invocation": "java -cp <jar> clojure.main -m resolver-sim.cli.main <command>",
   "lock_schema": "prf-allocation-artifact-lock.v4",
-  "artifact_content_root": "cc2ae696a8a3bdff3e371a164f7b5f416f9a878e72dd36e73e558ed8eefedfa4",
-  "artifact_content_root_hex": "0xcc2ae696a8a3bdff3e371a164f7b5f416f9a878e72dd36e73e558ed8eefedfa4"
+  "artifact_content_root": "488c1402326848f104ea1ecd426967fa6e129b2c8e83d3a68d5519cc181335a3",
+  "artifact_content_root_hex": "0x488c1402326848f104ea1ecd426967fa6e129b2c8e83d3a68d5519cc181335a3"
 }
