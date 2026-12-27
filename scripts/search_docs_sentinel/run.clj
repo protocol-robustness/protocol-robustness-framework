@@ -181,8 +181,8 @@
 
 (defn- normalize-name
   "Normalize scenario/golden names for comparison.
-   S01_baseline-happy-path -> s01-baseline-happy-path
-   s01-baseline-happy-path -> s01-baseline-happy-path"
+   Y06_multi-party-pro-rata-shortfall -> y06-multi-party-pro-rata-shortfall
+   y06-multi-party-pro-rata-shortfall -> y06-multi-party-pro-rata-shortfall"
   [n]
   (-> n str/lower-case (str/replace "_" "-")))
 

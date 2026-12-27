@@ -12,7 +12,7 @@
                            :concept/summary "Benchmark-local summary"
                            :concept/stakeholder-language "Benchmark-local language"
                            :concept/why-it-matters "Benchmark-local rationale"
-                           :concept/maps-to {:scenarios ["S103_negative-yield-shortfall-cascade"]}}]
+                           :concept/maps-to {:scenarios ["Y02_vault-shortfall-partial-withdraw"]}}]
           resolved (benchmark-concepts/resolve-benchmark-concepts
                     [:allocation/shortfall :consensus/finality :concept/missing]
                     {:local-concepts local-concepts})]
