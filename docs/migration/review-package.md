@@ -144,4 +144,48 @@ Tracked separately; none is done or claimed here:
   with no dependency overrides.
 - Verify the ref-001/004/005/007 `generated_by`-only claim against the Solidity fixtures.
 - Decide `:manifest/owner` for PHC-0004..0008 before any is published.
-- Deleted-test gaps in `docs/migration/deleted-test-equivalence.md`: `runner-test/test-repo-metadata` is excluded in Sew (`known-gaps.edn`, PRF defect in `vcs/dirty?`) and its PRF copy is deleted, so nothing runs it; the `replay-temporal` and `runner-test` twins carry input or assertion-strictness changes needing reviewer sign-off.
+- Deleted-test gaps in `docs/migration/deleted-test-equivalence.md`: `runner-test/test-repo-metadata` stays uncovered in both repositories pending the separate `vcs-dirty-tristate` bookmark (verified to fail on a clean checkout, so not restored); the `replay-temporal` twin carries an input change needing reviewer sign-off. The `runner-test` strictness changes were resolved (generic tests restored in PRF, latch reverted, `:classpath` justified and tightened).
+- Notebook pin: the pinned `prf-notebooks` revision (`2e3175ac`) fingerprints PRF files at the old root layout (`src/resolver_sim/...`, via the removed `:with-sew` classpath), so three notebooks cannot load until the pin is advanced to a revision whose fingerprint paths follow the standalone layout (the branch `codex/pro-rata-notebook-scenarios` contains such a change; not adopted here). They are listed under Baseline exceptions.
+
+## 8. Fixes after verification (rb3)
+
+- `check:defs`: eight stale `resolver-sim.scenario.suites` entries removed by hand from
+  `scripts/checks/ns-defs.edn`; the reported missing set is now identical to the 68-entry baseline set
+  (`diff` against the baseline set is empty).
+- Notebook lane (`bb test:notebooks`, `clojure -M:cli validate`): the baseline lane ran with `:with-sew`;
+  the standalone lane has no Sew runtime. Notebook sources live in `prf-notebooks` (pin in `deps.edn`),
+  so nothing is copied.
+  - Nine notebooks need Sew namespaces or the Sew-owned `scenario-fixture-sync` and are listed in
+    `data/notebook-delegations.edn` (`:owner :sew`): appeal-analysis, dispute-resolution,
+    ef-demo-dispute-refund, ef-demo-pro-rata-allocation, not-governance, pro-rata-allocation-result,
+    security-validation, workbench-v2, report. The lane reports them as `:delegated`, fails on a
+    stale entry, and loads everything when `PRF_APPLICATION_ALIAS` is set. Sew validates them in
+    `extensions/sew-integration-tests` (`resolver-sim.notebooks.sew-owned-load-test`, data in
+    `data/sew-owned-notebooks.edn`, against the same pin; it also asserts that every PRF `:sew`
+    delegation is owned in Sew once PRF's file is on the classpath). Result: 7 load; 2 are marked
+    `:known-blocker` (see exceptions).
+  - `concept-configuration` is generic and only lacked `prf-concepts`; the lane alias now includes
+    `:with-concepts` and it loads.
+  - Result: PRF lane 41 of 47 loadable notebooks pass, 9 delegated; the 6 failures are the 5 baseline
+    failures plus `yield-shortfall-partial-withdrawal-fills` (pin issue above).
+- Restored the generic `runner_test` in PRF (see `deleted-test-equivalence.md`) and gated it, with
+  the delegation-file test, in `bb test:framework`.
+
+## 9. Baseline exceptions (proposed)
+
+Each was reproduced on the exact baseline (`aa44b051`, `/tmp/inv/verify/MATRIX.md`). None is introduced
+by the extraction, and the changed behaviour is verified independently as listed.
+
+| Exception | Baseline vs candidate | Why unrelated | What verifies the changed behaviour instead |
+|---|---|---|---|
+| `fmt:check` | 20 files at baseline; candidate set is a strict subset (15), 0 new | Pre-existing formatting drift; `bb fmt` run for this work reformatted unrelated files and was reverted | `bb lint` 0 errors (candidate warnings a subset of baseline); touched files are fmt-clean |
+| `docs:links` 6 | identical 6 dead links to `../../../sew-protocol/contracts/*.sol` | Needs a sibling `sew-protocol` checkout, not present in either tree | `docs/migration/*` links checked by the same task: no new dead link |
+| `check:defs` 68 | the same 68 entries as baseline (after rb3 fix of the 8) | Golden drift present at baseline | Set equality with baseline verified by `diff`; the 8 extraction entries were fixed, not excepted |
+| `check:load` 6 | subset of baseline's 11 | Namespaces needing Sew or host classpath; failures reproduced on baseline by direct `require` | Sew integration suite loads the Sew-owned namespaces (533 pass); PRF standalone suites load the rest |
+| `scenario_extraction_parity_test` 2 assertions | identical at baseline (`normalize-replay-projects-runtime-only-world-leaves`: `:time` Instant vs string, `:operation` fn) | Test expectation drift at baseline, not extraction | The other 6 tests and 27 assertions pass; replay equivalence in the consumer inventory (`docs/migration`); Sew `scenario-cli-parity-test` twin passes |
+| `y03-replay-passes-invariant-expectations` | first assertion fails at both; ungated at baseline (not in `test:yield` or `test:unit`) | Pre-existing, not in any gate | `bb test:yield` (176 tests) and Y04/Y05 retained tests pass in both; yield-scenarios pass |
+| 5 baseline notebook failures | allocation-activation, authorization-chain (missing `scenarios/allocation/a-vs-b-plus-c/kernel-input.json`), appealed-escrow-walkthrough, state-after-assurance-workbench (held-mutation admission rejected), world-structure-workbench (NPE) | Fail at baseline with Sew present; three also need Sew and now fail earlier on the missing Sew namespaces | Not changed behaviour; the underlying admission and NPE defects are independent of the extraction. They should be delegated to Sew, with their defects fixed there, once triaged |
+| Notebook pin: `yield-shortfall-partial-withdrawal-fills` (PRF lane), `ef-demo-pro-rata-allocation` and `pro-rata-allocation-result` (Sew lane) | pass at baseline only through the `:with-sew` classpath whose old `prf-core` revision had a root `src/` directory | Not a Sew-ownership or semantic issue: pinned notebook source fingerprints `src/resolver_sim/...` paths, which no standalone PRF provides ("Forensic source file is unavailable") | Their computations are covered by the Sew integration suite and `bb test:yield`; the Sew test asserts they still fail with exactly that message so the exception cannot silently change cause. Fix: advance the `prf-notebooks` pin |
+
+Not excepted: the 8 stale `check:defs` entries (fixed), the 9 Sew-runtime notebooks (delegated and
+validated by Sew), `concept-configuration` (fixed), `runner_test` coverage (restored).

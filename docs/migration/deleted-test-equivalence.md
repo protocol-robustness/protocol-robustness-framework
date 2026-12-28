@@ -23,27 +23,43 @@ one, identically in the PRF copy and the twin) or a form sits in a `comment` blo
 |---|---|
 | Byte-identical to the Sew twin, twin executed in the Sew integration run | 13 (plus 1 support namespace without tests) |
 | Differs from the twin (assertion-level diff below), twin executed | 5 |
-| Twin excluded as a known gap or not discovered | 1 deftest: `runner-test/test-repo-metadata` (see Gaps) |
+| Twin excluded as a known gap or not discovered | 1 deftest: `runner-test/test-repo-metadata` (uncovered in both repos pending `vcs-dirty-tristate`, see Gaps) |
 
 ## Gaps and flags (read first)
 
-1. **`resolver-sim.benchmark.runner-test/test-repo-metadata` lost execution.** The PRF copy asserted
-   that `resolver-sim.vcs`'s `repo/metadata` returns a boolean `:dirty?`. The Sew twin has the same
+1. **`resolver-sim.benchmark.runner-test/test-repo-metadata` is uncovered pending `vcs-dirty-tristate`.**
+   The PRF copy asserted that `repo/metadata` returns a boolean `:dirty?`. The Sew twin has the same
    deftest but it is listed in Sew `known-gaps.edn` (category `prf-defect`: `vcs/dirty?` returns
-   `nil`, not `false`, on a clean working copy) and is **excluded** from the Sew run. The deleted
-   PRF copy was the only place that exercised this PRF function, so after the deletion nothing runs
-   it. This is a PRF defect that is now untested in either repository. Not restored here because it
-   would fail on a clean checkout (known baseline behaviour, decision recorded in `known-gaps.edn`).
-2. **`runner-test` is not wiring-only.** Beyond registry and path wiring, the twin
-   - replaces `(= 65 (count (suites/suite-paths :suite/prf-replay-v1)))` by three assertions on
-     `:suite/sew-dispute-safety-v1` (65), `:suite/sew-yield-safety-v1` (15) and `:suite/prf-replay-v1` (65);
-     the original assertion is retained, with the registry argument, so coverage widens;
-   - **relaxes** `(every? #(= :file (:input/type %)) scenarios)` to
-     `#{:file :classpath}` because Sew scenarios are classpath resources (a weaker type check);
-   - changes the parallel-failure test's synchronisation (a `CountDownLatch` so that the failure
-     happens once other workers are in flight) instead of an immediate throw, and adds a second
-     `[path suite count]` row for `reference-validation-v1` (3);
-   - replaces `Y06` by `S03` in synthetic scenarios (the scenario-id strings only).
+   `nil`, not `false`, on a clean working copy) and is excluded from the Sew run. A PRF copy was
+   restored and run on a detached clean worktree of the rebased branch: it fails
+   (`(boolean? nil)`), and it passes only in a dirty working copy. It is therefore **not** restored
+   in PRF. Nothing runs it until the separate bookmark `vcs-dirty-tristate` (not merged here) lands;
+   the Sew known-gap entry stays and should be removed together with that fix.
+2. **`runner-test` was not wiring-only; resolved in rb3.** The generic part now runs in PRF and the
+   Sew twin's changes were reviewed one by one:
+   - PRF `framework/test/resolver_sim/benchmark/runner_test.clj` (restored, 31 tests / 115 assertions,
+     passes without Sew, gated in `bb test:framework`) contains every deftest of the deleted file
+     that does not need Sew packs, suites or the Sew replay, with the original text unchanged
+     (only unused `:require`s and the helpers used solely by removed tests were dropped).
+     Not carried to PRF because they need Sew: `test-pack-manifest-loading`, `test-benchmark-run-basic`,
+     `test-benchmark-run-new-format`, `test-evidence-shape`, `test-suite-resolution`,
+     `test-suite-resolution-in-adapter`, `registered-suite-supplies-an-explicit-execution-protocol`
+     (all fail in PRF alone: Sew packs/suites absent) and
+     `test-deterministic-replay-benchmark-produces-claim-results` (stubs `sew/replay-with-sew-protocol`).
+     These stay in the Sew twin. `test-repo-metadata` see 1.
+   - Sew twin assertion decisions:
+     - `(= :file (:input/type %))` relaxed to `#{:file :classpath}`: **justified by the registry
+       change** (Sew scenarios resolve as classpath resources of `sew-reference-validation`;
+       verified: the strict assertion fails with `:type :classpath`). Tightened in the twin to
+       exactly `:classpath`, which is stricter than the relaxed form.
+     - Parallel-failure synchronisation (`CountDownLatch`): **not justified by the registry
+       change**; the original un-latched version passes 6/6 repeats in PRF and 3/3 in the Sew twin.
+       Original text restored in the twin.
+     - Suite-count assertions widened (`:suite/sew-dispute-safety-v1` 65, `:suite/sew-yield-safety-v1`
+       15, `:suite/prf-replay-v1` 65, extra `reference-validation-v1` row 3): additions that follow the
+       explicit Sew registry; the original 65-count assertion is retained. Kept.
+     - Registry/adapter arguments, `sew-packs/path`, `evaluation` resource path, and `Y06` to `S03`
+       scenario-id strings in synthetic temp files: wiring only. Kept.
 3. **`replay-temporal-test`:** in the deftest `temporal-outcome-is-kernel-not-finalized` the twin adds
    `:expected-errors [{:seq 3 :action "execute_pending_settlement" :error :appeal-window-not-expired}]` to the
    scenario input (twin comment: the rejection "is by design; declare it so the kernel outcome is :pass
@@ -223,7 +239,7 @@ Differing lines (`-` PRF deleted version, `+` Sew twin):
 ### `resolver-sim.benchmark.runner-test` (`framework/test/resolver_sim/benchmark/runner_test.clj`, commit `81f0889c`)
 
 - Twin: `extensions/sew-integration-tests/test/resolver_sim/benchmark/runner_test.clj` (`resolver-sim.benchmark.runner-test`), **differs** (79 diff lines).
-- Discovery/execution: executed: Sew integration run, 40 test vars, **1 excluded as known gap** (test-repo-metadata), 0 failures.
+- Discovery/execution: executed: Sew integration run, 40 test vars, **1 excluded as known gap** (test-repo-metadata), 0 failures. After rb3 the 31 generic tests also run in PRF alone (see Gaps item 2); the diff below is the original deletion diff, and the `:file`/`:classpath` and `CountDownLatch` hunks have been resolved as described there.
 - deftests in the deleted PRF file (41) versus twin (41): missing in twin: none; added in twin: none.
 - Name-for-name mapping (PRF deftest = Sew twin deftest): `artifact-manifest-collision-semantics`, `canonical-benchmark-run-rejects-an-unclassified-manifest`, `canonical-workers-never-fall-back-to-the-mutable-protocol-registry`, `claim-evaluation-failure-is-structured-fail-closed`, `claim-evaluation-success-passthrough`, `claim-registry-input-returns-nil-when-file-unreadable`, `execution-plan-chunking-is-deterministic-and-non-semantic`, `execution-plan-reconciliation-rejects-divergent-results`, `execution-plan-reconciliation-restores-frozen-order`, `executor-bounded-parallelism-with-real-overlap`, `executor-completion-order-never-becomes-canonical-order`, `executor-parallelism-and-chunking-yield-identical-canonical-results`, `executor-quiescence-failure-prevents-normal-success`, `executor-serial-mode-never-exceeds-one-in-flight`, `executor-worker-failure-cancels-outstanding-and-quiesces`, `frozen-plan-inputs-are-immutable-worker-sources`, `lane-incompatible-exclusive-protocols-never-overlap`, `lane-safe-executions-overlap-despite-exclusive-present`, `normalize-runtime-values-preserves-noncanonical-map-keys-canonically`, `protocol-runner-capability-requires-its-post-invariant-capability`, `publication-move-failure-is-not-completed`, `publication-rehashes-canonical-destinations`, `registered-suite-supplies-an-explicit-execution-protocol`, `run-manifest-retains-execution-and-persisted-evidence-roots`, `scenario-output-packages-are-isolated-per-execution`, `staged-divergence-fails-before-publication`, `test-attestation`, `test-benchmark-run-basic`, `test-benchmark-run-new-format`, `test-deterministic-replay-benchmark-produces-claim-results`, `test-evidence-shape`, `test-hash-stability`, `test-hashing-determinism`, `test-malformed-manifest`, `test-pack-manifest-loading`, `test-repo-metadata`, `test-share-summary`, `test-share-summary-rejects-scenario-only-active-readiness`, `test-suite-resolution`, `test-suite-resolution-in-adapter`.
 
