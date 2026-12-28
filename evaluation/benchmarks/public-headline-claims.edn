@@ -4,7 +4,11 @@
  "Versioned source of truth for public benchmark headlines. A claim may be
  published only when its exact evaluator implementation, evaluation policy,
  and evidence package are each pinned by SHA-256. Draft entries are retained
- for review but never rendered as public claims."
+ for review but never rendered as public claims. A benchmark binding with
+ :manifest/owner :application names a manifest owned by the protocol
+ application repository (not resolvable under evaluation/benchmarks/packs);
+ PRF still pins the evaluator and policy, and the application verifies the
+ manifest against its own pack registry."
  :claims
  [{:claim/id "PHC-0001"
    :claim/version 1
@@ -15,7 +19,8 @@
                        "The evaluator receives complete scenario results with run pairing metadata and evidence roots."
                        "The declared runner and evidence policies are applied unchanged."]
    :benchmark/claims [{:benchmark/id :benchmark/prf-deterministic-replay-v1
-                       :claims [:claim/hash-consistency-across-runs]}]
+                       :claims [:claim/hash-consistency-across-runs]
+                       :manifest/owner :application}]
    :evaluator/id :claim/hash-consistency-across-runs
    :evaluator/version "benchmark-claims-v1"
    :evaluator/implementation {:path "framework/src/resolver_sim/benchmark/claims.clj"
@@ -35,7 +40,8 @@
                        "Required conservation and release-monotonicity observations are emitted by each exercised scenario."
                        "The declared runner, evidence, and scoring policies are applied unchanged."]
    :benchmark/claims [{:benchmark/id :benchmark/sew-escrow-dispute-v1
-                       :claims [:claim/no-unauthorized-release]}]
+                       :claims [:claim/no-unauthorized-release]
+                       :manifest/owner :application}]
    :evaluator/id :claim/no-unauthorized-release
    :evaluator/version "benchmark-claims-v1"
    :evaluator/implementation {:path "framework/src/resolver_sim/benchmark/claims.clj"
@@ -55,7 +61,8 @@
                        "The registered evaluator receives complete scenario results."
                        "The declared runner, evidence, and scoring policies are applied unchanged."]
    :benchmark/claims [{:benchmark/id :benchmark/sew-escrow-dispute-v1
-                       :claims [:claim/funds-conserved]}]
+                       :claims [:claim/funds-conserved]
+                       :manifest/owner :application}]
    :evaluator/id :claim/funds-conserved
    :evaluator/version "benchmark-claims-v1"
    :evaluator/implementation {:path "framework/src/resolver_sim/benchmark/claims.clj"

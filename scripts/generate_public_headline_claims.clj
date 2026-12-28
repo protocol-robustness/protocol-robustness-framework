@@ -54,11 +54,15 @@
   (when-not (or (contains? benchmark-claims/application-evaluated-claims (:evaluator/id claim))
                 (benchmark-claims/evaluator-resolver (:evaluator/id claim)))
     (fail! (str (:claim/id claim) " references an unregistered evaluator " (:evaluator/id claim))))
-  (doseq [{:benchmark/keys [id] :keys [claims]} (:benchmark/claims claim)]
+  (doseq [{:benchmark/keys [id] :keys [claims] :as binding} (:benchmark/claims claim)]
     (when-not (and id (seq claims))
       (fail! (str (:claim/id claim) " has an invalid benchmark claim binding")))
     (let [manifest (get manifests id)
-          external? (contains? benchmark-claims/application-evaluated-claims (:evaluator/id claim))]
+          ;; The manifest is application-owned when the evaluator is, or when the
+          ;; binding says so (`:manifest/owner :application`): the owning
+          ;; application verifies the manifest against its own pack registry.
+          external? (or (contains? benchmark-claims/application-evaluated-claims (:evaluator/id claim))
+                        (= :application (:manifest/owner binding)))]
       (when-not (or external? manifest)
         (fail! (str (:claim/id claim) " references unknown benchmark " id)))
       (doseq [claim-id claims]

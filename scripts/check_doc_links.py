@@ -37,9 +37,6 @@ KNOWN_GAPS = {
     ("docs/evidence/detailed/F10-cascade-escalation.md", "../../../results/evidence/f10-run.json"),
     ("docs/evidence/detailed/F3-governance-sandwich.md", "../../../results/evidence/f3-run.json"),
     ("docs/evidence/detailed/F7-profit-threshold-strike.md", "../../../results/evidence/f7-run.json"),
-    ("evaluation/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md", "../../../src/resolver_sim/scenario/suites.clj"),
-    ("evaluation/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md", "../../../protocols_src/resolver_sim/protocols/sew/resolution.clj"),
-    ("evaluation/benchmarks/packs/sew/REVERSAL_SLASHING_REVIEW.md", "../../../src/resolver_sim/benchmark/claims.clj"),
     ("framework/test/integration/cartesi/README_CARTESI.md", "../README.md"),
     ("framework/test/integration/cartesi/README_CARTESI.md", "REPO_ORGANIZATION_PLAN.md"),
 }

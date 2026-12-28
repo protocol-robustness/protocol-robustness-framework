@@ -1,10 +1,13 @@
 (ns resolver-sim.benchmark.claims-test
-  (:require [clojure.edn :as edn]
-            [clojure.test :refer [deftest is testing]]
+  (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.benchmark.claims :as claims]))
 
+;; The deterministic-replay-v1 manifest is Sew-owned; this is the claim
+;; declaration it carries (the claims below are generic benchmark evaluators).
 (def deterministic-replay-manifest
-  (edn/read-string (slurp "evaluation/benchmarks/packs/prf-core/deterministic-replay-v1.edn")))
+  {:benchmark/claims [{:claim/id :claim/replay-identical-results :claim/role :primary}
+                      {:claim/id :claim/hash-consistency-across-runs :claim/role :primary}
+                      {:claim/id :claim/no-nondeterminism :claim/role :supporting}]})
 
 (deftest benchmark-claim-provenance-is-explicit
   (testing "unmapped benchmark claims do not imply passive-registry provenance"

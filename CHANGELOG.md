@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- **Sew-workload benchmark manifests moved to Sew; PRF validates only the generic `prf-core` pack.**
+  `prf-core/deterministic-replay-v1.edn`, `evidence-integrity-v1.edn` and
+  `force-authorisation-custody-v1.edn` and the four `packs/sew` manifests (`dispute-liveness-v1`,
+  `escrow-dispute-v1`, `resolver-slashing-v1`, `yield-shortfall-v1`, plus the `packs/sew`
+  registry) are removed from PRF; they live in Sew's pack registry
+  (`packages/sew-protocol-model/resources/benchmarks/packs/sew/registry.edn`). Benchmark ids are
+  unchanged (`:benchmark/prf-deterministic-replay-v1`, `:benchmark/force-authorisation-custody-v1`,
+  ...); the CLI/catalogue slugs `prf-core/prf-deterministic-replay-v1`,
+  `prf-core/force-authorisation-custody-v1` and `prf/deterministic-replay-v1` etc. no longer
+  resolve in PRF, and the `:capability/sew-workload-determinism` capability moved with them.
+  `evaluation/benchmarks/registry.edn` still names only `:pack/prf-core`;
+  `scripts/benchmarks_validate.clj` reads only the `prf-core` registry (63 errors before, 7
+  pre-existing concept-overlay errors after, none about packs or suites); the content-authority
+  glob for `packs/sew/**`, the `config.paths/prf-core-deterministic-replay-manifest` accessor and
+  the `etc/trace-solidity-manifest.edn` `force-authorisation-custody-v1` benchmark record are
+  removed (the record moved to Sew's manifest). Public headline-claim bindings may carry
+  `:manifest/owner :application` (set for PHC-0001..0003); the generator and
+  `claim-bindings:validate` then skip PRF manifest resolution for that binding, as they already
+  did for application-evaluated claims. Pinned hashes: the `claims.clj` SHA-256 and the policy
+  hashes of PHC-0001..0008 are unchanged (`496f82159...`; no pinned file changed, the generator
+  and `claim-bindings:validate` pass); the only moved pin is the `force-authorisation-custody-v1`
+  `:source-sha256` in the trace manifest: `b2434100cf1d9e5e...` (stale, did not match the file) to
+  `c6ae9331847a1899...` (hash of the moved, byte-identical manifest) in Sew's manifest.
+- **`:cli/sew` alias removed; `bb backstop` uses the generic CLI.** `scripts/review/backstop.sh`
+  runs `clojure -M:cli ...`; the `verify-run`/`assure-package` usage strings and the release
+  runner guide name `:cli`. `.github/workflows/conformance.yml` no longer builds the Sew runner
+  jar, checks its `artifact-lock.json` content root, or runs the PRF-versus-native-Rust
+  conformance gate (it needs the Sew runner); `uberjar-build.yml` drops the Sew-lock timestamp
+  step. Rust fmt/clippy/tests, the Forge build and the vector tests remain.
 - **Sew-owned source copies removed; `:phase-z-persist` alias removed.** `resolver-sim.sew.{kernel-bridge,adversarial-search,phase-z-scenarios}`, `resolver-sim.protocols.sew.replay-extension` and `resolver-sim.io.phase-z-persist` (byte-identical to the Sew repository) are no longer in PRF; the `clojure -M:phase-z-persist` alias that ran the last one is removed. Use the Sew repository.
 - **No Sew alias or build in PRF; application runtime and suite registry are caller-supplied.** The
   `:with-sew` alias, `bb build:sew`, the `sew` uberjar variant (`prf-runner-sew-*.jar`) and the

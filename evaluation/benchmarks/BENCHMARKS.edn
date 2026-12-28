@@ -1,38 +1,22 @@
 {:benchmark-repo/id "prf/benchmarks"
  :version 2
- :description "Compatibility index for manifests present in the canonical pack registry. Historical Sew pack references were removed when that pack was retired; see archived/ for retained source artifacts."
+ :description "Compatibility index for manifests present in the canonical pack registry. Sew-owned benchmarks (including prf/deterministic-replay-v1, prf/evidence-integrity-v1 and prf/force-authorisation-custody-v1) live with the Sew repository; see archived/ for retained source artifacts."
 
  ;; Human-facing status mirror. The canonical pack registries remain the
  ;; authoritative status and manifest source.
  :catalogue
- {:active
-  [{:id "prf/deterministic-replay-v1"
-    :description "Deterministic replay for the declared Sew workload and runner policy"}]
+ {:active []
   :experimental
   [{:id "prf/yield-partial-fill-v1"
     :description "Yield partial-fill coverage profile"}
-   {:id "prf/force-authorisation-custody-v1"
-    :description "Exceptional authorization and custody isolation"}
    {:id "prf/researcher-withdrawal-challenge-v1"
     :description "Bounded research-v1 withdrawal and challenge workflow"}]
-  :deprecated
-  [{:id "prf/evidence-integrity-v1"
-    :description "Superseded by prf/deterministic-replay-v1"
-    :replaced-by "prf/deterministic-replay-v1"}]}
+  :deprecated []}
 
  :benchmarks
- [{:id "prf/deterministic-replay-v1"
-   :description "Deterministic replay for the declared Sew workload and runner policy"
-   :manifest "evaluation/benchmarks/packs/prf-core/deterministic-replay-v1.edn"}
-  {:id "prf/evidence-integrity-v1"
-   :description "[DEPRECATED] Superseded by deterministic replay"
-   :manifest "evaluation/benchmarks/packs/prf-core/evidence-integrity-v1.edn"}
-  {:id "prf/yield-partial-fill-v1"
+ [{:id "prf/yield-partial-fill-v1"
    :description "[EXPERIMENTAL] Yield partial-fill coverage profile"
    :manifest "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn"}
-  {:id "prf/force-authorisation-custody-v1"
-   :description "[EXPERIMENTAL] Exceptional authorization and custody isolation"
-   :manifest "evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"}
   {:id "prf/researcher-withdrawal-challenge-v1"
    :description "[EXPERIMENTAL] Bounded research-v1 withdrawal and challenge workflow"
    :manifest "evaluation/benchmarks/packs/prf-core/researcher-withdrawal-challenge-v1.edn"}]}

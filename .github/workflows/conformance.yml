@@ -38,14 +38,6 @@ jobs:
           ./scripts/setup-prf-coprocessor.sh
           echo "PRF_COPROCESSOR_ROOT=$(./scripts/resolve-prf-coprocessor.sh)" >> "$GITHUB_ENV"
 
-      - name: Set deterministic distribution timestamp
-        run: |
-          set -euo pipefail
-          source_commit="$(python3 -c "import json; print(json.load(open('prf-runner/artifact-lock.json'))['prf_source_commit'])")"
-          source_date_epoch="$(git show -s --format=%ct "$source_commit")"
-          test -n "$source_date_epoch"
-          echo "SOURCE_DATE_EPOCH=$source_date_epoch" >> "$GITHUB_ENV"
-
       - name: Rust fmt check
         run: cargo fmt --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --all -- --check
 
@@ -61,28 +53,10 @@ jobs:
       - name: Rust release build (core kernel only)
         run: cargo build --locked --manifest-path "$PRF_COPROCESSOR_ROOT/Cargo.toml" --release -p allocation-kernel
 
-      - name: Build pinned PRF sewer JAR
-        run: clojure -Srepro -T:build uberjar :variant sew
-
-      - name: PRF JAR content root + vector-set root verification
-        run: |
-          echo "Verifying PRF JAR content root..."
-          python3 -c "
-          import json, subprocess
-          lock = json.load(open('prf-runner/artifact-lock.json'))
-          actual = subprocess.check_output(['python3', 'scripts/conformance/artifact-content-root.py', 'target/prf-runner-sew-0.1.0-uber.jar'], text=True).strip()
-          assert actual == lock['artifact_content_root'], f'JAR content root mismatch: expected {lock[\"artifact_content_root\"]}, got {actual}'
-          print(f'  JAR content root verified: {actual}')
-          "
-          echo "Verifying vector-set root..."
-          ./scripts/conformance/vector-set-root.sh | python3 -c "
-          import json, sys
-          vsroot, count = sys.stdin.read().split()
-          lock = json.load(open('prf-runner/artifact-lock.json'))
-          assert vsroot == lock['vector_set_root'], f'vector-set root mismatch: expected {lock[\"vector_set_root\"]}, got {vsroot}'
-          assert int(count) == lock['vector_count'], f'vector count mismatch: expected {lock[\"vector_count\"]}, got {count}'
-          print(f'  vector-set root verified: {vsroot} ({count} vectors)')
-          "
+      # The Sew-enabled runner jar build, its artifact-lock content-root check and
+      # the PRF-versus-native-Rust conformance gate (scripts/conformance/conformance.sh)
+      # need the Sew runner, which PRF no longer builds. They are Sew CI concerns;
+      # see docs/migration/extraction-status.md.
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
@@ -100,6 +74,3 @@ jobs:
       - name: Forge build + mock verifier tests
         working-directory: examples/assured-operations/pro-rata-conformance
         run: forge build && forge test --match-path test/ProRataConformance.t.sol
-
-      - name: Conformance gate (PRF result == native Rust result)
-        run: ./scripts/conformance/conformance.sh

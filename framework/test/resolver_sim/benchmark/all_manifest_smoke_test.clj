@@ -1,13 +1,11 @@
 (ns resolver-sim.benchmark.all-manifest-smoke-test
   "All-manifest benchmark smoke matrix: plan/load every benchmark from
-   the canonical registry, resolve every suite and scenario input, and
-   execute a bounded representative matrix to validate the end-to-end
-   pipeline without running the full corpus."
+   the canonical registry and resolve every suite and scenario input.
+   Bounded execution of the Sew-owned force-authorisation-custody benchmark
+   lives with Sew (extensions/sew-integration-tests)."
   (:require
 
    [clojure.test :refer [deftest is testing]]
-   [resolver-sim.benchmark.runner :as runner]
-   [resolver-sim.evidence.chain :as chain]
    [resolver-sim.io.input-source :as input-source]
    [resolver-sim.io.resource-path :as rp]
    [resolver-sim.scenario.suites :as suites]))
@@ -93,8 +91,8 @@
         (is (empty? @id-errors)
             (str "Duplicate IDs: " (pr-str @id-errors))))
       (testing "minimum corpus size"
-        (is (= 8 (count manifests))
-            (str "Expected the eight entries in the current pack registry, got " (count manifests))))
+        (is (= 2 (count manifests))
+            (str "Expected the two entries in the current pack registry, got " (count manifests))))
       (testing "only registered current pack represented"
         (let [packs (set (map :pack manifests))]
           (is (= #{:pack/prf-core} packs)
@@ -115,50 +113,3 @@
                                (suites/suite-paths :suite/yield-partial-fill-v1))))
         "Pack declarations and rooted suite identify the same existing scenarios")
     (is (re-find #"not a throughput workload" (:benchmark/scenario-suite-description v1)))))
-
-(def bounded-candidates
-  "Small registered benchmark suites selected for bounded end-to-end execution.
-   The manifest declares its protocol and the runner resolves the registered
-   adapter for that protocol.
-   Each entry is [manifest-path expected-id expected-executions]."
-  [["evaluation/benchmarks/packs/prf-core/force-authorisation-custody-v1.edn"
-    :benchmark/force-authorisation-custody-v1
-    2]])
-
-(deftest bounded-representative-execution
-  "Execute a bounded representative subset of benchmarks to validate the
-   end-to-end run pipeline.  Selects only benchmarks with minimal suites
-   (2-3 scenarios each) to control runtime."
-  (binding [chain/*allow-dirty* true]
-    (doseq [[manifest-path expected-id expected-count] bounded-candidates]
-      (testing (str "bounded execution of " manifest-path)
-        (let [out-dir (str (System/getProperty "java.io.tmpdir")
-                           "/benchmark-smoke-" (name expected-id) "-"
-                           (System/currentTimeMillis))
-              ;; Bounded test execution still binds a deterministic executable
-              ;; artifact root through the runner's standard option.
-              evidence (runner/run-benchmark manifest-path
-                                             (runner/->SewAdapter out-dir 1 1 nil)
-                                             {:scenario-output-dir out-dir
-                                              :benchmark/executable-artifact-root
-                                              "sha256:1111111111111111111111111111111111111111111111111111111111111111"})]
-          (is (contains? evidence :benchmark) ":benchmark key present")
-          (is (contains? evidence :results) ":results key present")
-          (is (contains? evidence :metrics) ":metrics key present")
-          (is (contains? evidence :evidence/hash) ":evidence/hash key present")
-          (is (contains? evidence :benchmark-certification) ":benchmark-certification key present")
-          (is (= expected-id (get-in evidence [:benchmark :benchmark/id]))
-              (str "benchmark ID matches " expected-id))
-          (is (= expected-count (count (:results evidence)))
-              (str "expected " expected-count " executions"))
-          (is (every? #(contains? % :outcome) (:results evidence))
-              "every result has an :outcome")
-          (is (every? #(contains? % :execution/id) (:results evidence))
-              "every result has an :execution/id")
-          (let [metrics (:metrics evidence)]
-            (is (contains? metrics :total) "metrics has :total")
-            (is (contains? metrics :passed) "metrics has :passed")
-            (is (pos? (:total metrics)) "at least one execution")
-            (is (= (:total metrics) (:passed metrics))
-                (str "all executions must pass, got total=" (:total metrics)
-                     " passed=" (:passed metrics)))))))))

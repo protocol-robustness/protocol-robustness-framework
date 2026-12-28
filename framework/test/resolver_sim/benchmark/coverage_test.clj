@@ -53,7 +53,7 @@
     (is (= ["scenario-a"] (:concept/scenario-mappings record)))
     (is (= [:claim/funds-conserved] (:concept/claim-ids record)))
     (is (= :evaluated (:concept/maturity record)))
-    (is (some #(= :benchmark/prf-deterministic-replay-v1 (:benchmark/id %)) manifests))))
+    (is (some #(= :benchmark/prf-yield-partial-fill-v1 (:benchmark/id %)) manifests))))
 
 (deftest required-claim-outcomes-and-pack-capabilities-are-enforced
   (testing "an active benchmark cannot pass when its required claim was not exercised"
