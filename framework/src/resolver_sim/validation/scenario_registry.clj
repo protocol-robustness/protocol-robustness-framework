@@ -2,7 +2,7 @@
   "Validation entrypoint for the canonical deterministic scenario registries.
 
    Covers:
-   - in-process invariant registry (`resolver-sim.protocols.sew.invariant-scenarios`)
+   - the host-supplied in-process invariant registry (optional `:invariant-registry`)
    - file-backed scenario suite registry (`resolver-sim.scenario.suites`)
 
    The file-backed validation path intentionally reuses
@@ -30,12 +30,6 @@
   [protocol-id]
   (or ((set (preg/known-protocol-ids)) protocol-id)
       (some? (preg/get-protocol protocol-id))))
-
-(defn- sew-invariant-registry []
-  (try
-    {:validate-all! (requiring-resolve 'resolver-sim.protocols.sew.invariant-scenarios/validate-all-scenarios!)
-     :scenario-type-registry @(requiring-resolve 'resolver-sim.protocols.sew.invariant-scenarios/scenario-type-registry)}
-    (catch java.io.FileNotFoundException _ nil)))
 
 (defn- resolve-suite-paths
   "Resolve :scenario-ids via sc/scenario-path, or return :paths as-is."
@@ -185,21 +179,32 @@
       :deprecated-json-scenario-count (count (filter #(= :json (:scenario-format %)) entries))})))
 
 (defn validate-all!
-  "Validate all canonical deterministic scenario registries used by the runner."
+  "Validate all canonical deterministic scenario registries used by the runner.
+
+   `opts` may carry a host-supplied `:invariant-registry` map
+   `{:validate-all! (fn []) :scenario-type-registry {id type}}` for the
+   application's in-process invariant scenarios. It is never discovered or
+   loaded implicitly: when absent the invariant registry is reported
+   `:unavailable` with `:reason :no-invariant-registry-supplied`. A supplied
+   registry without a `:validate-all!` function throws ex-info naming it."
   ([]
    (validate-all! (suites/known-suite-definitions)))
   ([suite-registry]
-   (let [sew-registry (sew-invariant-registry)
-         _ (when-let [validate! (:validate-all! sew-registry)] (validate!))
+   (validate-all! suite-registry {}))
+  ([suite-registry {:keys [invariant-registry]}]
+   (let [_ (when (and invariant-registry (not (ifn? (:validate-all! invariant-registry))))
+             (throw (ex-info "Supplied :invariant-registry requires a :validate-all! function"
+                             {:missing-option :invariant-registry/validate-all!})))
+         _ (when-let [validate! (:validate-all! invariant-registry)] (validate!))
          file-backed-summary (validate-file-backed-suite-registry! suite-registry)]
      {:ok?                  true
-      :registry/invariants  (if sew-registry
+      :registry/invariants  (if invariant-registry
                               {:ok? true
                                :status :available
-                               :scenario-count (count (set (keys (:scenario-type-registry sew-registry))))}
+                               :scenario-count (count (set (keys (:scenario-type-registry invariant-registry))))}
                               {:ok? true
                                :status :unavailable
-                               :reason :sew-extension-not-on-classpath
+                               :reason :no-invariant-registry-supplied
                                :scenario-count 0})
       :registry/file-backed file-backed-summary})))
 
