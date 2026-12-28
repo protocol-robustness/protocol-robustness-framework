@@ -1,0 +1,147 @@
+# Review package: PRF/Sew extraction (candidate 6)
+
+Draft for independent review. Facts below were checked against the `integration-dev` baseline
+(`aa44b051`) and the candidate trees; items I could not verify are marked as such. Nothing here
+is merged or published.
+
+## 1. `claims.clj` changes
+
+`framework/src/resolver_sim/benchmark/claims.clj`:
+
+- Removed the six application evaluators and their coverage tables from the built-in registry
+  (`reversal-reviewer-due-process`, `reversal-slash-conservation`, `vindication-stability`,
+  `challenge-bounty-correctness`, `governance-force-reversal-authorized`,
+  `appeal-decision-rationality`). They now live in Sew (`extensions/sew-reference-validation`).
+- Added `application-evaluated-claims` (the six ids), `validate-evaluators!` (shape check; an
+  application evaluator may not shadow a built-in), `require-evaluator!` (fail closed with ex-info
+  `:benchmark.claims/missing-evaluator`), `evaluator-resolver` 2-arity, `evaluate-claim` 4-arity
+  and an `:evaluators` option on the manifest evaluation entry. There is no global registry: the
+  host passes the map explicitly. Generic claims (`hash-consistency-across-runs` and the other
+  built-ins) are unchanged and still evaluated and validated in PRF.
+- SHA-256 of the file: `572441bb13c10a430f6b4c15667318484924762e9c45b6c9a984e533f65cf66f`
+  (baseline) to `496f821599bcf9e418741d229fa3039c8cf0e24f104759ae6044ad4d720c9de0` (candidate,
+  recomputed with `sha256sum`).
+- Behaviour change: a manifest that declares one of the six claims without an evaluator now throws
+  instead of reporting `:not-implemented`.
+
+## 2. Headline claim ownership and pins
+
+`evaluation/benchmarks/public-headline-claims.edn` (all eight claims; none `:published`, so none
+is rendered publicly):
+
+| Claim | Benchmark binding | Change |
+|---|---|---|
+| PHC-0001 | `:benchmark/prf-deterministic-replay-v1` / `hash-consistency-across-runs` | `:manifest/owner :application` added; evaluator pin updated |
+| PHC-0002 | `:benchmark/sew-escrow-dispute-v1` / `no-unauthorized-release` | `:manifest/owner :application` added; evaluator pin updated |
+| PHC-0003 | `:benchmark/sew-escrow-dispute-v1` / `funds-conserved` | `:manifest/owner :application` added; evaluator pin updated |
+| PHC-0004..0008 | `:benchmark/sew-reversal-slashing-v1` / the five reversal claims | evaluator pin updated only; `:publication/status :draft`, no `:manifest/owner` (draft entries are not bound to a manifest in PRF) |
+
+- Every `:evaluator/implementation :sha256` moved from `572441bb...` to `496f8215...` (the new
+  `claims.clj`). Policy hashes (`f8a6cd33...`, `6aa5f322...`) and claim wording are unchanged.
+- `:manifest/owner :application` makes the generator and `claim-bindings:validate` skip PRF manifest
+  resolution for that binding (`scripts/validate_claim_bindings.clj:90`); the application verifies
+  the manifest against its own pack registry. Recomputed here: `clojure -M -m
+  scripts.validate-claim-bindings` passes on the candidate.
+- Review point: PHC-0004..0008 name a Sew benchmark but carry no `:manifest/owner`; they are drafts
+  and are not resolved today. Setting `:application` on them is a decision to make before any is
+  published.
+- The registry has no pin of its own; the pins are the evaluator file hash and the policy hash.
+
+## 3. Reference provenance changes
+
+Sew `extensions/sew-reference-validation/etc/trace-solidity-manifest.edn` versus PRF
+`etc/trace-solidity-manifest.edn` at the baseline (17 records moved; PRF keeps the 5 `sew-*` records):
+
+- The source traces themselves are byte-identical between baseline PRF
+  (`evaluation/suites/reference-validation-v1/expected/traces/`) and Sew
+  (`resources/evaluation/suites/...`): compared by SHA-256, all 8 traces and their
+  `.conformance.json` files match.
+- Identity preserved for every record: `:id`, `:scenario`, `:destination`, `:fixture-sha256`,
+  `:cdrs-version`, `:purpose` are unchanged. `:source` gains the `evaluation/` prefix (layout only).
+- `:source-sha256` was corrected to the actual file hash for ref-001..007 (and ref-008 path only).
+  At the baseline the recorded value did not match the file (for example ref-001 recorded
+  `632a3122...`, file `8f605a22...`), so the recorded provenance was stale, not the file.
+- Substantive semantic change, for ref-001, ref-004, ref-005 and ref-007:
+  `:record-status "byte-identical-unprovenanced"` became `"historical-metadata-only"` with
+  `:allowed-difference-keys "generated_by"`. That is, the manifest no longer claims the Solidity
+  fixture is byte-identical to the source trace; it records that they differ only in the
+  `generated_by` metadata key. I could not verify the metadata-only claim here: the fixtures
+  (`test/foundry/traces/v2/ref-00N.json`) are in the Solidity repository, which is not
+  available. Needs verification against that repository before acceptance. The other records
+  (ref-002, ref-003, ref-006) keep their existing divergence statuses.
+- Original provenance is retained in git history of PRF (`aa44b051`) and is not rewritten.
+  Historical attestations (`docs/review/EQUIVALENCE_ATTESTATION.md`, release baselines) were
+  not edited.
+
+## 4. Replay and CLI contracts
+
+Full detail and callers: `docs/migration/consumer-inventory.md`. Summary:
+
+- Hooks Sew used to supply by lazy loading are explicit options: `:terminal-states`,
+  `:post-replay-checks`, `:invariant-registry`, `:evidence-adapters`,
+  `:claimable-classification-fns`; `cli.dispatch/run` and `commands.scenario/run-argv` accept
+  `host-opts`. Each missing option throws ex-info naming it.
+- Boundary contract and executable test: `docs/architecture/application-boundary.md`; PRF
+  `resolver-sim.boundary.application-boundary-test` (unit lane), Sew
+  `resolver-sim.boundary.sew-host-boundary-test`.
+- Incompatible published change: the CLI ids `prf-core/prf-deterministic-replay-v1`,
+  `prf-core/force-authorisation-custody-v1` and `prf/*` equivalents no longer resolve in PRF. Recorded
+  in `CHANGELOG.md`. Unmigrated callers: two Sew runner scripts (not runnable in Sew today).
+- Replay equivalence: 8 `sew-v1` scenarios give identical outcome, halt reason, event counts and
+  trace, world and metrics hashes on the baseline and the candidate (table in the inventory).
+
+## 5. Deleted scenario and test ownership
+
+- Scenarios: baseline 309 scenario EDN files under `evaluation/scenarios/edn`; candidate PRF
+  holds 23 (Y01-Y14, `yield/`, S107, S99), Sew holds 291 (`docs/migration/extraction-status.md`).
+  The per-scenario mapping (`final_owner`, `disposition`, `evidence`) is
+  `docs/migration/scenario-ownership.tsv`, kept in the separate slice workspace
+  `/tmp/ws-s7/docs/migration/` (not in either candidate tree): 310 rows, 23 retained in PRF, 284
+  moved to Sew (222 moved as-is, 62 moved with a generic fixture left behind), 3 preserved pending a
+  retirement review (S99 stays in PRF pending restricted review;
+  `docs/migration/s99-restricted-review.md`). Also there: `consumer-coverage-mapping.tsv` (52
+  consumers, classes A/B/C), `sew-namespace-disposition.tsv`, `prf-deletion-remaining-references.tsv`.
+  Those TSVs were not copied into the candidate trees.
+- Tests: the 19 PRF test files deleted in `6ce592ed` (14, identical to the Sew twin) and `81f0889c`
+  (5, wiring-only differences) are mapped to Sew twins, with assertion diffs and execution status, in
+  `docs/migration/deleted-test-equivalence.md`.
+
+## 6. Cross-repository dependency direction
+
+PRF must not depend on Sew. Checked on the candidate:
+
+- `deps.edn`, `bb.edn` and `packages/*/deps.edn`: no Sew dependency, no Sew alias (the strings found
+  are comments and doc strings).
+- `framework/src`: no `:require` of a Sew namespace and no `requiring-resolve` of one. Remaining
+  mentions are docstrings, the protocol id string `"sew-v1"` in data checks, and the documented
+  residual implicit coupling (`prf/host.edn` capability descriptor, `resolver-sim.capability`,
+  `cli.dispatch` handler resolution), which is by design and recorded in
+  `docs/migration/extraction-status.md`.
+- `scripts/`: some Sew-aware helper scripts remain that `require` Sew namespaces and are only
+  useful with a host alias (`scenarios/probe-negative-yield.clj`, `scenarios/run_invariants.clj`,
+  `scenarios/check_direct_writes.clj`, `scenarios/layering_lint.clj` rules); they are not wired into
+  `bb validate`, `bb backstop` or the unit lane.
+- CI: `.github/workflows/unit-and-framework.yml` still labels a step "Run full unit tests
+  (framework + Sew)" although `bb test:unit` is PRF-only (label is stale);
+  `reference-validation-v1.yml` checks out `Sew-Protocol/sew-protocol` (the Solidity side) for the
+  trace provenance gate, a CI-time read, not a build dependency.
+- Direction in the other repository: Sew depends on PRF by pinned git SHA
+  (`extensions/sew-integration-tests/deps.edn`, `prf-core` and `benchmark-data` at `018a4755`).
+  That pin predates the candidate's last commits; it must be repinned to the published PRF revision
+  after merge (see obligations).
+
+## 7. Remaining qualification obligations
+
+Tracked separately; none is done or claimed here:
+
+- Release evidence regeneration (the stale `etc/deployments/baselines/*.json` and
+  `docs/review/EQUIVALENCE_ATTESTATION.md` stay as historical records; not modified).
+- Signing and deployment baselines.
+- Sew conformance CI, including a Sew-owned runner jar build, which also unblocks the two Sew
+  review-packet scripts and the PRF-versus-Rust conformance gate.
+- Restricted S99 review (S99 stays in PRF).
+- Repin Sew to the published PRF revision after the PRF merge, and rerun the Sew integration suite
+  with no dependency overrides.
+- Verify the ref-001/004/005/007 `generated_by`-only claim against the Solidity fixtures.
+- Decide `:manifest/owner` for PHC-0004..0008 before any is published.
+- Deleted-test gaps in `docs/migration/deleted-test-equivalence.md`: `runner-test/test-repo-metadata` is excluded in Sew (`known-gaps.edn`, PRF defect in `vcs/dirty?`) and its PRF copy is deleted, so nothing runs it; the `replay-temporal` and `runner-test` twins carry input or assertion-strictness changes needing reviewer sign-off.
