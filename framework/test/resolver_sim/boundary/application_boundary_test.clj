@@ -1,0 +1,111 @@
+(ns resolver-sim.boundary.application-boundary-test
+  "Configuration 1 and 3 of the application boundary contract
+   (docs/architecture/application-boundary.md).
+
+   1. PRF alone: generic functionality (a yield-v1 replay, suite resolution with
+      the generic registry, benchmark validation) executes with no application on
+      the classpath.
+   3. PRF with an unavailable or incompatible application: asking for a sew-v1
+      capability without the explicit host options throws an ex-info naming the
+      missing or incompatible capability.
+
+   Configuration 2 (PRF with Sew) lives in Sew's integration tests."
+  (:require [clojure.java.io :as io]
+            [clojure.test :refer [deftest is testing]]
+            [resolver-sim.commands.benchmark :as benchmark]
+            [resolver-sim.commands.scenario-extraction :as extraction]
+            [resolver-sim.commands.witness-build :as witness-build]
+            [resolver-sim.contract-model.replay :as replay]
+            [resolver-sim.evidence.chain :as chain]
+            [resolver-sim.execution.child :as child]
+            [resolver-sim.io.scenarios :as sc]
+            [resolver-sim.protocols.registry :as preg]
+            [resolver-sim.protocols.yield :as yield]
+            [resolver-sim.scenario.normalize :as norm]
+            [resolver-sim.scenario.suites :as suites]
+            [resolver-sim.suite.execution-plan :as plan]
+            [resolver-sim.time.invariants :as time-invariants]))
+
+(def ^:private y06 "evaluation/scenarios/edn/Y06_multi-party-pro-rata-shortfall.edn")
+
+(defn- thrown-ex-data
+  "ex-data of the ExceptionInfo thrown by `f`, with :message added; nil when it did not throw ex-info."
+  [f]
+  (try (f) nil
+       (catch clojure.lang.ExceptionInfo e (assoc (ex-data e) :message (ex-message e)))))
+
+;; --- Configuration 1: PRF alone ---------------------------------------------
+
+(deftest prf-alone-has-no-application-on-the-classpath
+  (is (nil? (io/resource "resolver_sim/protocols/sew.clj")) "no Sew adapter source")
+  (is (nil? (io/resource "resolver_sim/protocols/sew/host.clj")) "no Sew host wiring")
+  (is (nil? (preg/get-protocol "sew-v1")))
+  (is (not-any? #{"sew-v1"} (preg/known-protocol-ids)))
+  (is (some #{"yield-v1"} (preg/known-protocol-ids))))
+
+(deftest prf-alone-replays-a-yield-v1-scenario
+  (binding [chain/*allow-dirty* true]
+    (let [scenario (-> y06 sc/load-scenario-file norm/normalize-scenario)
+          result (replay/replay-with-protocol yield/protocol scenario)]
+      (is (= :pass (:outcome result)))
+      (is (pos? (:events-processed result))))))
+
+(deftest prf-alone-resolves-suites-from-the-generic-registry
+  (let [resolved (plan/resolve-plan (suites/compose-suite-registry {}) :suite/yield-partial-fill-v1)]
+    (is (= :suite/yield-partial-fill-v1 (:suite/id resolved)))
+    (is (seq (:executions resolved)))))
+
+(deftest prf-alone-validates-the-generic-benchmark-packs
+  (let [errors (binding [*out* (java.io.StringWriter.)]
+                 (:errors (benchmark/validate {})))]
+    (is (sequential? errors))
+    (testing "the generic pack suite resolves; no generic pack names an unknown suite"
+      (is (not-any? #(re-find #"Unknown suite :suite/yield-partial-fill-v1" %) errors)))))
+
+;; --- Configuration 3: unavailable or incompatible application ----------------
+
+(deftest requesting-a-sew-suite-without-the-application-names-the-suite
+  (let [data (thrown-ex-data #(plan/resolve-plan (suites/compose-suite-registry {}) :suite/prf-replay-v1))]
+    (is (= "Unknown suite" (:message data)))
+    (is (= :suite/prf-replay-v1 (:suite/id data)))
+    (is (not-any? #{:suite/prf-replay-v1} (:known data)))))
+
+(deftest requesting-the-sew-protocol-replay-bridges-names-the-capability
+  (doseq [call [#(replay/build-context [] {})
+                #(replay/sew-dispatch-action {} {} {})
+                #(replay/sew-check-invariants-single {})
+                #(replay/sew-check-invariants-transition {} {})]]
+    (let [data (thrown-ex-data call)]
+      (is (= "sew-v1" (:missing-capability data)))
+      (is (re-find #"\"sew-v1\" is unavailable" (:message data)))
+      (is (some #{"yield-v1"} (:known-protocols data))))))
+
+(deftest sew-v1-host-options-are-required-and-named
+  (let [replay-result {:protocol/id "sew-v1" :outcome :pass :world {:w 1} :source {:scenario-id "s1"}}]
+    (testing "every host-supplied hook names its missing option"
+      (is (= :claimable-classification-fns
+             (:missing-option (thrown-ex-data #(extraction/claimable-classification replay-result "run" nil)))))
+      (is (= :post-replay-checks
+             (:missing-option (thrown-ex-data #(child/post-replay-check nil "sew-v1" {:w 1})))))
+      (is (= :evidence-adapters
+             (:missing-option (thrown-ex-data #(witness-build/load-adapter "sew-v1" nil)))))
+      (is (= :terminal-states
+             (:missing-option (thrown-ex-data #(time-invariants/no-action-after-finality? {} {}))))))
+    (testing "generic protocols need none of them"
+      (is (= "not-applicable"
+             (get (extraction/claimable-classification {:protocol/id "yield-v1" :world {}} "run") "status")))
+      (is (nil? (child/post-replay-check nil "yield-v1" {:w 1}))))))
+
+(deftest incompatible-host-options-are-rejected-intelligibly
+  (let [replay-result {:protocol/id "sew-v1" :outcome :pass :world {:w 1} :source {:scenario-id "s1"}}]
+    (testing "a host map for another protocol does not satisfy sew-v1"
+      (is (= :claimable-classification-fns
+             (:missing-option (thrown-ex-data #(extraction/claimable-classification
+                                                replay-result "run" {"other" (fn [& _] {})}))))))
+    (testing "a non-function entry is reported as incompatible, not invoked"
+      (let [data (thrown-ex-data #(extraction/claimable-classification replay-result "run" {"sew-v1" :not-a-fn}))]
+        (is (= :claimable-classification-fns (:incompatible-option data)))
+        (is (re-find #"Incompatible host" (:message data)))))
+    (testing "an adapter map for the wrong protocol is reported as missing"
+      (is (= :evidence-adapters
+             (:missing-option (thrown-ex-data #(witness-build/load-adapter "sew-v1" {"other" {:x 1}}))))))))

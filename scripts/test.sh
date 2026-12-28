@@ -342,6 +342,7 @@ run_unit() {
     resolver-sim.time.model-test \
     resolver-sim.commands.scenario-extraction-host-fns-test \
     resolver-sim.commands.witness-build-host-adapters-test \
+    resolver-sim.boundary.application-boundary-test \
     resolver-sim.sim.multi-epoch-kernel-validation-test \
     resolver-sim.benchmark.runner-suite-registry-test \
     resolver-sim.sim.defection-test \

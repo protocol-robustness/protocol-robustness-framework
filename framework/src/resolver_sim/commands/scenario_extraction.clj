@@ -389,6 +389,11 @@
        (throw (ex-info "sew-v1 claimable classification requires a host-supplied :claimable-classification-fns entry for \"sew-v1\""
                        {:missing-option :claimable-classification-fns
                         :protocol/id protocol-id})))
+     (when (and build-document (not (or (fn? build-document) (var? build-document))))
+       (throw (ex-info "Incompatible host :claimable-classification-fns entry: expected a function"
+                       {:incompatible-option :claimable-classification-fns
+                        :protocol/id protocol-id
+                        :provided (str (type build-document))})))
      (if build-document
        (build-document
         :worlds [world]

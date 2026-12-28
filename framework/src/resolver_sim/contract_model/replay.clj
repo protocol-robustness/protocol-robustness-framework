@@ -47,6 +47,16 @@
 ;; Bridge functions (Legacy Sew support)
 ;; ---------------------------------------------------------------------------
 
+(defn- sew-protocol
+  "The registered `sew-v1` adapter. PRF does not contain it; the host
+   application registers it. Throws ex-info naming the missing capability
+   rather than failing later on a nil adapter."
+  []
+  (or (preg/get-protocol "sew-v1")
+      (throw (ex-info "Protocol capability \"sew-v1\" is unavailable: no application on the classpath registered it. Supply the adapter explicitly, or add the application that provides it."
+                      {:missing-capability "sew-v1"
+                       :known-protocols (vec (sort (preg/known-protocol-ids)))}))))
+
 (defn build-context
   "Build an execution context for a protocol.
 
@@ -55,7 +65,7 @@
    One-arg and two-arg arities default to Sew for backward compatibility.
    Prefer the three-arg arity: (build-context protocol agents params)."
   ([agents params]
-   (build-context (preg/get-protocol "sew-v1") agents params))
+   (build-context (sew-protocol) agents params))
   ([protocol agents params]
    (proto/build-execution-context protocol agents params)))
 
@@ -63,19 +73,19 @@
   "Deprecated: call proto/dispatch-action with a protocol instance directly.
    Bridge to proto/dispatch-action using SewProtocol."
   [context world event]
-  (proto/dispatch-action (preg/get-protocol "sew-v1") context world event))
+  (proto/dispatch-action (sew-protocol) context world event))
 
 (defn sew-check-invariants-single
   "Deprecated: call proto/check-invariants-single with a protocol instance directly.
    Bridge to proto/check-invariants-single using SewProtocol."
   [world]
-  (proto/check-invariants-single (preg/get-protocol "sew-v1") world))
+  (proto/check-invariants-single (sew-protocol) world))
 
 (defn sew-check-invariants-transition
   "Deprecated: call proto/check-invariants-transition with a protocol instance directly.
    Bridge to proto/check-invariants-transition using SewProtocol."
   [world-before world-after]
-  (proto/check-invariants-transition (preg/get-protocol "sew-v1") world-before world-after))
+  (proto/check-invariants-transition (sew-protocol) world-before world-after))
 
 ;; ---------------------------------------------------------------------------
 ;; Analysis & Result Interpretation
