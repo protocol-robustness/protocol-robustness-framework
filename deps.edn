@@ -322,12 +322,6 @@
    :sign-manifest
    {:main-opts ["-m" "resolver-sim.scripts.sign-manifest"]}
 
-   ;; Promote all stored adversarial traces into Forge regression suite:
-   ;;   clojure -M:trace-regress [store-dir] [regression-dir]
-   :trace-regress
-   {:extra-paths [:paths/protocols-src]
-    :main-opts ["-m" "resolver-sim.io.trace-store"]}
-
    :clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
                                 :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
@@ -346,9 +340,6 @@
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
                                 :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
     :main-opts ["-m" "notebooks.serve"]}
-
-   :telemetry-seed
-   {:main-opts ["-m" "resolver-sim.db.telemetry-seed"]}
 
    ;; Explorer aliases project an application protocol's state, so they require
    ;; an application-supplied runtime alias (PRF declares none), for example:
