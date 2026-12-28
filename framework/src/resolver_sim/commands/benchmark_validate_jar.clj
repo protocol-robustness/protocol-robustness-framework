@@ -51,7 +51,7 @@
 (defn- plan-benchmark
   "Construct an execution plan for one benchmark, resolving every path through
    InputSource. Throws if any resource is not classpath-resolvable."
-  [pack-resource-path benchmark-ref]
+  [suite-registry pack-resource-path benchmark-ref]
   (let [bid (:benchmark/id benchmark-ref)
         pack-file (io/file (subs pack-resource-path (count "resource:")))
         pack-dir (.getParent pack-file)
@@ -60,7 +60,7 @@
     (let [manifest-source (resolve-or-throw manifest-resource (str "Manifest " bid))
           manifest (edn-read-resource manifest-resource)
           suite-key (:benchmark/scenario-suite manifest)
-          scenario-paths (or (when suite-key (suites/suite-paths suite-key)) [])
+          scenario-paths (or (when suite-key (suites/suite-paths suite-registry suite-key)) [])
           scenario-sources (mapv #(resolve-or-throw (classpath-ref %) (str "Scenario " %)) scenario-paths)]
       (->Plan bid manifest-resource manifest-source suite-key
               (count scenario-sources) scenario-sources
@@ -69,7 +69,7 @@
 (defn- enumerate-plans
   "Enumerate all benchmark execution plans from the canonical registry,
    resolving every path through InputSource."
-  []
+  [suite-registry]
   (let [registry-path rp/canonical-registry-path
         _ (resolve-or-throw registry-path "Global registry")
         registry (edn-read-resource registry-path)
@@ -80,7 +80,7 @@
                     _ (resolve-or-throw pack-resource (str "Pack " (:pack/id pack)))
                     pack-data (edn-read-resource pack-resource)]
                 (map (fn [benchmark-ref]
-                       (plan-benchmark pack-resource benchmark-ref))
+                       (plan-benchmark suite-registry pack-resource benchmark-ref))
                      (:benchmarks pack-data))))
             packs)))
 
@@ -116,13 +116,17 @@
 
    This simulates JAR context: every manifest and scenario must resolve to a
    classpath-backed InputSource. Bare paths are acceptable only when they
-   resolve from the classpath; filesystem fallback is rejected."
-  [_opts]
+   resolve from the classpath; filesystem fallback is rejected.
+
+   Suite references resolve against the explicit `:suite-registry` map in
+   `opts`; absent, the generic registry is used."
+  [opts]
   (println "Validating benchmark JAR corpus...")
   (println "  Enumerating plans from registry:" rp/canonical-registry-path)
-  (let [errors (atom [])
+  (let [suite-registry (or (:suite-registry opts) (suites/compose-suite-registry {}))
+        errors (atom [])
         plans (try
-                (enumerate-plans)
+                (enumerate-plans suite-registry)
                 (catch Exception e
                   (swap! errors conj (str "Plan enumeration failed: " (.getMessage e)))
                   nil))]

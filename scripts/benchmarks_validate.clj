@@ -77,12 +77,17 @@
                 n))
             name extensions)))
 
+(def generic-suite-registry
+  "Suite registry used by this script: the generic PRF registry. Applications
+   with their own suites validate by supplying their composed registry."
+  (suites/compose-suite-registry {}))
+
 (defn suite-scenario-ids
   "Return the set of expected scenario IDs for a given suite key.
    For manifest-backed suites (those with a evaluation/suites/<suite-name>/manifest.edn),
    returns the manifest's public scenario IDs. For path-list suites, derives
    IDs by stripping directory and known extensions from each path."
-  [suite-key]
+  [suite-registry suite-key]
   (let [suite-name (name suite-key)
         manifest-path (str "evaluation/suites/" suite-name "/manifest.edn")]
     (if (file-exists? manifest-path)
@@ -90,7 +95,7 @@
       (let [manifest (read-edn-file manifest-path)]
         (set (map :id (:scenarios manifest))))
       ;; Path-list suite: derive from file name stems
-      (let [paths (evaluation/suites/suite-paths suite-key)]
+      (let [paths (suites/suite-paths suite-registry suite-key)]
         (set (map (fn [p]
                     (let [f (io/file p)
                           name (.getName f)]
@@ -107,8 +112,8 @@
    the underlying simulator file slug (e.g. \"S25_...\") or the scenario
    file's internal :scenario-id. The public id is what the runner emits and
    what evidence records carry, so declared scenarios must match it."
-  [errors suite-key benchmark-path scenarios]
-  (let [known-ids (suite-scenario-ids suite-key)]
+  [suite-registry errors suite-key benchmark-path scenarios]
+  (let [known-ids (suite-scenario-ids suite-registry suite-key)]
     (doseq [scenario scenarios]
       (let [id (:scenario/id scenario)]
         (when-not (contains? known-ids id)
@@ -129,13 +134,13 @@
 (defn- claim-ref-id [c]
   (or (:claim/id c) (when (keyword? c) c)))
 
-(defn validate-benchmark-file! [errors concept-idx claim-registry benchmark-path benchmark]
+(defn validate-benchmark-file! [suite-registry errors concept-idx claim-registry benchmark-path benchmark]
   (println "    Checking benchmark..." benchmark-path)
   (validate-file-exists! errors benchmark-path "benchmark")
 
   (let [suite-key (:benchmark/scenario-suite benchmark)
         scoring-id (:benchmark/scoring-rule benchmark)]
-    (when-not (evaluation/suites/suite-paths suite-key)
+    (when-not (suites/suite-paths suite-registry suite-key)
       (swap! errors conj (str "unknown suite " suite-key " in " benchmark-path))
       (println "    FAIL unknown suite" suite-key))
 
@@ -167,7 +172,7 @@
 
     (let [scenarios (:benchmark/scenarios benchmark)]
       (when (seq scenarios)
-        (validate-scenario-ids! errors suite-key benchmark-path scenarios)))
+        (validate-scenario-ids! suite-registry errors suite-key benchmark-path scenarios)))
 
     ;; ── Scenario claim reference validation ──────────────────────
     ;; :benchmark/scenarios[*].:claim must resolve to the claim registry
@@ -245,7 +250,7 @@
   (let [[registry _] (parse-edn (io/file registry-path))]
     (set (map :domain/id (:domains registry)))))
 
-(defn validate-pack-registry! [errors concept-idx claim-registry registry-path domain-ids]
+(defn validate-pack-registry! [suite-registry errors concept-idx claim-registry registry-path domain-ids]
   (let [[data parse-err] (parse-edn (io/file registry-path))]
     (if parse-err
       (do (swap! errors conj (str registry-path ": " parse-err))
@@ -290,7 +295,7 @@
             (let [benchmark-path (str pack-dir "/" (:benchmark/file benchmark-ref))]
               (validate-file-exists! errors benchmark-path "benchmark file")
               (when-let [benchmark (read-edn-file benchmark-path)]
-                 (validate-benchmark-file! errors concept-idx claim-registry benchmark-path
+                 (validate-benchmark-file! suite-registry errors concept-idx claim-registry benchmark-path
                                             (assoc benchmark :benchmark/status (:benchmark/status benchmark-ref)))))))))))
 
 (defn validate-pack-capabilities! [errors claim-registry registry-path]
@@ -449,7 +454,9 @@
               (println "    FAIL results/benchmarks contains tracked files")
               (doseq [line (str/split-lines out)] (println "      -" line))))))))
 
-(defn run-validation []
+(defn run-validation
+  ([] (run-validation generic-suite-registry))
+  ([suite-registry]
   (println "▶ benchmarks:validate\n")
   (let [errors (atom [])]
     (println "  Checking benchmark registry...")
@@ -544,7 +551,7 @@
           (let [domain-ids (registered-domain-ids "evaluation/benchmarks/registry.edn")]
             (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
                                    "evaluation/benchmarks/packs/sew/registry.edn"]]
-              (validate-pack-registry! errors concept-idx claim-registry registry-path domain-ids)
+              (validate-pack-registry! suite-registry errors concept-idx claim-registry registry-path domain-ids)
               (validate-pack-capabilities! errors claim-registry registry-path)))
 
           ;; ── Duplicate active benchmark detection ───────────────────
@@ -594,7 +601,7 @@
       (do (println "  ERRORS:" (count @errors))
           (doseq [e @errors] (println "    -" e))
           (println "\nBENCHMARK VALIDATION FAILED")
-          (System/exit 1)))))
+          (System/exit 1))))))
 
 ;; No -main: this runs the validation at load time. Exiting explicitly on both
 ;; success (0) and failure (1) keeps the process exit code a reliable signal;
