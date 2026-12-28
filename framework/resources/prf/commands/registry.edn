@@ -1197,7 +1197,7 @@
    :command/runtime :bb
    :command/bb-task "build"
    :command/positional-args {:min 0 :max 0}
-   :command/description "Build core, sew, and CLI uberjars."}
+   :command/description "Build the supported PRF library and runnable CLI uberjars."}
 
   {:command/id :build-attest
    :command/path ["build" "attest"]
@@ -1209,7 +1209,7 @@
    :command/bb-task "build:attest"
    :command/options []
    :command/outputs ["target/default-build-attestation-prf.edn"
-                     "target/default-build-attestation-sew.edn"]
+                     "target/default-build-attestation-prf-runnable.edn"]
    :command/positional-args {:min 0 :max 0}
    :command/description "Build supported JARs, run packaged-JAR smoke validation, and emit fail-closed default-build attestation bundles."}
 

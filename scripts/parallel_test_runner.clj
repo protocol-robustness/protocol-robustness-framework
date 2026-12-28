@@ -160,15 +160,6 @@
     resolver-sim.ordering.priority-test
     resolver-sim.properties.invariants-test
     resolver-sim.protocol-alignment-test
-    resolver-sim.protocols.sew.dispute-resolution-coverage-test
-    resolver-sim.protocols.sew.forking-strategist-expectations-test
-    resolver-sim.protocols.sew.phase-k-test
-    resolver-sim.protocols.sew.replay-test
-    resolver-sim.protocols.sew.resolution-test
-    resolver-sim.protocols.sew.slashing-test
-    resolver-sim.protocols.sew.trace-export-idempotency-test
-    resolver-sim.protocols.sew.with-bounty-test
-    resolver-sim.protocols.sew.with-bounty-contract-test
     resolver-sim.run.overview-test
     resolver-sim.scenario.equilibrium-test
     resolver-sim.scenario.expectations-test

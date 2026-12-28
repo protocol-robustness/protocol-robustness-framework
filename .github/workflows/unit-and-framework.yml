@@ -59,7 +59,7 @@ jobs:
       - name: Run framework unit tests (no Sew protocol)
         run: bb test:framework
 
-      - name: Run full unit tests (framework + Sew)
+      - name: Run full unit tests (PRF standalone)
         run: bb test:unit
 
       - name: Evidence-chain validation gate
