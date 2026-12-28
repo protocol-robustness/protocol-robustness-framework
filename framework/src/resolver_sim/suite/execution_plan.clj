@@ -53,16 +53,18 @@
 (defn resolve-plan
   "Resolve a registered file-backed suite to its execution plan. Trace-only
    suites are deliberately rejected: canonical suite execution currently
-   requires replayable scenario inputs."
-  [suite-key]
-  (let [suite-definition (or (suites/suite-definition suite-key)
-                             (throw (ex-info "Unknown suite" {:suite/id suite-key
-                                                              :known (suites/known-suite-keys)})))
-        paths (suites/suite-paths suite-key)]
-    (when-not (seq paths)
-      (throw (ex-info "Suite has no executable members" {:suite/id suite-key})))
-    (build-plan suite-key suite-definition
-                (mapv (fn [path]
-                        (let [source (input-source/source path)]
-                          [source (scenarios/load-scenario-file (input-source/loadable-ref source))]))
-                      paths))))
+   requires replayable scenario inputs. The one-argument form reads the generic
+   registry; applications pass their own composed registry map explicitly."
+  ([suite-key] (resolve-plan (suites/compose-suite-registry {}) suite-key))
+  ([registry suite-key]
+   (let [suite-definition (or (suites/suite-definition registry suite-key)
+                              (throw (ex-info "Unknown suite" {:suite/id suite-key
+                                                               :known (vec (sort (keys registry)))})))
+         paths (suites/suite-paths registry suite-key)]
+     (when-not (seq paths)
+       (throw (ex-info "Suite has no executable members" {:suite/id suite-key})))
+     (build-plan suite-key suite-definition
+                 (mapv (fn [path]
+                         (let [source (input-source/source path)]
+                           [source (scenarios/load-scenario-file (input-source/loadable-ref source))]))
+                       paths)))))

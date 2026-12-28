@@ -16,7 +16,7 @@
 (defrecord BenchmarkPlan [id status pack suite-key scenario-ids scenario-count])
 
 (defn- enumerate-plans
-  []
+  [suite-registry]
   (let [registry (read-edn (paths/benchmarks-registry))]
     (when registry
       (mapcat
@@ -31,7 +31,7 @@
                         manifest (read-edn manifest-path)
                         suite-key (:benchmark/scenario-suite manifest)
                         scenario-ids (when suite-key
-                                       (->> (suites/suite-paths suite-key)
+                                       (->> (suites/suite-paths suite-registry suite-key)
                                             (keep io-sc/scenario-file->id)
                                             vec))]
                     (->BenchmarkPlan
@@ -77,11 +77,14 @@
       (nth ids (.nextInt rng (count ids))))))
 
 (defn smoke
-  [{all? :all? all :all :keys [seed]}]
-  (let [all? (or all? all)
+  "Run the benchmark smoke matrix. Suite references resolve against the explicit
+   `:suite-registry` map; absent, the generic registry is used."
+  [{all? :all? all :all :keys [seed suite-registry]}]
+  (let [suite-registry (or suite-registry (suites/compose-suite-registry {}))
+        all? (or all? all)
         rng (java.util.Random. (or seed (System/currentTimeMillis)))
         output-root (allocate-smoke-output-root)
-        plans (enumerate-plans)
+        plans (enumerate-plans suite-registry)
         filtered (filter #(or (= :active (:status %))
                               (and all? (= :experimental (:status %))))
                          plans)]

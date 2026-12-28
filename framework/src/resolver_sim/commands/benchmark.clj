@@ -45,7 +45,7 @@
 ;; ───────────────────────────────────────────────────────────────────────
 
 (defn- validate-global-registry
-  [errors registry-data]
+  [suite-registry errors registry-data]
   (when (nil? (:registry/spec registry-data))
     (swap! errors conj "Global registry missing :registry/spec"))
   (when (nil? (:domains registry-data))
@@ -67,7 +67,7 @@
           (let [pf (io/file "evaluation/benchmarks" reg-path)]
             (if-not (.exists pf)
               (swap! errors conj (str "Pack " (or pid "<unnamed>") " registry not found: " reg-path))
-              (validate-pack-registry errors pf domain-ids pid))))))))
+              (validate-pack-registry suite-registry errors pf domain-ids pid))))))))
 
 ;; ───────────────────────────────────────────────────────────────────────
 ;; Pack registry validation
@@ -84,7 +84,7 @@
     (when filename (str (paths/benchmarks-scoring-dir) "/" filename))))
 
 (defn- validate-pack-registry
-  [errors pack-file domain-ids _pack-id]
+  [suite-registry errors pack-file domain-ids _pack-id]
   (let [data (read-edn pack-file)]
     (if (nil? data)
       (swap! errors conj (str "Pack registry unreadable: " pack-file))
@@ -117,7 +117,7 @@
                 (if-not (file-exists? manifest-path)
                   (swap! errors conj (str "Benchmark file not found: " manifest-path " for " bid))
                   (when-let [manifest (read-edn manifest-path)]
-                    (validate-manifest errors manifest manifest-path bid status)))))))))))
+                    (validate-manifest suite-registry errors manifest manifest-path bid status)))))))))))
 
 ;; ───────────────────────────────────────────────────────────────────────
 ;; Concept validation
@@ -211,8 +211,8 @@
 
 (defn- suite-scenario-ids
   "Return the set of expected scenario IDs for a given suite key."
-  [suite-key]
-  (let [paths (suites/suite-paths suite-key)]
+  [suite-registry suite-key]
+  (let [paths (suites/suite-paths suite-registry suite-key)]
     (when paths
       (set (map io-sc/scenario-file->id paths)))))
 
@@ -232,7 +232,7 @@
       nil)))
 
 (defn- validate-manifest
-  [errors manifest manifest-path bid status-from-registry]
+  [suite-registry errors manifest manifest-path bid status-from-registry]
   (let [suite-key (:benchmark/scenario-suite manifest)
         scoring-id (:benchmark/scoring-rule manifest)
         manifest-status (:benchmark/status manifest)]
@@ -254,7 +254,7 @@
     (when (nil? suite-key)
       (swap! errors conj (str "Missing :benchmark/scenario-suite in " manifest-path)))
     (when suite-key
-      (when-not (suites/suite-paths suite-key)
+      (when-not (suites/suite-paths suite-registry suite-key)
         (swap! errors conj (str "Unknown suite " suite-key " in " manifest-path))))
     ;; Scoring rule
     (when scoring-id
@@ -293,7 +293,7 @@
     (let [scenarios (:benchmark/scenarios manifest)]
       (when (seq scenarios)
         (when suite-key
-          (let [known-ids (suite-scenario-ids suite-key)]
+          (let [known-ids (suite-scenario-ids suite-registry suite-key)]
             (doseq [scenario scenarios]
               (let [sid (:scenario/id scenario)]
                 (when (and known-ids sid (not (contains? known-ids sid)))
@@ -391,7 +391,7 @@
 ;; ───────────────────────────────────────────────────────────────────────
 
 (defn- validate-no-bare-filesystem-paths
-  [errors]
+  [suite-registry errors]
   (let [scenario-dir hash-ref/scenarios-edn-dir]
     (doseq [reg-path (pack-registry-paths)]
       (when-let [pack (read-edn reg-path)]
@@ -402,7 +402,7 @@
                 ;; Check suite path types
                 (let [suite-key (:benchmark/scenario-suite m)]
                   (when suite-key
-                    (let [paths (suites/suite-paths suite-key)]
+                    (let [paths (suites/suite-paths suite-registry suite-key)]
                       (doseq [p paths]
                         (when (and (string? p)
                                    (not (str/starts-with? p hash-ref/resource-prefix))
@@ -418,17 +418,20 @@
 ;; ───────────────────────────────────────────────────────────────────────
 
 (defn validate
-  "Validate benchmark pack definitions and referenced resources."
-  [_]
+  "Validate benchmark pack definitions and referenced resources. Suite
+   references resolve against the explicit `:suite-registry` map in `opts`
+   (an application-composed registry); absent, the generic registry is used."
+  [opts]
   (println "Validating benchmarks...")
-  (let [errors (atom [])
+  (let [suite-registry (or (:suite-registry opts) (suites/compose-suite-registry {}))
+        errors (atom [])
         registry-file hash-ref/benchmark-registry-bare-path]
     (if-not (file-exists? registry-file)
       (swap! errors conj "Benchmark registry not found: evaluation/benchmarks/registry.edn")
       (if-let [registry-data (read-edn registry-file)]
         (do
           (println "  Registry structure...")
-          (validate-global-registry errors registry-data)
+          (validate-global-registry suite-registry errors registry-data)
           (println "  Concept files...")
           (validate-concepts errors)
           (println "  Scoring definitions...")
@@ -440,7 +443,7 @@
           (println "  Duplicate detection...")
           (validate-duplicates errors)
           (println "  Bare filesystem path detection...")
-          (validate-no-bare-filesystem-paths errors))
+          (validate-no-bare-filesystem-paths suite-registry errors))
         (swap! errors conj "Global registry unreadable: evaluation/benchmarks/registry.edn")))
     (let [exit-code (if (empty? @errors) 0 1)]
       (doseq [e @errors] (println (str "  ✗ " e)))
