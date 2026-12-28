@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Application-boundary errors are named.** The deprecated `contract-model.replay` bridges
+  (`sew-dispatch-action`, `sew-check-invariants-single`, `sew-check-invariants-transition`, and the
+  one-/two-argument `build-context`) now throw ex-info `:missing-capability "sew-v1"` (with
+  `:known-protocols`) when no application registered the adapter, instead of failing with an
+  `IllegalArgumentException` on a nil adapter; a non-function `:claimable-classification-fns`
+  entry is rejected with `:incompatible-option`. The three-configuration contract (PRF alone,
+  PRF with Sew, PRF with an unavailable application) is in `docs/architecture/application-boundary.md`.
 - **Sew-specific hooks are explicit host options; no lazy Sew namespace loading remains in
   `framework/src`.** Interface changes for hosts: `time.invariants/no-action-after-finality?`
   requires `:terminal-states` (a set; ex-info naming it otherwise, it used to default to Sew's);
