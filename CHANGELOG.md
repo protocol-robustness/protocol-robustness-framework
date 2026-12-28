@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Explicit application wiring reaches the CLI and coverage (review fixes).**
+  `benchmark.coverage/active-benchmark-errors`, `pack-capability-errors`, `concept-coverage`,
+  `coverage-index` and `catalogue-coverage` accept an optional trailing `{:evaluators ...}` map and
+  `benchmark.claim-registry/load-claim-registry` an optional second `{:evaluators ...}` argument
+  (new `evaluator-available-fn`); without it application-evaluated claims are reported
+  unrunnable. `cli.dispatch/run` host options `:suite-registry`, `:evaluators` and
+  `:evidence-adapters` are now carried to `benchmark validate`, `run-benchmark` and
+  `parallel-benchmark-run`. A registered command hidden because the application is absent now
+  prints `Command unavailable: ... requires the application capability "sew-v1"` (exit 2) instead
+  of `Unknown command`. `runner/run-benchmark`: an explicit `:suite/registry` option now wins over
+  the adapter's own registry everywhere (new `resolve-run-adapter`). `bb scenario-registry:validate`
+  prints `Invariant scenarios: UNAVAILABLE` and exits 1 when no host invariant registry is supplied,
+  unless `--allow-unavailable-invariants` is passed. `public-headline-claims.edn` gains
+  `:application/manifests`: `:manifest/owner :application` is honoured only for benchmarks listed
+  there (generator and validator reject others); the `claims.clj` SHA-256 is unchanged.
 - **Application-boundary errors are named.** The deprecated `contract-model.replay` bridges
   (`sew-dispatch-action`, `sew-check-invariants-single`, `sew-check-invariants-transition`, and the
   one-/two-argument `build-context`) now throw ex-info `:missing-capability "sew-v1"` (with

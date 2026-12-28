@@ -46,6 +46,20 @@ is rendered publicly):
   and are not resolved today. Setting `:application` on them is a decision to make before any is
   published.
 - The registry has no pin of its own; the pins are the evaluator file hash and the policy hash.
+- Review finding F1 (rb4): PHC-0001..0003 use built-in generic PRF evaluators
+  (`hash-consistency-across-runs`, `no-unauthorized-release`, `funds-conserved`) but name
+  Sew-owned manifests, so `:application` there concerns the manifest only. The opt-out is no longer
+  generic: the registry carries an `:application/manifests` allowlist
+  (`:benchmark/prf-deterministic-replay-v1`, `:benchmark/sew-escrow-dispute-v1`); the generator
+  and validator reject `:manifest/owner :application` for any other benchmark, or when a PRF-local
+  manifest exists (negative control run). PHC-0004..0008 pin `claims.clj` (`496f8215...`, unchanged)
+  although their evaluators now live in Sew; Sew therefore pins its own
+  `claim_evaluators.clj` SHA-256 in `extensions/sew-reference-validation/resources/sew/claim-evaluators-pin.edn`
+  (asserted by `claim-evaluators-test`, so weakening an evaluator needs a visible hash change), and
+  Sew's `prf-application-owned-bindings-resolve-in-sew-pack-registry` test reads this registry from
+  the PRF classpath and asserts every application-owned binding's benchmark id and claim id
+  resolves in Sew's pack registry and manifests. `claims.clj` is unchanged in rb4, so its
+  SHA-256 was not re-pinned.
 
 ## 3. Reference provenance changes
 
@@ -202,3 +216,26 @@ by the extraction, and the changed behaviour is verified independently as listed
 
 Not excepted: the 8 stale `check:defs` entries (fixed), the 9 Sew-runtime notebooks (delegated and
 validated by Sew), `concept-configuration` (fixed), `runner_test` coverage (restored).
+
+## 10. Review fixes (rb4)
+
+- F2: `:evaluators` option threaded through coverage and claim availability (PRF tests with negative
+  control; Sew validates its active reversal-slashing pack with Sew evaluators supplied).
+- F3: CLI host options `:suite-registry`, `:evaluators`, `:evidence-adapters` carried to
+  `benchmark validate` and the run commands (`host-opts-benchmark-test`). `execution.child/execute!`
+  has no production caller in PRF; documented in its docstring and intentionally retained.
+- F4: `scenario-registry` `-main` prints UNAVAILABLE and exits 1 unless
+  `--allow-unavailable-invariants`. That namespace requires `resolver-sim.io.scenario-runner`, which
+  lives in Sew, so it cannot load in PRF alone (this is part of the `check:load` baseline exception);
+  its `-main` test therefore lives in Sew. Sew's known-gap entry for
+  `scenario-registry-test/canonical-scenario-registry-validates` was stale and was removed (the test
+  passes).
+- F5: Sew's delegation-ownership test now fails when PRF's list is missing; PRF tests the stale
+  delegation failure path. PRF does not cross-check Sew's list (contract documented in
+  `host_load_check_test.clj`). The two `:known-blocker` notebooks are listed in section 8 and the
+  exception table.
+- F8: `:suite/registry` option wins over the adapter's registry everywhere (`resolve-run-adapter`).
+- F9: duplicate `runner-suite-registry-test` removed from `scripts/test.sh`; the `all` lane prints
+  `SKIPPED-no-application-alias` lanes; gated commands report the missing capability; the replay
+  bridge error text no longer says to supply an adapter.
+- Not fixed: none outstanding from this list.
