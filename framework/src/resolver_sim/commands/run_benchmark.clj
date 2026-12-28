@@ -434,7 +434,7 @@
         witness-result (case ws-required
                          :required-present
                          (try
-                           (witness-build/canonical-witness-verification run-root-str)
+                           (witness-build/canonical-witness-verification run-root-str (:evidence-adapters context))
                            (catch Exception e
                              {:valid? false
                               :checks [{:check/code :execution-witness/error
@@ -1069,6 +1069,9 @@
                                :execution/claimant-parallel-threshold (or (:execution/claimant-parallel-threshold overrides)
                                                                           (hardening/claimant-parallel-threshold))
                                :execution/budget (:execution/budget overrides)
+                               ;; Host-supplied map of protocol id -> evidence adapter
+                               ;; for execution-witness building/verification.
+                               :evidence-adapters (:evidence-adapters overrides)
                                :execution/quiescence-timeout-seconds (hardening/quiescence-timeout-seconds
                                                                       (:execution/quiescence-timeout-seconds overrides)))
                   binding (assoc :prf/manifest-binding binding))
@@ -1271,8 +1274,8 @@
       (throw (ex-info "Unsupported benchmark coordinator" {:coordinator coordinator})))
     (let [database-url (System/getenv "DATABASE_URL")
           sensitivity-level (some-> coordinator-sensitivity-level
-                                     (str/replace-first "^:" "")
-                                     keyword)
+                                    (str/replace-first "^:" "")
+                                    keyword)
           missing (cond-> []
                     (not (and (string? database-url) (not (str/blank? database-url))))
                     (conj "DATABASE_URL")
@@ -1308,19 +1311,19 @@
                    :port (.getPort database-uri)
                    :database (some-> (.getPath database-uri)
                                      (str/replace-first "^/" ""))}))]
-          {:coordinator
-           (postgres-coordinator/postgres-coordinator
-            datasource
-            (distributed-result-store/filesystem-store coordinator-result-store)
-            coordinator-worker-id
-            (or coordinator-lease-ms 600000)
-            {:sensitivity/level sensitivity-level}
-            coordinator-checkpoint-dir)
-           :config {:database/root database-root
-                    :result-store/root coordinator-result-store
-                    :checkpoint/root coordinator-checkpoint-dir
-                    :sensitivity/level sensitivity-level}
-           :close #(db-pool/close! datasource)})
+            {:coordinator
+             (postgres-coordinator/postgres-coordinator
+              datasource
+              (distributed-result-store/filesystem-store coordinator-result-store)
+              coordinator-worker-id
+              (or coordinator-lease-ms 600000)
+              {:sensitivity/level sensitivity-level}
+              coordinator-checkpoint-dir)
+             :config {:database/root database-root
+                      :result-store/root coordinator-result-store
+                      :checkpoint/root coordinator-checkpoint-dir
+                      :sensitivity/level sensitivity-level}
+             :close #(db-pool/close! datasource)})
           (catch Exception error
             (db-pool/close! datasource)
             (throw error)))))))
@@ -1545,6 +1548,6 @@
       (if-let [{:keys [coordinator config close]} (configured-coordinator opts)]
         (try
           (run* (assoc opts :benchmark/coordinator coordinator
-                            :benchmark/coordinator-config config))
+                       :benchmark/coordinator-config config))
           (finally (close)))
         (run* opts)))))

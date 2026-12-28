@@ -127,26 +127,20 @@
 ;; ── Adapter loading ────────────────────────────────────────────────────────
 
 (defn load-adapter
-  "Load the evidence adapter for a protocol.
-   
-   The protocol descriptor selects the adapter. Returns the adapter map.
-   
-   Throws when the adapter namespace cannot be resolved — there is no
-   silent fallback for a configured trust sequence."
-  [protocol-id]
-  (let [adapter-sym (case protocol-id
-                      :protocol/sew
-                      'resolver-sim.protocols.sew.procedure-evidence/sew-evidence-adapter
-                      nil)]
-    (if (nil? adapter-sym)
-      (throw (ex-info "No evidence adapter registered for protocol"
-                      {:protocol/id protocol-id}))
-      (try
-        @(requiring-resolve adapter-sym)
-        (catch Exception e
-          (throw (ex-info "Failed to load evidence adapter"
-                          {:protocol/id protocol-id :adapter adapter-sym
-                           :error (.getMessage e)})))))))
+  "Select the evidence adapter for a protocol from the host-supplied
+   `adapters` map (protocol id -> adapter map). Returns the adapter map.
+
+   Nothing is resolved or loaded implicitly. Throws ex-info naming
+   `:evidence-adapters` when the host supplied no adapter for the protocol —
+   there is no silent fallback for a configured trust sequence."
+  [protocol-id adapters]
+  (let [adapter (get adapters protocol-id)]
+    (when-not (map? adapter)
+      (throw (ex-info "No evidence adapter supplied for protocol; the host must provide :evidence-adapters"
+                      {:protocol/id protocol-id
+                       :missing-option :evidence-adapters
+                       :supplied-protocols (vec (sort-by str (keys adapters)))})))
+    adapter))
 
 ;; ── Definition resolution ──────────────────────────────────────────────────
 
@@ -243,8 +237,9 @@
      definition-root configured + evidence missing → hard failure
      definition-root not configured → skip, return nil
    
-   Uses the protocol descriptor from the resolved definition to select
-   the evidence adapter. Fails closed when the adapter cannot be loaded."
+   Uses the protocol descriptor from the resolved definition to select the
+   evidence adapter from the host-supplied `:evidence-adapters` map in
+   `context`. Fails closed when the host supplied no adapter."
   [context]
   (let [run-root (str (:run/root context))
         ts-root (configured-root run-root)]
@@ -264,7 +259,8 @@
                   (throw (ex-info "Pre-execution plan root does not match source definition root"
                                   {:definition-root ts-root :plan-root plan-root})))
               adapter (load-adapter
-                       (get-in definition [:trust-sequence-definition/provider :protocol/id]))
+                       (get-in definition [:trust-sequence-definition/provider :protocol/id])
+                       (:evidence-adapters context))
               expected-id (or (plan-committed-correlation-id run-root)
                               (do (println "  [witness] WARNING: no expected-correlation-id in execution plan")
                                   nil))
@@ -287,8 +283,9 @@
 (defn canonical-witness-verification
   "Run witness verification from canonical assurance context.
    Returns {:valid? bool :checks []} or nil when no witness is configured.
-   Throws when configured but unable to verify."
-  [run-root]
+   Throws when configured but unable to verify, including when the host
+   supplied no adapter in `evidence-adapters` for the configured protocol."
+  [run-root evidence-adapters]
   (let [ts-root (configured-root run-root)]
     (when ts-root
       (let [definition (resolve-definition-from-run-root run-root)
@@ -296,7 +293,8 @@
                 (throw (ex-info "Canonical assurance: trust-sequence definition root configured but resolution failed"
                                 {:trust-sequence-definition-root ts-root})))
             adapter (load-adapter
-                     (get-in definition [:trust-sequence-definition/provider :protocol/id]))
+                     (get-in definition [:trust-sequence-definition/provider :protocol/id])
+                     evidence-adapters)
             witness-file (io/file run-root witness-filename)]
         (when-not (.isFile witness-file)
           (throw (ex-info "Canonical assurance: configured execution witness missing"
