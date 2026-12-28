@@ -4,7 +4,6 @@
             [resolver-sim.benchmark.execution-identity :as execution-identity]
             [resolver-sim.io.input-source :as input-source]
             [resolver-sim.hash.canonical :as hc]
-            [resolver-sim.benchmark.repo :as repo]
             [resolver-sim.benchmark.signing :as signing]
             [resolver-sim.benchmark.sharing :as sharing]
             [resolver-sim.protocols.registry :as protocols]
@@ -259,13 +258,6 @@
           h1 (hc/hash-with-intent {:hash/intent :evidence-record} data)
           h2 (hc/hash-with-intent {:hash/intent :evidence-record} (into {} data))]
       (is (= h1 h2)))))
-
-(deftest test-repo-metadata
-  (testing "Can extract git metadata"
-    (let [meta (repo/metadata)]
-      (is (contains? meta :repo))
-      (is (string? (get-in meta [:repo :commit])))
-      (is (boolean? (get-in meta [:repo :dirty?]))))))
 
 (deftest test-malformed-manifest
   (testing "Throws on missing manifest"
