@@ -34,21 +34,21 @@
   ([manifest known-claim-ids]
    (active-benchmark-errors manifest known-claim-ids nil))
   ([manifest known-claim-ids {:keys [evaluators]}]
-  (let [declared (claim-ids manifest)
-        required (or (:benchmark/required-claims manifest) declared)
-        deferred (or (:benchmark/deferred-scenario-claims manifest) #{})
-        unknown (remove known-claim-ids required)
-        unrunnable (remove #(claims/evaluator-resolver % evaluators) required)
-        substantive (remove mechanical-claim-ids required)
-        property-claims (or (:benchmark/property-claims manifest) {})
-        unmapped (remove #(seq (get property-claims %))
-                         (:benchmark/property-types manifest))]
-    (cond-> []
-      (seq (filter deferred required)) (conj :active/deferred-claims)
-      (seq unknown) (conj :active/unknown-required-claims)
-      (seq unrunnable) (conj :active/unrunnable-required-claims)
-      (empty? substantive) (conj :active/mechanical-only)
-      (seq unmapped) (conj :active/unmapped-advertised-property)))))
+   (let [declared (claim-ids manifest)
+         required (or (:benchmark/required-claims manifest) declared)
+         deferred (or (:benchmark/deferred-scenario-claims manifest) #{})
+         unknown (remove known-claim-ids required)
+         unrunnable (remove #(claims/evaluator-resolver % evaluators) required)
+         substantive (remove mechanical-claim-ids required)
+         property-claims (or (:benchmark/property-claims manifest) {})
+         unmapped (remove #(seq (get property-claims %))
+                          (:benchmark/property-types manifest))]
+     (cond-> []
+       (seq (filter deferred required)) (conj :active/deferred-claims)
+       (seq unknown) (conj :active/unknown-required-claims)
+       (seq unrunnable) (conj :active/unrunnable-required-claims)
+       (empty? substantive) (conj :active/mechanical-only)
+       (seq unmapped) (conj :active/unmapped-advertised-property)))))
 
 (defn required-claims-passed?
   "True only when every required claim produced a passing result.
@@ -74,24 +74,24 @@
   ([pack manifests-by-id known-claim-ids]
    (pack-capability-errors pack manifests-by-id known-claim-ids nil))
   ([pack manifests-by-id known-claim-ids opts]
-  (mapcat (fn [capability]
-            (let [status (:capability/status capability)
-                  benchmark-ids (:capability/benchmarks capability)
-                  manifests (map manifests-by-id benchmark-ids)
-                  supported? (some (fn [manifest]
-                                     (and (= :active (:benchmark/status manifest))
-                                          (empty? (active-benchmark-errors
-                                                   manifest
-                                                   known-claim-ids
-                                                   opts))))
-                                   manifests)]
-              (cond-> []
-                (not (#{:demonstrated :partial :roadmap :research} status))
-                (conj :pack/invalid-capability-status)
+   (mapcat (fn [capability]
+             (let [status (:capability/status capability)
+                   benchmark-ids (:capability/benchmarks capability)
+                   manifests (map manifests-by-id benchmark-ids)
+                   supported? (some (fn [manifest]
+                                      (and (= :active (:benchmark/status manifest))
+                                           (empty? (active-benchmark-errors
+                                                    manifest
+                                                    known-claim-ids
+                                                    opts))))
+                                    manifests)]
+               (cond-> []
+                 (not (#{:demonstrated :partial :roadmap :research} status))
+                 (conj :pack/invalid-capability-status)
 
-                (and (= :demonstrated status) (not supported?))
-                (conj :pack/demonstrated-capability-unsupported))))
-          (:pack/capabilities pack))))
+                 (and (= :demonstrated status) (not supported?))
+                 (conj :pack/demonstrated-capability-unsupported))))
+           (:pack/capabilities pack))))
 
 (defn concept-coverage
   "Return derived coverage for one concept across benchmark manifests.
@@ -101,41 +101,41 @@
   ([concept manifests]
    (concept-coverage concept manifests nil))
   ([concept manifests {:keys [evaluators]}]
-  (let [concept-id (:concept/id concept)
-        referenced (filter #(some #{concept-id} (:benchmark/concepts %)) manifests)
-        scenario-mappings (vec (distinct (concat (get-in concept [:concept/maps-to :scenarios])
-                                                 (map :scenario/id (mapcat :benchmark/scenarios referenced)))))
-        mapped? (or (seq scenario-mappings)
-                    (seq referenced))
-        claims (->> (concat (get-in concept [:concept/maps-to :claims])
-                            (mapcat claim-ids referenced))
-                    distinct
-                    vec)
-        evaluated (filterv #(claims/evaluator-resolver % evaluators) claims)
-        active (filter #(= :active (:benchmark/status %)) referenced)
-        active-supported (filter (fn [manifest]
-                                   (every? #(claims/evaluator-resolver % evaluators)
-                                           (or (:benchmark/required-claims manifest)
-                                               (claim-ids manifest))))
-                                 active)
-        maturity (cond
-                   (seq active-supported) :benchmarked
-                   (seq evaluated) :evaluated
-                   (seq claims) :claimed
-                   mapped? :mapped
-                   :else :defined)]
-    {:concept/id concept-id
-     :concept/maturity maturity
-     :concept/scenario-mapped? (boolean mapped?)
-     :concept/scenario-mappings scenario-mappings
-     :concept/claim-ids claims
-     :concept/evaluator-claim-ids evaluated
-     :concept/active-benchmark-ids (mapv :benchmark/id active-supported)
-     :concept/known-gaps (cond-> []
-                           (not mapped?) (conj :not-mapped-to-workload)
-                           (empty? claims) (conj :no-registered-claims)
-                           (and (seq claims) (empty? evaluated)) (conj :no-runnable-evaluator)
-                           (empty? active-supported) (conj :not-in-active-benchmark))})))
+   (let [concept-id (:concept/id concept)
+         referenced (filter #(some #{concept-id} (:benchmark/concepts %)) manifests)
+         scenario-mappings (vec (distinct (concat (get-in concept [:concept/maps-to :scenarios])
+                                                  (map :scenario/id (mapcat :benchmark/scenarios referenced)))))
+         mapped? (or (seq scenario-mappings)
+                     (seq referenced))
+         claims (->> (concat (get-in concept [:concept/maps-to :claims])
+                             (mapcat claim-ids referenced))
+                     distinct
+                     vec)
+         evaluated (filterv #(claims/evaluator-resolver % evaluators) claims)
+         active (filter #(= :active (:benchmark/status %)) referenced)
+         active-supported (filter (fn [manifest]
+                                    (every? #(claims/evaluator-resolver % evaluators)
+                                            (or (:benchmark/required-claims manifest)
+                                                (claim-ids manifest))))
+                                  active)
+         maturity (cond
+                    (seq active-supported) :benchmarked
+                    (seq evaluated) :evaluated
+                    (seq claims) :claimed
+                    mapped? :mapped
+                    :else :defined)]
+     {:concept/id concept-id
+      :concept/maturity maturity
+      :concept/scenario-mapped? (boolean mapped?)
+      :concept/scenario-mappings scenario-mappings
+      :concept/claim-ids claims
+      :concept/evaluator-claim-ids evaluated
+      :concept/active-benchmark-ids (mapv :benchmark/id active-supported)
+      :concept/known-gaps (cond-> []
+                            (not mapped?) (conj :not-mapped-to-workload)
+                            (empty? claims) (conj :no-registered-claims)
+                            (and (seq claims) (empty? evaluated)) (conj :no-runnable-evaluator)
+                            (empty? active-supported) (conj :not-in-active-benchmark))})))
 
 (defn coverage-index
   "Return derived coverage records keyed by concept ID."
