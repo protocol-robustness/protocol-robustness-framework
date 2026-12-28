@@ -286,7 +286,7 @@ check:ownership
                               (quote resolver-sim.notebooks.speds.var-test))")}
 
   scenario-registry:validate
-   {:doc "Validate the invariant scenario registry and file-backed scenario suite registry"
+   {:doc "Validate the invariant scenario registry and file-backed scenario suite registry. Exits non-zero when the host supplies no invariant registry (PRF alone) unless run with --allow-unavailable-invariants."
     :task (clojure {:dir "." :extra-deps {}}
                    "-M" "-m" "resolver-sim.validation.scenario-registry")}
 

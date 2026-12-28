@@ -208,19 +208,38 @@
                                :scenario-count 0})
       :registry/file-backed file-backed-summary})))
 
-(defn -main
-  [& _args]
+(defn report-and-exit-code
+  "Validate the canonical registries and print a report; returns the process
+   exit code (0 ok, 1 failure). An unavailable invariant registry is printed as
+   UNAVAILABLE and fails (exit 1) unless `allow-unavailable?` is true, so a
+   generic PRF run cannot read as having validated zero invariant scenarios."
+  [allow-unavailable?]
   (try
-    (let [{:registry/keys [invariants file-backed]} (validate-all!)]
-      (println "Scenario registry validation passed.")
-      (println (format "  Invariant scenarios: %d" (:scenario-count invariants)))
+    (let [{:registry/keys [invariants file-backed]} (validate-all!)
+          unavailable? (= :unavailable (:status invariants))]
+      (println (if (and unavailable? (not allow-unavailable?))
+                 "Scenario registry validation INCOMPLETE."
+                 "Scenario registry validation passed."))
+      (println (if unavailable?
+                 (format "  Invariant scenarios: UNAVAILABLE (%s)" (name (:reason invariants)))
+                 (format "  Invariant scenarios: %d" (:scenario-count invariants))))
       (println (format "  File-backed suites: %d" (:suite-count file-backed)))
       (println (format "  File-backed scenarios: %d" (:scenario-count file-backed)))
-      (println (format "  Deprecated JSON executable scenarios: %d" (:deprecated-json-scenario-count file-backed))))
+      (println (format "  Deprecated JSON executable scenarios: %d" (:deprecated-json-scenario-count file-backed)))
+      (if (and unavailable? (not allow-unavailable?))
+        (do (binding [*out* *err*]
+              (println "Invariant scenario registry not supplied by a host application; pass --allow-unavailable-invariants to accept this explicitly."))
+            1)
+        0))
     (catch Exception e
       (binding [*out* *err*]
         (println "Scenario registry validation failed:")
         (println (str "  " (.getMessage e)))
         (when-let [data (ex-data e)]
           (println (pr-str data))))
-      (System/exit 1))))
+      1)))
+
+(defn -main
+  [& args]
+  (let [code (report-and-exit-code (boolean (some #{"--allow-unavailable-invariants"} args)))]
+    (when-not (zero? code) (System/exit code))))
