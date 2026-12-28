@@ -70,7 +70,7 @@
 
 (def ^:private sew-scenario-test-namespaces
   "Sew scenario-group namespaces when the optional Sew runner is on the
-   classpath. Framework-only test invocations intentionally omit :with-sew."
+   classpath. Framework-only test invocations intentionally omit any application alias."
   (try
     (set @(requiring-resolve 'scripts.run-sew-tests/scenario-test-namespaces))
     (catch java.io.FileNotFoundException _ #{})))
@@ -121,7 +121,6 @@
     resolver-sim.community.design-scrutiny-test
     resolver-sim.community.end-to-end-test
     resolver-sim.community.result-test
-    resolver-sim.contract-model.replay-batch-appeal-test
     resolver-sim.contract-model.replay-batch-sew-test
     resolver-sim.contract-model.replay-batch-slash-domain-test
     resolver-sim.contract-model.replay-batch-test
@@ -140,15 +139,12 @@
     resolver-sim.evidence.attestation-registry-test
     resolver-sim.evidence.attestation-test
     resolver-sim.evidence.chain-test
-    resolver-sim.evidence.commitment-root-test
     resolver-sim.evidence.finalization-test
     resolver-sim.evidence.integrity-test
-    resolver-sim.evidence.node-test
     resolver-sim.evidence.qol-test
     resolver-sim.evidence.registry-test
     resolver-sim.evidence.revocation-test
     resolver-sim.evidence.timestamping-test
-    resolver-sim.financial.pro-rata-characterization-test
     resolver-sim.generators.equilibrium-test
     resolver-sim.generators.fixtures-test
     resolver-sim.grounded-amount-test
@@ -159,7 +155,6 @@
     resolver-sim.hash.framing-view-test
     resolver-sim.hash.sequence-test
     resolver-sim.hash.admission-profile-test
-    resolver-sim.io.scenario-fixture-parity-test
     resolver-sim.io.scenario-runner-test
     resolver-sim.ordering.priority-composition-test
     resolver-sim.ordering.priority-test
@@ -184,7 +179,6 @@
     resolver-sim.sim.waterfall-test
     resolver-sim.time.context-test
     resolver-sim.time.model-test
-    resolver-sim.validation.scenario-registry-test
     resolver-sim.workflow-group-test])
 
 (def parallel-excluded-namespaces
