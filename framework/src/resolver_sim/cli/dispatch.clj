@@ -440,12 +440,13 @@
   "Execute a resolved command handler. Returns exit code.
    Passes :cmd/raw-args (unparsed tokens after command path)
    so handlers can do their own option parsing if needed."
-  [handler-var opts cmd-path cmd-args raw-args]
+  [handler-var opts cmd-path cmd-args raw-args host-opts]
   (try
-    (let [opts (normalize-user-paths (assoc opts
-                                            :cmd/path cmd-path
-                                            :cmd/args cmd-args
-                                            :cmd/raw-args raw-args)
+    (let [opts (normalize-user-paths (cond-> (assoc opts
+                                                    :cmd/path cmd-path
+                                                    :cmd/args cmd-args
+                                                    :cmd/raw-args raw-args)
+                                       host-opts (assoc :host/opts host-opts))
                                      raw-args)
           result (handler-var opts)]
       (or (:exit-code result) 0))
@@ -457,72 +458,77 @@
 
 (defn run
   "Parse args, resolve command, and execute handler.
-   Returns an exit code for System/exit."
-  [args]
-  (let [raw-command (when-let [[path cmd-args] (command-path args)]
-                      (when-let [cmd-id (get (registry/path->command-id-map) path)]
-                        [path cmd-args (registry/get-command cmd-id)]))
-        cmd (nth raw-command 2 nil)
-        raw-cmd-id (:command/id cmd)]
-    (cond
-      (empty? args)
-      (do (println "Usage: java -jar prf.jar <command> [options]")
-          (println "Run 'java -jar prf.jar help' for available commands.")
-          2)
+   Returns an exit code for System/exit.
 
-      (= "help" (first args))
-      (:exit-code (print-help))
+   `host-opts` is the application's explicit wiring (for example
+   `:claimable-classification-fns`). It is handed to command handlers as
+   `:host/opts`; the one-argument form supplies none."
+  ([args] (run args nil))
+  ([args host-opts]
+   (let [raw-command (when-let [[path cmd-args] (command-path args)]
+                       (when-let [cmd-id (get (registry/path->command-id-map) path)]
+                         [path cmd-args (registry/get-command cmd-id)]))
+         cmd (nth raw-command 2 nil)
+         raw-cmd-id (:command/id cmd)]
+     (cond
+       (empty? args)
+       (do (println "Usage: java -jar prf.jar <command> [options]")
+           (println "Run 'java -jar prf.jar help' for available commands.")
+           2)
 
-      (#{"--help" "-h"} (first args))
-      (do (print-help) 0)
+       (= "help" (first args))
+       (:exit-code (print-help))
 
-      (nil? raw-command)
-      (do (println "Unknown command:" (str/join " " args))
-          (println "Run 'java -jar prf.jar help' for available commands.")
-          2)
+       (#{"--help" "-h"} (first args))
+       (do (print-help) 0)
 
-      (= :handler (:command/options-source cmd))
-      (if-let [handler-var (handler-for raw-cmd-id)]
-        (let [extra-path-options (case raw-cmd-id
-                                   :run-simulation #{"--scenario" "-p" "-o"}
-                                   (#{:community-task-list :community-task-show
-                                      :community-task-register :community-task-run
-                                      :community-task-reproduce :community-task-verify
-                                      :community-task-report :community-graph-export
-                                      :community-mailbox-clear} raw-cmd-id)
-                                   (cond-> #{"-d" "-m"}
-                                     (#{:community-task-run :community-task-reproduce}
-                                      raw-cmd-id) (conj "-k"))
-                                   #{})
-              cmd-args (normalize-raw-path-args (second raw-command) extra-path-options)]
-          (run-command handler-var {} (first raw-command) cmd-args cmd-args))
-        (do (println "Unknown command:" (first raw-command))
-            (println "Run 'java -jar prf.jar help' for available commands.")
-            2))
+       (nil? raw-command)
+       (do (println "Unknown command:" (str/join " " args))
+           (println "Run 'java -jar prf.jar help' for available commands.")
+           2)
 
-      :else
-      (let [[cmd-path raw-args _] raw-command
-            {:keys [options arguments summary errors]}
-            (cli/parse-opts raw-args (command-cli-options cmd))
-            options (cond-> options (:json options) (assoc :json? true))]
-        (cond
-          errors
-          (do (doseq [e errors]
-                (binding [*out* *err*]
-                  (println (str/replace e "Unknown option: " "Unsupported option: "))))
-              (binding [*out* *err*] (println) (println summary))
-              2)
+       (= :handler (:command/options-source cmd))
+       (if-let [handler-var (handler-for raw-cmd-id)]
+         (let [extra-path-options (case raw-cmd-id
+                                    :run-simulation #{"--scenario" "-p" "-o"}
+                                    (#{:community-task-list :community-task-show
+                                       :community-task-register :community-task-run
+                                       :community-task-reproduce :community-task-verify
+                                       :community-task-report :community-graph-export
+                                       :community-mailbox-clear} raw-cmd-id)
+                                    (cond-> #{"-d" "-m"}
+                                      (#{:community-task-run :community-task-reproduce}
+                                       raw-cmd-id) (conj "-k"))
+                                    #{})
+               cmd-args (normalize-raw-path-args (second raw-command) extra-path-options)]
+           (run-command handler-var {} (first raw-command) cmd-args cmd-args host-opts))
+         (do (println "Unknown command:" (first raw-command))
+             (println "Run 'java -jar prf.jar help' for available commands.")
+             2))
 
-          (:help options)
-          (print-command-help cmd)
+       :else
+       (let [[cmd-path raw-args _] raw-command
+             {:keys [options arguments summary errors]}
+             (cli/parse-opts raw-args (command-cli-options cmd))
+             options (cond-> options (:json options) (assoc :json? true))]
+         (cond
+           errors
+           (do (doseq [e errors]
+                 (binding [*out* *err*]
+                   (println (str/replace e "Unknown option: " "Unsupported option: "))))
+               (binding [*out* *err*] (println) (println summary))
+               2)
 
-          :else
-          (if-let [argument-error (registry/positional-args-error cmd arguments)]
-            (do (println argument-error) 2)
-            (if-let [option-error (required-option-error cmd raw-args)]
-              (do (binding [*out* *err*] (println option-error)) 2)
-              (if-let [handler-var (handler-for raw-cmd-id)]
-                (run-command handler-var options cmd-path arguments raw-args)
-                (do (println "Unknown command:" cmd-path)
-                    (println "Run 'java -jar prf.jar help' for available commands.")
-                    2)))))))))
+           (:help options)
+           (print-command-help cmd)
+
+           :else
+           (if-let [argument-error (registry/positional-args-error cmd arguments)]
+             (do (println argument-error) 2)
+             (if-let [option-error (required-option-error cmd raw-args)]
+               (do (binding [*out* *err*] (println option-error)) 2)
+               (if-let [handler-var (handler-for raw-cmd-id)]
+                 (run-command handler-var options cmd-path arguments raw-args host-opts)
+                 (do (println "Unknown command:" cmd-path)
+                     (println "Run 'java -jar prf.jar help' for available commands.")
+                     2))))))))))
