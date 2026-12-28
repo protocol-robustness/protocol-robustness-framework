@@ -8,24 +8,24 @@
 |-----|----------|-------------|---------|
 | `prf.jar` | Strict framework library from the `framework` profile view | None (non-runnable) | Consume PRF as a library |
 | `prf-runnable.jar` | Framework, CLI bootstrapper, and packaged resources | `resolver-sim.cli-bootstrap` / `resolver-sim.cli.main` | Run the PRF CLI without Sew |
-| `prf-runner-sew-<version>-uber.jar` | Framework, externally sourced Sew implementation, supported corpus, benchmarks, suites, and CLI | `resolver-sim.cli.main` | Sew scenario and benchmark execution |
+| `prf-runner-sew-<version>-uber.jar` *(built by the Sew repository, not by this repository)* | Framework, Sew implementation, supported corpus, benchmarks, suites, and CLI | `resolver-sim.cli.main` | Sew scenario and benchmark execution |
 
 ## Building
 
 ```bash
 bb build:prf
 bb build:prf-runnable
-bb build:sew
 # or: bb build
 ```
 
-Outputs are `target/prf.jar`, `target/prf-runnable.jar`, and
-`target/prf-runner-sew-<version>-uber.jar`.
+Outputs are `target/prf.jar` and `target/prf-runnable.jar`. The Sew runner
+jar (`prf-runner-sew-<version>-uber.jar`) is built by the Sew repository; the
+`bb build:sew` task and the `sew` uberjar variant were removed from this
+repository.
 
 `prf.jar` is a library and must not be invoked with `java -jar`. The runnable
-variants carry the CLI `Main-Class` contract. The Sew variant resolves its
-protocol implementation from the immutable `:with-sew` dependency set rather
-than from an in-repository `protocols_src/resolver_sim/protocols/sew` *(pre-extraction path; not in this checkout)* tree.
+variants carry the CLI `Main-Class` contract. The Sew runner jar is produced
+by the Sew repository from its own sources.
 
 ## Portable Usage
 

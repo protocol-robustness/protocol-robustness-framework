@@ -2,10 +2,10 @@
   "Standalone CLI entry point.  Loads the scenario runner lazily so
    --help and --self-test work without triggering Sew protocol or DB init.
    Usage:
-     java -jar prf-runner-sew.jar -m resolver-sim.minimal-runner --help
-     java -jar prf-runner-sew.jar -m resolver-sim.minimal-runner \\
+     java -jar <runner-jar> -m resolver-sim.minimal-runner --help
+     java -jar <runner-jar> -m resolver-sim.minimal-runner \\
        --fixtures ./fixtures --scenario scenario.trace.json
-     java -jar prf-runner-sew.jar -m resolver-sim.minimal-runner \\
+     java -jar <runner-jar> -m resolver-sim.minimal-runner \\
        --suite :dispute-resolution-scenarios --self-test"
   (:require [clojure.java.io :as io]
             [clojure.tools.cli :as cli])
@@ -28,7 +28,7 @@
   (println "PRF Minimal Scenario Runner — Sew protocol replay")
   (println)
   (println "Usage:")
-  (println "  java -jar prf-runner-sew.jar -m resolver-sim.minimal-runner [options]")
+  (println "  java -jar <runner-jar> -m resolver-sim.minimal-runner [options]")
   (println)
   (println summary)
   (println)

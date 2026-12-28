@@ -58,7 +58,7 @@ intentionally separate:
 |---|---|
 | `target/prf.jar` | Non-runnable framework library built from the strict `framework` view. It has no `Main-Class` contract. |
 | `target/prf-runnable.jar` | Runnable PRF CLI distribution with the CLI bootstrapper and packaged resources. |
-| `target/prf-runner-sew-<version>-uber.jar` | Sew-enabled runnable distribution built from the pinned `:with-sew` and `:with-concepts` closure. |
+| `prf-runner-sew-<version>-uber.jar` | Sew-enabled runnable distribution. Built and released by the Sew repository, not by this repository (`bb build:sew` was removed). |
 
 Runnable artifacts may intentionally be supersets of a source ownership
 profile. Source ownership remains authoritative; executable packaging must not
