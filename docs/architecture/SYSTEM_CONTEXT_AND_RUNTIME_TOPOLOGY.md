@@ -100,7 +100,7 @@ results/             generated local output, not source
 |---|---|---|
 | `prf` | `target/prf.jar` | Non-runnable strict framework library; no `Main-Class` contract. |
 | `prf-runnable` | `target/prf-runnable.jar` | Runnable PRF CLI distribution with bootstrapper and packaged resources. |
-| `sew` | `target/prf-runner-sew-<version>-uber.jar` | Sew-enabled runnable distribution built from the pinned `:with-sew` and `:with-concepts` closure. |
+| `sew` | `prf-runner-sew-<version>-uber.jar` | Sew-enabled runnable distribution. Built and released by the Sew repository; this repository no longer has a `sew` build variant. |
 
 The build copies source and resources into jar artifacts. The Sew variant
 additionally embeds evaluation, scenario, benchmark, suite, data, and

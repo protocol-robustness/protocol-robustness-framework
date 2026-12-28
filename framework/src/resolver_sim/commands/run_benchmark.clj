@@ -1438,7 +1438,7 @@
       {:exit-code 2 :message (:research-pack/load-error loaded-research-pack)}
 
       (nil? benchmark-id)
-      {:exit-code 2 :message "Usage: prf-runner-sew.jar run-benchmark <benchmark-id> --run-root DIR"}
+      {:exit-code 2 :message "Usage: <runner-jar> run-benchmark <benchmark-id> --run-root DIR"}
 
       (not (contains? #{nil :public :internal} sensitivity-profile))
       {:exit-code 2 :message "Sensitivity profile must be public or internal"}
