@@ -347,12 +347,6 @@
    {:extra-paths [:paths/protocols-src]
     :main-opts ["-m" "resolver-sim.io.trace-store"]}
 
-   ;; Run Phase Z adversarial scenarios, score them, persist top 1%:
-   ;;   clojure -M:phase-z-persist [store-dir]
-   :phase-z-persist
-   {:extra-paths [:paths/protocols-src]
-    :main-opts ["-m" "resolver-sim.io.phase-z-persist"]}
-
    :clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
                                 :git/sha "2e3175ac4722c3d8b6d0db8d099403ac64b4744b"}}
