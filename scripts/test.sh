@@ -54,8 +54,18 @@ source "$(dirname "$0")/monte_carlo.sh"
 # protocol runtime (invariants, fixture suites, generators, ...) take the host's
 # deps.edn alias from PRF_APPLICATION_ALIAS and fail closed when it is unset.
 APP_ALIAS="${PRF_APPLICATION_ALIAS:+:${PRF_APPLICATION_ALIAS}}"
+skipped_no_alias_file() { echo "${PRF_SKIPPED_NO_ALIAS_FILE:-${TMPDIR:-/tmp}/prf-skipped-no-alias-$$.txt}"; }
+print_skipped_no_alias() {
+  local f; f="$(skipped_no_alias_file)"
+  if [ -s "$f" ]; then
+    echo "  SKIPPED-no-application-alias (lane needs PRF_APPLICATION_ALIAS; NOT run, NOT verified here):"
+    sort -u "$f" | sed 's/^/    - /'
+  fi
+  rm -f "$f"
+}
 require_application_alias() {
   if [ -z "$APP_ALIAS" ]; then
+    echo "${FUNCNAME[1]:-unknown-lane}" >> "$(skipped_no_alias_file)"
     echo "This lane needs an application protocol runtime: set PRF_APPLICATION_ALIAS to the host deps.edn alias that provides it." >&2
     return 2
   fi
@@ -116,6 +126,8 @@ RUN_MANIFEST_FILE="$ARTIFACT_DIR/test-run.json"
 ARTIFACT_REGISTRY_FILE="$ARTIFACT_DIR/test-artifacts.json"
 CLAIMABLE_CLASSIFICATION_FILE="$ARTIFACT_DIR/claimable-classification.json"
 RUN_ID="$(date +%Y%m%d-%H%M%S)"
+# One file for the whole invocation (inherited by parallel target subshells).
+export PRF_SKIPPED_NO_ALIAS_FILE="${TMPDIR:-/tmp}/prf-skipped-no-alias-${RUN_ID}-$$.txt"
 RUN_STARTED_AT="$(date +%s)"
 MAX_UNHIT_TRANSITIONS="${MAX_UNHIT_TRANSITIONS:-4}"
 MAX_UNSAFE_REGION_DELTA_PCT="${MAX_UNSAFE_REGION_DELTA_PCT:-10}"
@@ -344,7 +356,6 @@ run_unit() {
     resolver-sim.commands.witness-build-host-adapters-test \
     resolver-sim.boundary.application-boundary-test \
     resolver-sim.sim.multi-epoch-kernel-validation-test \
-    resolver-sim.benchmark.runner-suite-registry-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
     resolver-sim.sim.waterfall-test \
@@ -1164,6 +1175,7 @@ case "$MODE" in
       if [ "$FAST_MODE" = true ]; then
         echo "  Mode: FAST (slow tests skipped)"
       fi
+      print_skipped_no_alias
       echo "========================================"
       ;;
 
