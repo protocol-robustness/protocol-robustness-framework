@@ -75,3 +75,37 @@
                    pack
                    {:benchmark/example (assoc valid-active :benchmark/status :experimental)}
                    known-claims)))))))
+
+(def ^:private app-claim :claim/reversal-slash-conservation)
+
+(def ^:private app-active
+  {:benchmark/id :benchmark/app-example
+   :benchmark/status :active
+   :benchmark/concepts [:concept/app]
+   :benchmark/property-types #{:safety}
+   :benchmark/property-claims {:safety [app-claim]}
+   :benchmark/claims [{:claim/id app-claim}]})
+
+(def ^:private app-evaluators
+  {app-claim {:scope :scenario :check (fn [_] {:claim/outcome :pass})}})
+
+(deftest application-evaluators-are-threaded-explicitly
+  (let [known #{app-claim}
+        concept {:concept/id :concept/app}]
+    (testing "negative control: without supplied evaluators the claim is unrunnable"
+      (is (contains? (set (coverage/active-benchmark-errors app-active known))
+                     :active/unrunnable-required-claims))
+      (is (not= :benchmarked (:concept/maturity (coverage/concept-coverage concept [app-active])))))
+    (testing "with an explicit :evaluators option the same manifest is valid"
+      (is (empty? (coverage/active-benchmark-errors app-active known {:evaluators app-evaluators})))
+      (is (= :benchmarked (:concept/maturity
+                           (coverage/concept-coverage concept [app-active] {:evaluators app-evaluators})))))
+    (testing "no global state: a later call without evaluators fails again"
+      (is (contains? (set (coverage/active-benchmark-errors app-active known))
+                     :active/unrunnable-required-claims)))))
+
+(deftest claim-registry-availability-honours-explicit-evaluators
+  (let [avail (requiring-resolve 'resolver-sim.benchmark.claim-registry/evaluator-available-fn)]
+    (is (false? ((avail nil) app-claim)))
+    (is (true? ((avail app-evaluators) app-claim)))
+    (is (true? ((avail nil) :claim/funds-conserved)) "built-ins stay available")))

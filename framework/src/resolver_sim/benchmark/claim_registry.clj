@@ -168,6 +168,14 @@
        (into (map (fn [group] {:kind :duplicate-claim-id :claim/id (:claim/id (first group))})
                   (filter #(> (count %) 1) (vals (group-by :claim/id claims)))))))))
 
+(defn evaluator-available-fn
+  "Predicate over an evaluator keyword: true when PRF has a built-in evaluator
+   or the explicit application `evaluators` map supplies one. Pass the result
+   as `evaluator-available?` to `validate-claim-registry`."
+  [evaluators]
+  (let [resolver (requiring-resolve 'resolver-sim.benchmark.claims/evaluator-resolver)]
+    (fn [k] (boolean (resolver k evaluators)))))
+
 (defn load-claim-registry
   "Resolve, load, and fail-closed validate the claim registry.
 
@@ -180,10 +188,14 @@
 
    Throws ex-info on any validation error (missing file, malformed EDN,
    unsupported schema version, duplicate claim IDs, missing keys, unknown
-    evaluator). Falls back to the built-in registry when no explicit path is supplied."
+    evaluator). Falls back to the built-in registry when no explicit path is supplied.
+
+   `opts` `:evaluators` is an explicit application evaluator map (claim id to
+   {:scope :check}); registry claims it covers count as available evaluators."
   ([]
    (load-claim-registry nil))
-  ([cli-path]
+  ([cli-path] (load-claim-registry cli-path nil))
+  ([cli-path {:keys [evaluators]}]
    (let [path (claim-registry-path cli-path)
          source (claim-registry-source cli-path)
          external? (contains? #{:cli :environment} source)]
@@ -193,7 +205,7 @@
                         :claim-registry/path path
                         :claim-registry/source source})))
      (let [data (read-registry-edn path source)]
-       (when-let [errors (seq (validate-claim-registry data nil external?))]
+       (when-let [errors (seq (validate-claim-registry data (when evaluators (evaluator-available-fn evaluators)) external?))]
          (throw (ex-info "Claim registry validation failed"
                          {:kind :claim-registry-invalid
                           :claim-registry/path path

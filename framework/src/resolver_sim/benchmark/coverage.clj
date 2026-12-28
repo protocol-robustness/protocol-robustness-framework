@@ -26,13 +26,19 @@
   "Return lifecycle errors for an active benchmark manifest.
 
    `known-claim-ids` comes from the declarative claim registry, while evaluator
-   availability comes from the runnable evaluator dispatch table."
-  [manifest known-claim-ids]
+   availability comes from the runnable evaluator dispatch table plus the
+   explicit `:evaluators` option (a map of claim id to {:scope :check}) that a
+   host application supplies for claims PRF does not evaluate itself. There is
+   no global registry: without `:evaluators`, application-evaluated claims are
+   reported as :active/unrunnable-required-claims."
+  ([manifest known-claim-ids]
+   (active-benchmark-errors manifest known-claim-ids nil))
+  ([manifest known-claim-ids {:keys [evaluators]}]
   (let [declared (claim-ids manifest)
         required (or (:benchmark/required-claims manifest) declared)
         deferred (or (:benchmark/deferred-scenario-claims manifest) #{})
         unknown (remove known-claim-ids required)
-        unrunnable (remove claims/evaluator-resolver required)
+        unrunnable (remove #(claims/evaluator-resolver % evaluators) required)
         substantive (remove mechanical-claim-ids required)
         property-claims (or (:benchmark/property-claims manifest) {})
         unmapped (remove #(seq (get property-claims %))
@@ -42,7 +48,7 @@
       (seq unknown) (conj :active/unknown-required-claims)
       (seq unrunnable) (conj :active/unrunnable-required-claims)
       (empty? substantive) (conj :active/mechanical-only)
-      (seq unmapped) (conj :active/unmapped-advertised-property))))
+      (seq unmapped) (conj :active/unmapped-advertised-property)))))
 
 (defn required-claims-passed?
   "True only when every required claim produced a passing result.
@@ -65,7 +71,9 @@
    Demonstrated capabilities require at least one named active child benchmark
    with runnable required claims. Other statuses are explicit non-coverage and
    remain visible without being counted as demonstrated capability."
-  [pack manifests-by-id known-claim-ids]
+  ([pack manifests-by-id known-claim-ids]
+   (pack-capability-errors pack manifests-by-id known-claim-ids nil))
+  ([pack manifests-by-id known-claim-ids opts]
   (mapcat (fn [capability]
             (let [status (:capability/status capability)
                   benchmark-ids (:capability/benchmarks capability)
@@ -74,7 +82,8 @@
                                      (and (= :active (:benchmark/status manifest))
                                           (empty? (active-benchmark-errors
                                                    manifest
-                                                   known-claim-ids))))
+                                                   known-claim-ids
+                                                   opts))))
                                    manifests)]
               (cond-> []
                 (not (#{:demonstrated :partial :roadmap :research} status))
@@ -82,14 +91,16 @@
 
                 (and (= :demonstrated status) (not supported?))
                 (conj :pack/demonstrated-capability-unsupported))))
-          (:pack/capabilities pack)))
+          (:pack/capabilities pack))))
 
 (defn concept-coverage
   "Return derived coverage for one concept across benchmark manifests.
 
    A concept is only :benchmarked when an active benchmark includes it and all
    of that benchmark's required claims have runnable evaluators."
-  [concept manifests]
+  ([concept manifests]
+   (concept-coverage concept manifests nil))
+  ([concept manifests {:keys [evaluators]}]
   (let [concept-id (:concept/id concept)
         referenced (filter #(some #{concept-id} (:benchmark/concepts %)) manifests)
         scenario-mappings (vec (distinct (concat (get-in concept [:concept/maps-to :scenarios])
@@ -100,10 +111,10 @@
                             (mapcat claim-ids referenced))
                     distinct
                     vec)
-        evaluated (filterv claims/evaluator-resolver claims)
+        evaluated (filterv #(claims/evaluator-resolver % evaluators) claims)
         active (filter #(= :active (:benchmark/status %)) referenced)
         active-supported (filter (fn [manifest]
-                                   (every? claims/evaluator-resolver
+                                   (every? #(claims/evaluator-resolver % evaluators)
                                            (or (:benchmark/required-claims manifest)
                                                (claim-ids manifest))))
                                  active)
@@ -124,14 +135,15 @@
                            (not mapped?) (conj :not-mapped-to-workload)
                            (empty? claims) (conj :no-registered-claims)
                            (and (seq claims) (empty? evaluated)) (conj :no-runnable-evaluator)
-                           (empty? active-supported) (conj :not-in-active-benchmark))}))
+                           (empty? active-supported) (conj :not-in-active-benchmark))})))
 
 (defn coverage-index
   "Return derived coverage records keyed by concept ID."
-  [concepts manifests]
-  (into {} (map (fn [concept]
-                  [(:concept/id concept) (concept-coverage concept manifests)]))
-        concepts))
+  ([concepts manifests] (coverage-index concepts manifests nil))
+  ([concepts manifests opts]
+   (into {} (map (fn [concept]
+                   [(:concept/id concept) (concept-coverage concept manifests opts)]))
+         concepts)))
 
 (defn catalogue-manifests
   "Load all benchmark manifests with their pack-registry lifecycle status."
@@ -154,5 +166,6 @@
 
 (defn catalogue-coverage
   "Derive concept maturity against every benchmark manifest in the catalogue."
-  [concepts]
-  (coverage-index concepts (catalogue-manifests)))
+  ([concepts] (catalogue-coverage concepts nil))
+  ([concepts opts]
+   (coverage-index concepts (catalogue-manifests) opts)))
