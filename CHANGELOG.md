@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Sew-owned source copies removed; `:phase-z-persist` alias removed.** `resolver-sim.sew.{kernel-bridge,adversarial-search,phase-z-scenarios}`, `resolver-sim.protocols.sew.replay-extension` and `resolver-sim.io.phase-z-persist` (byte-identical to the Sew repository) are no longer in PRF; the `clojure -M:phase-z-persist` alias that ran the last one is removed. Use the Sew repository.
 - **No Sew alias or build in PRF; application runtime and suite registry are caller-supplied.** The
   `:with-sew` alias, `bb build:sew`, the `sew` uberjar variant (`prf-runner-sew-*.jar`) and the
   `scripts/test.sh sew` lane are removed. Lanes and scripts that need an application protocol
