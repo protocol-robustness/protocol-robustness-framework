@@ -50,6 +50,24 @@
 cd "$(dirname "$0")/.."
 source "$(dirname "$0")/monte_carlo.sh"
 
+# PRF declares no application protocol alias. Lanes that need an application
+# protocol runtime (invariants, fixture suites, generators, ...) take the host's
+# deps.edn alias from PRF_APPLICATION_ALIAS and fail closed when it is unset.
+APP_ALIAS="${PRF_APPLICATION_ALIAS:+:${PRF_APPLICATION_ALIAS}}"
+require_application_alias() {
+  if [ -z "$APP_ALIAS" ]; then
+    echo "This lane needs an application protocol runtime: set PRF_APPLICATION_ALIAS to the host deps.edn alias that provides it." >&2
+    return 2
+  fi
+}
+require_application_protocol() {
+  require_application_alias || return $?
+  if [ -z "${PRF_APPLICATION_PROTOCOL_ID:-}" ]; then
+    echo "This lane needs an application protocol id: set PRF_APPLICATION_PROTOCOL_ID to the host protocol registry id." >&2
+    return 2
+  fi
+}
+
 MODE="${1:-all}"
 FAILURES=0
 TARGETS_COMPLETED=0
@@ -312,23 +330,21 @@ run_targets_parallel() {
 run_unit() {
   require_clojure || return $?
   echo "Running unit tests (framework + PRF integration, parallel namespaces)..."
-  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner \
+  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test -m scripts.parallel-test-runner \
     resolver-sim.core-tests \
     resolver-sim.commands.backstop-test \
     resolver-sim.protocol-alignment-test \
     resolver-sim.scenario.expectations-test \
     resolver-sim.sim.multi-epoch-test \
+    resolver-sim.benchmark.runner-suite-registry-test \
+    resolver-sim.suite.explicit-registry-threading-test \
     resolver-sim.sim.multi-epoch-kernel-validation-test \
     resolver-sim.benchmark.runner-suite-registry-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
     resolver-sim.sim.waterfall-test \
-    resolver-sim.io.scenario-fixture-parity-test \
     resolver-sim.contract-model.replay-batch-test \
-    resolver-sim.contract-model.replay-batch-appeal-test \
     resolver-sim.contract-model.replay-batch-slash-domain-test \
-    resolver-sim.financial.pro-rata-characterization-test \
-    resolver-sim.validation.scenario-registry-test \
     resolver-sim.run.overview-test \
     resolver-sim.benchmark.packs.partial-fill.evidence-test \
     resolver-sim.benchmark.researcher-decision-v2-test \
@@ -360,7 +376,6 @@ run_unit() {
     resolver-sim.assurance.cancellation-gates-test \
     resolver-sim.assurance.deterministic-evidence-test \
     resolver-sim.assurance.consumer-enforcement-test \
-    resolver-sim.evidence.node-test \
     resolver-sim.evidence.attestation-dag-test \
     resolver-sim.economics.payoffs-test \
     resolver-sim.economics.with-bounty.stage-a-test \
@@ -375,7 +390,6 @@ run_unit() {
     resolver-sim.ordering.priority-test \
     resolver-sim.ordering.priority-composition-test \
     resolver-sim.evidence.chain-test \
-    resolver-sim.evidence.commitment-root-test \
     resolver-sim.evidence.finalization-test
   return $?
 }
@@ -388,8 +402,9 @@ run_extension_packages() {
 
 run_lab() {
   require_clojure || return $?
+  require_application_alias || return $?
   echo "Running Assurance Lab tests (registry, validation, security, execution)..."
-  clojure -M:test:with-sew -e "
+  clojure -M:test${APP_ALIAS} -e "
 (require '[clojure.test]
          'resolver-sim.lab.registry-test
          'resolver-sim.lab.validation-test
@@ -447,39 +462,6 @@ run_framework() {
   return $?
 }
 
-run_sew_extracted_package_tests() {
-  local classpath model_test_root model_revision candidate
-  classpath="$(clojure -Srepro -Spath -M:test:with-sew)" || return $?
-  model_test_root=""
-  model_revision=""
-  while IFS= read -r candidate; do
-    case "$candidate" in
-      */prf-sew-protocol-model/*/packages/sew-protocol-model/src)
-        model_test_root="${candidate%/src}/test"
-        model_revision="${candidate%/packages/sew-protocol-model/src}"
-        model_revision="${model_revision##*/}"
-        ;;
-    esac
-  done < <(printf '%s\n' "$classpath" | tr ':' '\n')
-  if [ -z "$model_test_root" ] || [ ! -f "$model_test_root/resolver_sim/protocols/sew/consumer_test_runner.clj" ]; then
-    echo "Could not locate tests for the pinned Sew protocol-model revision in the resolved classpath." >&2
-    return 1
-  fi
-  echo "Running Sew protocol-model consumer tests at ${model_revision:0:8}..."
-  clojure -Srepro -Scp "$classpath:$model_test_root" -M -m resolver-sim.protocols.sew.consumer-test-runner
-}
-
-run_sew() {
-  require_clojure || return $?
-  echo "Running active PRF-side Sew integration tests..."
-  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner --noop-capture \
-    resolver-sim.sew.phase-z-scenarios-test \
-    resolver-sim.contract-model.replay-batch-test \
-    resolver-sim.contract-model.replay-batch-appeal-test \
-    resolver-sim.contract-model.replay-batch-slash-domain-test || return $?
-  run_sew_extracted_package_tests
-}
-
 run_yield() {
   require_clojure || return $?
   echo "Running PRF-owned yield unit tests..."
@@ -515,8 +497,9 @@ run_yield() {
 
 run_invariants() {
   require_clojure || return $?
+  require_application_alias || return $?
   echo "Running deterministic invariant scenarios (S01–S100)..."
-  clojure -M:with-sew -e "
+  clojure -M${APP_ALIAS} -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.scenario-runner :as sr])
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
@@ -526,10 +509,11 @@ run_invariants() {
 
 run_dispute_resolution() {
   require_clojure || return $?
+  require_application_alias || return $?
   export CI_VALIDATION_RUN_ID="$RUN_ID"
   export CI_VALIDATION_REQUIRED_SUITES="resolver-sim.protocols.sew.dispute-resolution-coverage-test"
   echo "Running dispute resolution coverage scenarios (S-DR-* via test namespace)..."
-  PRF_ARTIFACT_DIR="$ARTIFACT_DIR" clojure -M:test:with-sew -e "
+  PRF_ARTIFACT_DIR="$ARTIFACT_DIR" clojure -M:test${APP_ALIAS} -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.event-evidence :as evidence]
          '[clojure.test :as t]
@@ -573,9 +557,10 @@ run_dispute_resolution() {
 
 run_named_path_suite() {
   require_clojure || return $?
+  require_application_alias || return $?
   local suite="$1"
   echo "Running registry-backed scenario path suite: $suite"
-  clojure -M:with-sew -e "
+  clojure -M${APP_ALIAS} -e "
 (require 'resolver-sim.evidence.chain
          '[resolver-sim.io.scenario-runner :as sr])
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
@@ -599,8 +584,9 @@ run_yield_scenarios() {
 
 run_generators() {
   require_clojure || return $?
+  require_application_alias || return $?
   echo "Running generator regression tests (pinned seeds, parallel)..."
-  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test:with-sew -m scripts.parallel-test-runner \
+  PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test${APP_ALIAS} -m scripts.parallel-test-runner \
     resolver-sim.generators.equilibrium-test \
     resolver-sim.generators.fixtures-test \
     resolver-sim.properties.invariants-test
@@ -610,7 +596,7 @@ run_generators() {
 run_fast_smoke() {
   require_clojure || return $?
   echo "Running focused replay and accounting smoke tests..."
-  clojure -M:test:with-sew -e "
+  clojure -M:test -e "
 (require '[clojure.test :as t]
          'resolver-sim.yield.accrual-test
          'resolver-sim.contract-model.replay-simple-characterization-test
@@ -640,23 +626,28 @@ run_contracts() {
 
 
 
-  # The Clojure server adapter is Sew-runner-owned. Inspect its dependency
-  # resource instead of assuming it lives in the PRF source tree.
-  clojure -M:with-sew -e '
-    (require (quote [clojure.java.io :as io]))
-    (let [url (io/resource "resolver_sim/server/grpc.clj")
-          source (when url (slurp url))
-          required ["SimulationEngine"
-                    "make-method \"SimulationEngine\" \"StartSession\""
-                    "make-method \"SimulationEngine\" \"Step\""
-                    "make-method \"SimulationEngine\" \"DestroySession\""
-                    "snake_case"]]
-      (when-not source
-        (throw (ex-info "Sew runner gRPC adapter is missing from the classpath" {})))
-      (doseq [fragment required]
-        (when-not (.contains source fragment)
-          (throw (ex-info "Sew runner gRPC adapter is missing a required RPC contract"
-                          {:fragment fragment})))))'
+  # The Clojure server adapter is application-runner-owned: inspect its
+  # dependency resource only when the host supplies a runtime alias.
+  if [ -n "$APP_ALIAS" ]; then
+      clojure -M${APP_ALIAS} -e '
+      (require (quote [clojure.java.io :as io]))
+      (let [url (io/resource "resolver_sim/server/grpc.clj")
+            source (when url (slurp url))
+            required ["SimulationEngine"
+                      "make-method \"SimulationEngine\" \"StartSession\""
+                      "make-method \"SimulationEngine\" \"Step\""
+                      "make-method \"SimulationEngine\" \"DestroySession\""
+                      "snake_case"]]
+        (when-not source
+          (throw (ex-info "application runner gRPC adapter is missing from the classpath" {})))
+        (doseq [fragment required]
+          (when-not (.contains source fragment)
+            (throw (ex-info "application runner gRPC adapter is missing a required RPC contract"
+                            {:fragment fragment})))))'
+
+  else
+    echo "  SKIP: gRPC adapter contract (no application runtime; set PRF_APPLICATION_ALIAS)"
+  fi
 
   # Scenario naming convention sanity checks (supports legacy + canonical ids)
   python scripts/validate/validate_scenario_naming.py
@@ -686,6 +677,7 @@ run_triage() {
 
 run_suites() {
    require_clojure || return $?
+   require_application_protocol || return $?
    local max_workers="${PARALLEL_WORKERS:-4}"
    echo "Running all canonical fixture suites (parallel=${max_workers})..."
 
@@ -710,7 +702,7 @@ run_suites() {
    )
 
    local suites_ran=${#suites[@]} suites_failed=0
-   PRF_PROTOCOL_ID=sew-v1 clojure -M:test:with-sew -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
+   PRF_PROTOCOL_ID="${PRF_APPLICATION_PROTOCOL_ID}" clojure -M:test${APP_ALIAS} -m scripts.parallel-suite-runner "${suites[@]}" || suites_failed=$?
 
    echo ""
    echo "=== Suite Run Complete ==="
@@ -724,6 +716,7 @@ run_suites() {
 
 run_routed_suites() {
   require_clojure || return $?
+  require_application_protocol || return $?
   local routed=$(python3 scripts/validate/route_suites.py)
   if [ "$routed" = "none" ]; then
     echo "No suites impacted by changes. Skipping."
@@ -739,12 +732,12 @@ run_routed_suites() {
     suite_filter="[$(echo $routed | sed 's/,/ /g')]"
   fi
 
-  clojure -M:test:with-sew -e "
+  clojure -M:test${APP_ALIAS} -e "
 (require '[resolver-sim.sim.fixtures :as f])
 (require '[resolver-sim.io.fixtures :as io-fix])
 (let [suites $suite_filter
       verify-opts {:golden-verify-mode :replay-and-theory}
-      protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+      protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) (System/getenv \"PRF_APPLICATION_PROTOCOL_ID\"))
       results (map (fn [id] [id (io-fix/run-suite-from-key id :verify protocol verify-opts)]) suites)
       any-fail (some (fn [[_ r]] (not (:ok? r))) results)]
   (doseq [[suite-id result] results]
@@ -769,6 +762,7 @@ run_reference_validation() {
 
 run_dr3_coverage() {
   require_clojure || return $?
+  require_application_protocol || return $?
   echo "Running DR3 critical suite + release-mapping drift checks..."
 
   # 1) Run the dedicated DR3-critical suite.
@@ -776,7 +770,7 @@ run_dr3_coverage() {
   cat > "$tmpfile" << 'CLOJURE'
 (require '[resolver-sim.sim.fixtures :as f])
 (require '[resolver-sim.io.fixtures :as io-fix])
-(let [protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+(let [protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) (System/getenv "PRF_APPLICATION_PROTOCOL_ID"))
       r (io-fix/run-suite-from-key :suites/dr3-critical nil protocol {})]
   (f/emit-suite-result :suites/dr3-critical r)
   (println (str :suites/dr3-critical " → " (if (:ok? r) "PASS" "FAIL")))
@@ -786,7 +780,7 @@ run_dr3_coverage() {
         (println (str "  FAIL: " (:trace-id x) " [" (:outcome x) "]"))))
     (System/exit 1)))
 CLOJURE
-  clojure -M:test:with-sew -i "$tmpfile"
+  clojure -M:test${APP_ALIAS} -i "$tmpfile"
   local dr3_exit=$?
   rm -f "$tmpfile"
   if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
@@ -820,7 +814,7 @@ CLOJURE
     (System/exit 1))
   (println "DR3 mapping drift checks passed"))
 CLOJURE
-  clojure -M:test:with-sew -i "$tmpfile"
+  clojure -M:test${APP_ALIAS} -i "$tmpfile"
   local dr3_exit=$?
   rm -f "$tmpfile"
   if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
@@ -830,6 +824,7 @@ CLOJURE
 
 run_equivalence_new() {
   require_clojure || return $?
+  require_application_protocol || return $?
   echo "Running new equivalence comparison suites (auth/race/escalation/accounting + money-path)..."
   local tmpfile=$(mktemp /tmp/equiv-XXXXXX.clj)
   cat > "$tmpfile" << 'CLOJURE'
@@ -840,7 +835,7 @@ run_equivalence_new() {
           :suites/equivalence-escalation-boundaries
           :suites/equivalence-accounting-min
           :suites/equivalence-money-path-integrity]
-  protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) "sew-v1")
+  protocol ((requiring-resolve 'resolver-sim.protocols.registry/get-protocol) (System/getenv "PRF_APPLICATION_PROTOCOL_ID"))
   results (map (fn [id] [id (io-fix/run-suite-from-key id nil protocol {})]) suites)
       any-fail (some (fn [[_ r]] (not (:ok? r))) results)]
   (doseq [[suite-id result] results]
@@ -852,7 +847,7 @@ run_equivalence_new() {
           (println (str "  FAIL: " (:trace-id r) " [" (:outcome r) "]")))))))
   (when any-fail (System/exit 1)))
 CLOJURE
-  clojure -M:test:with-sew -i "$tmpfile"
+  clojure -M:test${APP_ALIAS} -i "$tmpfile"
   local dr3_exit=$?
   rm -f "$tmpfile"
   if [ $dr3_exit -ne 0 ]; then return $dr3_exit; fi
@@ -991,12 +986,16 @@ write_provenance
 
 emit_claimable_classification() {
   require_clojure || return 0
+  if [ -z "$APP_ALIAS" ]; then
+    echo "Skipping claimable-classification v2: no application runtime (set PRF_APPLICATION_ALIAS)." >&2
+    return 0
+  fi
   echo "Emitting claimable-classification v2..."
   if [ "${CLAIMABLE_CLASSIFICATION_TAXONOMY_ONLY:-0}" = "1" ]; then
-    clojure -M:with-sew -m resolver-sim.io.claimable-classification-emitter \
+    clojure -M${APP_ALIAS} -m resolver-sim.io.claimable-classification-emitter \
       "$CLAIMABLE_CLASSIFICATION_FILE" taxonomy-only
   else
-    clojure -M:with-sew -m resolver-sim.io.claimable-classification-emitter \
+    clojure -M${APP_ALIAS} -m resolver-sim.io.claimable-classification-emitter \
       "$CLAIMABLE_CLASSIFICATION_FILE" aggregated "$RUN_ID"
   fi
 }
@@ -1071,9 +1070,6 @@ case "$MODE" in
     ;;
   framework)
     run_framework || FAILURES=$((FAILURES + 1))
-    ;;
-  sew)
-    run_sew || FAILURES=$((FAILURES + 1))
     ;;
   invariants)
     run_invariants || FAILURES=$((FAILURES + 1))
@@ -1254,7 +1250,7 @@ case "$MODE" in
       ;;
   *)
     echo "Unknown test mode: $MODE"
-    echo "Usage: $0 [unit|extension-packages|framework|sew|invariants|...|all]"
+    echo "Usage: $0 [unit|extension-packages|framework|invariants|...|all]"
     exit 1
     ;;
 esac

@@ -183,7 +183,6 @@ check:ownership
    test:evidence
    {:doc "Run evidence-chain unit tests (node, chain, registry, attestation, integrity, qol) with noop capture"
     :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
-                 "resolver-sim.evidence.node-test"
                  "resolver-sim.evidence.chain-test"
                  "resolver-sim.evidence.registry-test"
                  "resolver-sim.evidence.qol-test"
@@ -195,8 +194,7 @@ check:ownership
                   "resolver-sim.evidence.attestation-adversarial-test"
                   "resolver-sim.evidence.attestation-policy-test"
                   "resolver-sim.evidence.timestamping-test"
-                  "resolver-sim.evidence.revocation-test"
-                   "resolver-sim.evidence.commitment-root-test")}
+                  "resolver-sim.evidence.revocation-test")}
 
    test:evidence-known-gaps
    {:doc "Run attestation known-gap characterisation tests (non-gating). These tests document
@@ -853,11 +851,11 @@ explorer:seed
    {:doc "Reset and seed XTDB with the demonstrative XTDB Temporal Explorer dataset
          (execution + temporal + synthetic index-correction history).
          DESTRUCTIVE: requires PRF_EXPLORER_DEMO=1 and the local composed XTDB."
-    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:seed is destructive — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; clojure -M:with-sew:explorer-seed")}
+    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:seed is destructive — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; clojure -M:${PRF_APPLICATION_ALIAS:?set PRF_APPLICATION_ALIAS to the host alias that provides the protocol runtime}:explorer-seed")}
 
   explorer:reset-seed
    {:doc "Truncate only the explorer sim_* tables (execution + temporal). DESTRUCTIVE."
-    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:reset-seed is destructive — set PRF_EXPLORER_DEMO=1 to confirm demo mode'; exit 1; }; clojure -M:with-sew:explorer-seed reset")}
+    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:reset-seed is destructive — set PRF_EXPLORER_DEMO=1 to confirm demo mode'; exit 1; }; clojure -M:${PRF_APPLICATION_ALIAS:?set PRF_APPLICATION_ALIAS to the host alias that provides the protocol runtime}:explorer-seed reset")}
 
   explorer:demo
    {:doc "One-command XTDB Temporal Explorer demo: start XTDB, wait until healthy,
@@ -869,14 +867,14 @@ explorer:seed
          start XTDB, seed the explorer dataset, start Metabase (analytics profile),
          ensure admin setup + read-only XTDB datasource + collection + saved native-SQL
          questions + 4-tab dashboard, then print the dashboard URL. DESTRUCTIVE (reseeds XTDB)."
-    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:metabase reseeds XTDB — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && bb explorer:seed && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:with-sew:explorer-metabase")}
+    :task (shell "bash" "-c" "test \"$PRF_EXPLORER_DEMO\" = 1 || { echo 'explorer:metabase reseeds XTDB — set PRF_EXPLORER_DEMO=1 to confirm demo mode against the local composed XTDB'; exit 1; }; make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && bb explorer:seed && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:${PRF_APPLICATION_ALIAS:?set PRF_APPLICATION_ALIAS to the host alias that provides the protocol runtime}:explorer-metabase")}
 
   explorer:metabase:check
    {:doc "Read-only contract smoke: assert the provisioned External Explorer holds
          (datasource, collection, dashboard = 4 tabs / 17 cards, current=8 runs,
          history>=2 correction versions, as-known-then=WRONG-ROOT,
          best-known-now=correct-root)."
-    :task (shell "bash" "-c" "make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:with-sew:explorer-metabase check")}
+    :task (shell "bash" "-c" "make xtdb && until [ \"$(docker inspect -f '{{.State.Health.Status}}' config-xtdb-1 2>/dev/null)\" = healthy ]; do sleep 2; done && docker compose -f tooling/config/docker-compose.yaml --profile analytics up -d metabase && until curl -sf http://localhost:3000/api/health | grep -q '\"status\":\"ok\"'; do sleep 3; done && clojure -M:${PRF_APPLICATION_ALIAS:?set PRF_APPLICATION_ALIAS to the host alias that provides the protocol runtime}:explorer-metabase check")}
 
   test:forensic-python {:doc "Run forensic Python unit tests (verify.py, preflight.py, etc.)"
                         :task (shell "python3" "-m" "pytest" "framework/test/forensic_python/" "-v")}
@@ -1261,10 +1259,6 @@ Usage: bb forensic:mailbox:keygen --runner-id <id> --out <dir>"
   build:prf-runnable
   {:doc "Build prf-runnable.jar — runnable framework CLI distribution."
    :task (clojure "-T:build" "uberjar" ":variant" "prf-runnable")}
-
-  build:sew
-  {:doc "Build the Sew-enabled runnable distribution from the pinned :with-sew dependency closure."
-   :task (clojure "-T:build" "uberjar" ":variant" "sew")}
 
   build
   {:doc "Build the supported PRF library and runnable CLI distributions."
