@@ -95,7 +95,7 @@
          (filter #(.isFile %))
          sort)))
 
-(defn- registry-notebook-files []
+(defn registry-notebook-files []
   (set (map :path (:notebooks (edn/read-string (slurp expected-files-path))))))
 
 (defn stale-delegations
