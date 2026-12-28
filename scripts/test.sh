@@ -389,7 +389,8 @@ run_unit() {
     resolver-sim.ordering.priority-test \
     resolver-sim.ordering.priority-composition-test \
     resolver-sim.evidence.chain-test \
-    resolver-sim.evidence.finalization-test
+    resolver-sim.evidence.finalization-test \
+    resolver-sim.related-claims-test
   return $?
 }
 
