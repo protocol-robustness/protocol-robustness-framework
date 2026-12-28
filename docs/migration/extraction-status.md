@@ -1,7 +1,7 @@
 # Sew extraction status
 
-Branches: PRF `del-sew-scenarios-5` (from `del-sew-scenarios-4`), Sew
-`sew-deletion-green-5` (from `sew-deletion-green-4`). Candidate work; nothing is
+Branches: PRF `del-sew-scenarios-6` (from `del-sew-scenarios-5`), Sew
+`sew-deletion-green-6` (from `sew-deletion-green-5`). Candidate work; nothing is
 merged or pushed. Counts are from `git ls-tree` / `find` at the branch tips.
 
 ## Ownership totals
@@ -137,6 +137,41 @@ Lanes that need them fail closed when unset.
   `.github/workflows/test.yml` does not have; `scripts/conformance/*` and
   `scripts/prf-runner/artifact-lock.json` stay in PRF unchanged until Sew owns a runner build.
 
+## Step 6 results
+
+- Explicit host options replace the lazy Sew branches (no plugin loader, no global registry, no
+  implicit namespace loading): `time.invariants/no-action-after-finality?` `:terminal-states`;
+  `execution.child/execute!` `:post-replay-checks`; `validation.scenario-registry/validate-all!`
+  `:invariant-registry`; `commands.witness-build` `:evidence-adapters`;
+  `commands.scenario-extraction` `:claimable-classification-fns` (run context key; reached
+  through `commands.scenario/run-argv` and `cli.dispatch/run` `host-opts`, handlers see
+  `:host/opts`). Each throws ex-info naming the missing option where required. Generic
+  `yield-v1`/dummy behaviour is unchanged. Tests: `execution.child-test`, `time.model-test`,
+  `commands.witness-build-host-adapters-test`, `commands.scenario-extraction-host-fns-test`
+  (unit lane: 1226 tests, was 1211). `validation.scenario-registry` requires the Sew-owned
+  scenario runner and cannot load in PRF alone, so its negative controls live in Sew
+  (`scenario_registry_test`).
+- Sew wiring: new `resolver-sim.protocols.sew.host` (`host-opts`, `run-cli`, `-main`) supplies the
+  claimable-classification builder; `scenario_cli_parity_test` goes through it; the registry test
+  passes Sew's invariant registry. Nothing in Sew calls `execution.child` or the witness builder
+  (the `resolver-sim.protocols.sew.procedure-evidence` adapter namespace exists in neither
+  repository), so no Sew wiring was needed there. Not exercised by any current Sew path:
+  `child/execute!` has no production caller in either repository.
+- `prf-runner-sew-*.jar`: usage strings in `minimal_runner` and `run-benchmark`, plus
+  `docs/reference/build.md`, `docs/profiles.md` and the topology doc, now say the Sew runner jar
+  is built by Sew. Left unchanged on purpose (historical release or packet evidence, or
+  tied to the jar artifact): `docs/evidence/investigation_guide_S19.md`,
+  `docs/benchmarks/{EXTERNAL_BENCHMARK_PACK_SPEC_V1,BENCHMARK_ASSURANCE_SPEC_V1}.md`,
+  `docs/reference/usage.md`, `docs/review/{EF_REVIEW_GUIDE,PACKET_LAYOUT}.md`,
+  `docs/operations/RELEASE_ATTESTATION_RUNNER_GUIDE.md`, `docs/specs/PRF_MANIFEST_V1.md`,
+  `scripts/{verify-ef-review-packet.sh,sign-forensic-runner.sh,sign-forensic-runner.clj,hash-parity-test.sh}`,
+  `scripts/prf-runner/{run-prf.sh,artifact-lock.json}`, `scripts/conformance/conformance.sh`, and the
+  generated REPRODUCE.md text in `forensic/evidence_pack.clj` (emitted artifact content).
+- `examples/use-cases/ecommerce`: the Sew benchmark ids appear only in the definition EDN files
+  (`ecommerce.edn`, `event_deposits.edn`) as data validated by `use_cases/registry_test`,
+  `concepts/benchmark_test`, `benchmark/report_test` and `manifest/adapters_test`; the README names
+  none. Not reworded (they are references, not prose, and the ids still exist in Sew).
+
 ## Remaining work
 
 1. Resolved in step 5: Sew-owned pack manifests moved (see Step 5 results).
@@ -156,11 +191,18 @@ Lanes that need them fail closed when unset.
 6. `definitions/solidity_shadow_registry` (identical in `sew-analysis`) is used by the
    `bb` shadow-coverage tasks and its test; kept with its test.
 7. Source that names Sew, classified: generic mention only (docstrings): `financial/taxonomies`,
-   `assurance/*`, `evidence/artifact`. Lazy `requiring-resolve` with a sew-v1 branch
-   (behaviour, needs an owner decision on a registry hook): `execution/child`,
-   `validation/scenario_registry`, `commands/witness_build`, `commands/scenario_extraction`,
-   `time/invariants`, `contract_model/replay` (legacy `sew-dispatch-action` bridge).
-   Headline claims PHC-0004..0008 wording is hash-bound and unchanged.
+   `assurance/*`, `evidence/artifact`. The lazy `requiring-resolve` sew-v1 branches are resolved
+   (step 6): `time/invariants`, `execution/child`, `validation/scenario_registry`,
+   `commands/witness_build` and `commands/scenario_extraction` take explicit host options.
+   `contract_model/replay` had no lazy Sew load: its `sew-dispatch-action` and
+   `sew-check-invariants-*` bridges and the one-/two-argument `build-context` default look up
+   `"sew-v1"` in the protocol registry; they are deprecated and still name Sew (callers need
+   a registry entry, Sew registers it). Remaining `requiring-resolve` calls in `replay` target
+   yield and serialization namespaces. Still implicit by design of the existing code: the
+   host capability descriptor `prf/host.edn` and `resolver-sim.capability`, command handlers
+   resolved by `cli.dispatch`, and `mechanism-summary`/`metrics-summary` comparing the protocol
+   id to `"sew-v1"` (data checks, no loading). Headline claims PHC-0004..0008 wording is
+   hash-bound and unchanged.
 8. PRF test copies left in place on purpose: `generators/*` and `properties/invariants_test`
    (lane `test.sh generators` with a host alias), `db/telemetry_integration_test`
    (`bb test:integration`), `benchmark/game_theory_validation_test` (`bb test:strategic-contract`),

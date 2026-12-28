@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **Sew-specific hooks are explicit host options; no lazy Sew namespace loading remains in
+  `framework/src`.** Interface changes for hosts: `time.invariants/no-action-after-finality?`
+  requires `:terminal-states` (a set; ex-info naming it otherwise, it used to default to Sew's);
+  `execution.child/execute!` takes `:post-replay-checks` (protocol id to world function) and a
+  `sew-v1` replay without a `"sew-v1"` entry throws, new `execution.child/post-replay-check`;
+  `validation.scenario-registry/validate-all!` takes `{:invariant-registry {:validate-all! f
+  :scenario-type-registry m}}` and otherwise reports the invariant registry `:unavailable` with
+  reason `:no-invariant-registry-supplied` (was `:sew-extension-not-on-classpath`);
+  `commands.witness-build/load-adapter` takes the host's protocol-id to adapter map (the
+  `:protocol/sew` namespace default is gone), `canonical-witness-verification` takes it as a
+  second argument and the benchmark command threads `:evidence-adapters` from its overrides;
+  `commands.scenario-extraction/claimable-classification` takes a `:claimable-classification-fns`
+  map (a `sew-v1` replay without a builder throws), read from the run context, and
+  `commands.scenario/run-argv`, `run-main!` and `cli.dispatch/run` accept `host-opts`
+  (command handlers receive `:host/opts`). `scripts/checks/ns-defs.edn` drops
+  `time.invariants/sew-terminal-states` and `validation.scenario-registry/sew-invariant-registry`.
+  Usage strings and docs that named `prf-runner-sew-*.jar` now say the Sew runner jar is built by
+  the Sew repository (`docs/reference/build.md`, `docs/profiles.md`, topology doc).
 - **Sew-workload benchmark manifests moved to Sew; PRF validates only the generic `prf-core` pack.**
   `prf-core/deterministic-replay-v1.edn`, `evidence-integrity-v1.edn` and
   `force-authorisation-custody-v1.edn` and the four `packs/sew` manifests (`dispute-liveness-v1`,
