@@ -842,10 +842,8 @@ test:community {:doc "Run community participation tests"
          the authoritative definition in types.clj or the structural transition graph."
    :task (shell "bash" "scripts/validate/lint-terminal-states.sh")}
 
-  db:setup {:doc "Truncate XTDB and seed with sample telemetry"
-            :task (do
-                    (clojure "-M" "-e" "(require 'resolver-sim.db.store 'resolver-sim.db.xtdb) (resolver-sim.db.store/truncate! (resolver-sim.db.xtdb/->datasource))")
-                    (clojure "-M:telemetry-seed" "20"))}
+  db:setup {:doc "Truncate XTDB (telemetry seeding moved to Sew)"
+            :task (clojure "-M" "-e" "(require 'resolver-sim.db.store 'resolver-sim.db.xtdb) (resolver-sim.db.store/truncate! (resolver-sim.db.xtdb/->datasource))")}
 
 explorer:seed
    {:doc "Reset and seed XTDB with the demonstrative XTDB Temporal Explorer dataset
