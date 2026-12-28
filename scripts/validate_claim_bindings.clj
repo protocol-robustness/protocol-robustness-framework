@@ -61,7 +61,7 @@
                              (or (get conclusion "outcome") "missing conclusion"))))))
           (:evidence/packages claim)))
 
-(defn- claim-errors [manifests claim]
+(defn- claim-errors [manifests app-manifests claim]
   (let [id (:claim/id claim)
         required [:claim/id :claim/version :claim/text :claim/scope :claim/assumptions
                   :benchmark/claims :evaluator/id :evaluator/version :evaluator/implementation
@@ -89,8 +89,13 @@
                     (let [manifest (get manifests id)
                           ;; manifest owned by the application (`:manifest/owner
                           ;; :application`): verified in the owning repository.
-                          external? (or external? (= :application (:manifest/owner binding)))]
+                          app-owned? (= :application (:manifest/owner binding))
+                          external? (or external? app-owned?)]
                       (concat
+                       (when (and app-owned? (not (contains? app-manifests id)))
+                         [(error (:claim/id claim) :application-owner-not-allowlisted (str id))])
+                       (when (and app-owned? manifest)
+                         [(error (:claim/id claim) :application-owner-but-local-manifest (str id))])
                        (when-not (or external? manifest) [(error (:claim/id claim) :benchmark-unresolved (str id))])
                        (mapcat (fn [claim-id]
                                  (concat
@@ -122,7 +127,7 @@
         registry (edn/read-string (slurp registry-path))
         claims (:claims registry)
         ids (set (map :claim/id claims))
-        errors (vec (concat (mapcat #(claim-errors (manifests) %) claims)
+        errors (vec (concat (mapcat #(claim-errors (manifests) (:application/manifests registry) %) claims)
                             (public-document-errors (:public/documents registry) ids)))
         report {:schema_version "claim-binding-report.v1"
                 :registry registry-path

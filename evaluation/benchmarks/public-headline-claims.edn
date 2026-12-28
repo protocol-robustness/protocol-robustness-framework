@@ -8,7 +8,13 @@
  :manifest/owner :application names a manifest owned by the protocol
  application repository (not resolvable under evaluation/benchmarks/packs);
  PRF still pins the evaluator and policy, and the application verifies the
- manifest against its own pack registry."
+ manifest against its own pack registry. Such a binding is honoured only for
+ a benchmark id listed in :application/manifests below (and only when no local
+ manifest exists); the owning application must test that every listed id and
+ bound claim resolves in its pack registry."
+ :application/manifests
+ {:benchmark/prf-deterministic-replay-v1 {:owner "sew-protocol"}
+  :benchmark/sew-escrow-dispute-v1 {:owner "sew-protocol"}}
  :claims
  [{:claim/id "PHC-0001"
    :claim/version 1

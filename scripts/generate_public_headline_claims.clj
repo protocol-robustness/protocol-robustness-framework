@@ -36,7 +36,7 @@
 (defn- declared-claim? [manifest claim-id]
   (some #(= claim-id (:claim/id %)) (:benchmark/claims manifest)))
 
-(defn validate-claim! [manifests claim]
+(defn validate-claim! [manifests claim app-manifests]
   (doseq [key [:claim/id :claim/version :publication/status :claim/text :claim/scope
                :claim/assumptions :benchmark/claims :evaluator/id :evaluator/version :evaluator/implementation
                :policy/canonical-edn :policy/sha256 :evidence/packages :publication/copy]]
@@ -61,8 +61,15 @@
           ;; The manifest is application-owned when the evaluator is, or when the
           ;; binding says so (`:manifest/owner :application`): the owning
           ;; application verifies the manifest against its own pack registry.
+          app-owned? (= :application (:manifest/owner binding))
+          _ (when (and app-owned? (not (contains? app-manifests id)))
+              (fail! (str (:claim/id claim) " binding " id " opts out with :manifest/owner :application "
+                          "but the benchmark is not listed in :application/manifests")))
+          _ (when (and app-owned? manifest)
+              (fail! (str (:claim/id claim) " binding " id " is declared application-owned "
+                          "but a PRF-local manifest exists; resolve ownership")))
           external? (or (contains? benchmark-claims/application-evaluated-claims (:evaluator/id claim))
-                        (= :application (:manifest/owner binding)))]
+                        app-owned?)]
       (when-not (or external? manifest)
         (fail! (str (:claim/id claim) " references unknown benchmark " id)))
       (doseq [claim-id claims]
@@ -101,6 +108,6 @@
       (fail! "unsupported registry version"))
     (when-not (= (count claims) (count (distinct (map :claim/id claims))))
       (fail! "duplicate public claim ID"))
-    (doseq [claim claims] (validate-claim! manifests claim))
+    (doseq [claim claims] (validate-claim! manifests claim (:application/manifests registry)))
     (spit output-path (render claims))
     (println "[public-headline-claims] PASS:" (count claims) "entries validated;" (count (filter #(= :published (:publication/status %)) claims)) "published")))
