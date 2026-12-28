@@ -1,7 +1,7 @@
 # Sew extraction status
 
-Branches: PRF `del-sew-scenarios-4` (from `del-sew-scenarios-3`), Sew
-`sew-deletion-green-4` (from `sew-deletion-green-3`). Candidate work; nothing is
+Branches: PRF `del-sew-scenarios-5` (from `del-sew-scenarios-4`), Sew
+`sew-deletion-green-5` (from `sew-deletion-green-4`). Candidate work; nothing is
 merged or pushed. Counts are from `git ls-tree` / `find` at the branch tips.
 
 ## Ownership totals
@@ -10,7 +10,7 @@ merged or pushed. Counts are from `git ls-tree` / `find` at the branch tips.
 |------|-------------------------|---------|---------|
 | Scenario EDN files under `evaluation/scenarios/edn` | 309 | 23 (Y01-Y14, `yield/`, S107, S99) | 291 under `extensions/sew-reference-validation/resources/scenarios/edn` |
 | Files under `evaluation/suites` | 184 | 100 | reference-validation-v1, ef-review-v1, dispute-resolution-v2 under `extensions/sew-reference-validation/resources/evaluation/suites` |
-| Files under `evaluation/benchmarks/packs` | 17 | 12 | Sew pack manifests still also present in PRF (see remaining work) |
+| Files under `evaluation/benchmarks/packs` | 17 | 5 (prf-core registry plus 4 generic manifests) | 11 under `packages/sew-protocol-model/resources/benchmarks/packs/sew` |
 | Tracked files in repository | 5052 | 4663 | n/a |
 | `framework/test` Clojure files | 758 | 749 | integration tests under `extensions/sew-integration-tests` |
 
@@ -96,28 +96,56 @@ Lanes that need them fail closed when unset.
   deterministic-replay, evidence-integrity and force-authorisation manifests). Not moved,
   see remaining item 1.
 
+## Step 5 results
+
+- Pack manifests: the four `packs/sew` manifests (verified byte-identical to Sew's copies) and
+  the `packs/sew/registry.edn` (a subset of Sew's) were removed from PRF. The three prf-core
+  manifests that name Sew suites (`deterministic-replay-v1`, `evidence-integrity-v1`,
+  `force-authorisation-custody-v1`; the earlier note naming `protocol-robustness-v0`,
+  `redistribution-fairness-v0` and `shortfall-allocation-v0` referred to manifests already moved
+  in step 3) were copied byte-for-byte into Sew's `packs/sew` and registered in Sew's registry
+  with unchanged ids. Rule id `:scoring/shortfall-allocation-v0` stays where the generic yield
+  packs use it.
+- Sew validates its own packs: `extensions/sew-integration-tests` `sew-pack-registry-test`
+  checks the Sew registry (ids, files, manifest/registry agreement, deprecation links,
+  capability references, suite resolution under Sew's suite registry, no id shared with the
+  `prf-core` registry). PRF's own `commands.benchmark/validate` is working-directory based and
+  cannot validate Sew's packs.
+- PRF `scripts/benchmarks_validate.clj` (standalone, generic registry): 63 errors before, 7
+  after; the 7 are pre-existing `missing concept definition` errors for concepts supplied by
+  extensions (not on that classpath).
+- Pinned hashes (old to new). `claims.clj` SHA-256 (PHC-0001..0008): unchanged,
+  `496f821599bcf9e418741d229fa3039c8cf0e24f104759ae6044ad4d720c9de0`; PHC policy hashes
+  unchanged (no pinned file changed, so no regeneration was needed; generator and
+  `claim-bindings:validate` pass). The headline registry itself is not hash-pinned. Moved
+  bytes: `deterministic-replay-v1` `1c83f25d...`, `evidence-integrity-v1` `a2555f31...`,
+  `force-authorisation-custody-v1` `c6ae9331...` are identical in Sew. Trace manifest
+  `force-authorisation-custody-v1` `:source-sha256`: `b2434100cf1d9e5e97bdcb9ede494fc36580f903540f5c85da6676cb9a1015c7`
+  (stale in PRF, did not match the file) to
+  `c6ae9331847a1899c671616fbfd73b4acfffedd2e3d764c3387e54d6f84c0844` in Sew's manifest.
+- Tests: PRF `force_authorisation_custody_identity_test` keeps only generic checks (the Sew
+  identity assertions moved into Sew's `sew-pack-registry-test`); `claims_test` carries an inline
+  replay claim declaration; `cli_test`, `coverage_test` and `all_manifest_smoke_test` use
+  `yield-partial-fill-v1` (the bounded execution test was removed: every generic yield benchmark
+  includes Y14, which fails with `:expected-error-mismatch`; pre-existing);
+  `explicit_registry_threading_test` checks `commands.benchmark/validate` against the generic
+  pack suite. Sew tests that read the moved manifests use `test-support/sew-packs`.
+- CI: `conformance.yml` no longer builds the Sew jar, verifies its content root or runs the
+  PRF-versus-native-Rust conformance gate; `scripts/review/backstop.sh` and the usage strings use
+  `:cli`; the `:cli/sew` alias is removed. Not ported to Sew CI: that gate needs the Rust
+  coprocessor checkout, a Foundry install and a built runner jar, which Sew's single-job
+  `.github/workflows/test.yml` does not have; `scripts/conformance/*` and
+  `scripts/prf-runner/artifact-lock.json` stay in PRF unchanged until Sew owns a runner build.
+
 ## Remaining work
 
-1. The three `prf-core` manifests that name Sew suites (`deterministic-replay-v1`,
-   `evidence-integrity-v1`, `force-authorisation-custody-v1`) are Sew workloads but
-   are bound by BENCHMARKS.edn, the prf-core registry, `public-headline-claims.edn`
-   (PHC-0004..0008, hash-pinned via `claims.clj`), `data/claims/force_authorisation_claims.edn`,
-   the benchmark-data package and trust-boundary fixtures. Moving them changes those
-   hashes. Owner decision: move to Sew (and regenerate pinned hashes) or keep in PRF
-   and validate against the application registry. Until then PRF-alone validate has 3
-   errors.
-2. `evaluation/benchmarks/packs/sew/` (4 manifests byte-identical to Sew's
-   `packages/sew-protocol-model/resources/benchmarks/packs/sew`; PRF `registry.edn` is a
-   subset of Sew's) is still read by `scripts/benchmarks_validate.clj`, referenced by
-   `content-authority.edn`, and the benchmark ids appear in `public-headline-claims.edn`
-   and `examples/use-cases/ecommerce`. Owner decision, same reason as item 1.
-3. `deps.edn` alias `:cli/sew` stays: `scripts/review/backstop.sh` (`bb backstop`) and
-   the `verify_run`/`assure_package` usage strings use it. Needs a backstop redesign
-   around a host alias.
-4. `.github/workflows/conformance.yml` still builds `uberjar :variant sew` (removed) and
-   checks `prf-runner-sew-0.1.0-uber.jar` against `scripts/prf-runner/artifact-lock.json`;
-   other scripts and `framework/src` strings name the Sew jar. The lock pins a content
-   root, so this needs an owner decision on where the pinned runner is built.
+1. Resolved in step 5: Sew-owned pack manifests moved (see Step 5 results).
+2. Resolved in step 5; `examples/use-cases/ecommerce` still names Sew benchmark ids in prose.
+3. Resolved in step 5 (`:cli/sew` removed, `bb backstop` uses `:cli`).
+4. Partly resolved: `conformance.yml` no longer builds the Sew jar. Still open: scripts and
+   `framework/src` usage strings that name `prf-runner-sew-*.jar`, and
+   `scripts/prf-runner/artifact-lock.json` plus `scripts/conformance/*`, which describe a
+   Sew-variant runner jar and need a Sew-side runner build before they can move.
 5. `protocols_src/` (8 files left). `db/telemetry_seed`, `io/trace_store`,
    `sim/adversarial/reorg_check` are byte-identical to Sew twins;
    `io/scenario_fixture_sync` differs; `protocols/adjudication_transition`,

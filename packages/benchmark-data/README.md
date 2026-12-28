@@ -10,6 +10,6 @@ org.protocol-robustness/benchmark-data
  :deps/root "packages/benchmark-data"}
 ```
 
-Load with `(clojure.java.io/resource "benchmarks/packs/prf-core/deterministic-replay-v1.edn")`.
+Load with `(clojure.java.io/resource "benchmarks/packs/prf-core/yield-partial-fill-v1.edn")`.
 Ownership: generic benchmark packs, scenarios and reference parameters are PRF's;
 application-specific economics and expected outcomes belong to the application.

@@ -62,7 +62,7 @@ Use a clean checkout without researcher-local source paths or release keys.
 
 ```sh
 # Confirm the command registry and wrapper parity first.
-clojure -M:cli/sew commands validate
+clojure -M:cli commands validate
 
 # Build both distributions, run the packaged-JAR acceptance gate once,
 # and emit unsigned integrity bundles plus hashed smoke transcripts.

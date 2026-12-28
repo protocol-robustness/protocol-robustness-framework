@@ -40,11 +40,13 @@
 
 (deftest benchmark-validation-resolves-suites-from-the-supplied-registry
   (let [unknown-suites (fn [errors]
-                         (filter #(re-find #"Unknown suite :suite/prf-replay-v1" %) errors))
-        host {:suite/prf-replay-v1 {:paths [y06] :protocol-id "yield-v1"
-                                    :title "Application suite" :kind :file-path-suite}}]
-    (testing "a suite key outside the generic registry is unknown to the default registry"
-      (is (seq (unknown-suites (validation-errors {})))))
-    (testing "the application registry resolves it"
+                         (filter #(re-find #"Unknown suite :suite/yield-partial-fill-v1" %) errors))
+        supplied {:suite/yield-partial-fill-v1 {:paths [y06] :protocol-id "yield-v1"
+                                                :title "Application suite" :kind :file-path-suite}}]
+    (testing "the generic registry resolves the generic pack suite"
+      (is (empty? (unknown-suites (validation-errors {})))))
+    (testing "a supplied registry that lacks the suite reports it as unknown"
+      (is (seq (unknown-suites (validation-errors {:suite-registry {}})))))
+    (testing "a supplied registry that defines the suite resolves it"
       (is (empty? (unknown-suites
-                   (validation-errors {:suite-registry (suites/compose-suite-registry host)})))))))
+                   (validation-errors {:suite-registry supplied})))))))

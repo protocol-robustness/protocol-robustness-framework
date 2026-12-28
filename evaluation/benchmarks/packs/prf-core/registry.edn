@@ -5,39 +5,16 @@
  :pack/description "Core PRF benchmark infrastructure pack"
  :pack/domain :domain/prf-core
  :pack/capabilities
- [{:capability/id :capability/sew-workload-determinism
-   :capability/status :demonstrated
-   :capability/benchmarks [:benchmark/prf-deterministic-replay-v1]}
-  {:capability/id :capability/evidence-reference-integrity
+ [{:capability/id :capability/evidence-reference-integrity
    :capability/status :roadmap
    :capability/benchmarks []}]
 
   :benchmarks
-  [{:benchmark/id :benchmark/prf-deterministic-replay-v1
-    :benchmark/domain :domain/evidence-integrity
-    :benchmark/file "deterministic-replay-v1.edn"
-    :benchmark/status :active
-    :benchmark/status-updated "2026-06-30"}
-
-   {:benchmark/id :benchmark/prf-evidence-integrity-v1
-     :benchmark/domain :domain/evidence-integrity
-     :benchmark/file "evidence-integrity-v1.edn"
-     :benchmark/status :deprecated
-     :deprecated-on "2026-06-30"
-     :replaced-by :benchmark/prf-deterministic-replay-v1
-     :benchmark/status-updated "2026-06-30"}
-
-   {:benchmark/id :benchmark/prf-yield-partial-fill-v1
+  [{:benchmark/id :benchmark/prf-yield-partial-fill-v1
      :benchmark/domain :domain/protocol-value-conservation
      :benchmark/file "yield-partial-fill-v1.edn"
      :benchmark/status :experimental
      :benchmark/status-updated "2026-10-10"}
-
-   {:benchmark/id :benchmark/force-authorisation-custody-v1
-     :benchmark/domain :domain/protocol-value-conservation
-     :benchmark/file "force-authorisation-custody-v1.edn"
-     :benchmark/status :experimental
-     :benchmark/status-updated "2026-07-12"}
 
    {:benchmark/id :benchmark/researcher-withdrawal-challenge-v1
     :benchmark/domain :domain/researcher-incentive

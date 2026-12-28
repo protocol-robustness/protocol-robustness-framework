@@ -28,12 +28,12 @@
 
 (deftest benchmark-index-retains-canonical-benchmark-ids
   (let [entries (:benchmarks (#'cli/load-index))
-        replay (first (filter #(= :benchmark/prf-deterministic-replay-v1
+        replay (first (filter #(= :benchmark/prf-yield-partial-fill-v1
                                   (:benchmark/id %))
                               entries))]
     (is replay)
-    (is (= "prf-core/prf-deterministic-replay-v1" (:id replay)))
-    (is (= :active (:status replay)))
+    (is (= "prf-core/prf-yield-partial-fill-v1" (:id replay)))
+    (is (= :experimental (:status replay)))
     (is (pos? (:claims replay)))))
 
 (deftest benchmark-registry-finds-the-packaged-classpath-root

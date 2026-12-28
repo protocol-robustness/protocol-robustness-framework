@@ -48,7 +48,6 @@
                             :env     "PRF_BENCHMARKS_RUNNERS_DIR"}
    :prf-core-shortfall-manifest {:default "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v1.edn"}
    :prf-core-yield-manifest     {:default "evaluation/benchmarks/packs/prf-core/yield-partial-fill-v0.edn"}
-   :prf-core-deterministic-replay-manifest {:default "evaluation/benchmarks/packs/prf-core/deterministic-replay-v1.edn"}
    :results-root         {:default "results"
                           :env     "PRF_RESULTS_ROOT"}
    :reference-validation-suite-dir {:default "evaluation/suites/reference-validation-v1"}
@@ -119,7 +118,6 @@
 (defn benchmarks-runners-dir [] (path :benchmarks-runners-dir))
 (defn prf-core-shortfall-manifest [] (path :prf-core-shortfall-manifest))
 (defn prf-core-yield-manifest [] (path :prf-core-yield-manifest))
-(defn prf-core-deterministic-replay-manifest [] (path :prf-core-deterministic-replay-manifest))
 (defn results-root [] (path :results-root))
 (defn reference-validation-suite-dir [] (path :reference-validation-suite-dir))
 (defn docs-dir [] (path :docs-dir))

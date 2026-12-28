@@ -367,8 +367,7 @@
           (println "    FAIL BENCHMARKS.edn -" parse-err))
       (let [;; Registry: [pack file] -> {:registry-id status}
             registry (into {}
-                           (for [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
-                                                "evaluation/benchmarks/packs/sew/registry.edn"]
+                           (for [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"]
                                  :let [data (read-edn-file registry-path)]
                                  :when data
                                  :let [pack (str/replace (name (:pack/id data)) "pack/" "")
@@ -549,16 +548,14 @@
         (let [claim-registry (when-not parse-err
                                (into {} (map (fn [c] [(:claim/id c) c]) (:claims claim-registry-data))))]
           (let [domain-ids (registered-domain-ids "evaluation/benchmarks/registry.edn")]
-            (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
-                                   "evaluation/benchmarks/packs/sew/registry.edn"]]
+            (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"]]
               (validate-pack-registry! suite-registry errors concept-idx claim-registry registry-path domain-ids)
               (validate-pack-capabilities! errors claim-registry registry-path)))
 
           ;; ── Duplicate active benchmark detection ───────────────────
           (println "  Checking for duplicate active benchmark structures...")
           (let [active-manifests (atom [])]
-            (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"
-                                   "evaluation/benchmarks/packs/sew/registry.edn"]]
+            (doseq [registry-path ["evaluation/benchmarks/packs/prf-core/registry.edn"]]
               (when-let [data (read-edn-file registry-path)]
                 (let [pack-dir (.getParent (io/file registry-path))]
                   (doseq [benchmark-ref (:benchmarks data)]

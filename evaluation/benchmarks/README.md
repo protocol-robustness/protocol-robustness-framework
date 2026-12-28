@@ -49,6 +49,13 @@ benchmarks that exercise those properties are:
 |---|---|---|---|
 | `sew/sew-yield-shortfall-v1` | `:benchmark/sew-yield-shortfall-v1` | `:experimental` | Yield preservation and closed-form partial-fill correctness across 15 yield-integration scenarios (AAVE-style partial liquidity, negative yield, shortfall recovery, reorg races, governance interactions). |
 
+The `sew/...` benchmark packs (and the Sew-workload benchmarks
+`prf/deterministic-replay-v1`, `prf/evidence-integrity-v1` and
+`prf/force-authorisation-custody-v1`) are owned by the Sew repository
+(`packages/sew-protocol-model/resources/benchmarks/packs/sew`) and validated
+against its own pack and suite registries; this repository validates only the
+generic `prf-core` pack.
+
 All lending/yield benchmarks are currently `:experimental` — their definitions
 and runners are implemented, but none is a formal published claim.
 

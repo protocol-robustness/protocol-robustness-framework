@@ -85,8 +85,11 @@
             [(error id :evaluator-source-stale (:path implementation))])
           (when-not (= (:policy/sha256 claim) (sha256 (:policy/canonical-edn claim)))
             [(error id :policy-hash-stale "canonical policy text does not match hash")])
-          (mapcat (fn [{:benchmark/keys [id] :keys [claims]}]
-                    (let [manifest (get manifests id)]
+          (mapcat (fn [{:benchmark/keys [id] :keys [claims] :as binding}]
+                    (let [manifest (get manifests id)
+                          ;; manifest owned by the application (`:manifest/owner
+                          ;; :application`): verified in the owning repository.
+                          external? (or external? (= :application (:manifest/owner binding)))]
                       (concat
                        (when-not (or external? manifest) [(error (:claim/id claim) :benchmark-unresolved (str id))])
                        (mapcat (fn [claim-id]
