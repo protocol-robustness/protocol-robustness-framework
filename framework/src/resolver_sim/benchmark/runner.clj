@@ -1701,6 +1701,19 @@
                  (claim-decisions claim-results)
                  (outcome-policy/research-decisions research-results)])))
 
+(defn resolve-run-adapter
+  "Single suite-registry resolution rule for `run-benchmark`: an explicit
+   `:suite/registry` option (`registry`) wins over the adapter's own registry,
+   for scenario loading and for the execution plan alike."
+  [adapter registry scenario-output-dir parallelism chunk-size]
+  (cond
+    scenario-output-dir
+    (->SewAdapter scenario-output-dir (or parallelism 1) (or chunk-size 1)
+                  (or registry (:suite-registry adapter)))
+    (and registry (record? adapter) (contains? adapter :suite-registry))
+    (assoc adapter :suite-registry registry)
+    :else adapter))
+
 (defn run-benchmark
   ([manifest-path] (run-benchmark manifest-path default-adapter {}))
   ([manifest-path adapter] (run-benchmark manifest-path adapter {}))
@@ -1715,10 +1728,7 @@
                                   benchmark/executable-artifact-root
                                   benchmark/executable-distribution
                                   benchmark/resolve-executable-distribution benchmark/raw-observation-projection]}]
-   (let [adapter (if scenario-output-dir
-                   (->SewAdapter scenario-output-dir (or parallelism 1) (or chunk-size 1)
-                                 (or registry (:suite-registry adapter)))
-                   adapter)
+   (let [adapter (resolve-run-adapter adapter registry scenario-output-dir parallelism chunk-size)
          suite-registry (or registry (:suite-registry adapter))
          manifest (load-manifest manifest-path)
          _ (when-not (:benchmark/id manifest)

@@ -38,3 +38,19 @@
   (let [registry (suites/compose-suite-registry {})]
     (is (seq registry))
     (is (not-any? #(= "sew-v1" (:protocol-id %)) (vals registry)))))
+
+(deftest option-registry-wins-over-the-adapter-registry-everywhere
+  (let [option-registry (suites/compose-suite-registry host-suite)
+        adapter-registry (suites/compose-suite-registry {})
+        own (runner/map->SewAdapter {:suite-registry adapter-registry})]
+    (testing "negative control: the adapter's own registry cannot see the host suite"
+      (is (empty? (adapter/load-scenarios own benchmark))))
+    (testing "without scenario-output-dir the option replaces the adapter registry"
+      (let [resolved (runner/resolve-run-adapter own option-registry nil 1 1)]
+        (is (= option-registry (:suite-registry resolved)))
+        (is (= 1 (count (adapter/load-scenarios resolved benchmark))))))
+    (testing "with scenario-output-dir the option also wins"
+      (is (= option-registry
+             (:suite-registry (runner/resolve-run-adapter own option-registry "out/x" 2 3)))))
+    (testing "no option: the adapter's registry is kept"
+      (is (= adapter-registry (:suite-registry (runner/resolve-run-adapter own nil nil 1 1)))))))
