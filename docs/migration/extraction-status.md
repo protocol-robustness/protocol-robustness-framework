@@ -1,7 +1,7 @@
 # Sew extraction status
 
-Branches: PRF `del-sew-scenarios-3` (from `del-sew-scenarios-2`), Sew
-`sew-deletion-green-3` (from `sew-deletion-green-2`). Candidate work; nothing is
+Branches: PRF `del-sew-scenarios-4` (from `del-sew-scenarios-3`), Sew
+`sew-deletion-green-4` (from `sew-deletion-green-3`). Candidate work; nothing is
 merged or pushed. Counts are from `git ls-tree` / `find` at the branch tips.
 
 ## Ownership totals
@@ -14,7 +14,7 @@ merged or pushed. Counts are from `git ls-tree` / `find` at the branch tips.
 | Tracked files in repository | 5052 | 4663 | n/a |
 | `framework/test` Clojure files | 758 | 749 | integration tests under `extensions/sew-integration-tests` |
 
-The unit lane runs on the plain `:test` classpath: 1210 tests (was 1336 with
+The unit lane runs on the plain `:test` classpath: 1211 tests (1210 before step 4; was 1336 with
 Sew on the classpath). The 126-test difference is the net of namespaces moved to Sew, plus 3 new threading tests
 (below). Sew integration tests: 524 (was 522: +1 moved parity test, +1 ported
 export test). Sew reference-validation: 43.
@@ -67,65 +67,90 @@ Lanes that need them fail closed when unset.
   unchanged. Regenerate against the Solidity repo when the next attestation is
   cut.
 
+## Step 4 results
+
+- Test copies deleted from PRF. Byte-identical to the Sew twin: `logging`,
+  `evidence/{phase3,staged_capture}`, `db/{telemetry,temporal}`,
+  `stochastic/oracle_fixture_exhaustion`, `scenario/{projection,theory,equilibrium}`,
+  `testing/scenario_builder`, `contract_model/{replay_validation,replay/analysis}`,
+  `benchmark/research_observation`, `state/workbench`. Same deftests, wiring-only
+  differences (explicit Sew registry/adapter, prf-data paths, Y06 to S03):
+  `benchmark/{certification_claims,certification_verification,runner}`,
+  `commands/scenario_cli_parity`. `contract_model/replay_temporal`: its one
+  extra deftest was ported to Sew first (the twin is
+  `protocols/sew/replay_temporal_test`).
+- Source copies deleted from PRF (byte-identical in Sew, no PRF caller):
+  `sew/{kernel_bridge,adversarial_search,phase_z_scenarios}`,
+  `protocols/sew/replay_extension`, `protocols_src/.../io/phase_z_persist` (and the
+  `:phase-z-persist` alias). `ns-defs.edn` entries for them dropped by hand (a full
+  `check:defs --generate` also rewrites unrelated drift, so it was not run).
+- `core-loads-without-sew-related-claims` now runs in the unit lane (1211 tests).
+- S19: the EDN copy in Sew is the old definition (replays `fail`); fixed definition is
+  `baseline/s19` (Sew PR #27). Recorded in Sew `resources/scenarios/MIGRATION.md`;
+  `scenario_resources_test` checks layout only.
+- Missing suites: `:suite/prf-replay-v1` and `:suite/force-authorisation-custody-v1`
+  are both sew-v1 suites (DR-* and DR-FA-* scenarios) and are already defined by Sew's
+  registry (`resolver-sim.protocols.sew.suites/registry`). With that registry
+  `commands.benchmark/validate` reports 0 errors (checked from the PRF root with the
+  Sew classpath); with the generic registry it reports 3 (the pre-existing
+  deterministic-replay, evidence-integrity and force-authorisation manifests). Not moved,
+  see remaining item 1.
+
 ## Remaining work
 
-PRF still carries Sew coupling that this step did not remove:
-
-1. `deps.edn` alias `:cli/sew` (pins Sew model, runner and runtime) is kept
-   because `scripts/review/backstop.sh` (`bb backstop`) and
-   `framework/src/resolver_sim/commands/{verify_run,assure_package}.clj` usage
-   strings use it. Remove after backstop is redesigned to use a host alias.
-2. Source in `framework/src` that names Sew: `sew/kernel_bridge.clj`,
-   `protocols/sew/replay_extension.clj`,
-   `definitions/solidity_shadow_registry.clj` (Sew copy exists in
-   `sew-analysis`), `financial/taxonomies.clj`, `execution/child.clj`,
-   `validation/scenario_registry.clj`, `commands/{witness_build,scenario_extraction}.clj`,
-   `time/invariants.clj`, `contract_model/replay.clj`, `replay/flags.clj`,
-   `evidence/artifact.clj`, plus docstring-only mentions in `assurance/*`.
-   Most are lazy `requiring-resolve` with a nil fallback or docstrings; they
-   need an audit, not a blanket delete.
-3. `protocols_src/` (9 files, including `protocols_src/test/.../sew/prf_snapshot_fixtures.clj`).
-4. Sew-requiring PRF test copies that no PRF lane runs any more but that still
-   exist (Sew has a matching file; deftest names match unless noted):
-   `generators/*`, `properties/invariants_test`, `logging_test`,
-   `db/{telemetry,telemetry_integration,temporal}_test`, `benchmark/{runner,certification_*,research_observation,game_theory_validation}_test`,
-   `contract_model/{replay_validation,replay_temporal,replay/analysis}_test`
-   (`replay_temporal_test` has one deftest not in Sew:
-   `temporal-rule-metadata-propagates-to-trace-artifact`),
-   `commands/protocol_commands_test` (4 deftests not in Sew:
-   forensic-adapter..., forensic-argv..., retained-execution-check...,
-   scenario-comparison-json...), `scenario/{equilibrium,projection,theory}_test`,
-   `state/workbench_test`, `stochastic/*`, `evidence/{phase3,staged_capture}_test`,
-   `protocols/protocol_adapter_test`, `testing/scenario_builder.clj`,
-   `related_claims_test` (one generic deftest, `core-loads-without-sew-related-claims`,
-   is not in Sew and does not need Sew). `scripts/test.sh generators` still
-   runs three of these with a host alias. Delete after porting the unmatched
-   deftests.
-5. `evaluation/benchmarks/packs/sew/` (5 manifests) and Sew entries in
-   `BENCHMARKS.edn`, `public-headline-claims.edn` (PHC-0004..0008 bind
-   `claims.clj` by hash), `evaluation/scenarios/catalog.edn`,
-   `evaluation/conformance/*`, `config/architecture/{protocol-boundaries,content-authority}.edn`,
-   `framework/resources/prf/commands/registry.edn`.
-6. `:suite/prf-replay-v1` and `:suite/force-authorisation-custody-v1` are
-   referenced by PRF pack manifests but are not in the generic registry, so
-   `commands.benchmark/validate` reports 17 errors and `validate-jar` 3
-   (identical to the baseline at `d93c656f`).
-7. Prebuilt-artifact references to `prf-runner-sew-*.jar`:
-   `.github/workflows/conformance.yml`, `scripts/{hash-parity-test,verify-ef-review-packet,sign-forensic-runner,conformance/conformance}.sh`,
-   `scripts/prf-runner/{run-prf.sh,artifact-lock.json}`,
-   `scripts/sign-forensic-runner.clj`, `framework/src/resolver_sim/{minimal_runner,forensic/evidence_pack,commands/run_benchmark}.clj`
-   strings. The Sew jar must now be built from the Sew repository.
-8. `proto/simulation.proto` package `sew.simulation` (checked by
-   `test.sh contracts`), `examples/researcher-incentive/eas-08/rcc/*.sh`,
-   `examples/use-cases/ecommerce/definitions/*.edn`, `tooling/dev/*` (REPL
-   guide, `pro_rata.clj`, `scenarios.clj`, `explorer_seed.clj`) which resolve
-   Sew namespaces lazily.
-9. Documentation under `docs/` still describes `:with-sew` and `bb build:sew`
-   in many places (architecture, testing, research, cli docs); not rewritten in
-   this step.
-10. `scripts/parallel_test_runner.clj` still lists Sew-owned namespaces in its
-    audited manifest (they are skipped when absent).
-11. S99 is held in PRF pending restricted review; see
+1. The three `prf-core` manifests that name Sew suites (`deterministic-replay-v1`,
+   `evidence-integrity-v1`, `force-authorisation-custody-v1`) are Sew workloads but
+   are bound by BENCHMARKS.edn, the prf-core registry, `public-headline-claims.edn`
+   (PHC-0004..0008, hash-pinned via `claims.clj`), `data/claims/force_authorisation_claims.edn`,
+   the benchmark-data package and trust-boundary fixtures. Moving them changes those
+   hashes. Owner decision: move to Sew (and regenerate pinned hashes) or keep in PRF
+   and validate against the application registry. Until then PRF-alone validate has 3
+   errors.
+2. `evaluation/benchmarks/packs/sew/` (4 manifests byte-identical to Sew's
+   `packages/sew-protocol-model/resources/benchmarks/packs/sew`; PRF `registry.edn` is a
+   subset of Sew's) is still read by `scripts/benchmarks_validate.clj`, referenced by
+   `content-authority.edn`, and the benchmark ids appear in `public-headline-claims.edn`
+   and `examples/use-cases/ecommerce`. Owner decision, same reason as item 1.
+3. `deps.edn` alias `:cli/sew` stays: `scripts/review/backstop.sh` (`bb backstop`) and
+   the `verify_run`/`assure_package` usage strings use it. Needs a backstop redesign
+   around a host alias.
+4. `.github/workflows/conformance.yml` still builds `uberjar :variant sew` (removed) and
+   checks `prf-runner-sew-0.1.0-uber.jar` against `scripts/prf-runner/artifact-lock.json`;
+   other scripts and `framework/src` strings name the Sew jar. The lock pins a content
+   root, so this needs an owner decision on where the pinned runner is built.
+5. `protocols_src/` (8 files left). `db/telemetry_seed`, `io/trace_store`,
+   `sim/adversarial/reorg_check` are byte-identical to Sew twins;
+   `io/scenario_fixture_sync` differs; `protocols/adjudication_transition`,
+   `adjudicator_identity` and their test have no Sew twin. The root is wired into
+   `deps.edn` aliases, `bb.edn` check:load/check:defs expectations,
+   `content-authority.edn` and `protocol-boundaries.edn`; `reorg_check` is required by
+   `definitions/solidity_shadow_registry`. Removal is a boundary change, not a copy delete.
+6. `definitions/solidity_shadow_registry` (identical in `sew-analysis`) is used by the
+   `bb` shadow-coverage tasks and its test; kept with its test.
+7. Source that names Sew, classified: generic mention only (docstrings): `financial/taxonomies`,
+   `assurance/*`, `evidence/artifact`. Lazy `requiring-resolve` with a sew-v1 branch
+   (behaviour, needs an owner decision on a registry hook): `execution/child`,
+   `validation/scenario_registry`, `commands/witness_build`, `commands/scenario_extraction`,
+   `time/invariants`, `contract_model/replay` (legacy `sew-dispatch-action` bridge).
+   Headline claims PHC-0004..0008 wording is hash-bound and unchanged.
+8. PRF test copies left in place on purpose: `generators/*` and `properties/invariants_test`
+   (lane `test.sh generators` with a host alias), `db/telemetry_integration_test`
+   (`bb test:integration`), `benchmark/game_theory_validation_test` (`bb test:strategic-contract`),
+   `protocols/protocol_adapter_test` and `stochastic/calibration_test` (Sew twin asserts
+   different behaviour, not a copy), `commands/protocol_commands_test` (4 deftests absent
+   from Sew; `forensic-adapter...` uses a stale `test/forensic_python` path,
+   `retained-execution-check...` fails standalone with "Forensic graph artifact roots must
+   be sorted, unique", `scenario-comparison-json...` needs the Sew runner: fix before
+   porting), `scenario/spe_fork_event_id_test`, `scenario/yield_expectations_test` (lane),
+   `contract_model/replay_fork_checkpoints_test` (twins differ), and PRF test fixtures
+   (`properties/harness`, `support/ed25519`, `evidence/{accounting_reconciliation,deployment_bound,investigation_dispatcher}`,
+   `allocation/proof_admission`). `stochastic/{detection,economics,evidence_costs_prorata,liveness_failures,oracle_fixture,params,reproducibility}_test`
+   have no Sew twin and no lane.
+9. `scripts/test.sh contracts` greps `proto/simulation.proto`, which has not existed in
+   either repository for a long time (the earlier note listing it as present was stale).
+10. Documentation under `docs/` still describes `:with-sew` and `bb build:sew`.
+11. `scripts/parallel_test_runner.clj` still lists Sew-owned namespaces (skipped when absent).
+12. S99 is held in PRF pending restricted review; see
     `docs/migration/s99-restricted-review.md`.
 
 ## Pre-existing failures observed (unchanged from baseline)
