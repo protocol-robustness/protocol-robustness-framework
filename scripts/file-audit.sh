@@ -77,7 +77,7 @@ if find "${ROOTS[@]}" -type f \
      \( -name '*.clj' -o -name '*.cljc' \) \
      -print 2>/dev/null |
    sort |
-   clojure -M:test:with-sew "$checker"
+   clojure -M:test${PRF_APPLICATION_ALIAS:+:$PRF_APPLICATION_ALIAS} "$checker"
 then
   echo "OK"
 else

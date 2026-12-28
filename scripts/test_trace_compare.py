@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import json
 import subprocess
 import tempfile
@@ -94,7 +95,7 @@ class TraceCompareTests(unittest.TestCase):
             out = root / "comparison" / "baseline.json"
 
             def fake_cli(argv, *, cwd, check, capture_output, text):
-                self.assertIn("-M:with-sew:test", argv)
+                self.assertIn("-M:test" + (":" + os.environ["PRF_APPLICATION_ALIAS"] if os.environ.get("PRF_APPLICATION_ALIAS") else ""), argv)
                 self.assertIn("resolver-sim.cli.main", argv)
                 self.assertIn("run-scenario", argv)
                 run_root = Path(argv[argv.index("--run-root") + 1])

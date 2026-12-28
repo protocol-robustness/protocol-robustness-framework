@@ -11,6 +11,7 @@ Usage:
 
 from __future__ import annotations
 
+import os
 import base64
 import hashlib
 import json
@@ -401,7 +402,7 @@ def _native_or_fallback(bundle_hash: str, sig: str,
             f"(println (s/verify-signature \"{bundle_hash}\" \"{sig}\" "
             f"\"{pk_path}\"))")
         r = subprocess.run(
-            ["clojure", "-M:with-sew", "-e", clj_code],
+            ["clojure", "-M" + (":" + os.environ["PRF_APPLICATION_ALIAS"] if os.environ.get("PRF_APPLICATION_ALIAS") else ""), "-e", clj_code],
             capture_output=True, text=True, timeout=60)
         stdout_clean = r.stdout.strip()
         if stdout_clean == "true":

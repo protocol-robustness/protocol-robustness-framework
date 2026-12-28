@@ -44,10 +44,11 @@
    under the four-process validation pool."
   600)
 
-(def ^:const classpath-alias
+(def classpath-alias
   "Alias used to launch each notebook subprocess. Must include every path a
-   notebook requires (see deps.edn); matches the way the server is run."
-  "-M:notebooks:with-sew")
+   notebook requires (see deps.edn); matches the way the server is run. A host
+   that needs an application runtime supplies its alias via PRF_APPLICATION_ALIAS."
+  (str "-M:notebooks" (some->> (System/getenv "PRF_APPLICATION_ALIAS") (str ":"))))
 
 (defn read-ns-form [^java.io.File f]
   (with-open [rdr (io/reader f)]
