@@ -48,7 +48,24 @@
   "Alias used to launch each notebook subprocess. Must include every path a
    notebook requires (see deps.edn); matches the way the server is run. A host
    that needs an application runtime supplies its alias via PRF_APPLICATION_ALIAS."
-  (str "-M:notebooks" (some->> (System/getenv "PRF_APPLICATION_ALIAS") (str ":"))))
+  (str "-M:notebooks:with-concepts"
+       (some->> (System/getenv "PRF_APPLICATION_ALIAS") (str ":"))))
+
+(def ^:private delegations-resource "data/notebook-delegations.edn")
+
+(defn delegations
+  "Notebook paths PRF does not load itself because they need an application
+   runtime, as {path delegation}. Empty when the host supplies an application
+   alias (PRF_APPLICATION_ALIAS): the host then owns the runtime and every
+   registry notebook is loaded."
+  []
+  (if (System/getenv "PRF_APPLICATION_ALIAS")
+    {}
+    (when-let [r (io/resource delegations-resource)]
+      (let [d (edn/read-string (slurp r))]
+        (when-not (= "prf.notebook-delegations.v1" (:schema d))
+          (throw (ex-info "unsupported notebook delegation schema" {:schema (:schema d)})))
+        (into (sorted-map) (map (juxt :path identity)) (:delegations d))))))
 
 (defn read-ns-form [^java.io.File f]
   (with-open [rdr (io/reader f)]
@@ -73,12 +90,21 @@
                            paths))
       (throw (ex-info "invalid notebook source registry" {})))
     (->> paths
+         (remove (set (keys (delegations))))
          (map #(.toFile (.resolve ^java.nio.file.Path package-root ^String %)))
          (filter #(.isFile %))
          sort)))
 
-(defn- expected-notebook-files []
+(defn- registry-notebook-files []
   (set (map :path (:notebooks (edn/read-string (slurp expected-files-path))))))
+
+(defn stale-delegations
+  "Delegated paths absent from the pinned notebook registry."
+  []
+  (vec (sort (set/difference (set (keys (delegations))) (registry-notebook-files)))))
+
+(defn- expected-notebook-files []
+  (set/difference (registry-notebook-files) (set (keys (delegations)))))
 
 (defn notebook-inventory-differences [files]
   (let [expected (expected-notebook-files)
@@ -117,6 +143,7 @@
         failures (count (filter #(contains? #{"failed" "timed-out"} (:status %)) rows))
         report {:schema "prf.notebook-validation-report.v1"
                 :status (if (and (zero? failures)
+                                 (empty? (stale-delegations))
                                  (empty? (:missing inventory))
                                  (empty? (:unexpected inventory)))
                           "running" "failed")
@@ -128,6 +155,8 @@
                 :perNotebookTimeoutSeconds per-notebook-timeout-seconds
                 :missing (:missing inventory)
                 :unexpected (:unexpected inventory)
+                :delegated (mapv #(select-keys % [:path :owner]) (vals (delegations)))
+                :staleDelegations (stale-delegations)
                 :passed (count (filter #(= "passed" (:status %)) rows))
                 :failed failures
                 :namespaces rows}]
@@ -271,9 +300,11 @@
         load-results (run-notebook-loads! entries results start inventory)
         rows @results
         failed (+ (count (filter #(not (:ok? %)) rows))
+                  (count (stale-delegations))
                   (count (:missing inventory))
                   (count (:unexpected inventory)))
-        total (+ (count entries) (count (:missing inventory)) (count (:unexpected inventory)))
+        total (+ (count entries) (count (stale-delegations))
+                 (count (:missing inventory)) (count (:unexpected inventory)))
         passed (- total failed)
         report (persist-progress! entries rows start inventory)
         final-report (spit (report-file)
@@ -285,6 +316,11 @@
     (println (str "  Passed: " passed "/" total))
     (when (pos? failed)
       (println (str "  Failed/timeouts or inventory errors: " failed)))
+    (when (seq (delegations))
+      (println (str "  Delegated to application owners (not loaded here): " (count (delegations))))
+      (doseq [[path {:keys [owner]}] (delegations)] (println (str "    " path " -> " (name owner)))))
+    (when (seq (stale-delegations))
+      (println "  Stale delegations (not in registry):" (pr-str (stale-delegations))))
     (println (str "  Report: " (.getPath (report-file))))
     (println)
     (reset! finished? true)

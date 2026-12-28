@@ -1,0 +1,34 @@
+;; Notebook sources are owned by prf-notebooks (pinned in deps.edn) and run by
+;; `bb test:notebooks` (resolver-sim.notebook-support.host-load-check).
+;;
+;; A notebook listed here requires an application runtime that PRF does not
+;; ship (Sew protocol namespaces or Sew-owned runner sources). The standalone
+;; PRF lane does not load it; it is reported as :delegated and the owning
+;; application validates it against the same pinned notebook source (Sew:
+;; extensions/sew-integration-tests, resolver-sim.notebooks.sew-owned-load-test).
+;; When PRF_APPLICATION_ALIAS is set the host supplies the runtime and nothing
+;; is delegated: every registry notebook is loaded.
+;;
+;; Every :path must exist in the pinned notebook registry; a stale entry fails
+;; the lane. Entries are not exclusions: removing a delegation without an owner
+;; validating the notebook is a coverage loss.
+{:schema "prf.notebook-delegations.v1"
+ :delegations
+ [{:path "notebooks/appeal_analysis.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew.economics, ...research-models.escalation-economics"}
+  {:path "notebooks/dispute_resolution.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew.{invariants,invariant-runner,invariant-scenarios,state-machine,types}"}
+  {:path "notebooks/ef_demo_dispute_refund.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew.types, resolver-sim.io.scenarios"}
+  {:path "notebooks/ef_demo_pro_rata_allocation.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew.{types,economics}"}
+  {:path "notebooks/not_governance.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew, ...sew.economics"}
+  {:path "notebooks/pro_rata_allocation_result.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew.{economics,types,evidence.slashing}"}
+  {:path "notebooks/security_validation.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew.invariant-scenarios"}
+  {:path "notebooks/workbench_v2.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew, ...sew.{accounting,types,projection}"}
+  {:path "notebooks/report.clj" :owner :sew
+   :requires "resolver-sim.io.scenario-fixture-sync (Sew sew-runner)"}]}
