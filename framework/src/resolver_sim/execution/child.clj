@@ -19,13 +19,36 @@
   (spit file (ppedn/ppr-str value))
   file)
 
+(defn post-replay-check
+  "Run the host-supplied post-replay check for `protocol` against `world`.
+   `checks` is the host's map of protocol id to a function of the world. Returns
+   nil when there is no world or no check for a protocol that does not require
+   one; throws ex-info naming `:post-replay-checks` when `sew-v1` produced a
+   world and the host supplied no check for it."
+  [checks protocol world]
+  (let [check-fn (get checks protocol)]
+    (when (and (= "sew-v1" protocol) world (nil? check-fn))
+      (throw (ex-info "Child execution of sew-v1 requires a host-supplied :post-replay-checks entry for the key \"sew-v1\""
+                      {:missing-option :post-replay-checks
+                       :protocol protocol})))
+    (when (and check-fn world)
+      (check-fn world))))
+
 (defn execute!
   "Execute one planned child beneath `:execution/root`.
 
    Required keys are `:run/root`, `:execution/root`, `:execution/id`,
    `:input/source`, and `:scenario`. The returned references are root-relative
-   to the owning run. This function never writes a lifecycle marker, registry,
-   manifest, or completion record."
+   to the owning run.
+
+   Optional `:post-replay-checks` is a map of protocol id to a function of the
+   final world returning the invariant results to record in the summary. It is
+   host-supplied; nothing is resolved lazily. A `sew-v1` replay that produced a
+   world requires an entry for the key \"sew-v1\" and throws ex-info naming
+   `:post-replay-checks` when it is absent.
+
+   This function never writes a lifecycle marker, registry, manifest, or
+   completion record."
   [request]
   (let [run-root (:run/root request)
         execution-root-value (:execution/root request)
@@ -71,11 +94,9 @@
           result (binding [chain/*allow-dirty* (or (:allow-dirty? request) chain/*allow-dirty* false)
                            evidence-config/*artifact-dir* (.getPath artifact-dir)]
                    (run-replay))
-          post-check (when (and (= "sew-v1" protocol) (:world result))
-                       (binding [chain/*allow-dirty* (or (:allow-dirty? request) chain/*allow-dirty* false)
-                                 evidence-config/*artifact-dir* (.getPath artifact-dir)]
-                         (:results ((requiring-resolve 'resolver-sim.protocols.sew.invariants/check-all)
-                                    (:world result)))))
+          post-check (binding [chain/*allow-dirty* (or (:allow-dirty? request) chain/*allow-dirty* false)
+                               evidence-config/*artifact-dir* (.getPath artifact-dir)]
+                       (post-replay-check (:post-replay-checks request) protocol (:world result)))
           summary {:execution/id execution-id
                    :scenario/id (or (:scenario/id scenario) (:scenario-id scenario) (:id scenario))
                    :protocol protocol

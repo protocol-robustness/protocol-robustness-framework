@@ -29,3 +29,22 @@
       (finally
         (doseq [file (reverse (file-seq root))]
           (.delete file))))))
+
+(deftest sew-v1-requires-host-supplied-post-replay-check
+  (let [e (try (child/post-replay-check nil "sew-v1" {:w 1}) nil
+               (catch clojure.lang.ExceptionInfo e e))]
+    (is (some? e) "negative control: missing host function throws")
+    (is (= :post-replay-checks (:missing-option (ex-data e))))
+    (is (thrown? clojure.lang.ExceptionInfo
+                 (child/post-replay-check {"other" identity} "sew-v1" {:w 1})))))
+
+(deftest sew-v1-uses-host-supplied-post-replay-check
+  (let [seen (atom nil)
+        checks {"sew-v1" (fn [world] (reset! seen world) {:inv {:holds? true}})}]
+    (is (= {:inv {:holds? true}} (child/post-replay-check checks "sew-v1" {:w 1})))
+    (is (= {:w 1} @seen))
+    (is (nil? (child/post-replay-check checks "sew-v1" nil)) "no world, no check")))
+
+(deftest generic-protocols-need-no-post-replay-check
+  (is (nil? (child/post-replay-check nil "yield-v1" {:w 1})))
+  (is (nil? (child/post-replay-check {} "dummy" {:w 1}))))

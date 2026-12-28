@@ -338,6 +338,8 @@ run_unit() {
     resolver-sim.sim.multi-epoch-test \
     resolver-sim.benchmark.runner-suite-registry-test \
     resolver-sim.suite.explicit-registry-threading-test \
+    resolver-sim.execution.child-test \
+    resolver-sim.time.model-test \
     resolver-sim.sim.multi-epoch-kernel-validation-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
