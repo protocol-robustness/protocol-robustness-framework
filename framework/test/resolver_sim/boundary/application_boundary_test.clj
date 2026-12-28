@@ -12,6 +12,7 @@
    Configuration 2 (PRF with Sew) lives in Sew's integration tests."
   (:require [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
+            [resolver-sim.cli.dispatch :as dispatch]
             [resolver-sim.commands.benchmark :as benchmark]
             [resolver-sim.commands.scenario-extraction :as extraction]
             [resolver-sim.commands.witness-build :as witness-build]
@@ -109,3 +110,20 @@
     (testing "an adapter map for the wrong protocol is reported as missing"
       (is (= :evidence-adapters
              (:missing-option (thrown-ex-data #(witness-build/load-adapter "sew-v1" {"other" {:x 1}}))))))))
+
+(deftest sew-gated-cli-commands-report-the-missing-capability
+  (is (nil? (io/resource "resolver_sim/protocols/sew.clj")))
+  (testing "the capability is named by the helper"
+    (is (= "sew-v1" (:capability (dispatch/missing-capability :benchmark-validate))))
+    (is (nil? (dispatch/missing-capability :backstop))))
+  (testing "the CLI says which capability is missing instead of 'Unknown command'"
+    (let [out (java.io.StringWriter.)
+          code (binding [*out* out] (dispatch/run ["benchmark" "validate"]))]
+      (is (= 2 code))
+      (is (re-find #"requires the application capability \"sew-v1\"" (str out)))
+      (is (not (re-find #"Unknown command" (str out))))))
+  (testing "a genuinely unknown command is still reported as unknown"
+    (let [out (java.io.StringWriter.)
+          code (binding [*out* out] (dispatch/run ["no-such-command"]))]
+      (is (= 2 code))
+      (is (re-find #"Unknown command" (str out))))))

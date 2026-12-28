@@ -262,6 +262,8 @@
                                      :benchmark/run-id (:benchmark/run-id options)
                                      :benchmark/sensitivity-root (:benchmark/sensitivity-root options)
                                      :benchmark/run-id-recorder (:benchmark/run-id-recorder options)
+                                     :suite/registry (:suite/registry options)
+                                     :benchmark/claim-evaluators (:benchmark/claim-evaluators options)
                                      :benchmark/executable-artifact-root
                                      (executable-distribution/current-runtime-artifact-root)
                                      :benchmark/resolve-executable-distribution

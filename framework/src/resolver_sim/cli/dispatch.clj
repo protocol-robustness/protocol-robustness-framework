@@ -203,6 +203,28 @@
       "sew" (and (sew-capable?) (not (contains? sew-unavailable-command-ids cmd-id)))
       (or (not (sew-command-ids cmd-id)) (sew-capable?)))))
 
+(defn missing-capability
+  "When `cmd-id` is hidden only because the protocol application it needs is not
+   on the classpath, return {:capability \"sew-v1\" :requires <resource>}; else nil."
+  [cmd-id]
+  (when (and (contains? sew-command-ids cmd-id)
+             (not (sew-capable?))
+             (not= "prf-runnable" (packaged-variant)))
+    {:capability "sew-v1" :requires "resolver_sim/protocols/sew.clj"}))
+
+(defn- print-unavailable
+  "Explain why a registered command cannot run here; returns the exit code."
+  [cmd-id cmd-path]
+  (if-let [{:keys [capability requires]} (missing-capability cmd-id)]
+    (do (println (str "Command unavailable: " (if (string? cmd-path) cmd-path (str/join " " cmd-path))
+                      " requires the application capability \"" capability
+                      "\" (" requires "), which is not on the classpath."))
+        (println "Run it from a distribution or classpath that includes the application, passing its host options to cli.dispatch/run.")
+        2)
+    (do (println "Unknown command:" (if (string? cmd-path) cmd-path (str/join " " cmd-path)))
+        (println "Run 'java -jar prf.jar help' for available commands.")
+        2)))
+
 (defn- handler-for [cmd-id]
   (when (command-available? cmd-id)
     (if-let [symbol (get handler-symbols cmd-id)]
@@ -503,9 +525,7 @@
                                     #{})
                cmd-args (normalize-raw-path-args (second raw-command) extra-path-options)]
            (run-command handler-var {} (first raw-command) cmd-args cmd-args host-opts))
-         (do (println "Unknown command:" (first raw-command))
-             (println "Run 'java -jar prf.jar help' for available commands.")
-             2))
+         (print-unavailable raw-cmd-id (first raw-command)))
 
        :else
        (let [[cmd-path raw-args _] raw-command
@@ -530,6 +550,4 @@
                (do (binding [*out* *err*] (println option-error)) 2)
                (if-let [handler-var (handler-for raw-cmd-id)]
                  (run-command handler-var options cmd-path arguments raw-args host-opts)
-                 (do (println "Unknown command:" cmd-path)
-                     (println "Run 'java -jar prf.jar help' for available commands.")
-                     2))))))))))
+                 (print-unavailable raw-cmd-id cmd-path))))))))))

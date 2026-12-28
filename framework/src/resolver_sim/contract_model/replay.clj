@@ -53,7 +53,7 @@
    rather than failing later on a nil adapter."
   []
   (or (preg/get-protocol "sew-v1")
-      (throw (ex-info "Protocol capability \"sew-v1\" is unavailable: no application on the classpath registered it. Supply the adapter explicitly, or add the application that provides it."
+      (throw (ex-info "Protocol capability \"sew-v1\" is unavailable: no application on the classpath registered it. These bridges take no adapter argument: add the application that provides the adapter to the classpath so it registers itself (protocols.registry/register-extension!), or call replay-with-protocol with the adapter directly."
                       {:missing-capability "sew-v1"
                        :known-protocols (vec (sort (preg/known-protocol-ids)))}))))
 

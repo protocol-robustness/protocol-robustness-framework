@@ -37,6 +37,10 @@
 (defn execute!
   "Execute one planned child beneath `:execution/root`.
 
+   Note: this has no production caller inside PRF (it is exercised by tests and
+   kept as the child-execution entry point for runner transports and hosts);
+   it is intentionally retained, not dead code to delete.
+
    Required keys are `:run/root`, `:execution/root`, `:execution/id`,
    `:input/source`, and `:scenario`. The returned references are root-relative
    to the owning run.

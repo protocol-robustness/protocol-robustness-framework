@@ -45,7 +45,7 @@
 ;; ───────────────────────────────────────────────────────────────────────
 
 (defn- validate-global-registry
-  [suite-registry errors registry-data]
+  [suite-registry evaluators errors registry-data]
   (when (nil? (:registry/spec registry-data))
     (swap! errors conj "Global registry missing :registry/spec"))
   (when (nil? (:domains registry-data))
@@ -67,7 +67,7 @@
           (let [pf (io/file "evaluation/benchmarks" reg-path)]
             (if-not (.exists pf)
               (swap! errors conj (str "Pack " (or pid "<unnamed>") " registry not found: " reg-path))
-              (validate-pack-registry suite-registry errors pf domain-ids pid))))))))
+              (validate-pack-registry suite-registry evaluators errors pf domain-ids pid))))))))
 
 ;; ───────────────────────────────────────────────────────────────────────
 ;; Pack registry validation
@@ -84,7 +84,7 @@
     (when filename (str (paths/benchmarks-scoring-dir) "/" filename))))
 
 (defn- validate-pack-registry
-  [suite-registry errors pack-file domain-ids _pack-id]
+  [suite-registry evaluators errors pack-file domain-ids _pack-id]
   (let [data (read-edn pack-file)]
     (if (nil? data)
       (swap! errors conj (str "Pack registry unreadable: " pack-file))
@@ -117,7 +117,7 @@
                 (if-not (file-exists? manifest-path)
                   (swap! errors conj (str "Benchmark file not found: " manifest-path " for " bid))
                   (when-let [manifest (read-edn manifest-path)]
-                    (validate-manifest suite-registry errors manifest manifest-path bid status)))))))))))
+                    (validate-manifest suite-registry evaluators errors manifest manifest-path bid status)))))))))))
 
 ;; ───────────────────────────────────────────────────────────────────────
 ;; Concept validation
@@ -232,7 +232,7 @@
       nil)))
 
 (defn- validate-manifest
-  [suite-registry errors manifest manifest-path bid status-from-registry]
+  [suite-registry evaluators errors manifest manifest-path bid status-from-registry]
   (let [suite-key (:benchmark/scenario-suite manifest)
         scoring-id (:benchmark/scoring-rule manifest)
         manifest-status (:benchmark/status manifest)]
@@ -337,7 +337,7 @@
       ;; Active lifecycle via coverage
         (when (= :active status-from-registry)
           (let [known-ids (set (keys claim-reg))]
-            (doseq [violation (coverage/active-benchmark-errors manifest known-ids)]
+            (doseq [violation (coverage/active-benchmark-errors manifest known-ids {:evaluators evaluators})]
               (swap! errors conj (str "Active benchmark lifecycle violation " violation " in " manifest-path)))))))))
 
 ;; ───────────────────────────────────────────────────────────────────────
@@ -345,7 +345,7 @@
 ;; ───────────────────────────────────────────────────────────────────────
 
 (defn- validate-pack-capabilities
-  [errors]
+  [evaluators errors]
   (doseq [reg-path (pack-registry-paths)]
     (when-let [pack (read-edn reg-path)]
       (let [pack-dir (.getParent (io/file reg-path))
@@ -357,7 +357,7 @@
                                   (:benchmarks pack))
             claim-reg (claim-registry-map)
             known-ids (if claim-reg (set (keys claim-reg)) #{})]
-        (doseq [error-id (coverage/pack-capability-errors pack manifests-by-id known-ids)]
+        (doseq [error-id (coverage/pack-capability-errors pack manifests-by-id known-ids {:evaluators evaluators})]
           (swap! errors conj (str "Pack capability violation " error-id " in " reg-path)))))))
 
 ;; ───────────────────────────────────────────────────────────────────────
@@ -419,11 +419,16 @@
 
 (defn validate
   "Validate benchmark pack definitions and referenced resources. Suite
-   references resolve against the explicit `:suite-registry` map in `opts`
-   (an application-composed registry); absent, the generic registry is used."
+   references resolve against the explicit `:suite-registry` map and active
+   benchmark claims against the explicit `:evaluators` map, taken from `opts`
+   or, on the CLI, from the host wiring `:host/opts` (see cli.dispatch/run);
+   absent, the generic registry and PRF built-in evaluators are used."
   [opts]
   (println "Validating benchmarks...")
-  (let [suite-registry (or (:suite-registry opts) (suites/compose-suite-registry {}))
+  (let [host (:host/opts opts)
+        suite-registry (or (:suite-registry opts) (:suite-registry host)
+                           (suites/compose-suite-registry {}))
+        evaluators (or (:evaluators opts) (:evaluators host))
         errors (atom [])
         registry-file hash-ref/benchmark-registry-bare-path]
     (if-not (file-exists? registry-file)
@@ -431,7 +436,7 @@
       (if-let [registry-data (read-edn registry-file)]
         (do
           (println "  Registry structure...")
-          (validate-global-registry suite-registry errors registry-data)
+          (validate-global-registry suite-registry evaluators errors registry-data)
           (println "  Concept files...")
           (validate-concepts errors)
           (println "  Scoring definitions...")
@@ -439,7 +444,7 @@
           (println "  Claim registry...")
           (validate-claim-registry errors)
           (println "  Pack capabilities...")
-          (validate-pack-capabilities errors)
+          (validate-pack-capabilities evaluators errors)
           (println "  Duplicate detection...")
           (validate-duplicates errors)
           (println "  Bare filesystem path detection...")

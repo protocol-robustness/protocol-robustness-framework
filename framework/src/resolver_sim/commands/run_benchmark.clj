@@ -677,7 +677,8 @@
                                      parallelism chunk-size claimant-parallelism claimant-parallel-threshold
                                      budget quiescence-timeout-seconds creation/provenance
                                      benchmark/coordinator benchmark/run-id benchmark/sensitivity-root
-                                     benchmark/run-id-recorder]}]
+                                     benchmark/run-id-recorder suite/registry
+                                     benchmark/claim-evaluators]}]
   (let [benchmark-runner (requiring-resolve 'resolver-sim.benchmark.cli/run-and-report)
         write-evidence (requiring-resolve 'resolver-sim.benchmark.runner/write-evidence)
         benchmark-artifact-dir (some-> output io/file .getParent)
@@ -698,6 +699,8 @@
                                                  :benchmark/run-id run-id
                                                  :benchmark/sensitivity-root sensitivity-root
                                                  :benchmark/run-id-recorder run-id-recorder
+                                                 :suite/registry registry
+                                                 :benchmark/claim-evaluators claim-evaluators
                                                  :creation/provenance provenance}))]
     (when-let [evidence (:evidence result)]
       (write-evidence evidence output))
@@ -1151,6 +1154,8 @@
                                                                      :benchmark/coordinator (:benchmark/coordinator overrides)
                                                                      :benchmark/run-id coordinator-run-id
                                                                      :benchmark/sensitivity-root (:benchmark/sensitivity-root overrides)
+                                                                     :suite/registry (:suite/registry overrides)
+                                                                     :benchmark/claim-evaluators (:benchmark/claim-evaluators overrides)
                                                                      :benchmark/run-id-recorder
                                                                      (fn [coordinator-run-id fixed-set]
                                                                        (lifecycle/record-coordinator-binding!
@@ -1350,7 +1355,8 @@
            manifest-research-definitions manifest-authority-policies
            manifest-requirement-mappings manifest-application-binding
            manifest-application-input] :as opts}]
-  (let [benchmark-id (or (first (:cmd/args opts))
+  (let [host-opts (:host/opts opts)
+        benchmark-id (or (first (:cmd/args opts))
                          (:benchmark-id opts)
                          (:benchmark opts))
         _ (when (and resume-run-root (not run-root))
@@ -1497,6 +1503,10 @@
                          :execution/budget effective-execution-budget
                          :execution/quiescence-timeout-seconds (hardening/quiescence-timeout-seconds
                                                                 quiescence-timeout-seconds)
+                         ;; Host wiring carried from `:host/opts` (see cli.dispatch/run).
+                         :suite/registry (:suite-registry host-opts)
+                         :benchmark/claim-evaluators (:evaluators host-opts)
+                         :evidence-adapters (:evidence-adapters host-opts)
                          :benchmark/coordinator (:benchmark/coordinator opts)
                          :benchmark/coordinator-config (:benchmark/coordinator-config opts)
                          :benchmark/run-id (:benchmark/run-id opts)
@@ -1529,7 +1539,9 @@
                                                                        quiescence-timeout-seconds)
                                           :benchmark/coordinator (:benchmark/coordinator opts)
                                           :benchmark/run-id (:benchmark/run-id opts)
-                                          :benchmark/sensitivity-root (:benchmark/sensitivity-root opts)})]
+                                          :benchmark/sensitivity-root (:benchmark/sensitivity-root opts)
+                                          :suite/registry (:suite-registry host-opts)
+                                          :benchmark/claim-evaluators (:evaluators host-opts)})]
         {:exit-code (or (:exit-code result) 1)})
 
       :else
