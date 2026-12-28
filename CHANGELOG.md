@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **No Sew alias or build in PRF; application runtime and suite registry are caller-supplied.** The
+  `:with-sew` alias, `bb build:sew`, the `sew` uberjar variant (`prf-runner-sew-*.jar`) and the
+  `scripts/test.sh sew` lane are removed. Lanes and scripts that need an application protocol
+  runtime (`invariants`, `suites`, `routed-suites`, `generators`, `dispute-resolution`,
+  `dr3-coverage`, `equivalence-new`, `lab`, Monte Carlo, the explorer tasks, the forensic Python
+  tools, notebook subprocesses) read the host `deps.edn` alias from `PRF_APPLICATION_ALIAS` and the
+  host protocol registry id from `PRF_APPLICATION_PROTOCOL_ID`, and fail closed when it is unset;
+  `bb test:unit` now runs on the plain `:test` classpath (1210 tests; the Sew-dependent test
+  namespaces moved to Sew). Suite lookups outside the runner take an explicit registry map:
+  `suite.execution-plan/resolve-plan`, `forensic.corpus-hash/corpus-hash` and `hash-corpus` accept an
+  optional leading registry argument, and `commands.benchmark/validate`, `benchmark-smoke/smoke` and
+  `benchmark-validate-jar/validate-jar` accept `:suite-registry`; without one they read the generic
+  registry. `scenario_cli_parity_test` moved to Sew.
 - **`reference-validation-v1` suite moved to Sew; PRF gains `prf-reference-v1`.** The whole suite
   (manifest, `expected/`, `actual/`, scenarios, configs, scripts, docs) moved byte-for-byte to Sew
   (`extensions/sew-reference-validation/resources/evaluation/suites/reference-validation-v1`).

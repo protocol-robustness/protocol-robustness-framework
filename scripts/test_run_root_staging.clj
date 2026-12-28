@@ -9,7 +9,7 @@
      * the artifact collector's container mode discovers the staged roots as
        producers.
 
-   Run: clojure -M:test:with-sew -i scripts/test_run_root_staging.clj"
+   Run: clojure -M:test -i scripts/test_run_root_staging.clj"
   (:require [clojure.java.io :as io]
             [clojure.java.shell :as sh]))
 
@@ -28,11 +28,11 @@
 (io/make-parents (io/file base-tmp "x"))
 
 (defn run-clj
-  "Run a clojure -M:test:with-sew invocation with the given env overrides.
+  "Run a clojure -M:test invocation with the given env overrides.
    Returns the clojure.java.shell result map."
   [cmd-args overrides]
   (let [env (merge (into {} (System/getenv)) overrides)]
-    (apply sh/sh (conj (vec (concat ["clojure" "-M:test:with-sew"] cmd-args))
+    (apply sh/sh (conj (vec (concat ["clojure" (str "-M:test" (some->> (System/getenv "PRF_APPLICATION_ALIAS") (str ":")))] cmd-args))
                        :env env))))
 
 (defn marked-subdirs
