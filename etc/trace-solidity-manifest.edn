@@ -82,6 +82,10 @@
    ["cdrs-0.1.schema-1.profile-none.harness-1"
     "cdrs-0.2.schema-2.profile-1.harness-1"]}}
 
+ ;; HISTORICAL ATTESTATION as of the PRF/Sew split: the counts in this block
+ ;; (:manifest-total, :current-unqualified, :scope) describe the original
+ ;; 18-entry manifest. This file now carries only the 5 sew-* traces in :traces;
+ ;; the 13 ref-*/review entries moved to Sew. Values below are intentionally unaltered.
  :solidity-coverage
  {:test-count 38
   :pass-count 38

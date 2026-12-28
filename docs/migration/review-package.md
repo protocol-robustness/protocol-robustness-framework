@@ -50,7 +50,7 @@ is rendered publicly):
 ## 3. Reference provenance changes
 
 Sew `extensions/sew-reference-validation/etc/trace-solidity-manifest.edn` versus PRF
-`etc/trace-solidity-manifest.edn` at the baseline (17 records moved; PRF keeps the 5 `sew-*` records):
+`etc/trace-solidity-manifest.edn` at the baseline (13 records moved: the baseline's 18 less the 5 `sew-*` records PRF keeps):
 
 - The source traces themselves are byte-identical between baseline PRF
   (`evaluation/suites/reference-validation-v1/expected/traces/`) and Sew
@@ -65,9 +65,15 @@ Sew `extensions/sew-reference-validation/etc/trace-solidity-manifest.edn` versus
   `:record-status "byte-identical-unprovenanced"` became `"historical-metadata-only"` with
   `:allowed-difference-keys "generated_by"`. That is, the manifest no longer claims the Solidity
   fixture is byte-identical to the source trace; it records that they differ only in the
-  `generated_by` metadata key. I could not verify the metadata-only claim here: the fixtures
-  (`test/foundry/traces/v2/ref-00N.json`) are in the Solidity repository, which is not
-  available. Needs verification against that repository before acceptance. The other records
+  `generated_by` metadata key. The metadata-only claim is verified. The Solidity fixtures at
+  `/home/user/Code/sew-protocol/test/foundry/traces/v2/` (a worktree link that is broken; the Solidity
+  repository revision is unknown) hash to the recorded `:fixture-sha256` values (`632a3122...`,
+  `536223c0...`, `8960f2f2...`, `11a3cecc...`), and a JSON comparison against the current Sew source
+  differs only at the root key `generated_by` for ref-001/004/005/007 (ref-002/006 differ in
+  steps/expected_semantics, ref-003 in `generated_by` and `trace_kind`, ref-008 identical).
+  `scripts/trace-solidity-verify --manifest <sew manifest> --source-root <sew resources> --sew-repo
+  /home/user/Code/sew-protocol` reports 13 entries, 0 integrity errors (equivalence stays UNQUALIFIED).
+  The other records
   (ref-002, ref-003, ref-006) keep their existing divergence statuses.
 - Original provenance is retained in git history of PRF (`aa44b051`) and is not rewritten.
   Historical attestations (`docs/review/EQUIVALENCE_ATTESTATION.md`, release baselines) were
@@ -126,8 +132,8 @@ PRF must not depend on Sew. Checked on the candidate:
   `reference-validation-v1.yml` checks out `Sew-Protocol/sew-protocol` (the Solidity side) for the
   trace provenance gate, a CI-time read, not a build dependency.
 - Direction in the other repository: Sew depends on PRF by pinned git SHA
-  (`extensions/sew-integration-tests/deps.edn`, `prf-core` and `benchmark-data` at `018a4755`).
-  That pin predates the candidate's last commits; it must be repinned to the published PRF revision
+  (`extensions/sew-integration-tests/deps.edn`, `prf-core` and `benchmark-data`; Sew HEAD pins PRF `96901a70`, candidate 7).
+  The pin must be repinned to the PRF revision carrying the rb4 review fixes once published, and again to the published PRF revision
   after merge (see obligations).
 
 ## 7. Remaining qualification obligations
@@ -163,7 +169,8 @@ Tracked separately; none is done or claimed here:
     `extensions/sew-integration-tests` (`resolver-sim.notebooks.sew-owned-load-test`, data in
     `data/sew-owned-notebooks.edn`, against the same pin; it also asserts that every PRF `:sew`
     delegation is owned in Sew once PRF's file is on the classpath). Result: 7 load; 2 are marked
-    `:known-blocker` (see exceptions).
+    `:known-blocker` in Sew's `data/sew-owned-notebooks.edn`: `ef-demo-pro-rata-allocation` and
+    `pro-rata-allocation-result`, both with "Forensic source file is unavailable" (see exceptions).
   - `concept-configuration` is generic and only lacked `prf-concepts`; the lane alias now includes
     `:with-concepts` and it loads.
   - Result: PRF lane 41 of 47 loadable notebooks pass, 9 delegated; the 6 failures are the 5 baseline
@@ -172,6 +179,11 @@ Tracked separately; none is done or claimed here:
   the delegation-file test, in `bb test:framework`.
 
 ## 9. Baseline exceptions (proposed)
+
+Ownership and inventory tables reviewers can examine: `docs/migration/consumer-coverage-mapping.tsv`,
+`prf-deletion-remaining-references.tsv`, `scenario-ownership.tsv`, `sew-namespace-disposition.tsv`
+(from the inventory branch `sew-suite-extraction-inventory`; the restricted S99 row is reduced to its
+id and path as a retained-in-PRF row).
 
 Each was reproduced on the exact baseline (`aa44b051`, `/tmp/inv/verify/MATRIX.md`). None is introduced
 by the extraction, and the changed behaviour is verified independently as listed.
@@ -186,6 +198,7 @@ by the extraction, and the changed behaviour is verified independently as listed
 | `y03-replay-passes-invariant-expectations` | first assertion fails at both; ungated at baseline (not in `test:yield` or `test:unit`) | Pre-existing, not in any gate | `bb test:yield` (176 tests) and Y04/Y05 retained tests pass in both; yield-scenarios pass |
 | 5 baseline notebook failures | allocation-activation, authorization-chain (missing `scenarios/allocation/a-vs-b-plus-c/kernel-input.json`), appealed-escrow-walkthrough, state-after-assurance-workbench (held-mutation admission rejected), world-structure-workbench (NPE) | Fail at baseline with Sew present; three also need Sew and now fail earlier on the missing Sew namespaces | Not changed behaviour; the underlying admission and NPE defects are independent of the extraction. They should be delegated to Sew, with their defects fixed there, once triaged |
 | Notebook pin: `yield-shortfall-partial-withdrawal-fills` (PRF lane), `ef-demo-pro-rata-allocation` and `pro-rata-allocation-result` (Sew lane) | pass at baseline only through the `:with-sew` classpath whose old `prf-core` revision had a root `src/` directory | Not a Sew-ownership or semantic issue: pinned notebook source fingerprints `src/resolver_sim/...` paths, which no standalone PRF provides ("Forensic source file is unavailable") | Their computations are covered by the Sew integration suite and `bb test:yield`; the Sew test asserts they still fail with exactly that message so the exception cannot silently change cause. Fix: advance the `prf-notebooks` pin |
+| `bb test:staging` | fails identically at baseline and candidate | `bb.edn` runs `-m scripts.run-sew-tests`, which exists in neither the baseline nor the candidate tree | Pre-existing and unrelated; left unchanged. Sew suites are run from `extensions/sew-integration-tests` |
 
 Not excepted: the 8 stale `check:defs` entries (fixed), the 9 Sew-runtime notebooks (delegated and
 validated by Sew), `concept-configuration` (fixed), `runner_test` coverage (restored).
