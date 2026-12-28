@@ -228,7 +228,7 @@
 
         ;; 1. Run canonical witness verification — should fail on correlation
         (let [verification (try
-                             (wb/canonical-witness-verification td)
+                             (wb/canonical-witness-verification td {:protocol/sew sew-adapter})
                              (catch Exception e
                                {:valid? false :fail-count 1
                                 :checks [{:check/code :execution-witness/error

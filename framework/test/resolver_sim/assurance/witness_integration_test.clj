@@ -396,14 +396,14 @@
 
 ;; ── Adapter loading tests ──────────────────────────────────────────────────
 
-(deftest load-adapter-sew-resolves-successfully
-  (let [adapter (wb/load-adapter :protocol/sew)]
+(deftest load-adapter-selects-host-supplied-adapter
+  (let [adapter (wb/load-adapter :protocol/sew {:protocol/sew sew-adapter})]
     (is (map? adapter))
     (is (contains? adapter :correlation-paths))
     (is (contains? adapter :step-evidence-types))))
 
 (deftest load-adapter-unknown-protocol-throws
-  (is (thrown? Exception (wb/load-adapter :protocol/unknown))))
+  (is (thrown? Exception (wb/load-adapter :protocol/unknown {:protocol/sew sew-adapter}))))
 
 ;; ── Plan commitment tests ──────────────────────────────────────────────────
 

@@ -340,6 +340,7 @@ run_unit() {
     resolver-sim.suite.explicit-registry-threading-test \
     resolver-sim.execution.child-test \
     resolver-sim.time.model-test \
+    resolver-sim.commands.witness-build-host-adapters-test \
     resolver-sim.sim.multi-epoch-kernel-validation-test \
     resolver-sim.sim.defection-test \
     resolver-sim.sim.strategy-adaptation-test \
