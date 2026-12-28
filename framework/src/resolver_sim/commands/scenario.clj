@@ -19,9 +19,11 @@
                  (when audit ["--audit"])))))
 
 (defn- run-single
-  "Run a single scenario from a parse request."
-  [request]
-  (let [context (scenario-run/build-run-context request {:project-root "."})]
+  "Run a single scenario from a parse request. `host-opts` is the host's
+   explicit application wiring (for example `:claimable-classification-fns`);
+   it is merged into the run context."
+  [request host-opts]
+  (let [context (merge (scenario-run/build-run-context request {:project-root "."}) host-opts)]
     (orchestration/run-scenario! context)))
 
 (defn run-argv
@@ -29,24 +31,28 @@
    map; parsing errors are returned without creating a run directory. A
    canonical run root owns exactly one scenario; registered suite execution has
    separate aggregate lifecycle semantics and is intentionally not multiplexed
-   through this command."
-  [args]
-  (let [parsed (scenario-run/parse-request args)]
-    (if-not (:ok? parsed)
-      {:command/status :rejected
-       :scenario/outcome :unknown
-       :exit-code 2
-       :errors (:errors parsed)
-       :usage (:summary parsed)}
-      (let [request (:request parsed)
-            refs (:scenario/refs request)]
-        (if (= 1 (count refs))
-          (assoc (run-single request) :warnings (:warnings parsed))
-          {:command/status :rejected
-           :scenario/outcome :unknown
-           :exit-code 2
-           :errors ["run-scenario accepts exactly one scenario; use the future run-suite command for registered collections"]
-           :usage (:summary parsed)})))))
+   through this command.
+
+   `host-opts` carries the application's explicit wiring (for example
+   `:claimable-classification-fns`); the one-argument form passes none."
+  ([args] (run-argv args nil))
+  ([args host-opts]
+   (let [parsed (scenario-run/parse-request args)]
+     (if-not (:ok? parsed)
+       {:command/status :rejected
+        :scenario/outcome :unknown
+        :exit-code 2
+        :errors (:errors parsed)
+        :usage (:summary parsed)}
+       (let [request (:request parsed)
+             refs (:scenario/refs request)]
+         (if (= 1 (count refs))
+           (assoc (run-single request host-opts) :warnings (:warnings parsed))
+           {:command/status :rejected
+            :scenario/outcome :unknown
+            :exit-code 2
+            :errors ["run-scenario accepts exactly one scenario; use the future run-suite command for registered collections"]
+            :usage (:summary parsed)}))))))
 
 (defn- print-result! [result]
   (doseq [warning (:warnings result)]
@@ -65,11 +71,17 @@
    positional scenario references; this adapter reconstructs command-specific
    argv so both surfaces use the same parser."
   [opts]
-  (let [result (run-argv (opts->argv opts))]
+  (let [result (run-argv (opts->argv opts) (:host/opts opts))]
+    (print-result! result)
+    result))
+
+(defn run-main!
+  "Run the command for `args` with the host's explicit `host-opts`, print the
+   result and return it. Host entry points call this and decide the exit."
+  [args host-opts]
+  (let [result (run-argv args host-opts)]
     (print-result! result)
     result))
 
 (defn -main [& args]
-  (let [result (run-argv args)]
-    (print-result! result)
-    (System/exit (:exit-code result))))
+  (System/exit (:exit-code (run-main! args nil))))

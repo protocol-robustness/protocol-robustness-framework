@@ -370,25 +370,39 @@
          "This review projection is derived from the persisted executed slash record; its JSON companion is authoritative.\n"
          (apply str (map render (get projection "slashes" []))))))
 
-(defn claimable-classification [replay run-id]
-  (let [protocol-id (or (:protocol/id replay) "unknown")
-        world (:world replay {})
-        scenario-id (get-in replay [:source :scenario-id])]
-    (if (= "sew-v1" protocol-id)
-      (let [build-document (requiring-resolve 'resolver-sim.protocols.sew.claimable-classification/build-document)]
-        (build-document
-         :worlds [world]
-         :contexts [{:world world :scenario-id scenario-id :outcome (:outcome replay)}]
-         :scope (str "scenario/" scenario-id)
-         :scenarios-passed (if (= :pass (:outcome replay)) 1 0)
-         :observations-status "single-scenario"
-         :aggregation "single-terminal-world"
-         :provenance {:run_id run-id :producer "scenario-extraction.clj"}))
-      {"schema_version" "claimable-classification.v2"
-       "run_id" run-id
-       "protocol_id" protocol-id
-       "status" "not-applicable"
-       "reason" "selected protocol does not provide a claimable-custody classification"})))
+(defn claimable-classification
+  "Claimable-custody classification document for a replay.
+
+   `claimable-fns` is the host-supplied map of protocol id to a document
+   builder `(fn [& {:keys [worlds contexts scope scenarios-passed
+   observations-status aggregation provenance]}])`. Nothing is resolved
+   lazily: a `sew-v1` replay without a supplied builder throws ex-info naming
+   `:claimable-classification-fns`. Any other protocol reports not-applicable
+   unless the host supplied a builder for it."
+  ([replay run-id] (claimable-classification replay run-id nil))
+  ([replay run-id claimable-fns]
+   (let [protocol-id (or (:protocol/id replay) "unknown")
+         world (:world replay {})
+         scenario-id (get-in replay [:source :scenario-id])
+         build-document (get claimable-fns protocol-id)]
+     (when (and (= "sew-v1" protocol-id) (nil? build-document))
+       (throw (ex-info "sew-v1 claimable classification requires a host-supplied :claimable-classification-fns entry for \"sew-v1\""
+                       {:missing-option :claimable-classification-fns
+                        :protocol/id protocol-id})))
+     (if build-document
+       (build-document
+        :worlds [world]
+        :contexts [{:world world :scenario-id scenario-id :outcome (:outcome replay)}]
+        :scope (str "scenario/" scenario-id)
+        :scenarios-passed (if (= :pass (:outcome replay)) 1 0)
+        :observations-status "single-scenario"
+        :aggregation "single-terminal-world"
+        :provenance {:run_id run-id :producer "scenario-extraction.clj"})
+       {"schema_version" "claimable-classification.v2"
+        "run_id" run-id
+        "protocol_id" protocol-id
+        "status" "not-applicable"
+        "reason" "selected protocol does not provide a claimable-custody classification"}))))
 
 (defn plain-trace [replay]
   (str "# Plain Language Trace Summary\n\n"
@@ -437,11 +451,15 @@
                 (into-array StandardCopyOption [StandardCopyOption/REPLACE_EXISTING StandardCopyOption/ATOMIC_MOVE]))))
 
 (defn write-basic-projections!
+  "Write the basic scenario projections. `opts` may carry the host-supplied
+   `:claimable-classification-fns` (see `claimable-classification`)."
   ([scenario-root replay provenance profile run-id]
    (write-basic-projections! scenario-root replay provenance profile run-id (:world replay {})))
   ([scenario-root replay provenance profile run-id raw-world]
+   (write-basic-projections! scenario-root replay provenance profile run-id raw-world nil))
+  ([scenario-root replay provenance profile run-id raw-world opts]
    (let [root (io/file (str scenario-root))
-         classification (claimable-classification replay run-id)
+         classification (claimable-classification replay run-id (:claimable-classification-fns opts))
          protocol-world (when (= profile :public)
                           (public-protocol-world replay raw-world))
          final-world (or protocol-world raw-world)
@@ -513,5 +531,6 @@
                        {})
          provenance {"path" (str (:replay/file context))}
          result (write-basic-projections! (:scenario/root context) replay provenance
-                                          (:sensitivity/profile context) (:run/id context) raw-world)]
+                                          (:sensitivity/profile context) (:run/id context) raw-world
+                                          {:claimable-classification-fns (:claimable-classification-fns context)})]
      result)))
