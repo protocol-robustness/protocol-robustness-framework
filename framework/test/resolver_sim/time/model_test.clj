@@ -1,5 +1,5 @@
 (ns resolver-sim.time.model-test
-  (:require [clojure.test :refer [deftest is]]
+  (:require [clojure.test :refer [deftest is testing]]
             [resolver-sim.time.model :as tm]
             [resolver-sim.time.deadlines :as td]
             [resolver-sim.time.invariants :as tinv]))
@@ -45,3 +45,14 @@
                                                       :state-after-fn     (fn [w entity-id]
                                                                             (get-in w [:escrow-transfers entity-id :escrow-state]))
                                                       :terminal-states    #{:released :refunded}))))))
+
+(deftest no-action-after-finality-requires-host-terminal-states
+  (let [w {:block-time 1 :escrow-transfers {0 {:escrow-state :released}}}]
+    (testing "absent :terminal-states throws ex-info naming the option"
+      (let [e (try (tinv/no-action-after-finality? w w) nil
+                   (catch clojure.lang.ExceptionInfo e e))]
+        (is (some? e))
+        (is (= :terminal-states (:missing-option (ex-data e))))))
+    (testing "a non-set value is rejected"
+      (is (thrown? clojure.lang.ExceptionInfo
+                   (tinv/no-action-after-finality? w w :terminal-states [:released]))))))
