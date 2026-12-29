@@ -31,4 +31,10 @@
   {:path "notebooks/workbench_v2.clj" :owner :sew
    :requires "resolver-sim.protocols.sew, ...sew.{accounting,types,projection}"}
   {:path "notebooks/report.clj" :owner :sew
-   :requires "resolver-sim.io.scenario-fixture-sync (Sew sew-runner)"}]}
+   :requires "resolver-sim.io.scenario-fixture-sync (Sew sew-runner)"}
+  {:path "notebooks/appealed_escrow_walkthrough.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew.{types,lifecycle,resolution}"}
+  {:path "notebooks/state_after_assurance_workbench.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew.{types,accounting,pro-rata-application}"}
+  {:path "notebooks/world_structure_workbench.clj" :owner :sew
+   :requires "resolver-sim.protocols.sew, ...sew.projection"}]}

@@ -173,10 +173,11 @@ Tracked separately; none is done or claimed here:
 - Notebook lane (`bb test:notebooks`, `clojure -M:cli validate`): the baseline lane ran with `:with-sew`;
   the standalone lane has no Sew runtime. Notebook sources live in `prf-notebooks` (pin in `deps.edn`),
   so nothing is copied.
-  - Nine notebooks need Sew namespaces or the Sew-owned `scenario-fixture-sync` and are listed in
+  - Twelve notebooks need Sew namespaces or the Sew-owned `scenario-fixture-sync` and are listed in
     `data/notebook-delegations.edn` (`:owner :sew`): appeal-analysis, dispute-resolution,
     ef-demo-dispute-refund, ef-demo-pro-rata-allocation, not-governance, pro-rata-allocation-result,
-    security-validation, workbench-v2, report. The lane reports them as `:delegated`, fails on a
+    security-validation, workbench-v2, report, appealed-escrow-walkthrough,
+    state-after-assurance-workbench, world-structure-workbench. The lane reports them as `:delegated`, fails on a
     stale entry, and loads everything when `PRF_APPLICATION_ALIAS` is set. Sew validates them in
     `extensions/sew-integration-tests` (`resolver-sim.notebooks.sew-owned-load-test`, data in
     `data/sew-owned-notebooks.edn`, against the same pin; it also asserts that every PRF `:sew`
@@ -186,7 +187,9 @@ Tracked separately; none is done or claimed here:
   - `concept-configuration` is generic and only lacked `prf-concepts`; the lane alias now includes
     `:with-concepts` and it loads.
   - Result: PRF lane 41 of 47 loadable notebooks pass, 9 delegated; the 6 failures are the 5 baseline
-    failures plus `yield-shortfall-partial-withdrawal-fills` (pin issue above).
+    failures plus `yield-shortfall-partial-withdrawal-fills` (pin issue above). After the three
+    Sew-dependent notebooks were delegated: 12 delegated, 0 stale, 42 of 44 loadable pass; the 2
+    remaining failures are `allocation-activation` and `authorization-chain`.
 - Restored the generic `runner_test` in PRF (see `deleted-test-equivalence.md`) and gated it, with
   the delegation-file test, in `bb test:framework`.
 
@@ -212,7 +215,7 @@ by the extraction, and the changed behaviour is verified independently as listed
 | Notebook pin: `yield-shortfall-partial-withdrawal-fills` (PRF lane), `ef-demo-pro-rata-allocation` and `pro-rata-allocation-result` (Sew lane) | pass at baseline only through the `:with-sew` classpath whose old `prf-core` revision had a root `src/` directory | Not a Sew-ownership or semantic issue: pinned notebook source fingerprints `src/resolver_sim/...` paths, which no standalone PRF provides ("Forensic source file is unavailable") | Their computations are covered by the Sew integration suite and `bb test:yield`; the Sew test asserts they still fail with exactly that message so the exception cannot silently change cause. Fix: advance the `prf-notebooks` pin |
 | `bb test:staging` | failed at baseline and on the candidate (SEW-1/SEW-2) | `scripts/test_run_root_staging.clj` invoked `scripts.run-sew-tests`, which `be0a6cf9` removed from PRF and which is absent from the Sew `sew-deletion-green-8` tree | Repaired, not hidden: the dead Sew-runner section is retired. The PRF-owned checks remain (PTR-1..5 for `scripts.parallel-test-runner` staging under `PARALLEL_TEST_RUN_ROOT`; COL-1..2 for the collector). Residual gap: `scripts/parallel_suite_runner.clj` `PARALLEL_TEST_RUN_ROOT` staging has no check, since its only exercise is the full fixture suites. The Sew-side copy at `extensions/sew-runner/scripts/test_run_root_staging.clj` still carries the dead section and is for Sew to remove |
 
-Not excepted: the 8 stale `check:defs` entries (fixed), the 9 Sew-runtime notebooks (delegated and
+Not excepted: the 8 stale `check:defs` entries (fixed), the 12 Sew-runtime notebooks (delegated and
 validated by Sew), `concept-configuration` (fixed), `runner_test` coverage (restored).
 
 ## 10. Review fixes (rb4)

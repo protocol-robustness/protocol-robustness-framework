@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Three more Sew-dependent notebooks are delegated.** `data/notebook-delegations.edn` now lists `appealed-escrow-walkthrough`, `state-after-assurance-workbench` and `world-structure-workbench` (`:owner :sew`), so the standalone notebook lane reports them as `:delegated` (12 total) instead of failing on missing Sew namespaces. Application owners must validate these three against the same pin.
 - **`bb test:staging` no longer checks a Sew runner.** It verifies only the PRF-owned `PARALLEL_TEST_RUN_ROOT` staging (`scripts.parallel-test-runner`) and the artifact collector; the `scripts.run-sew-tests` section was removed because that runner no longer exists in PRF.
 - **PHC-0004..0008 bind application-owned manifests.** Their bindings to `:benchmark/sew-reversal-slashing-v1` now carry `:manifest/owner :application`, and that benchmark is listed in `:application/manifests` (still `:draft`; no attestation or pinned hash changed).
 - **CLI application capabilities are declared by the host.** `cli.dispatch/run` gates `sew-v1`
