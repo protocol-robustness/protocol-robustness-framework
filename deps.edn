@@ -99,7 +99,7 @@
    ;; Optional extracted notebook source; only notebook commands select this.
    :notebooks
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "b762a4d143448a4b019acdf45b97e430c72db082"}}}
+                                :git/sha "528a6b36051583f42f1184d015fc2298ec9ecf5c"}}}
 
    ;; Corruption guard: load-all / def-inventory integrity checks.
    :check
@@ -324,12 +324,12 @@
 
    :clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "b762a4d143448a4b019acdf45b97e430c72db082"}}
+                                :git/sha "528a6b36051583f42f1184d015fc2298ec9ecf5c"}}
     :main-opts ["-m" "notebooks.serve"]}
 
    :build-clerk
    {:extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "b762a4d143448a4b019acdf45b97e430c72db082"}}
+                                :git/sha "528a6b36051583f42f1184d015fc2298ec9ecf5c"}}
     :main-opts ["-m" "prf.notebooks.build"]}
 
    :observability
@@ -338,7 +338,7 @@
      {:git/url "https://github.com/nextjournal/clerk"
       :git/sha "8772a0889218274384a30e79165b4c194b59560f"}}
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "b762a4d143448a4b019acdf45b97e430c72db082"}}
+                                :git/sha "528a6b36051583f42f1184d015fc2298ec9ecf5c"}}
     :main-opts ["-m" "notebooks.serve"]}
 
    ;; Explorer aliases project an application protocol's state, so they require
@@ -392,7 +392,7 @@
    :search-docs
    {:extra-paths [:paths/scripts]
     :extra-deps {prf/notebooks {:git/url "https://github.com/protocol-robustness/prf-notebooks.git"
-                                :git/sha "b762a4d143448a4b019acdf45b97e430c72db082"}}
+                                :git/sha "528a6b36051583f42f1184d015fc2298ec9ecf5c"}}
     :main-opts ["-m" "scripts.search_docs_sentinel.run"]}
 
 }}

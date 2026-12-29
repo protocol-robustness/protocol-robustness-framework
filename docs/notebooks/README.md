@@ -1,7 +1,7 @@
 # Interactive Workbenches (Clerk Notebooks)
 
 Notebook sources are maintained in the separately versioned
-[`prf-notebooks` repository](https://github.com/protocol-robustness/prf-notebooks/tree/b762a4d143448a4b019acdf45b97e430c72db082) at commit `b762a4d143448a4b019acdf45b97e430c72db082` (the `main` branch). The earlier pin `db899d81` on `forensic-source-paths-classpath` is no longer used.
+[`prf-notebooks` repository](https://github.com/protocol-robustness/prf-notebooks/tree/528a6b36051583f42f1184d015fc2298ec9ecf5c) at commit `528a6b36051583f42f1184d015fc2298ec9ecf5c`, branch `forensic-source-paths-main` (`b762a4d` plus one commit making `pro_rata_allocation_result` resolve forensic sources classpath-relative; forensic hashing preserved; host `deps.edn` is still read from the working directory; the notebooks `main` already contains the rest). The pin sits on a non-main branch: if the branch is deleted or rewritten the pin breaks. The one commit should be merged into `prf-notebooks` `main` (owner decision), after which the pin can move to that merge sha. The earlier pin `db899d81` on `forensic-source-paths-classpath` is no longer used.
 PRF keeps host-side simulation helpers and a mirrored registry. Notebook authoring guides (style, patterns,
 screenshot export, static building, self-explanatory demos) are maintained in `prf-notebooks` under
 `docs/notebooks/`; the PRF copies are archived snapshots in [`../archive/notebooks/`](../archive/notebooks/).
@@ -161,7 +161,7 @@ correctness or release qualification.
 # Extracted notebook source
 
 Notebook sources and their runner are maintained in
-[`prf-notebooks` at commit `b762a4d143448a4b019acdf45b97e430c72db082`](https://github.com/protocol-robustness/prf-notebooks/tree/b762a4d143448a4b019acdf45b97e430c72db082), on branch `main`. At this pin 56 notebooks load in the PRF lane, including `allocation-activation` and `authorization-chain`; 12 Sew-dependent notebooks are delegated (see `data/notebook-delegations.edn`), among them `ef-demo-pro-rata-allocation` and `pro-rata-allocation-result`, which load in the Sew lane.
+[`prf-notebooks` at commit `528a6b36051583f42f1184d015fc2298ec9ecf5c`](https://github.com/protocol-robustness/prf-notebooks/tree/528a6b36051583f42f1184d015fc2298ec9ecf5c), on branch `forensic-source-paths-main` (not `main`). At this pin 56 notebooks load in the PRF lane, including `allocation-activation` and `authorization-chain`; 12 Sew-dependent notebooks are delegated (see `data/notebook-delegations.edn`), among them `ef-demo-pro-rata-allocation` and `pro-rata-allocation-result`, which load in the Sew lane.
 PRF pins this exact revision under the optional `:notebooks` dependency alias in
 `deps.edn`. Use `bb notebook` or the `bb notebook:*` validation/build tasks to
 resolve it. PRF-owned support namespaces and the PRF registry projection remain
