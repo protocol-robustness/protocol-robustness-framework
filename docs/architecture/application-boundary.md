@@ -21,19 +21,23 @@ checkout:
 | Witness evidence adapters | `:evidence-adapters` (`commands.witness-build`) |
 | Claimable classification | `:claimable-classification-fns` (run context; `cli.dispatch/run` `host-opts`) |
 | Protocol adapter | registered by the application's own extension namespace; looked up by id |
+| Application capabilities | `:capabilities`, a set of capability ids such as `"sew-v1"` (`cli.dispatch/run` `host-opts`). The CLI gates `sew-v1` commands on this declaration only; PRF does not probe the classpath for an application resource |
 
 ## The three configurations
 
 | # | Configuration | Contract | Executable check |
 |---|---------------|----------|------------------|
 | 1 | PRF alone | Generic functionality runs with no application on the classpath: a `yield-v1` replay, suite resolution with the generic registry, benchmark validation. `sew-v1` is not a known protocol. | PRF `resolver-sim.boundary.application-boundary-test` (unit lane) |
-| 2 | PRF with Sew | With Sew on the classpath and Sew's host options supplied, the `sew-v1` adapter is discovered, Sew's suites resolve from Sew's registry, a `sew-v1` scenario replays and host options supply the classification. | Sew `extensions/sew-integration-tests` `resolver-sim.boundary.sew-host-boundary-test` |
-| 3 | PRF with an unavailable or incompatible application | Requesting a Sew capability without it, or with an incompatible host map, throws `ex-info` naming the capability: `:missing-capability "sew-v1"` (replay bridges), `:missing-option <key>` (host options), `:incompatible-option <key>` (a non-function builder), `Unknown suite` with `:known` (suites). It does not fail later on a nil adapter. | PRF `resolver-sim.boundary.application-boundary-test` |
+| 2 | PRF with Sew | With Sew on the classpath and Sew's host options supplied (including `:capabilities #{"sew-v1"}`), the `sew-v1` adapter is discovered, Sew's suites resolve from Sew's registry, a `sew-v1` scenario replays and host options supply the classification. | Sew `extensions/sew-integration-tests` `resolver-sim.boundary.sew-host-boundary-test` |
+| 3 | PRF with an unavailable or incompatible application | Requesting a Sew capability the host has not declared (no `:capabilities`, or a different one) is rejected: sew-gated CLI commands exit 2 with `Command unavailable: ... requires the application capability "sew-v1", which the host has not declared` and list the declared capabilities. Requesting it without it, or with an incompatible host map, throws `ex-info` naming the capability: `:missing-capability "sew-v1"` (replay bridges), `:missing-option <key>` (host options), `:incompatible-option <key>` (a non-function builder), `Unknown suite` with `:known` (suites). It does not fail later on a nil adapter. | PRF `resolver-sim.boundary.application-boundary-test` |
 
 ## Rules for a new application integration
 
 - Add the capability as an explicit option or an argument, with an `ex-info`
   that names it when it is absent.
+- Declare the capability in `:capabilities` for CLI gating. Capabilities are
+  never discovered from the classpath, and `dispatch-command` called outside
+  `cli.dispatch/run` sees no declared capabilities.
 - Do not add a `requiring-resolve` of an application namespace to PRF.
 - Extend the boundary test (configuration 1 and 3 in PRF, configuration 2 in the
   application) when a new host option is added.

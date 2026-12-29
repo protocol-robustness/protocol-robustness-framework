@@ -127,3 +127,19 @@
           code (binding [*out* out] (dispatch/run ["no-such-command"]))]
       (is (= 2 code))
       (is (re-find #"Unknown command" (str out))))))
+
+(deftest host-declared-capability-is-not-blocked-by-the-capability-check
+  (let [out (java.io.StringWriter.)]
+    (binding [*out* out]
+      (dispatch/run ["benchmark" "validate"] {:capabilities #{"sew-v1"}}))
+    (is (not (re-find #"requires the application capability" (str out))))
+    (is (nil? (binding [dispatch/*application-capabilities* #{"sew-v1"}]
+                (dispatch/missing-capability :benchmark-validate))))))
+
+(deftest host-declaring-a-different-capability-is-rejected-intelligibly
+  (let [out (java.io.StringWriter.)
+        code (binding [*out* out] (dispatch/run ["benchmark" "validate"] {:capabilities #{"yield-v2"}}))]
+    (is (= 2 code))
+    (is (re-find #"requires the application capability \"sew-v1\", which the host has not declared" (str out)))
+    (is (re-find #"Declared capabilities: yield-v2" (str out)))
+    (is (not (re-find #"Unknown command" (str out))))))

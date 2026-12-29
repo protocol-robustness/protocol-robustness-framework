@@ -14,11 +14,11 @@
    :evidence-adapters {"host-protocol" ::adapter}})
 
 (deftest dispatch-hands-host-opts-to-benchmark-validate
-  (let [seen (atom nil)]
-    (with-redefs-fn {#'bench-command/validate (fn [opts] (reset! seen opts) {:exit-code 0})
-                     #'dispatch/sew-capable? (constantly true)}
-      #(is (= 0 (dispatch/run ["benchmark" "validate"] host))))
-    (is (= host (:host/opts @seen)))))
+  (let [seen (atom nil)
+        declared (assoc host :capabilities #{"sew-v1"})]
+    (with-redefs-fn {#'bench-command/validate (fn [opts] (reset! seen opts) {:exit-code 0})}
+      #(is (= 0 (dispatch/run ["benchmark" "validate"] declared))))
+    (is (= declared (:host/opts @seen)))))
 
 (deftest benchmark-validate-uses-host-suite-registry-and-evaluators
   (let [evaluators-seen (atom [])]

@@ -191,35 +191,47 @@
       (:variant (edn/read-string (slurp resource)))
       (catch Exception _ nil))))
 
-(defn sew-capable?
-  "True when this distribution contains the Sew protocol implementation."
-  []
-  (boolean (io/resource "resolver_sim/protocols/sew.clj")))
+(def ^:dynamic *application-capabilities*
+  "Capability ids the host declares (its `:capabilities` host option) for the
+   current `run`. Empty when PRF runs alone. PRF never probes the classpath for
+   an application; a capability is held only when the host declares it."
+  #{})
+
+(defn- declared-capabilities
+  [host-opts]
+  (set (:capabilities host-opts)))
+
+(defn capability-declared?
+  "True when the host running this command declared `capability` (e.g. \"sew-v1\")."
+  [capability]
+  (contains? *application-capabilities* capability))
 
 (defn command-available? [cmd-id]
   (let [variant (packaged-variant)]
     (case variant
       "prf-runnable" (contains? framework-runner-command-ids cmd-id)
-      "sew" (and (sew-capable?) (not (contains? sew-unavailable-command-ids cmd-id)))
-      (or (not (sew-command-ids cmd-id)) (sew-capable?)))))
+      "sew" (and (capability-declared? "sew-v1") (not (contains? sew-unavailable-command-ids cmd-id)))
+      (or (not (sew-command-ids cmd-id)) (capability-declared? "sew-v1")))))
 
 (defn missing-capability
-  "When `cmd-id` is hidden only because the protocol application it needs is not
-   on the classpath, return {:capability \"sew-v1\" :requires <resource>}; else nil."
+  "When `cmd-id` needs the sew-v1 application capability and the host has not
+   declared it, return {:capability \"sew-v1\"}; else nil."
   [cmd-id]
   (when (and (contains? sew-command-ids cmd-id)
-             (not (sew-capable?))
+             (not (capability-declared? "sew-v1"))
              (not= "prf-runnable" (packaged-variant)))
-    {:capability "sew-v1" :requires "resolver_sim/protocols/sew.clj"}))
+    {:capability "sew-v1"}))
 
 (defn- print-unavailable
   "Explain why a registered command cannot run here; returns the exit code."
   [cmd-id cmd-path]
-  (if-let [{:keys [capability requires]} (missing-capability cmd-id)]
+  (if-let [{:keys [capability]} (missing-capability cmd-id)]
     (do (println (str "Command unavailable: " (if (string? cmd-path) cmd-path (str/join " " cmd-path))
                       " requires the application capability \"" capability
-                      "\" (" requires "), which is not on the classpath."))
-        (println "Run it from a distribution or classpath that includes the application, passing its host options to cli.dispatch/run.")
+                      "\", which the host has not declared."))
+        (when (seq *application-capabilities*)
+          (println "Declared capabilities:" (str/join ", " (sort *application-capabilities*))))
+        (println "Run it from a host that includes the application and declares the capability in its :capabilities host options passed to cli.dispatch/run.")
         2)
     (do (println "Unknown command:" (if (string? cmd-path) cmd-path (str/join " " cmd-path)))
         (println "Run 'java -jar prf.jar help' for available commands.")
@@ -488,66 +500,67 @@
    `:host/opts`; the one-argument form supplies none."
   ([args] (run args nil))
   ([args host-opts]
-   (let [raw-command (when-let [[path cmd-args] (command-path args)]
-                       (when-let [cmd-id (get (registry/path->command-id-map) path)]
-                         [path cmd-args (registry/get-command cmd-id)]))
-         cmd (nth raw-command 2 nil)
-         raw-cmd-id (:command/id cmd)]
-     (cond
-       (empty? args)
-       (do (println "Usage: java -jar prf.jar <command> [options]")
-           (println "Run 'java -jar prf.jar help' for available commands.")
-           2)
-
-       (= "help" (first args))
-       (:exit-code (print-help))
-
-       (#{"--help" "-h"} (first args))
-       (do (print-help) 0)
-
-       (nil? raw-command)
-       (do (println "Unknown command:" (str/join " " args))
-           (println "Run 'java -jar prf.jar help' for available commands.")
-           2)
-
-       (= :handler (:command/options-source cmd))
-       (if-let [handler-var (handler-for raw-cmd-id)]
-         (let [extra-path-options (case raw-cmd-id
-                                    :run-simulation #{"--scenario" "-p" "-o"}
-                                    (#{:community-task-list :community-task-show
-                                       :community-task-register :community-task-run
-                                       :community-task-reproduce :community-task-verify
-                                       :community-task-report :community-graph-export
-                                       :community-mailbox-clear} raw-cmd-id)
-                                    (cond-> #{"-d" "-m"}
-                                      (#{:community-task-run :community-task-reproduce}
-                                       raw-cmd-id) (conj "-k"))
-                                    #{})
-               cmd-args (normalize-raw-path-args (second raw-command) extra-path-options)]
-           (run-command handler-var {} (first raw-command) cmd-args cmd-args host-opts))
-         (print-unavailable raw-cmd-id (first raw-command)))
-
-       :else
-       (let [[cmd-path raw-args _] raw-command
-             {:keys [options arguments summary errors]}
-             (cli/parse-opts raw-args (command-cli-options cmd))
-             options (cond-> options (:json options) (assoc :json? true))]
-         (cond
-           errors
-           (do (doseq [e errors]
-                 (binding [*out* *err*]
-                   (println (str/replace e "Unknown option: " "Unsupported option: "))))
-               (binding [*out* *err*] (println) (println summary))
-               2)
-
-           (:help options)
-           (print-command-help cmd)
-
-           :else
-           (if-let [argument-error (registry/positional-args-error cmd arguments)]
-             (do (println argument-error) 2)
-             (if-let [option-error (required-option-error cmd raw-args)]
-               (do (binding [*out* *err*] (println option-error)) 2)
-               (if-let [handler-var (handler-for raw-cmd-id)]
-                 (run-command handler-var options cmd-path arguments raw-args host-opts)
-                 (print-unavailable raw-cmd-id cmd-path))))))))))
+   (binding [*application-capabilities* (declared-capabilities host-opts)]
+     (let [raw-command (when-let [[path cmd-args] (command-path args)]
+                         (when-let [cmd-id (get (registry/path->command-id-map) path)]
+                           [path cmd-args (registry/get-command cmd-id)]))
+           cmd (nth raw-command 2 nil)
+           raw-cmd-id (:command/id cmd)]
+       (cond
+         (empty? args)
+         (do (println "Usage: java -jar prf.jar <command> [options]")
+             (println "Run 'java -jar prf.jar help' for available commands.")
+             2)
+  
+         (= "help" (first args))
+         (:exit-code (print-help))
+  
+         (#{"--help" "-h"} (first args))
+         (do (print-help) 0)
+  
+         (nil? raw-command)
+         (do (println "Unknown command:" (str/join " " args))
+             (println "Run 'java -jar prf.jar help' for available commands.")
+             2)
+  
+         (= :handler (:command/options-source cmd))
+         (if-let [handler-var (handler-for raw-cmd-id)]
+           (let [extra-path-options (case raw-cmd-id
+                                      :run-simulation #{"--scenario" "-p" "-o"}
+                                      (#{:community-task-list :community-task-show
+                                         :community-task-register :community-task-run
+                                         :community-task-reproduce :community-task-verify
+                                         :community-task-report :community-graph-export
+                                         :community-mailbox-clear} raw-cmd-id)
+                                      (cond-> #{"-d" "-m"}
+                                        (#{:community-task-run :community-task-reproduce}
+                                         raw-cmd-id) (conj "-k"))
+                                      #{})
+                 cmd-args (normalize-raw-path-args (second raw-command) extra-path-options)]
+             (run-command handler-var {} (first raw-command) cmd-args cmd-args host-opts))
+           (print-unavailable raw-cmd-id (first raw-command)))
+  
+         :else
+         (let [[cmd-path raw-args _] raw-command
+               {:keys [options arguments summary errors]}
+               (cli/parse-opts raw-args (command-cli-options cmd))
+               options (cond-> options (:json options) (assoc :json? true))]
+           (cond
+             errors
+             (do (doseq [e errors]
+                   (binding [*out* *err*]
+                     (println (str/replace e "Unknown option: " "Unsupported option: "))))
+                 (binding [*out* *err*] (println) (println summary))
+                 2)
+  
+             (:help options)
+             (print-command-help cmd)
+  
+             :else
+             (if-let [argument-error (registry/positional-args-error cmd arguments)]
+               (do (println argument-error) 2)
+               (if-let [option-error (required-option-error cmd raw-args)]
+                 (do (binding [*out* *err*] (println option-error)) 2)
+                 (if-let [handler-var (handler-for raw-cmd-id)]
+                   (run-command handler-var options cmd-path arguments raw-args host-opts)
+                   (print-unavailable raw-cmd-id cmd-path)))))))))))

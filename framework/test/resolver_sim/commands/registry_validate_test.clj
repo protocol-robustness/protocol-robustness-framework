@@ -155,7 +155,7 @@
           (is (contains? #{:prf :dev} (:command/surface c)) (str id " unexpected surface " (:command/surface c))))))
     ;; Bidirectional: in a PRF-core-only distribution, exactly the gated
     ;; commands are unavailable; no other native command is accidentally gated.
-    (with-redefs [dispatch/sew-capable? (constantly false)]
+    (binding [dispatch/*application-capabilities* #{}]
       (let [unavailable (set (keep (fn [c]
                                      (when-not (dispatch/command-available? (:command/id c))
                                        (:command/id c)))
