@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **`bb test:staging` no longer checks a Sew runner.** It verifies only the PRF-owned `PARALLEL_TEST_RUN_ROOT` staging (`scripts.parallel-test-runner`) and the artifact collector; the `scripts.run-sew-tests` section was removed because that runner no longer exists in PRF.
 - **PHC-0004..0008 bind application-owned manifests.** Their bindings to `:benchmark/sew-reversal-slashing-v1` now carry `:manifest/owner :application`, and that benchmark is listed in `:application/manifests` (still `:draft`; no attestation or pinned hash changed).
 - **CLI application capabilities are declared by the host.** `cli.dispatch/run` gates `sew-v1`
   commands on the host option `:capabilities` (for example `#{"sew-v1"}`) instead of probing the classpath

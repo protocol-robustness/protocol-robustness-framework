@@ -67,30 +67,12 @@
         (check "PTR-4: _manifest.json written" (.exists (io/file root "_manifest.json"))))))
   (check "PTR-5: staged root left in place (no auto-cleanup)" (.exists (io/file stage))))
 
-;; ── 2. scripts.run-sew-tests staging ─────────────────────────────────────────
+;; The former Sew-runner staging section (scripts.run-sew-tests) was retired:
+;; that runner was removed from PRF by be0a6cf9 and is absent from the Sew tree.
+;; Staging coverage for PRF-owned runners is the PTR section above and the
+;; collector section below.
 
-(let [stage (str base-tmp "/sew-stage")
-      _ (.mkdirs (io/file stage))
-      res (run-clj ["-m" "scripts.run-sew-tests" "unit"]
-                   {"PARALLEL_TEST_RUN_ROOT" stage
-                    "PRF_ARTIFACT_DIR" stage
-                    "SEW_TEST_LEAK_CHECK" "1"
-                    "SEW_TEST_MODE" "isolated-sequential"
-                    "SEW_TEST_NS_LIST" "[resolver-sim.protocols.sew.alias-test]"})]
-  (check "SEW-1: runner exits 0 (leak tripwire passes while staging under the artifact dir)"
-         (zero? (:exit res))
-         (str (:exit res) "\n" (:out res) "\n" (:err res)))
-  (let [roots (marked-subdirs stage)]
-    (check "SEW-2: per-namespace roots staged under PARALLEL_TEST_RUN_ROOT"
-           (seq roots)
-           (str (mapv str roots)))
-    (let [root (first roots)]
-      (when root
-        (check "SEW-3: _owner.edn written" (.exists (io/file root "_owner.edn")))
-        (check "SEW-4: _manifest.json written" (.exists (io/file root "_manifest.json"))))))
-  (check "SEW-5: staged root left in place (no auto-cleanup)" (.exists (io/file stage))))
-
-;; ── 3. collector consumes a runner-shaped staged root ────────────────────────
+;; ── 2. collector consumes a runner-shaped staged root ────────────────────────
 
 (let [stage (str base-tmp "/col-stage")
       ns-root (str stage "/000-resolver-sim.e2e-test")
