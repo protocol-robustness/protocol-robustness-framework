@@ -1,7 +1,7 @@
 # Interactive Workbenches (Clerk Notebooks)
 
 Notebook sources are maintained in the separately versioned
-[`prf-notebooks` repository](https://github.com/protocol-robustness/prf-notebooks/tree/2e3175ac4722c3d8b6d0db8d099403ac64b4744b).
+[`prf-notebooks` repository](https://github.com/protocol-robustness/prf-notebooks/tree/db899d81d4edafbfade610cdf19dc514cc960031) at commit `db899d81d4edafbfade610cdf19dc514cc960031`. That pin is on the non-main branch `forensic-source-paths-classpath`; if the branch is deleted or rewritten the pin breaks, so merge it to `main` or tag it.
 PRF keeps host-side simulation helpers and a mirrored registry. Notebook authoring guides (style, patterns,
 screenshot export, static building, self-explanatory demos) are maintained in `prf-notebooks` under
 `docs/notebooks/`; the PRF copies are archived snapshots in [`../archive/notebooks/`](../archive/notebooks/).
@@ -161,7 +161,7 @@ correctness or release qualification.
 # Extracted notebook source
 
 Notebook sources and their runner are maintained in
-[`prf-notebooks` at commit `792c328d8362c18bf469d4f1ffec7d575b7d6706`](https://github.com/protocol-robustness/prf-notebooks/tree/2e3175ac4722c3d8b6d0db8d099403ac64b4744b).
+[`prf-notebooks` at commit `db899d81d4edafbfade610cdf19dc514cc960031`](https://github.com/protocol-robustness/prf-notebooks/tree/db899d81d4edafbfade610cdf19dc514cc960031), on branch `forensic-source-paths-classpath` (not `main`). At this pin `yield-shortfall-partial-withdrawal-fills` loads in the PRF lane; `ef-demo-pro-rata-allocation` and `pro-rata-allocation-result` are Sew-delegated and load in the Sew lane (Sew PR #43).
 PRF pins this exact revision under the optional `:notebooks` dependency alias in
 `deps.edn`. Use `bb notebook` or the `bb notebook:*` validation/build tasks to
 resolve it. PRF-owned support namespaces and the PRF registry projection remain
