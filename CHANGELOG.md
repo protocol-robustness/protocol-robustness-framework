@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Notebook source pin moved to `prf-notebooks` `main`.** The `:notebooks`, `:clerk`, `:build-clerk`, `:observability` and `:search-docs` aliases now pin `b762a4d143448a4b019acdf45b97e430c72db082` (notebooks `main`) instead of `db899d81` on `forensic-source-paths-classpath`. The lane loads 56 notebooks (`allocation-activation` and `authorization-chain` now load); `data/notebook-delegations.edn` paths follow the moved files (`notebooks/blocked/report.clj`, `notebooks/external/ef_demo_pro_rata_allocation.clj`).
 - **Three more Sew-dependent notebooks are delegated.** `data/notebook-delegations.edn` now lists `appealed-escrow-walkthrough`, `state-after-assurance-workbench` and `world-structure-workbench` (`:owner :sew`), so the standalone notebook lane reports them as `:delegated` (12 total) instead of failing on missing Sew namespaces. Application owners must validate these three against the same pin.
 - **`bb test:staging` no longer checks a Sew runner.** It verifies only the PRF-owned `PARALLEL_TEST_RUN_ROOT` staging (`scripts.parallel-test-runner`) and the artifact collector; the `scripts.run-sew-tests` section was removed because that runner no longer exists in PRF.
 - **PHC-0004..0008 bind application-owned manifests.** Their bindings to `:benchmark/sew-reversal-slashing-v1` now carry `:manifest/owner :application`, and that benchmark is listed in `:application/manifests` (still `:draft`; no attestation or pinned hash changed).

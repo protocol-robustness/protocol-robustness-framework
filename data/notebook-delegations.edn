@@ -20,7 +20,7 @@
    :requires "resolver-sim.protocols.sew.{invariants,invariant-runner,invariant-scenarios,state-machine,types}"}
   {:path "notebooks/ef_demo_dispute_refund.clj" :owner :sew
    :requires "resolver-sim.protocols.sew.types, resolver-sim.io.scenarios"}
-  {:path "notebooks/ef_demo_pro_rata_allocation.clj" :owner :sew
+  {:path "notebooks/external/ef_demo_pro_rata_allocation.clj" :owner :sew
    :requires "resolver-sim.protocols.sew.{types,economics}"}
   {:path "notebooks/not_governance.clj" :owner :sew
    :requires "resolver-sim.protocols.sew, ...sew.economics"}
@@ -30,7 +30,7 @@
    :requires "resolver-sim.protocols.sew.invariant-scenarios"}
   {:path "notebooks/workbench_v2.clj" :owner :sew
    :requires "resolver-sim.protocols.sew, ...sew.{accounting,types,projection}"}
-  {:path "notebooks/report.clj" :owner :sew
+  {:path "notebooks/blocked/report.clj" :owner :sew
    :requires "resolver-sim.io.scenario-fixture-sync (Sew sew-runner)"}
   {:path "notebooks/appealed_escrow_walkthrough.clj" :owner :sew
    :requires "resolver-sim.protocols.sew.{types,lifecycle,resolution}"}
