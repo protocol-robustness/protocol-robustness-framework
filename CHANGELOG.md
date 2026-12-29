@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **PHC-0004..0008 bind application-owned manifests.** Their bindings to `:benchmark/sew-reversal-slashing-v1` now carry `:manifest/owner :application`, and that benchmark is listed in `:application/manifests` (still `:draft`; no attestation or pinned hash changed).
 - **Explicit application wiring reaches the CLI and coverage (review fixes).**
   `benchmark.coverage/active-benchmark-errors`, `pack-capability-errors`, `concept-coverage`,
   `coverage-index` and `catalogue-coverage` accept an optional trailing `{:evaluators ...}` map and
@@ -58,7 +59,7 @@
   glob for `packs/sew/**`, the `config.paths/prf-core-deterministic-replay-manifest` accessor and
   the `etc/trace-solidity-manifest.edn` `force-authorisation-custody-v1` benchmark record are
   removed (the record moved to Sew's manifest). Public headline-claim bindings may carry
-  `:manifest/owner :application` (set for PHC-0001..0003); the generator and
+  `:manifest/owner :application` (set for PHC-0001..0008); the generator and
   `claim-bindings:validate` then skip PRF manifest resolution for that binding, as they already
   did for application-evaluated claims. Pinned hashes: the `claims.clj` SHA-256 and the policy
   hashes of PHC-0001..0008 are unchanged (`496f82159...`; no pinned file changed, the generator

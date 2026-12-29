@@ -34,7 +34,7 @@ is rendered publicly):
 | PHC-0001 | `:benchmark/prf-deterministic-replay-v1` / `hash-consistency-across-runs` | `:manifest/owner :application` added; evaluator pin updated |
 | PHC-0002 | `:benchmark/sew-escrow-dispute-v1` / `no-unauthorized-release` | `:manifest/owner :application` added; evaluator pin updated |
 | PHC-0003 | `:benchmark/sew-escrow-dispute-v1` / `funds-conserved` | `:manifest/owner :application` added; evaluator pin updated |
-| PHC-0004..0008 | `:benchmark/sew-reversal-slashing-v1` / the five reversal claims | evaluator pin updated only; `:publication/status :draft`, no `:manifest/owner` (draft entries are not bound to a manifest in PRF) |
+| PHC-0004..0008 | `:benchmark/sew-reversal-slashing-v1` / the five reversal claims | `:manifest/owner :application` added and `:benchmark/sew-reversal-slashing-v1` allowlisted; evaluator pin updated; `:publication/status :draft` |
 
 - Every `:evaluator/implementation :sha256` moved from `572441bb...` to `496f8215...` (the new
   `claims.clj`). Policy hashes (`f8a6cd33...`, `6aa5f322...`) and claim wording are unchanged.
@@ -42,9 +42,8 @@ is rendered publicly):
   resolution for that binding (`scripts/validate_claim_bindings.clj:90`); the application verifies
   the manifest against its own pack registry. Recomputed here: `clojure -M -m
   scripts.validate-claim-bindings` passes on the candidate.
-- Review point: PHC-0004..0008 name a Sew benchmark but carry no `:manifest/owner`; they are drafts
-  and are not resolved today. Setting `:application` on them is a decision to make before any is
-  published.
+- PHC-0004..0008 name a Sew benchmark and carry `:manifest/owner :application`, allowlisted like
+  PHC-0001..0003; they remain drafts and are not published.
 - The registry has no pin of its own; the pins are the evaluator file hash and the policy hash.
 - Review finding F1 (rb4): PHC-0001..0003 use built-in generic PRF evaluators
   (`hash-consistency-across-runs`, `no-unauthorized-release`, `funds-conserved`) but name
@@ -163,7 +162,6 @@ Tracked separately; none is done or claimed here:
 - Repin Sew to the published PRF revision after the PRF merge, and rerun the Sew integration suite
   with no dependency overrides.
 - Verify the ref-001/004/005/007 `generated_by`-only claim against the Solidity fixtures.
-- Decide `:manifest/owner` for PHC-0004..0008 before any is published.
 - Deleted-test gaps in `docs/migration/deleted-test-equivalence.md`: `runner-test/test-repo-metadata` stays uncovered in both repositories pending the separate `vcs-dirty-tristate` bookmark (verified to fail on a clean checkout, so not restored); the `replay-temporal` twin carries an input change needing reviewer sign-off. The `runner-test` strictness changes were resolved (generic tests restored in PRF, latch reverted, `:classpath` justified and tightened).
 - Notebook pin: the pinned `prf-notebooks` revision (`2e3175ac`) fingerprints PRF files at the old root layout (`src/resolver_sim/...`, via the removed `:with-sew` classpath), so three notebooks cannot load until the pin is advanced to a revision whose fingerprint paths follow the standalone layout (the branch `codex/pro-rata-notebook-scenarios` contains such a change; not adopted here). They are listed under Baseline exceptions.
 

@@ -14,7 +14,8 @@
  bound claim resolves in its pack registry."
  :application/manifests
  {:benchmark/prf-deterministic-replay-v1 {:owner "sew-protocol"}
-  :benchmark/sew-escrow-dispute-v1 {:owner "sew-protocol"}}
+  :benchmark/sew-escrow-dispute-v1 {:owner "sew-protocol"}
+  :benchmark/sew-reversal-slashing-v1 {:owner "sew-protocol"}}
  :claims
  [{:claim/id "PHC-0001"
    :claim/version 1
@@ -88,7 +89,8 @@
                        "The evaluator receives complete scenario results with the required conservation and resolver-balance invariants."
                        "The declared runner, evidence, and scoring policies are applied unchanged."]
    :benchmark/claims [{:benchmark/id :benchmark/sew-reversal-slashing-v1
-                       :claims [:claim/reversal-reviewer-due-process]}]
+                       :claims [:claim/reversal-reviewer-due-process]
+                       :manifest/owner :application}]
    :evaluator/id :claim/reversal-reviewer-due-process
    :evaluator/version "benchmark-claims-v1"
    :evaluator/implementation {:path "framework/src/resolver_sim/benchmark/claims.clj"
@@ -108,7 +110,8 @@
                        "The evaluator receives :slash-distribution-consistent and :conservation-of-funds invariant results."
                        "The declared runner, evidence, and scoring policies are applied unchanged."]
    :benchmark/claims [{:benchmark/id :benchmark/sew-reversal-slashing-v1
-                       :claims [:claim/reversal-slash-conservation]}]
+                       :claims [:claim/reversal-slash-conservation]
+                       :manifest/owner :application}]
    :evaluator/id :claim/reversal-slash-conservation
    :evaluator/version "benchmark-claims-v1"
    :evaluator/implementation {:path "framework/src/resolver_sim/benchmark/claims.clj"
@@ -128,7 +131,8 @@
                        "The evaluator receives the required slash-distribution, resolver-balance, and conservation-of-funds invariant results."
                        "The declared runner, evidence, and scoring policies are applied unchanged."]
    :benchmark/claims [{:benchmark/id :benchmark/sew-reversal-slashing-v1
-                       :claims [:claim/vindication-stability]}]
+                       :claims [:claim/vindication-stability]
+                       :manifest/owner :application}]
    :evaluator/id :claim/vindication-stability
    :evaluator/version "benchmark-claims-v1"
    :evaluator/implementation {:path "framework/src/resolver_sim/benchmark/claims.clj"
@@ -148,7 +152,8 @@
                        "The evaluator receives the required slash-distribution, resolver-balance, and conservation-of-funds invariant results."
                        "The declared runner, evidence, and scoring policies are applied unchanged."]
    :benchmark/claims [{:benchmark/id :benchmark/sew-reversal-slashing-v1
-                       :claims [:claim/challenge-bounty-correctness]}]
+                       :claims [:claim/challenge-bounty-correctness]
+                       :manifest/owner :application}]
    :evaluator/id :claim/challenge-bounty-correctness
    :evaluator/version "benchmark-claims-v1"
    :evaluator/implementation {:path "framework/src/resolver_sim/benchmark/claims.clj"
@@ -168,7 +173,8 @@
                        "The evaluator receives the required slash-distribution, resolver-balance, and conservation-of-funds invariant results."
                        "The declared runner, evidence, and scoring policies are applied unchanged."]
    :benchmark/claims [{:benchmark/id :benchmark/sew-reversal-slashing-v1
-                       :claims [:claim/governance-force-reversal-authorized]}]
+                       :claims [:claim/governance-force-reversal-authorized]
+                       :manifest/owner :application}]
    :evaluator/id :claim/governance-force-reversal-authorized
    :evaluator/version "benchmark-claims-v1"
    :evaluator/implementation {:path "framework/src/resolver_sim/benchmark/claims.clj"

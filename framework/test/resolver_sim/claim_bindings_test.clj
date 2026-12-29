@@ -9,5 +9,5 @@
         report (json/read-str (slurp "target/claim-binding-report.json"))]
     (is (zero? exit) (str out err))
     (is (= "passed" (get report "status")))
-    (is (= 3 (get report "claims_total")))
+    (is (= 8 (get report "claims_total")))
     (is (vector? (get report "errors")))))
