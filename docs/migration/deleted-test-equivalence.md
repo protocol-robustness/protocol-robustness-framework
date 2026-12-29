@@ -81,6 +81,15 @@ one, identically in the PRF copy and the twin) or a form sits in a `comment` blo
    roots; the twin runs both legs through Sew's host entry (`protocols.sew.host`) into one run root
    (claim ids are content-addressed over the run root path) and adds `(is (some? bb-contract))` and
    `(is (some? jar-contract))`. The contract comparison assertions are unchanged.
+   **Weaker in one respect:** the Sew twin no longer launches the `bb run:scenario` task (it runs
+   `clojure.main` against `protocols.sew.host`), and the scenario changed from
+   `S-DR-084-evidence-after-settlement-rejected` to `Y01_vault-shared-liquidity` (the S-DR scenarios
+   are Sew-owned). The bb task wiring is therefore not covered by any test. A PRF-side replacement
+   was investigated and not added: at the baseline (`aa44b051`) `bb run:scenario` already fails in
+   PRF's own tree for both `S-DR-084` and `Y01` (`resolver_sim/io/scenario_runner` is not on the bb
+   classpath), so such a test would fail on baseline and on this candidate alike. Classification:
+   existing-baseline; recorded as a proposed exception, pending an owner decision on whether PRF's
+   `run:scenario` task should be repaired separately.
 7. Discovery: every twin namespace is listed in `extensions/sew-integration-tests/moved-namespaces.txt`
    (the runner's discovery list) except `replay-temporal-test`, which is run by
    `extensions/sew-reference-validation`'s own runner
