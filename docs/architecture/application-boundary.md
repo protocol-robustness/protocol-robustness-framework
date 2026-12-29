@@ -21,7 +21,7 @@ checkout:
 | Witness evidence adapters | `:evidence-adapters` (`commands.witness-build`) |
 | Claimable classification | `:claimable-classification-fns` (run context; `cli.dispatch/run` `host-opts`) |
 | Protocol adapter | registered by the application's own extension namespace; looked up by id |
-| Application capabilities | `:capabilities`, a set of capability ids such as `"sew-v1"` (`cli.dispatch/run` `host-opts`). The CLI gates `sew-v1` commands on this declaration only; PRF does not probe the classpath for an application resource |
+| Application capabilities | `:capabilities`, a set of capability ids such as `"sew-v1"` (`cli.dispatch/run` `host-opts`). The CLI gates `sew-v1` commands on this declaration only; PRF does not probe the classpath for an application resource. Validated: `:capabilities` must be nil (none) or a set, vector or list of strings; anything else throws `ex-info` with `:reason :invalid-capabilities` and the offending `:value`. Inheritance: a `run` whose host options have no `:capabilities` key inherits the currently bound set, so a nested `run` does not clear an outer declaration; an explicit `#{}` clears it; a top-level bare `run` sees `#{}`. The binding does not propagate to threads a handler spawns; capture it with `bound-fn` if a spawned thread must see it |
 
 ## The three configurations
 
@@ -37,7 +37,7 @@ checkout:
   that names it when it is absent.
 - Declare the capability in `:capabilities` for CLI gating. Capabilities are
   never discovered from the classpath, and `dispatch-command` called outside
-  `cli.dispatch/run` sees no declared capabilities.
+  `cli.dispatch/run` sees no declared capabilities (the var root is `#{}`).
 - Do not add a `requiring-resolve` of an application namespace to PRF.
 - Extend the boundary test (configuration 1 and 3 in PRF, configuration 2 in the
   application) when a new host option is added.

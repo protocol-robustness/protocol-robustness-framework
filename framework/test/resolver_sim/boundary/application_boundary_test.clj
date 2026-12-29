@@ -143,3 +143,63 @@
     (is (re-find #"requires the application capability \"sew-v1\", which the host has not declared" (str out)))
     (is (re-find #"Declared capabilities: yield-v2" (str out)))
     (is (not (re-find #"Unknown command" (str out))))))
+
+;; --- Host capability declaration: validation and inheritance ------------------
+
+(defn- captured-run
+  "Run the CLI with `host-opts`, returning its exit code and printed output."
+  [args host-opts]
+  (let [out (java.io.StringWriter.)
+        code (binding [*out* out] (dispatch/run args host-opts))]
+    {:code code :out (str out)}))
+
+(deftest string-capabilities-are-rejected-with-the-offending-value
+  (let [data (thrown-ex-data #(dispatch/run ["benchmark" "validate"] {:capabilities "sew-v1"}))]
+    (is (= :invalid-capabilities (:reason data)))
+    (is (= :capabilities (:invalid-option data)))
+    (is (= "sew-v1" (:value data)))
+    (is (re-find #":capabilities" (:message data)))))
+
+(deftest non-collection-capability-values-are-rejected
+  (doseq [bad [:sew-v1 42 #{:sew-v1} ["sew-v1" 1]]]
+    (is (= :invalid-capabilities
+           (:reason (thrown-ex-data #(dispatch/run ["benchmark" "validate"] {:capabilities bad})))))))
+
+(deftest vector-capabilities-are-accepted-and-nil-declares-none
+  (let [seen (atom [])]
+    (with-redefs [benchmark/validate (fn [_] (swap! seen conj dispatch/*application-capabilities*) {:exit-code 0})]
+      (is (= 0 (:code (captured-run ["benchmark" "validate"] {:capabilities ["sew-v1"]}))))
+      (let [none (captured-run ["benchmark" "validate"] {:capabilities nil})]
+        (is (= 2 (:code none)))
+        (is (re-find #"requires the application capability \"sew-v1\"" (:out none)))))
+    (is (= [#{"sew-v1"}] @seen))))
+
+(deftest nested-run-without-capabilities-inherits-the-outer-declaration
+  (let [calls (atom 0)
+        inner (atom nil)]
+    (with-redefs [benchmark/validate
+                  (fn [_]
+                    (when (= 1 (swap! calls inc))
+                      (reset! inner (captured-run ["benchmark" "validate"] {})))
+                    {:exit-code 0})]
+      (dispatch/run ["benchmark" "validate"] {:capabilities #{"sew-v1"}}))
+    (is (= 0 (:code @inner)))
+    (is (not (re-find #"requires the application capability" (:out @inner))))))
+
+(deftest nested-run-with-explicit-empty-capabilities-clears-the-outer-declaration
+  (let [calls (atom 0)
+        inner (atom nil)]
+    (with-redefs [benchmark/validate
+                  (fn [_]
+                    (when (= 1 (swap! calls inc))
+                      (reset! inner (captured-run ["benchmark" "validate"] {:capabilities #{}})))
+                    {:exit-code 0})]
+      (dispatch/run ["benchmark" "validate"] {:capabilities #{"sew-v1"}}))
+    (is (= 2 (:code @inner)))
+    (is (re-find #"requires the application capability \"sew-v1\"" (:out @inner)))))
+
+(deftest bare-run-still-sees-no-capabilities-and-rejects-sew-commands
+  (is (= #{} dispatch/*application-capabilities*))
+  (let [{:keys [code out]} (captured-run ["benchmark" "validate"] nil)]
+    (is (= 2 code))
+    (is (re-find #"requires the application capability \"sew-v1\"" out))))

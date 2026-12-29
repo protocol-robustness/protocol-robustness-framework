@@ -198,8 +198,26 @@
   #{})
 
 (defn- declared-capabilities
+  "The capability set a `run` binds. A `:capabilities` host option must be nil
+   (none declared) or a set, vector or list of strings; anything else throws
+   ex-info with `:reason :invalid-capabilities` naming the option. An absent
+   `:capabilities` key inherits the currently bound set, so a nested `run`
+   does not clear an outer declaration; an explicit `#{}` clears it."
   [host-opts]
-  (set (:capabilities host-opts)))
+  (if (and (map? host-opts) (contains? host-opts :capabilities))
+    (let [value (:capabilities host-opts)]
+      (cond
+        (nil? value) #{}
+        (and (or (set? value) (vector? value) (list? value))
+             (every? string? value))
+        (set value)
+        :else
+        (throw (ex-info (str "Invalid host option :capabilities: expected a set, vector or list of capability id strings, got "
+                             (pr-str value))
+                        {:reason :invalid-capabilities
+                         :invalid-option :capabilities
+                         :value value}))))
+    *application-capabilities*))
 
 (defn capability-declared?
   "True when the host running this command declared `capability` (e.g. \"sew-v1\")."

@@ -8,7 +8,7 @@
 - **CLI application capabilities are declared by the host.** `cli.dispatch/run` gates `sew-v1`
   commands on the host option `:capabilities` (for example `#{"sew-v1"}`) instead of probing the classpath
   for `resolver_sim/protocols/sew.clj`; `sew-capable?` is removed. A host without the declaration gets exit 2
-  with `requires the application capability "sew-v1", which the host has not declared`.
+  with `requires the application capability "sew-v1", which the host has not declared`. A non-collection or non-string `:capabilities` value (for example `"sew-v1"`) now throws `ex-info` `:reason :invalid-capabilities` instead of being read as a set of characters, and a nested `run` without `:capabilities` inherits the outer declaration (an explicit `#{}` still clears it).
 - **Explicit application wiring reaches the CLI and coverage (review fixes).**
   `benchmark.coverage/active-benchmark-errors`, `pack-capability-errors`, `concept-coverage`,
   `coverage-index` and `catalogue-coverage` accept an optional trailing `{:evaluators ...}` map and
