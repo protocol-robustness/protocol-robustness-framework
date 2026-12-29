@@ -511,18 +511,18 @@
          (do (println "Usage: java -jar prf.jar <command> [options]")
              (println "Run 'java -jar prf.jar help' for available commands.")
              2)
-  
+
          (= "help" (first args))
          (:exit-code (print-help))
-  
+
          (#{"--help" "-h"} (first args))
          (do (print-help) 0)
-  
+
          (nil? raw-command)
          (do (println "Unknown command:" (str/join " " args))
              (println "Run 'java -jar prf.jar help' for available commands.")
              2)
-  
+
          (= :handler (:command/options-source cmd))
          (if-let [handler-var (handler-for raw-cmd-id)]
            (let [extra-path-options (case raw-cmd-id
@@ -539,7 +539,7 @@
                  cmd-args (normalize-raw-path-args (second raw-command) extra-path-options)]
              (run-command handler-var {} (first raw-command) cmd-args cmd-args host-opts))
            (print-unavailable raw-cmd-id (first raw-command)))
-  
+
          :else
          (let [[cmd-path raw-args _] raw-command
                {:keys [options arguments summary errors]}
@@ -552,10 +552,10 @@
                      (println (str/replace e "Unknown option: " "Unsupported option: "))))
                  (binding [*out* *err*] (println) (println summary))
                  2)
-  
+
              (:help options)
              (print-command-help cmd)
-  
+
              :else
              (if-let [argument-error (registry/positional-args-error cmd arguments)]
                (do (println argument-error) 2)
