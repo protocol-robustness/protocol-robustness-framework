@@ -69,10 +69,18 @@
   ;; path. The Sew runnable JAR copies that directory as a classpath root.
   [rp/canonical-registry-path "resource:registry.edn"])
 
+(def ^:dynamic *benchmark-index*
+  "Optional host-supplied benchmark index. Hosts with additional benchmark packs
+   may bind a map shaped like the value returned by load-index:
+   {:benchmarks [{:id string :benchmark/id keyword :manifest path ...}]}.
+   Its :benchmarks are merged with the PRF default index (host entry wins on a
+   duplicate :id). When unbound, the CLI loads the canonical PRF registry."
+  nil)
+
 (defn- canonical-registry-location []
   (some #(when (rp/path-exists? %) %) benchmark-registry-candidates))
 
-(defn- load-index
+(defn- default-index
   "Read evaluation/benchmarks/registry.edn, walk the pack hierarchy, and return
    a flat list of benchmark entries in the same format as the legacy
    BENCHMARKS.edn (each with :id, :description, :manifest).
@@ -95,6 +103,23 @@
                                        (catch Exception _ nil)))
                                 [(paths/benchmarks-legacy) "resource:BENCHMARKS.edn"])]
           {:benchmarks legacy}))))
+
+(defn- load-index
+  "Return the benchmark index: the default index with any host-supplied
+   *benchmark-index* :benchmarks merged in. Default order is kept for the
+   non-overridden entries; on a duplicate :id the host entry wins. If the
+   default index is unavailable, the host index is returned as-is."
+  []
+  (let [host *benchmark-index*
+        default (default-index)]
+    (cond
+      (nil? host) default
+      (nil? default) host
+      :else (let [host-benchmarks (:benchmarks host)
+                  host-ids (set (map :id host-benchmarks))
+                  kept (remove #(contains? host-ids (:id %))
+                               (:benchmarks default))]
+              {:benchmarks (vec (concat kept host-benchmarks))}))))
 
 (def cli-options
   [["-o" "--output PATH" "Output path for evidence bundle"

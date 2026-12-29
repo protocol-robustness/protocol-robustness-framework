@@ -36,6 +36,27 @@
     (is (= :experimental (:status replay)))
     (is (pos? (:claims replay)))))
 
+(deftest host-supplied-benchmark-index-is-merged-with-default
+  (let [prf-id "prf-core/prf-yield-partial-fill-v1"
+        prf-default-id "prf-core/researcher-withdrawal-challenge-v1"
+        prf-default-manifest (cli/resolve-benchmark-manifest prf-default-id)
+        index {:benchmarks [{:id "sew/force-authorisation-custody-v1"
+                             :benchmark/id :benchmark/force-authorisation-custody-v1
+                             :manifest "resource:packs/sew/force-authorisation-custody-v1.edn"}
+                            {:id prf-id
+                             :benchmark/id :benchmark/prf-yield-partial-fill-v1
+                             :manifest "resource:host/override-prf-yield-partial-fill-v1.edn"}]}]
+    (binding [cli/*benchmark-index* index]
+      (testing "host-only ids resolve"
+        (is (= "resource:packs/sew/force-authorisation-custody-v1.edn"
+               (cli/resolve-benchmark-manifest "sew/force-authorisation-custody-v1"))))
+      (testing "PRF default ids still resolve"
+        (is (some? prf-default-manifest))
+        (is (= prf-default-manifest (cli/resolve-benchmark-manifest prf-default-id))))
+      (testing "a duplicate :id takes the host entry"
+        (is (= "resource:host/override-prf-yield-partial-fill-v1.edn"
+               (cli/resolve-benchmark-manifest prf-id)))))))
+
 (deftest benchmark-registry-finds-the-packaged-classpath-root
   (with-redefs [rp/path-exists? #(= "resource:registry.edn" %)]
     (is (= "resource:registry.edn" (#'cli/canonical-registry-location))))
