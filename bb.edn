@@ -249,6 +249,7 @@ check:ownership
                   "resolver-sim.hash.algorithm-test"
                   "resolver-sim.deferral-test"
                   "resolver-sim.claim-outcome-test"
+                  "resolver-sim.run.distribution-provenance-test"
                   "resolver-sim.grounded-amount-test")}
 
    test:benchmark:e2e

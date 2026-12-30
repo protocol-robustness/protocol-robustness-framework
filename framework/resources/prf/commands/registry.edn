@@ -1429,6 +1429,22 @@
     :command/positional-args {:min 0 :max nil}
     :command/description "Compute canonical sha256:<hex> file references (sha256-ref-file) or verify a refs file."}
 
+   {:command/id :verify-distribution
+    :command/path ["verify-distribution"]
+    :command/title "Verify a build JAR against a trusted commitment and its provenance sidecar"
+    :command/category :validation
+    :command/surface :prf
+    :command/backstop-tier :manual
+    :command/jar-availability :native
+    :command/runtime :jvm
+    :command/options [{:name "--jar" :type :string :required true :doc "Build JAR whose bytes are recomputed"}
+                      {:name "--sidecar" :type :string :required true :doc "Provenance sidecar (<jar>.provenance.json)"}
+                      {:name "--trusted-commitment" :type :string :required true :doc "Trust commitment JSON supplied separately from the artifact (jar_sha256, optional application_id and source_revision)"}
+                      {:name "--deps" :type :string :doc "deps.edn whose bytes must match deps_descriptor_sha256"}]
+    :command/outputs []
+    :command/positional-args {:min 0 :max 0}
+    :command/description "Recompute the JAR SHA-256 and check it against an independently supplied trust commitment, then check the provenance sidecar (schema, application id, jar_file, jar_sha256, runner marker, source revision, optional deps descriptor). Fails closed without a commitment; exits non-zero with the first mismatch."}
+
    {:command/id :allocation-build-context
     :command/path ["allocation" "build-context"]
     :command/title "Build allocation context"
