@@ -69,7 +69,7 @@
         trust-dir (temp-dir)
         jar (write-jar! (io/file artifact-dir "app-uber.jar") app-id)
         sidecar (write-sidecar! jar (sidecar-value jar {:variant app-id
-                                                       :source-revision source-rev}))
+                                                        :source-revision source-rev}))
         commitment (commitment-value jar)]
     {:jar jar :sidecar sidecar :trust-dir trust-dir
      :commitment commitment}))
@@ -111,7 +111,7 @@
           dir (temp-dir)
           forged (write-jar! (io/file dir "app-uber.jar") app-id "(ns forged.host)")
           forged-sidecar (write-sidecar! forged (sidecar-value forged {:variant app-id
-                                                                      :source-revision source-rev}))
+                                                                       :source-revision source-rev}))
           forged-fx {:jar forged :sidecar forged-sidecar}]
       (is (true? (:verified? (verify forged-fx {"jar_sha256" (hr/sha256-ref-file (.getPath forged))}
                                      {})))
@@ -182,8 +182,8 @@
         deps (doto (io/file dir "deps.edn") (spit "{:paths [\"src\"]}"))
         jar (write-jar! (io/file dir "app.jar") app-id)
         sidecar (write-sidecar! jar (sidecar-value jar {:variant app-id
-                                                       :source-revision source-rev
-                                                       :deps-sha (hr/sha256-ref-file (.getPath deps))}))
+                                                        :source-revision source-rev
+                                                        :deps-sha (hr/sha256-ref-file (.getPath deps))}))
         trusted {"jar_sha256" (hr/sha256-ref-file (.getPath jar))}
         verify-deps (fn [] (dp/verify-build-sidecar (.getPath jar) (.getPath sidecar) trusted
                                                     {:deps-path (.getPath deps)}))]
