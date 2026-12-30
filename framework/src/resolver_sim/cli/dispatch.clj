@@ -501,8 +501,12 @@
                                                     :cmd/raw-args raw-args)
                                        host-opts (assoc :host/opts host-opts))
                                      raw-args)
-          result (handler-var opts)]
-      (or (:exit-code result) 0))
+          result (handler-var opts)
+          exit-code (or (:exit-code result) 0)]
+      (when (and (not (zero? exit-code)) (some? (:message result)))
+        (binding [*out* *err*]
+          (println (str (:message result)))))
+      exit-code)
     (catch Exception e
       (println "Error executing command:" (.getMessage e))
       (when (:explain opts)

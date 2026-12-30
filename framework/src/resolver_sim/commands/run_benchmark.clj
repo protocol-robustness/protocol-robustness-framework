@@ -1221,13 +1221,17 @@
 
 (defn- empty-scenario-manifest?
   "True when a manifest resolves to zero scenarios, which would produce
-  an empty canonical root if execution proceeded."
-  [benchmark-id]
+  an empty canonical root if execution proceeded. Resolves scenarios through
+  the same adapter the canonical run uses, so a host-supplied suite registry
+  (`host-registry`, the `:suite-registry` host opt) is honoured."
+  [benchmark-id host-registry]
   (let [manifest-path (benchmark-cli/resolve-benchmark-manifest benchmark-id)
         manifest (resource-path/edn-read manifest-path)]
     (try
       (let [default-adapter @(requiring-resolve 'resolver-sim.benchmark.runner/default-adapter)
-            scenarios (adapter/load-scenarios default-adapter manifest)]
+            resolve-run-adapter @(requiring-resolve 'resolver-sim.benchmark.runner/resolve-run-adapter)
+            run-adapter (resolve-run-adapter default-adapter host-registry nil nil nil)
+            scenarios (adapter/load-scenarios run-adapter manifest)]
         (zero? (count scenarios)))
       (catch Exception _ false))))
 
@@ -1488,7 +1492,7 @@
       {:exit-code 2
        :message "Canonical benchmark bundles do not support legacy :scenario-suites discovery; use an explicit :benchmark/scenario-suite or the legacy --output workflow"}
 
-      (and run-root (empty-scenario-manifest? benchmark-id))
+      (and run-root (empty-scenario-manifest? benchmark-id (:suite-registry host-opts)))
       {:exit-code 1
        :message "Benchmark manifest resolved zero scenarios; canonical bundle was not created"}
 
