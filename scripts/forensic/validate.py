@@ -345,13 +345,13 @@ def validate_protocol_bundle(
         }
 
     # Normalise: wrap the protocol-specific result into a generic report
-    status = result.get("sew/status") or "error"
+    status = result.get("sew/status") or result.get("validate/status") or "error"
     return {
         "validate/schema-version": SCHEMA_VERSION,
         "validate/status": status,
         "validate/protocol": protocol,
         "validate/protocol-dispatched": True,
-        "validate/checks": result.get("sew/checks", []),
+        "validate/checks": result.get("sew/checks") or result.get("validate/checks", []),
         "validate/summary": result.get("sew/summary",
                                         {"passed": 0, "failed": 0, "warned": 0, "skipped": 0}),
         "validate/evidence-count": result.get("sew/force-auth-evidence-count", 0),

@@ -38,6 +38,18 @@ jobs:
           chmod +x /tmp/install-bb.sh
           sudo /tmp/install-bb.sh
 
+      - name: Install jj for pinned notebooks
+        run: |
+          archive="$RUNNER_TEMP/jj-v0.45.1-x86_64-unknown-linux-musl.tar.gz"
+          curl --fail --location --silent --show-error \
+            https://github.com/jj-vcs/jj/releases/download/v0.45.1/jj-v0.45.1-x86_64-unknown-linux-musl.tar.gz \
+            --output "$archive"
+          echo 'f35438350b5d61963aac5dd74ede510b31d6b9690769d1a6268cf058cc825f72  '"$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/jj-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/jj-bin" ./jj
+          echo "$RUNNER_TEMP/jj-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/jj-bin/jj" --version
+
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
         with:
@@ -92,10 +104,9 @@ jobs:
         run: pip install -r framework/test/forensic_python/requirements.txt
 
       - name: Run forensic Python tests (unit + golden bundle compatibility)
+        env:
+          PYTHONPATH: scripts
         run: bb test:forensic-python
-
-      - name: Run forensic force-authorisation lifecycle validation tests
-        run: bb test:forensic-validate
 
       - name: Validate public claim bindings
         run: |

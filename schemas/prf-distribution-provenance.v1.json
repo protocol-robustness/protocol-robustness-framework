@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness.org/schemas/prf-distribution-provenance.v1.json",
+  "title": "PRF Distribution Provenance V1",
+  "description": "Build metadata written beside PRF runner JARs. The raw sidecar bytes are independently committed by prf-distribution-trust-commitment.v1.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "variant",
+    "version",
+    "main_class",
+    "jar_file",
+    "jar_sha256",
+    "built_at"
+  ],
+  "properties": {
+    "schema_version": { "const": "prf-distribution-provenance.v1" },
+    "variant": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "version": { "type": "string", "minLength": 1 },
+    "main_class": { "type": "string", "minLength": 1 },
+    "jar_file": { "type": "string", "minLength": 1 },
+    "jar_sha256": { "$ref": "#/$defs/sha256" },
+    "built_at": { "type": "string", "format": "date-time" },
+    "source_revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "source_tree_dirty": { "type": "boolean" },
+    "deps_descriptor_sha256": { "$ref": "#/$defs/sha256" },
+    "entry_namespace": { "type": "string", "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "variant": { "enum": ["prf", "prf-runnable"] } },
+        "required": ["variant"]
+      },
+      "else": {
+        "required": [
+          "source_revision",
+          "source_tree_dirty",
+          "deps_descriptor_sha256",
+          "entry_namespace"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

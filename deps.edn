@@ -316,8 +316,8 @@
    {:main-opts ["-m" "resolver-sim.conformance.cli"]}
 
    :reference-validation
-   {:extra-paths [:paths/protocols]
-    :main-opts ["-m" "resolver-sim.sim.reference-validation"]}
+   {:extra-paths [:paths/scripts]
+    :main-opts ["-m" "scripts.run-prf-reference-scenarios"]}
 
    :sign-manifest
    {:main-opts ["-m" "resolver-sim.scripts.sign-manifest"]}

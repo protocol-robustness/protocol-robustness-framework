@@ -100,6 +100,7 @@
    :verify-run 'resolver-sim.commands.verify-run/run
    :assure-package 'resolver-sim.commands.assure-package/run
    :ref-file 'resolver-sim.commands.ref-file/run
+   :verify-distribution 'resolver-sim.commands.verify-distribution/run
    :publication-trace 'resolver-sim.commands.publication/trace-run
    :sentinel-check 'resolver-sim.commands.sentinel/run
    :privacy-policy-inspect 'resolver-sim.commands.privacy/policy-inspect
@@ -176,7 +177,7 @@
     :execution-recover
     :execution-recovery-verify :execution-resume
     :lint :manifest-show :manifest-validate :manifest-seal :manifest-compare
-    :manifest-verify :manifest-publish
+    :manifest-verify :manifest-publish :verify-distribution
     :validate})
 
 (def ^:private sew-unavailable-command-ids
@@ -401,6 +402,7 @@
   #{"--artifact-dir" "--run-root" "--suite-root"
     "--output-dir" "--scenario-output-dir" "--save-output" "--claim-registry"
     "--out" "--output" "--package-a" "--package-b" "--key" "--check"
+    "--jar" "--sidecar" "--trusted-commitment" "--deps"
     "--trust-context" "--input" "--cas-dir" "--params" "--output-file"
     "--use-case-registry" "--capability-descriptors" "--composition-artifacts"
     "--application-binding"

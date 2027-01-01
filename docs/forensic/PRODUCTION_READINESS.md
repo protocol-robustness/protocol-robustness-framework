@@ -48,7 +48,7 @@ Identifies gaps, stubbed features, and priorities for closing.
 | **Sew protocol validator** | ✅ optional package plugin | `extensions/sew-reference-validation/tools/forensic/validate_sew.py` — force-auth lifecycle, state witness, evidence cross-check; configure `PRF_FORENSIC_VALIDATOR_PATH` to enable it |
 | **Unknown/missing protocol handling** | ✅ | Reported as `not-verified` — no heuristic inference |
 | **Sew golden bundle test** | ✅ | Committed fixture + CI gate |
-| **Protocol dispatch CI gate** | ✅ | `bb test:forensic-validate` in unit-and-framework.yml |
+| **Protocol dispatch CI gate** | ✅ | `bb test:forensic-python` in unit-and-framework.yml |
 
 ## Execution & Isolation
 

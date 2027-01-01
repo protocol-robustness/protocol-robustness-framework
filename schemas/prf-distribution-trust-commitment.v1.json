@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://protocol-robustness.org/schemas/prf-distribution-trust-commitment.v1.json",
+  "title": "PRF Distribution Trust Commitment V1",
+  "description": "Trust material supplied independently of a runner JAR and its provenance sidecar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "jar_sha256",
+    "provenance_sha256"
+  ],
+  "properties": {
+    "schema_version": { "const": "prf-distribution-trust-commitment.v1" },
+    "jar_sha256": { "$ref": "#/$defs/sha256" },
+    "provenance_sha256": {
+      "description": "SHA-256 of the exact raw .provenance.json sidecar bytes.",
+      "$ref": "#/$defs/sha256"
+    },
+    "application_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "source_revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

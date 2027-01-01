@@ -7,7 +7,7 @@ REPORT="$ROOT/reports/summary.md"
 mkdir -p "$ROOT/reports"
 
 cat > "$REPORT" <<EOF
-# Sew Domain Reference Suite — Summary
+# Yield Reference Suite — Summary
 
 Generated: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
 

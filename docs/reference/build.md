@@ -24,8 +24,53 @@ jar (`prf-runner-sew-<version>-uber.jar`) is built by the Sew repository; the
 repository.
 
 `prf.jar` is a library and must not be invoked with `java -jar`. The runnable
-variants carry the CLI `Main-Class` contract. The Sew runner jar is produced
-by the Sew repository from its own sources.
+variants carry the CLI `Main-Class` contract. Application-specific runners are
+produced by their owning repositories from their own sources.
+
+## Generic application distributions
+
+The `:application` build variant packages the classpath from a caller-owned
+`deps.edn` and delegates `-main` to the caller's entry namespace. It has no
+protocol-specific dependency or application name. Build from a clean Git
+checkout so the source revision and dirty-tree status can be recorded:
+
+```bash
+clojure -T:build uberjar \
+  :variant application \
+  :project '"/absolute/project/deps.edn"' \
+  :application-id '"demo-app"' \
+  :entry-ns demo.host \
+  :output '"/absolute/output/demo-app.jar"'
+```
+
+The build writes `demo-app.jar.provenance.json` beside the JAR. The
+`prf-distribution-provenance.v1` contract is defined by
+[`schemas/prf-distribution-provenance.v1.json`](../../schemas/prf-distribution-provenance.v1.json).
+Application sidecars record the source revision, whether the source tree was
+dirty, the SHA-256 of the exact `deps.edn` bytes, and the entry namespace. The
+JAR's `META-INF/prf-runner.edn` marker binds the application id and entry
+namespace to the executable.
+
+Verification requires a trust commitment delivered independently from the
+JAR and sidecar. Its `jar_sha256` pins the executable bytes and
+`provenance_sha256` pins the exact sidecar bytes. The optional application id
+and source revision fields make those claims explicit in the commitment.
+`prf-distribution-trust-commitment.v1` is defined by
+[`schemas/prf-distribution-trust-commitment.v1.json`](../../schemas/prf-distribution-trust-commitment.v1.json).
+For example, create a commitment from values recorded through your trusted
+release channel, then verify in a fresh process:
+
+```bash
+java -jar target/prf-runnable.jar verify-distribution \
+  --jar /absolute/output/demo-app.jar \
+  --sidecar /absolute/output/demo-app.jar.provenance.json \
+  --trusted-commitment /trusted/release/demo-app.commitment.json \
+  --deps /absolute/project/deps.edn
+```
+
+The command fails closed when the commitment is absent or malformed. The
+commitment must be obtained and authenticated outside the artifact directory;
+the verifier does not authenticate the channel that distributes it.
 
 ## Portable Usage
 

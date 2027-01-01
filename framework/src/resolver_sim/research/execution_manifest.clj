@@ -84,8 +84,8 @@
     (when-not (and (map? input)
                    (set/subset? required-keys (set (keys input)))
                    (set/subset? (set (keys input)) (into required-keys optional-keys))
-                 (or (not (contains? input :checkpoint/starting-basis-root))
-                     (root? (:checkpoint/starting-basis-root input)))
+                   (or (not (contains? input :checkpoint/starting-basis-root))
+                       (root? (:checkpoint/starting-basis-root input)))
                    (or (not (contains? input :checkpoint/evidence-roots))
                        (and (map? (:checkpoint/evidence-roots input))
                             (every? keyword? (keys (:checkpoint/evidence-roots input)))
@@ -100,13 +100,13 @@
     (when-not (and (= ids (set (keys workloads))) (seq (:policy-subject-roots input)) (seq (:repeats input)))
       (throw (ex-info "Manifest inputs must cover every frozen case and be nonempty" {})))
     (let [base0 {:artifact/schema schema
-                :research-definition/root (:research-definition/root frozen)
-                :case-axis/root (get-in frozen [:derived :case-axis/root])
-                :measure-axis/root (get-in frozen [:derived :measure-axis/root])
-                :dispatch/policy-subject-roots (vec (sort (:policy-subject-roots input)))
-                :dispatch/cases (vec cases)
-                :dispatch/case-workloads (mapv (fn [c] (merge {:case/id (:case/id c)} (workloads (:case/id c)))) cases)
-                :dispatch/repeats (vec (sort-by (juxt :execution/repeat-id :execution/fixture-id) (:repeats input)))}
+                 :research-definition/root (:research-definition/root frozen)
+                 :case-axis/root (get-in frozen [:derived :case-axis/root])
+                 :measure-axis/root (get-in frozen [:derived :measure-axis/root])
+                 :dispatch/policy-subject-roots (vec (sort (:policy-subject-roots input)))
+                 :dispatch/cases (vec cases)
+                 :dispatch/case-workloads (mapv (fn [c] (merge {:case/id (:case/id c)} (workloads (:case/id c)))) cases)
+                 :dispatch/repeats (vec (sort-by (juxt :execution/repeat-id :execution/fixture-id) (:repeats input)))}
           base (cond-> base0
                  (:checkpoint/starting-basis-root input)
                  (assoc :checkpoint/starting-basis-root (:checkpoint/starting-basis-root input))

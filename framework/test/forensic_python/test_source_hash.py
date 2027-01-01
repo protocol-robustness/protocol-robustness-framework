@@ -60,7 +60,7 @@ def test_default_source_hash_includes_extracted_yield_and_extension_sources(tmp_
 def test_generated_source_snapshot_preserves_default_roots(tmp_path: Path, monkeypatch):
     from scripts.forensic import run as forensic_run
 
-    for root in ("src", "yield_runtime_src"):
+    for root in sut.DEFAULT_SOURCE_ROOTS:
         (tmp_path / root).mkdir(parents=True)
     _write(tmp_path / "yield_runtime_src" / "resolver_sim" / "yield" / "partial_fill.clj",
            "(def value 1)\n")
@@ -69,7 +69,7 @@ def test_generated_source_snapshot_preserves_default_roots(tmp_path: Path, monke
     source = forensic_run.snapshot_source(tmp_path, tmp_path / "run")
 
     assert source["source-hash-roots"] == sut.DEFAULT_SOURCE_ROOTS
-    assert source["included-roots"] == ["src", "yield_runtime_src"]
+    assert source["included-roots"] == sut.DEFAULT_SOURCE_ROOTS
 
 
 def test_reproduction_report_preserves_declared_roots(tmp_path: Path, monkeypatch):

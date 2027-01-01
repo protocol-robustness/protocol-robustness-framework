@@ -228,7 +228,7 @@ class TestValidatorFailNotObscured:
 
     @staticmethod
     def _failing_validator(*_args, **_kwargs):
-        return {"test/status": "fail", "test/checks": []}
+        return {"validate/status": "fail", "validate/checks": []}
 
     def _register_test_validator(self):
         validate.VALIDATORS[("test", "1")] = self._failing_validator

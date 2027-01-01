@@ -150,6 +150,7 @@ check:ownership
      {:doc "Run framework unit tests in parallel with noop evidence capture"
      :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
                   "resolver-sim.core-tests"
+                  "resolver-sim.scenario.prf-reference-runner-test"
                   "resolver-sim.protocol-alignment-test"
                   "resolver-sim.time.context-test"
                   "resolver-sim.time.model-test"
@@ -237,6 +238,7 @@ check:ownership
      {:doc "Run framework unit tests with noop capture (single JVM)"
       :task (shell "env" "PARALLEL_TEST_LEAK_CHECK=1" "clojure" "-M:test" "-m" "scripts.parallel-test-runner" "--noop-capture"
                   "resolver-sim.core-tests"
+                  "resolver-sim.scenario.prf-reference-runner-test"
                   "resolver-sim.protocol-alignment-test"
                   "resolver-sim.time.context-test"
                   "resolver-sim.time.model-test"
@@ -249,6 +251,7 @@ check:ownership
                   "resolver-sim.hash.algorithm-test"
                   "resolver-sim.deferral-test"
                   "resolver-sim.claim-outcome-test"
+                  "resolver-sim.run.distribution-provenance-test"
                   "resolver-sim.grounded-amount-test")}
 
    test:benchmark:e2e
@@ -905,10 +908,6 @@ explorer:seed
   test:forensic-python:parallel
   {:doc "Run forensic Python unit tests in parallel via pytest-xdist (-n auto)"
    :task (shell "python3" "-m" "pytest" "-n" "auto" "framework/test/forensic_python/" "-v")}
-
-  test:forensic-validate
-  {:doc "Run force-authorisation lifecycle validation unit tests"
-   :task (shell "python3" "-m" "pytest" "framework/test/forensic_python/test_validate.py" "-v")}
 
   test:integration {:doc "Run DB integration tests"
                     :task (clojure "-M:test" "-e" "(require 'clojure.test 'resolver-sim.db.telemetry-integration-test) (clojure.test/run-tests 'resolver-sim.db.telemetry-integration-test)")}
