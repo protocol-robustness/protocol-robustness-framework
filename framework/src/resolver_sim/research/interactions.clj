@@ -202,74 +202,234 @@
       (throw (ex-info "Invalid researcher relationship" {:error :invalid-relationship})))
     (assoc relationship :relationship/root (relationship-root relationship))))
 
-(defn independence-result
-  "Evaluate two activity participants against the supplied, admitted records.
-   Only verified conflicts can establish ineligibility. Disputed or unresolved
-   applicable records yield `:unresolved`; absence of a record yields
-   `:unknown`, never a claim of real-world independence. An explicit
-   application-admitted assessment may establish contextual eligibility."
+(def assessment-schema "researcher-independence-assessment.v1")
+
+(defn- assessment-root [assessment]
+  (rooted "PRF_RESEARCHER_INDEPENDENCE_ASSESSMENT_V1"
+          assessment :assessment/root))
+
+(defn build-independence-assessment
+  "Build a content-rooted assessment bound to an activity, participant pair,
+   policy, evaluation time, explicit completeness basis and exact relationship
+   roots. This records an admission; callers must still verify its bindings."
+  [{:keys [activity-root researcher reviewer relationships as-of completeness
+           responsibility-root policy-root authority-root admission-status result]}]
+  (let [principal-refs (vec (sort [(:principal/ref researcher)
+                                   (:principal/ref reviewer)]))
+        completeness-refs (set (:completeness/principal-refs completeness))
+        scoped-roots (->> relationships
+                          (filter #(and (= activity-root (:relationship/activity-root %))
+                                        (= (set principal-refs)
+                                           (set (map :principal/ref
+                                                     (:relationship/subjects %))))))
+                          (map :relationship/root) sort vec)]
+    (when-not (and (valid-principal? researcher)
+                   (valid-principal? reviewer)
+                   (not= (first principal-refs) (second principal-refs))
+                   (ref/valid-sha256-ref? activity-root)
+                   (ref/valid-sha256-ref? policy-root)
+                   (ref/valid-sha256-ref? authority-root)
+                   (or (nil? responsibility-root)
+                       (ref/valid-sha256-ref? responsibility-root))
+                   (map? completeness)
+                   (string? (:completeness/basis completeness))
+                   (seq (:completeness/basis completeness))
+                   (= as-of (:completeness/as-of completeness))
+                   (every? completeness-refs principal-refs)
+                   (contains? #{:independent :not-independent :unresolved} result))
+      (throw (ex-info "Independence assessment requires a bound complete evidence basis"
+                      {:error :incomplete-evidence-basis})))
+    (let [assessment {:assessment/schema assessment-schema
+                      :assessment/activity-root activity-root
+                      :assessment/principal-refs principal-refs
+                      :assessment/responsibility-root responsibility-root
+                      :assessment/policy-root policy-root
+                      :assessment/authority-root authority-root
+                      :assessment/as-of as-of
+                      :assessment/completeness-basis
+                      (:completeness/basis completeness)
+                      :assessment/relationships-complete? true
+                      :assessment/relationship-roots scoped-roots
+                      :assessment/admission-status admission-status
+                      :assessment/result result}]
+      (assoc assessment :assessment/root (assessment-root assessment)))))
+
+(defn assessment-verified?
+  "Verify an assessment root and its exact scoped relationship set."
+  [assessment scoped-roots]
+  (and (map? assessment)
+       (= assessment-schema (:assessment/schema assessment))
+       (= (:assessment/root assessment)
+          (assessment-root (dissoc assessment :assessment/root)))
+       (= (vec (sort scoped-roots))
+          (:assessment/relationship-roots assessment))
+       (true? (:assessment/relationships-complete? assessment))))
+
+(defn- relationship-applicable? [relationship as-of]
+  (or (nil? as-of)
+      (and (or (nil? (:relationship/valid-from relationship))
+               (<= (:relationship/valid-from relationship) as-of))
+           (or (nil? (:relationship/valid-until relationship))
+               (< as-of (:relationship/valid-until relationship))))))
+
+(defn- supersession-cycle-roots [relationships]
+  (let [edges (into {} (keep (fn [relationship]
+                               (when-let [target (:relationship/supersedes-root relationship)]
+                                 [(:relationship/root relationship) target])))
+                    relationships)]
+    (reduce
+     (fn [cycles start]
+       (loop [current start path [] positions {}]
+         (cond
+           (nil? current) cycles
+           (contains? positions current)
+           (into cycles (subvec (vec path) (get positions current)))
+           :else
+           (recur (get edges current) (conj path current)
+                  (assoc positions current (count path))))))
+     #{} (keys edges))))
+
+(defn- canonical-relationship? [relationship]
+  (= (:relationship/root relationship) (relationship-root relationship)))
+
+(defn independence-evaluation
+  "Return the canonical policy-scoped verdict with completeness and reasons.
+   A verified applicable conflict remains decisive when the wider relationship
+   set is incomplete, unless an unresolved, explicit correction could invalidate
+   that conflict. Complete evidence with no disqualifying conflict establishes
+   contextual independence."
   [{:keys [activity-root researcher reviewer relationships as-of
-           eligibility-assessment]}]
+           relationships-complete? eligibility-assessment policy-root
+           admitted-determination-roots policy]
+    :or {relationships []}}]
   (let [same-principal? (and (valid-principal? researcher)
                              (valid-principal? reviewer)
-                             (= (:principal/ref researcher)
-                                (:principal/ref reviewer)))
-        distinct-principals? (and (valid-principal? researcher)
-                                  (valid-principal? reviewer)
-                                  (not= (:principal/ref researcher)
-                                        (:principal/ref reviewer)))
+                             (= (:principal/ref researcher) (:principal/ref reviewer)))
+        pair (set (keep :principal/ref [researcher reviewer]))
+        complete? (or (true? relationships-complete?)
+                      (true? (:assessment/relationships-complete?
+                              eligibility-assessment)))
         contextual (->> relationships
                         (filter #(and (= activity-root (:relationship/activity-root %))
-                                      (= #{(:principal/ref researcher) (:principal/ref reviewer)}
-                                         (set (map :principal/ref
-                                                   (:relationship/subjects %))))))
-                        (filter #(= (:relationship/root %) (relationship-root %))))
-        superseded-roots (into #{} (keep :relationship/supersedes-root) contextual)
-        applicable (->> contextual
-                        (remove #(contains? superseded-roots (:relationship/root %)))
-                        (remove #(contains? #{:superseded :expired}
-                                            (:relationship/status %)))
-                        (filter #(or (nil? as-of)
-                                     (and (or (nil? (:relationship/valid-from %))
-                                              (<= (:relationship/valid-from %) as-of))
-                                          (or (nil? (:relationship/valid-until %))
-                                              (< as-of (:relationship/valid-until %)))))))
-        conflicts (filter #(contains? #{:common-control :financial-interest
-                                        :authorship :review-conflict}
-                                      (:relationship/type %)) applicable)
-        verified (filter #(= :verified (:relationship/status %)) conflicts)
+                                      (= pair (set (map :principal/ref
+                                                        (:relationship/subjects %))))))
+                        (filter canonical-relationship?)
+                        (sort-by :relationship/root)
+                        vec)
+        roots (mapv :relationship/root contextual)
+        by-root (into {} (map (juxt :relationship/root identity)) contextual)
+        cycle-roots (supersession-cycle-roots contextual)
+        authorized-determination?
+        (fn [relationship]
+          (and (ref/valid-sha256-ref? (:relationship/determination-root relationship))
+               (seq (:relationship/evidence-roots relationship))
+               (or (nil? admitted-determination-roots)
+                   (contains? (set admitted-determination-roots)
+                              (:relationship/determination-root relationship)))))
+        valid-supersessions
+        (filter (fn [superseding]
+                  (let [superseded (get by-root (:relationship/supersedes-root superseding))]
+                    (and (= :verified (:relationship/status superseding))
+                         (authorized-determination? superseding)
+                         (relationship-applicable? superseding as-of)
+                         superseded
+                         (not (contains? cycle-roots (:relationship/root superseding)))
+                         (not (contains? cycle-roots (:relationship/root superseded)))
+                         (= (:relationship/type superseded)
+                            (:relationship/type superseding)))))
+                contextual)
+        superseded-roots (into #{} (map :relationship/supersedes-root) valid-supersessions)
+        correction-roots (into #{} (map :relationship/root) valid-supersessions)
+        effective (->> contextual
+                       (remove #(contains? superseded-roots (:relationship/root %)))
+                       (remove #(contains? #{:superseded :expired} (:relationship/status %)))
+                       (filter #(relationship-applicable? % as-of)))
+        conflict-types (or (:policy/disqualifying-relationship-types policy)
+                           #{:common-control :financial-interest :authorship :review-conflict})
+        conflicts (filter #(and (contains? (set conflict-types) (:relationship/type %))
+                                (not (contains? correction-roots (:relationship/root %))))
+                          effective)
+        verified (filter #(and (= :verified (:relationship/status %))
+                               (authorized-determination? %)) conflicts)
         uncertain (filter #(contains? #{:disputed :unresolved :observed}
-                                      (:relationship/status %)) conflicts)]
-    (cond
-      (not distinct-principals?)
-      {:status :not-independent
-       :reason (if same-principal? :self-review :invalid-or-duplicate-principal)
-       :relationship-roots []}
+                                      (:relationship/status %)) conflicts)
+        uncertain-corrections
+        (filter #(and (contains? #{:disputed :unresolved :observed}
+                                 (:relationship/status %))
+                      (contains? (set (map :relationship/root verified))
+                                 (:relationship/supersedes-root %)))
+                contextual)
+        scoped-roots (mapv :relationship/root contextual)
+        assessment-present? (some? eligibility-assessment)
+        assessment-valid? (and assessment-present?
+                               (= activity-root (:assessment/activity-root eligibility-assessment))
+                               (= pair (set (:assessment/principal-refs eligibility-assessment)))
+                               (= policy-root (:assessment/policy-root eligibility-assessment))
+                               (= as-of (:assessment/as-of eligibility-assessment))
+                               (assessment-verified? eligibility-assessment scoped-roots)
+                               (= :admitted (:assessment/admission-status eligibility-assessment))
+                               (contains? #{:independent :not-independent :unresolved}
+                                          (:assessment/result eligibility-assessment)))
+        result (cond
+                 (not= 2 (count pair)) :unresolved
+                 same-principal? :not-independent
+                 (seq uncertain-corrections) :unresolved
+                 (seq verified) :not-independent
+                 (seq uncertain) :unresolved
+                 (and assessment-present? (not assessment-valid?)) :unresolved
+                 assessment-valid? (:assessment/result eligibility-assessment)
+                 complete? :independent
+                 :else :unresolved)
+        reasons (cond-> []
+                  same-principal? (conj :self-review)
+                  (and (not same-principal?) (not= 2 (count pair)))
+                  (conj :invalid-or-duplicate-principal)
+                  (seq verified) (into (map (fn [r]
+                                              (keyword "verified" (name (:relationship/type r))))
+                                            verified))
+                  (seq uncertain) (conj :conflict-not-adjudicated)
+                  (seq uncertain-corrections) (conj :possible-conflict-correction)
+                  (seq cycle-roots) (conj :invalid-supersession-cycle)
+                  (and assessment-present? (not assessment-valid?))
+                  (conj :assessment-binding-invalid)
+                  (and (not complete?) (empty? verified))
+                  (conj :relationship-set-incomplete)
+                  (and complete? (empty? conflicts) (not assessment-present?))
+                  (conj :complete-no-disqualifying-conflict)
+                  assessment-valid? (conj :application-admitted-assessment))
+        evidence-roots (->> (concat (map :relationship/root verified)
+                                    (map :relationship/root uncertain)
+                                    (map :relationship/root uncertain-corrections))
+                            distinct sort vec)]
+    {:independence/result result
+     :relationships/complete? complete?
+     :reasons (vec (distinct reasons))
+     :evidence evidence-roots
+     :policy-ref policy-root
+     :assessment-root (when assessment-present? (:assessment/root eligibility-assessment))
+     :relationship-roots roots}))
 
-      (seq verified) {:status :not-independent
-                      :reason :verified-conflict
-                      :relationship-roots (mapv :relationship/root verified)}
-      (seq uncertain) {:status :independence-unresolved
-                       :reason :conflict-not-adjudicated
-                       :relationship-roots (mapv :relationship/root uncertain)}
-      (and (= activity-root (:assessment/activity-root eligibility-assessment))
-           (= #{(:principal/ref researcher) (:principal/ref reviewer)}
-              (set (:assessment/principal-refs eligibility-assessment)))
-           (ref/valid-sha256-ref? (:assessment/root eligibility-assessment))
-           (= :admitted (:assessment/admission-status eligibility-assessment))
-           (contains? #{:independent :not-independent :unresolved}
-                      (:assessment/result eligibility-assessment)))
-      {:status (case (:assessment/result eligibility-assessment)
-                 :independent :independent
-                 :not-independent :not-independent
-                 :unresolved :independence-unresolved)
-       :reason :application-admitted-assessment
-       :assessment/root (:assessment/root eligibility-assessment)
-       :relationship-roots (mapv :relationship/root applicable)}
-      :else {:status :independence-unknown
-             :reason (if (seq applicable) :no-established-conflict
-                         :no-applicable-relationship-record)
-             :relationship-roots (mapv :relationship/root applicable)})))
+(defn independence-result
+  "Compatibility adapter for existing consumers of the canonical evaluator.
+   `:status`, `:reason` and `:relationship-roots` remain available; new callers
+   should use `independence-evaluation` and inspect verdict and completeness."
+  [request]
+  (let [evaluation (independence-evaluation request)
+        result (:independence/result evaluation)]
+    (assoc evaluation
+           :status (case result
+                     :independent :independent
+                     :not-independent :not-independent
+                     (if (= [:relationship-set-incomplete]
+                            (:reasons evaluation))
+                       :independence-unknown
+                       :independence-unresolved))
+           :reason (if (and (valid-principal? (:researcher request))
+                            (valid-principal? (:reviewer request))
+                            (= (get-in request [:researcher :principal/ref])
+                               (get-in request [:reviewer :principal/ref])))
+                     :self-review
+                     (first (:reasons evaluation))))))
 
 (defn eligibility-basis
   "Freeze a policy-scoped reviewer decision together with every relationship

@@ -23,12 +23,11 @@
         a (principal "researcher-a")
         b (principal "researcher-b")
         policy (root "b")]
-    (testing "missing relationship evidence is not independence"
-      (is (= {:status :independence-unknown
-              :reason :no-applicable-relationship-record
-              :relationship-roots []}
-             (interactions/independence-result
-              {:activity-root activity :researcher a :reviewer b :relationships []}))))
+    (testing "incomplete relationship evidence is unresolved"
+      (is (= :unresolved
+             (:independence/result
+              (interactions/independence-result
+               {:activity-root activity :researcher a :reviewer b :relationships []})))))
     (testing "the same principal cannot review their own work, even with an admitted assessment"
       (is (= :self-review
              (:reason (interactions/independence-result
@@ -61,6 +60,92 @@
     (is (thrown? clojure.lang.ExceptionInfo
                  (interactions/build-relationship (assoc base :subjects [a a]))))))
 
+(deftest canonical-independence-qualification-matrix
+  (let [activity (root "a") policy (root "b") a (principal "a") b (principal "b")
+        record (fn [type status & kvs]
+                 (interactions/build-relationship
+                  (merge {:type type :status status :subjects [a b]
+                          :activity-root activity :provenance :test
+                          :evidence-roots [(root "c")]
+                          :determination-root (when (= :verified status) (root "d"))}
+                         (apply hash-map kvs))))
+        request {:activity-root activity :researcher a :reviewer b :policy-root policy}
+        evaluate (fn [records complete? & [extra]]
+                   (interactions/independence-evaluation
+                    (merge request {:relationships records
+                                    :relationships-complete? complete?} extra)))
+        conflict (record :common-control :verified)
+        declared (record :common-control :declared)
+        uncertain-correction (record :common-control :unresolved
+                                     :supersedes-root (:relationship/root conflict))
+        correction (record :common-control :verified
+                           :determination-root (root "e")
+                           :supersedes-root (:relationship/root conflict))]
+    ;; IND-01, IND-02
+    (is (= :independent (:independence/result (evaluate [] true))))
+    (is (= :unresolved (:independence/result (evaluate [] false))))
+    ;; IND-03, IND-04: a decisive conflict survives an incomplete universe.
+    (is (= :not-independent (:independence/result (evaluate [conflict] true))))
+    (is (= :not-independent (:independence/result (evaluate [conflict] false))))
+    ;; IND-05: an unresolved explicit correction can invalidate the conflict.
+    (is (= :unresolved
+           (:independence/result (evaluate [conflict uncertain-correction] false))))
+    ;; IND-06, IND-07: unverified and unauthorised corrections retain conflict.
+    (is (= :not-independent
+           (:independence/result (evaluate [conflict declared] true))))
+    (is (= :not-independent
+           (:independence/result
+            (evaluate [conflict correction] true
+                      {:admitted-determination-roots
+                       #{(:relationship/determination-root conflict)}}))))
+    ;; IND-08, IND-09: valid correction applies only in its effective interval.
+    (is (= :independent (:independence/result (evaluate [conflict correction] true))))
+    (let [future (record :common-control :verified :supersedes-root
+                         (:relationship/root conflict) :valid-from 20)]
+      (is (= :not-independent
+             (:independence/result
+              (evaluate [conflict future] true {:as-of 10})))))
+    ;; IND-10: a two-node cyclic chain is invalid and cannot remove a conflict.
+    (let [cycle-left (root "8") cycle-right (root "9")
+          cycle-records [{:relationship/root cycle-left
+                          :relationship/supersedes-root cycle-right}
+                         {:relationship/root cycle-right
+                          :relationship/supersedes-root cycle-left}]]
+      (is (= #{cycle-left cycle-right}
+             (#'interactions/supersession-cycle-roots cycle-records)))
+      (is (= :not-independent
+             (:independence/result (evaluate [conflict correction] true
+                                             {:admitted-determination-roots
+                                              #{(:relationship/determination-root conflict)}})))))
+    ;; IND-11..13: malformed or mismatched assessment bindings fail reliance.
+    (let [assessment (interactions/build-independence-assessment
+                      {:activity-root activity :researcher a :reviewer b
+                       :relationships [] :as-of 10
+                       :completeness {:completeness/basis "pair history"
+                                      :completeness/as-of 10
+                                      :completeness/principal-refs ["a" "b"]}
+                       :policy-root policy :authority-root (root "e")
+                       :admission-status :admitted :result :independent})]
+      (is (= :unresolved
+             (:independence/result
+              (evaluate [] true {:as-of 10 :eligibility-assessment
+                                 (assoc assessment :assessment/root (root "f"))}))))
+      (is (= :unresolved
+             (:independence/result
+              (evaluate [] true {:as-of 10 :eligibility-assessment
+                                 (assoc assessment :assessment/principal-refs ["a" "c"])}))))
+      (is (= :unresolved
+             (:independence/result
+              (evaluate [] true {:as-of 10 :policy-root (root "f")
+                                 :eligibility-assessment assessment}))))
+      ;; IND-14: historical replay with unchanged inputs reproduces the verdict.
+      (let [request (merge request {:relationships [] :relationships-complete? true
+                                    :as-of 10 :eligibility-assessment assessment})]
+        (is (= (interactions/independence-evaluation request)
+               (interactions/independence-evaluation request)))))
+    ;; IND-15: an evidence root alone does not establish completeness.
+    (is (= :unresolved (:independence/result (evaluate [declared] false))))))
+
 (deftest superseded-and-expired-relationships-do-not-remain-active-conflicts
   (let [activity (root "a")
         a (principal "researcher-a")
@@ -81,13 +166,13 @@
         forged-correction (assoc correction :relationship/root (root "9"))
         request {:activity-root activity :researcher a :reviewer b
                  :eligibility-assessment assessment}]
-    (testing "a retained supersession chain excludes the old verified conflict"
+    (testing "an unverified correction cannot supersede the old verified conflict"
       (let [relationships [old correction]
             result (interactions/independence-result
                     (assoc request :relationships relationships))
             basis (interactions/eligibility-basis
                    (assoc request :relationships relationships :policy-root (root "b")))]
-        (is (= :independent (:status result)))
+        (is (= :not-independent (:status result)))
         (is (= (vec (sort [(:relationship/root old)
                            (:relationship/root correction)]))
                (:eligibility/relationship-roots basis)))))
@@ -104,7 +189,9 @@
                       :valid-from 1 :valid-until 10})]
         (is (= :independent
                (:status (interactions/independence-result
-                         (assoc request :relationships [expired] :as-of 10)))))))))
+                         (assoc (dissoc request :eligibility-assessment)
+                                :relationships [expired] :relationships-complete? true
+                                :as-of 10)))))))))
 
 (deftest responsibility-needs-an-exact-explicit-subject-acceptance
   (let [activity (root "a")
