@@ -44,6 +44,7 @@ jobs:
           sudo apt-get install -y build-essential gcc-15
           sudo ln -sf "$(command -v gcc-15)" /usr/local/bin/cc
           cc --version
+          echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/local/bin/cc" >> "$GITHUB_ENV"
 
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
