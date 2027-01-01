@@ -82,7 +82,7 @@
   (let [{:keys [exit out err]} (apply shell/sh
                                       (concat command
                                               [:dir (str dir)
-                                               :env (merge (System/getenv) env)]))]
+                                               :env (merge (into {} (System/getenv)) env)]))]
     (when-not (zero? exit)
       (fail! "Rust conformance test command failed"
              {:directory (str dir) :command command :exit exit :stdout out :stderr err}))
