@@ -4,7 +4,7 @@
    — loaded at compile time.
    At runtime, requires resolver-sim.cli.main and dispatches, unless the
    packaged META-INF/prf-runner.edn names an `:entry-ns` (an application host
-   such as the Sew uberjar). The host namespace owns its own wiring and -main."
+   such as an application-specific uberjar). The host namespace owns its own wiring and -main."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io])
   (:gen-class))

@@ -24,8 +24,8 @@ jar (`prf-runner-sew-<version>-uber.jar`) is built by the Sew repository; the
 repository.
 
 `prf.jar` is a library and must not be invoked with `java -jar`. The runnable
-variants carry the CLI `Main-Class` contract. The Sew runner jar is produced
-by the Sew repository from its own sources.
+variants carry the CLI `Main-Class` contract. Application-specific runners are
+produced by their owning repositories from their own sources.
 
 ## Generic application distributions
 
