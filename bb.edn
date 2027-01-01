@@ -909,10 +909,6 @@ explorer:seed
   {:doc "Run forensic Python unit tests in parallel via pytest-xdist (-n auto)"
    :task (shell "python3" "-m" "pytest" "-n" "auto" "framework/test/forensic_python/" "-v")}
 
-  test:forensic-validate
-  {:doc "Run force-authorisation lifecycle validation unit tests"
-   :task (shell "python3" "-m" "pytest" "framework/test/forensic_python/test_validate.py" "-v")}
-
   test:integration {:doc "Run DB integration tests"
                     :task (clojure "-M:test" "-e" "(require 'clojure.test 'resolver-sim.db.telemetry-integration-test) (clojure.test/run-tests 'resolver-sim.db.telemetry-integration-test)")}
 

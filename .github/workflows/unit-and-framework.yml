@@ -108,9 +108,6 @@ jobs:
           PYTHONPATH: scripts
         run: bb test:forensic-python
 
-      - name: Run forensic force-authorisation lifecycle validation tests
-        run: bb test:forensic-validate
-
       - name: Validate public claim bindings
         run: |
           set +e
