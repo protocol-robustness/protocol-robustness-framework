@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The PRF reference-validation alias now runs the fixed four-scenario PRF suite through the generic scenario runner and verifies all pinned reference artifacts without Sew sources.
+- The PRF reference-validation alias runs the fixed four-scenario `prf-reference-v1` and thirteen-scenario `yield-reference-v1` suites through the generic scenario runner, preserving each suite's pinned artifacts without Sew sources.
 
 - **`run-benchmark` failures are printed, and host suite registries are honoured by the zero-scenario guard.** A non-zero CLI exit now writes the handler's `:message` to stderr (previously silent). With a host-supplied `:suite-registry`, a canonical `run-benchmark --run-root` manifest whose scenario suite lives only in that registry is no longer rejected as "resolved zero scenarios"; without the registry the guard still exits 1.
 - Added `bb test:hardening`, a PRF-only, non-gating hardening regression lane that does not need `:with-sew`. `bb test:framework:parallel` no longer hard-requires the optional Sew test script.
