@@ -146,8 +146,14 @@
     (sha256 (apply str entries))))
 
 (defn- revision [dir]
-  (let [{:keys [exit out err]} (shell/sh "jj" "--ignore-working-copy" "log"
-                                        "-r" "@" "--no-graph" "-T" "commit_id" :dir (str dir))]
+  (let [jj-result (try
+                    (shell/sh "jj" "--ignore-working-copy" "log"
+                              "-r" "@" "--no-graph" "-T" "commit_id" :dir (str dir))
+                    (catch Exception _ nil))
+        {:keys [exit out err]}
+        (if (and jj-result (zero? (:exit jj-result)))
+          jj-result
+          (shell/sh "git" "rev-parse" "HEAD" :dir (str dir)))]
     (when-not (zero? exit)
       (fail! "Unable to identify package source revision" {:directory (str dir) :stderr err}))
     (str/trim out)))
