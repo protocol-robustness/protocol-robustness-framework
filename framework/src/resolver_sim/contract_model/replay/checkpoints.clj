@@ -560,7 +560,7 @@
   "Load one durable, rooted simulation event result projection."
   [store result-root]
   ((io-fn 'resolver-sim.io.content-addressed-store/resolve-durable-artifact) store result-root
-                                          valid-simulation-event-result?))
+                                                                             valid-simulation-event-result?))
 
 (defn persist-simulation-event-result!
   "Persist one completed simulation event projection in the existing durable CAS."
