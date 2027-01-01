@@ -124,6 +124,7 @@ class CiGateValidationTest(unittest.TestCase):
         env = dict(os.environ)
         env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
         env["PRF_ARTIFACT_DIR"] = str(artifact_dir)
+        env["PRF_APPLICATION_ALIAS"] = "test"
 
         result = subprocess.run(
             ["bash", "scripts/test.sh", "dispute-resolution"],
