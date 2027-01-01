@@ -76,6 +76,8 @@
                                     :relationships-complete? complete?} extra)))
         conflict (record :common-control :verified)
         declared (record :common-control :declared)
+        unverified-correction (record :common-control :declared
+                                      :supersedes-root (:relationship/root conflict))
         uncertain-correction (record :common-control :unresolved
                                      :supersedes-root (:relationship/root conflict))
         correction (record :common-control :verified
@@ -92,7 +94,7 @@
            (:independence/result (evaluate [conflict uncertain-correction] false))))
     ;; IND-06, IND-07: unverified and unauthorised corrections retain conflict.
     (is (= :not-independent
-           (:independence/result (evaluate [conflict declared] true))))
+           (:independence/result (evaluate [conflict unverified-correction] true))))
     (is (= :not-independent
            (:independence/result
             (evaluate [conflict correction] true
@@ -132,8 +134,7 @@
                                  (assoc assessment :assessment/root (root "f"))}))))
       (is (= :unresolved
              (:independence/result
-              (evaluate [] true {:as-of 10 :eligibility-assessment
-                                 (assoc assessment :assessment/principal-refs ["a" "c"])}))))
+              (evaluate [declared] true {:as-of 10 :eligibility-assessment assessment}))))
       (is (= :unresolved
              (:independence/result
               (evaluate [] true {:as-of 10 :policy-root (root "f")
@@ -141,10 +142,15 @@
       ;; IND-14: historical replay with unchanged inputs reproduces the verdict.
       (let [request (merge request {:relationships [] :relationships-complete? true
                                     :as-of 10 :eligibility-assessment assessment})]
+        (is (= :independent
+               (:independence/result (interactions/independence-evaluation request))))
         (is (= (interactions/independence-evaluation request)
-               (interactions/independence-evaluation request)))))
+               (interactions/independence-evaluation request)))
+        (is (= :unresolved
+               (:independence/result
+                (interactions/independence-evaluation (assoc request :as-of 11))))))
     ;; IND-15: an evidence root alone does not establish completeness.
-    (is (= :unresolved (:independence/result (evaluate [declared] false))))))
+      (is (= :unresolved (:independence/result (evaluate [declared] false)))))))
 
 (deftest superseded-and-expired-relationships-do-not-remain-active-conflicts
   (let [activity (root "a")
