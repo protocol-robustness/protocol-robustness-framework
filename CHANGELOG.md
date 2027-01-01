@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The SDKMAN Java wrapper accepts a valid `JAVA_HOME` on CI runners without SDKMAN. Reference suite launchers start from the repository root.
+- The PRF reference-validation alias runs the fixed four-scenario `prf-reference-v1` and thirteen-scenario `yield-reference-v1` suites through the generic scenario runner, preserving each suite's pinned artifacts without Sew sources.
 
 - **Generic `:application` build variant and `verify-distribution` command.** `clojure -T:build uberjar :variant application` builds an uberjar from a caller's own `deps.edn` (`:project`, `:application-id`, `:entry-ns`, `:output`, optional `:source-revision`, which defaults to a clean git HEAD of the project). `META-INF/prf-runner.edn` may name an `:entry-ns`, which the bootstrap delegates to. The `<jar>.provenance.json` sidecar gains additive fields `source_revision`, `source_tree_dirty`, `deps_descriptor_sha256` and `entry_namespace` (schema version unchanged). New `verify-distribution --jar J --sidecar S --trusted-commitment C [--deps D]` checks the JAR and exact sidecar bytes against an external commitment (`prf-distribution-trust-commitment.v1`: required `jar_sha256` and `provenance_sha256`, optional `application_id` and `source_revision`), then verifies the sidecar metadata against the JAR marker. It exits non-zero on any mismatch or missing commitment.
 - The PRF reference-validation alias now runs the fixed four-scenario PRF suite through the generic scenario runner and verifies all pinned reference artifacts without Sew sources.

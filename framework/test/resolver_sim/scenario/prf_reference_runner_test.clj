@@ -10,7 +10,8 @@
    "Y10_shared-pool-largest-remainder-pro-rata"])
 
 (def manifest
-  {:scenarios (mapv (fn [scenario-id]
+  {:suite/id "prf-reference-v1"
+   :scenarios (mapv (fn [scenario-id]
                       {:simulator/scenario-path (str "scenarios/edn/" scenario-id ".edn")
                        :invariant-ids ["yield-position-consistency"]
                        :invariants-passed 1})
@@ -34,6 +35,11 @@
   (is (thrown? clojure.lang.ExceptionInfo
                (sut/assert-qualified! manifest
                                       (complete-summary (mapv entry (butlast scenario-ids)))))))
+
+(deftest yield-reference-suite-requires-thirteen-scenarios
+  (is (thrown? clojure.lang.ExceptionInfo
+               (sut/assert-qualified! (assoc manifest :suite/id "yield-reference-v1")
+                                      (complete-summary (mapv entry scenario-ids))))))
 
 (deftest successful-expectations-are-required
   (let [entries (mapv entry scenario-ids)

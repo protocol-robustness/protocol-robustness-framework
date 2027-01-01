@@ -111,7 +111,7 @@ yield-reference-v1-check:
 
 .PHONY: refresh-yield-reference-v1
 refresh-yield-reference-v1:
-	clojure -M:reference-validation --suite-root evaluation/suites/yield-reference-v1 --protocol yield --refresh-expected
+	clojure -M:reference-validation --suite-root evaluation/suites/yield-reference-v1 --refresh-expected
 
 # ---------------------------------------------------------------------------
 # XTDB

@@ -1,5 +1,5 @@
 (ns scripts.run-prf-reference-scenarios
-  "Execute the four PRF-owned yield reference scenarios and write their pinned artifacts."
+  "Execute registered PRF-owned yield reference suites and write their pinned artifacts."
   (:require [clojure.data.json :as json]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
@@ -14,7 +14,14 @@
             [resolver-sim.yield.invariants :as yield-invariants])
   (:import [java.security MessageDigest]))
 
-(def expected-scenario-count 4)
+(def reference-suite-scenario-counts
+  {"prf-reference-v1" 4
+   "yield-reference-v1" 13})
+
+(defn- expected-scenario-count [manifest]
+  (or (get reference-suite-scenario-counts (:suite/id manifest))
+      (throw (ex-info "Reference suite is not registered for PRF execution"
+                      {:suite-id (:suite/id manifest)}))))
 
 (def cli-options
   [[nil "--suite-root DIR" "Reference suite root"
@@ -127,21 +134,22 @@
       (assoc entry :reference/invariant-results results))))
 
 (defn assert-qualified!
-  "Require exact four-scenario coverage, successful expectations and invariants."
+  "Require exact declared suite coverage, successful expectations and invariants."
   [manifest summary]
-  (let [specs (:scenarios manifest)
+  (let [expected-count (expected-scenario-count manifest)
+        specs (:scenarios manifest)
         expected-path-ids (mapv #(scenarios/scenario-file->id
                                   (:simulator/scenario-path %)) specs)
         actual-entries (:results summary)
         actual-ids (mapv :scenario-id actual-entries)]
-    (when-not (and (= expected-scenario-count (count specs))
-                   (= expected-scenario-count (count (distinct expected-path-ids)))
+    (when-not (and (= expected-count (count specs))
+                   (= expected-count (count (distinct expected-path-ids)))
                    (= expected-path-ids actual-ids)
-                   (= expected-scenario-count (:total summary))
-                   (= expected-scenario-count (:passed summary))
+                   (= expected-count (:total summary))
+                   (= expected-count (:passed summary))
                    (true? (:ok? summary)))
-      (throw (ex-info "PRF reference execution did not cover the declared scenarios exactly"
-                      {:expected-scenario-count expected-scenario-count
+      (throw (ex-info "Reference execution did not cover the declared scenarios exactly"
+                      {:expected-scenario-count expected-count
                        :expected-scenario-ids expected-path-ids
                        :actual-scenario-ids actual-ids
                        :summary (select-keys summary [:total :passed :failed :ok?])})))
@@ -268,12 +276,13 @@
   "Run the declared suite and write the five actual JSON artifacts and traces."
   [suite-root]
   (let [manifest (load-manifest suite-root)
+        expected-count (expected-scenario-count manifest)
         entries (entries-for suite-root manifest)
         actual-dir (str suite-root "/actual")
         _ (delete-tree! actual-dir)
         summary (runner/run-collection
                  {:entries entries :replay-fn replay/replay-yield-scenario}
-                 {:suite-id :prf-reference-v1})
+                 {:suite-id (keyword (:suite/id manifest))})
         qualified (assert-qualified! manifest summary)
         scenario-results (build-scenario-results suite-root actual-dir manifest qualified)
         invariant-results (build-invariants manifest)
@@ -290,17 +299,17 @@
         final-summary {:config_version (:config/version manifest)
                        :failed 0
                        :inconclusive 0
-                       :passed expected-scenario-count
+                       :passed expected-count
                        :pinned_derivation_count 0
                        :placeholder_count 0
                        :result_hashes result-hashes
-                       :scenario_count expected-scenario-count
-                       :simulator_backed_count expected-scenario-count
+                       :scenario_count expected-count
+                       :simulator_backed_count expected-count
                        :status "pass"
                        :suite_id (:suite/id manifest)
                        :suite_version (:suite/version manifest)}]
     (write-artifact! actual-dir "summary" final-summary)
-    (report/print-report summary {:title "PRF reference scenarios"})
+    (report/print-report summary {:title (str (:suite/id manifest) " scenarios")})
     final-summary))
 
 (defn- copy-tree! [source destination]
