@@ -84,7 +84,7 @@ prf-reference-v1-check:
 
 .PHONY: refresh-prf-reference-v1
 refresh-prf-reference-v1:
-	clojure -M:reference-validation --suite-root evaluation/suites/prf-reference-v1 --protocol yield --refresh-expected
+	clojure -M:reference-validation --suite-root evaluation/suites/prf-reference-v1 --refresh-expected
 
 .PHONY: yield-reference-v1
 yield-reference-v1:

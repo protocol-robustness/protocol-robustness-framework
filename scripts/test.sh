@@ -344,6 +344,7 @@ run_unit() {
   echo "Running unit tests (framework + PRF integration, parallel namespaces)..."
   PARALLEL_TEST_LEAK_CHECK=1 clojure -M:test -m scripts.parallel-test-runner \
     resolver-sim.core-tests \
+    resolver-sim.scenario.prf-reference-runner-test \
     resolver-sim.commands.backstop-test \
     resolver-sim.protocol-alignment-test \
     resolver-sim.scenario.expectations-test \
@@ -445,6 +446,7 @@ run_framework() {
 (require 'resolver-sim.evidence.chain
          '[clojure.test :as t]
          'resolver-sim.core-tests
+         'resolver-sim.scenario.prf-reference-runner-test
          'resolver-sim.protocol-alignment-test
          'resolver-sim.time.context-test
          'resolver-sim.time.model-test
@@ -461,6 +463,7 @@ run_framework() {
 (binding [resolver-sim.evidence.chain/*allow-dirty* true]
   (let [results (t/run-tests
                 'resolver-sim.core-tests
+                'resolver-sim.scenario.prf-reference-runner-test
                 'resolver-sim.protocol-alignment-test
                 'resolver-sim.time.context-test
                 'resolver-sim.time.model-test
