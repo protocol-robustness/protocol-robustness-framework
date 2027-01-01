@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Research responsibility consent is available as a generic PRF capability.** Hosts can build a policy and responsibility, admit a signed acceptance through the existing subject-decision protocol, and verify it against a pinned history checkpoint and evaluation time. The capability does not add or reinterpret signature operations.
 - **Research independence evaluation now reports verdict and relationship-set completeness separately.** A verified applicable conflict remains disqualifying when the scoped relationship set is incomplete, while incomplete no-conflict evidence remains unresolved. Supersession requires an applicable, same-type verified correction with an authorized determination; assessment roots and scoped relationship bindings are recomputed before reliance. Existing consumers retain the legacy status adapter.
 - **`run-benchmark` failures are printed, and host suite registries are honoured by the zero-scenario guard.** A non-zero CLI exit now writes the handler's `:message` to stderr (previously silent). With a host-supplied `:suite-registry`, a canonical `run-benchmark --run-root` manifest whose scenario suite lives only in that registry is no longer rejected as "resolved zero scenarios"; without the registry the guard still exits 1.
 - Added `bb test:hardening`, a PRF-only, non-gating hardening regression lane that does not need `:with-sew`. `bb test:framework:parallel` no longer hard-requires the optional Sew test script.
