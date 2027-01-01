@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The SDKMAN Java wrapper accepts a valid `JAVA_HOME` on CI runners without SDKMAN.
+- The SDKMAN Java wrapper accepts a valid `JAVA_HOME` on CI runners without SDKMAN. Reference suite launchers start from the repository root.
 
 - **Generic `:application` build variant and `verify-distribution` command.** `clojure -T:build uberjar :variant application` builds an uberjar from a caller's own `deps.edn` (`:project`, `:application-id`, `:entry-ns`, `:output`, optional `:source-revision`, which defaults to a clean git HEAD of the project). `META-INF/prf-runner.edn` may name an `:entry-ns`, which the bootstrap delegates to. The `<jar>.provenance.json` sidecar gains additive fields `source_revision`, `source_tree_dirty`, `deps_descriptor_sha256` and `entry_namespace` (schema version unchanged). New `verify-distribution --jar J --sidecar S --trusted-commitment C [--deps D]` checks the JAR and exact sidecar bytes against an external commitment (`prf-distribution-trust-commitment.v1`: required `jar_sha256` and `provenance_sha256`, optional `application_id` and `source_revision`), then verifies the sidecar metadata against the JAR marker. It exits non-zero on any mismatch or missing commitment.
 - **`run-benchmark` failures are printed, and host suite registries are honoured by the zero-scenario guard.** A non-zero CLI exit now writes the handler's `:message` to stderr (previously silent). With a host-supplied `:suite-registry`, a canonical `run-benchmark --run-root` manifest whose scenario suite lives only in that registry is no longer rejected as "resolved zero scenarios"; without the registry the guard still exits 1.
