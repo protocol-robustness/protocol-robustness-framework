@@ -11,7 +11,7 @@ import pytest
 from eth_hash.auto import keccak
 import rlp
 
-PROJECT = Path(__file__).resolve().parents[2]
+PROJECT = Path(__file__).resolve().parents[3]
 FIXTURE_DIR = PROJECT / "framework/test/forensic_python/fixtures"
 CASE_PATH = FIXTURE_DIR / "pro95-stage-c-receipt-case.json"
 TRUST_PATH = FIXTURE_DIR / "pro95-stage-c-trust-context.json"

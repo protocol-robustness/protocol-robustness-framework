@@ -104,6 +104,8 @@ jobs:
         run: pip install -r framework/test/forensic_python/requirements.txt
 
       - name: Run forensic Python tests (unit + golden bundle compatibility)
+        env:
+          PYTHONPATH: scripts
         run: bb test:forensic-python
 
       - name: Run forensic force-authorisation lifecycle validation tests
