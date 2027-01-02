@@ -173,6 +173,58 @@
     ;; IND-15: an evidence root alone does not establish completeness.
       (is (= :unresolved (:independence/result (evaluate [declared] false)))))))
 
+(deftest explicit-determination-admission-gates-verified-conflicts
+  (let [activity (root "a")
+        researcher (principal "a")
+        reviewer (principal "b")
+        conflict (interactions/build-relationship
+                  {:type :common-control
+                   :status :verified
+                   :subjects [researcher reviewer]
+                   :activity-root activity
+                   :provenance :test
+                   :evidence-roots [(root "c")]
+                   :determination-root (root "d")})
+        result (interactions/independence-evaluation
+                {:activity-root activity
+                 :researcher researcher
+                 :reviewer reviewer
+                 :relationships [conflict]
+                 :relationships-complete? true
+                 :admitted-determination-roots #{(root "e")}})]
+    (is (= :unresolved (:independence/result result)))
+    (is (some #{:conflict-determination-not-admitted} (:reasons result)))
+    (is (= [(:relationship/root conflict)] (:evidence result)))))
+
+(deftest unresolved-correction-without-evidence-does-not-suppress-conflict
+  (let [activity (root "a")
+        researcher (principal "a")
+        reviewer (principal "b")
+        conflict (interactions/build-relationship
+                  {:type :common-control
+                   :status :verified
+                   :subjects [researcher reviewer]
+                   :activity-root activity
+                   :provenance :test
+                   :evidence-roots [(root "c")]
+                   :determination-root (root "d")})
+        correction (interactions/build-relationship
+                    {:type :common-control
+                     :status :unresolved
+                     :subjects [researcher reviewer]
+                     :activity-root activity
+                     :provenance :test
+                     :evidence-roots []
+                     :supersedes-root (:relationship/root conflict)})
+        result (interactions/independence-evaluation
+                {:activity-root activity
+                 :researcher researcher
+                 :reviewer reviewer
+                 :relationships [conflict correction]
+                 :relationships-complete? false})]
+    (is (= :not-independent (:independence/result result)))
+    (is (not (some #{:possible-conflict-correction} (:reasons result))))))
+
 (deftest independence-compatibility-adapter-differential
   (let [activity (root "a")
         policy (root "b")

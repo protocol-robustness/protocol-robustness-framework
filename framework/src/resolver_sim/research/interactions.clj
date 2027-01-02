@@ -367,15 +367,29 @@
                                 (not (contains? correction-roots (:relationship/root %))))
                           effective)
         verified (filter #(and (= :verified (:relationship/status %))
-                               (verified-determination? %)) conflicts)
+                               (verified-determination? %)
+                               (or (nil? admitted-determination-roots)
+                                   (contains? admitted-roots
+                                              (:relationship/determination-root %))))
+                         conflicts)
         uncertain (filter #(contains? #{:disputed :unresolved :observed}
                                       (:relationship/status %)) conflicts)
         verified-roots (set (map :relationship/root verified))
+        unadmitted-verified
+        (filter
+         (fn [relationship]
+           (and (= :verified (:relationship/status relationship))
+                (not (and (verified-determination? relationship)
+                          (or (nil? admitted-determination-roots)
+                              (contains? admitted-roots
+                                         (:relationship/determination-root relationship)))))))
+         conflicts)
         uncertain-corrections
         (filter (fn [correction]
                   (let [target (get by-root (:relationship/supersedes-root correction))]
                     (and (contains? #{:disputed :unresolved :observed}
                                     (:relationship/status correction))
+                         (seq (:relationship/evidence-roots correction))
                          target
                          (contains? verified-roots (:relationship/root target))
                          (= (:relationship/type target) (:relationship/type correction))
@@ -402,6 +416,7 @@
                  same-principal? :not-independent
                  (seq uncertain-corrections) :unresolved
                  (seq verified) :not-independent
+                 (seq unadmitted-verified) :unresolved
                  (seq uncertain) :unresolved
                  (and assessment-present? (not assessment-valid?)) :unresolved
                  assessment-valid? (:assessment/result eligibility-assessment)
@@ -415,6 +430,7 @@
                   (seq verified) (into (map (fn [r]
                                               (keyword "verified" (name (:relationship/type r))))
                                             verified))
+                  (seq unadmitted-verified) (conj :conflict-determination-not-admitted)
                   (seq uncertain) (conj :conflict-not-adjudicated)
                   (seq uncertain-corrections) (conj :possible-conflict-correction)
                   (seq cycle-roots) (conj :invalid-supersession-cycle)
@@ -426,6 +442,7 @@
                   (conj :complete-no-disqualifying-conflict)
                   assessment-valid? (conj :application-admitted-assessment))
         evidence-roots (->> (concat (map :relationship/root verified)
+                                    (map :relationship/root unadmitted-verified)
                                     (map :relationship/root uncertain)
                                     (map :relationship/root uncertain-corrections))
                             distinct sort vec)]
