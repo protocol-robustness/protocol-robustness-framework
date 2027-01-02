@@ -135,11 +135,13 @@
             (evaluate [conflict correction] true
                       {:admitted-determination-roots
                        #{(:relationship/determination-root correction)}}))))
-    (let [future (record :common-control :verified :supersedes-root
-                         (:relationship/root conflict) :valid-from 20)]
+    (let [future (record :common-control :verified :determination-root (root "f")
+                         :supersedes-root (:relationship/root conflict)
+                         :valid-from 20)]
       (is (= :not-independent
              (:independence/result
-              (evaluate [conflict future] true {:as-of 10})))))
+              (evaluate [conflict future] true
+                        {:as-of 10 :admitted-determination-roots #{(root "d") (root "f")}})))))
     ;; IND-11..13: malformed or mismatched assessment bindings fail reliance.
     (let [assessment (interactions/build-independence-assessment
                       {:activity-root activity :researcher a :reviewer b
