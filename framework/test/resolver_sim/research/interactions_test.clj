@@ -152,6 +152,64 @@
     ;; IND-15: an evidence root alone does not establish completeness.
       (is (= :unresolved (:independence/result (evaluate [declared] false)))))))
 
+(deftest independence-compatibility-adapter-differential
+  (let [activity (root "a")
+        policy (root "b")
+        a (principal "a")
+        b (principal "b")
+        conflict (interactions/build-relationship
+                  {:type :common-control
+                   :status :verified
+                   :subjects [a b]
+                   :activity-root activity
+                   :provenance :test
+                   :evidence-roots [(root "c")]
+                   :determination-root (root "d")})
+        invalid-assessment {:assessment/schema interactions/assessment-schema
+                            :assessment/activity-root activity
+                            :assessment/principal-refs ["a" "b"]
+                            :assessment/policy-root policy
+                            :assessment/as-of nil
+                            :assessment/relationships-complete? true
+                            :assessment/relationship-roots []
+                            :assessment/admission-status :admitted
+                            :assessment/result :independent
+                            :assessment/root (root "f")}
+        cases [{:label "complete evidence without a disqualifying conflict"
+                :request {:activity-root activity :researcher a :reviewer b
+                          :policy-root policy :relationships []
+                          :relationships-complete? true}
+                :verdict :independent :legacy-status :independent :complete? true}
+               {:label "incomplete evidence without a known conflict"
+                :request {:activity-root activity :researcher a :reviewer b
+                          :policy-root policy :relationships []
+                          :relationships-complete? false}
+                :verdict :unresolved :legacy-status :independence-unknown
+                :complete? false}
+               {:label "verified conflict despite incomplete evidence"
+                :request {:activity-root activity :researcher a :reviewer b
+                          :policy-root policy :relationships [conflict]
+                          :relationships-complete? false}
+                :verdict :not-independent :legacy-status :not-independent
+                :complete? false}
+               {:label "invalid assessment binding"
+                :request {:activity-root activity :researcher a :reviewer b
+                          :policy-root policy :relationships []
+                          :relationships-complete? true
+                          :eligibility-assessment invalid-assessment}
+                :verdict :unresolved :legacy-status :independence-unresolved
+                :complete? true}]]
+    (doseq [{:keys [label request verdict legacy-status complete?]} cases]
+      (testing label
+        (let [canonical (interactions/independence-evaluation request)
+              compatibility (interactions/independence-result request)]
+          (is (= verdict (:independence/result canonical)))
+          (is (= verdict (:independence/result compatibility)))
+          (is (= complete? (:relationships/complete? compatibility)))
+          (is (= legacy-status (:status compatibility)))
+          (is (= (:relationship-roots canonical)
+                 (:relationship-roots compatibility))))))))
+
 (deftest superseded-and-expired-relationships-do-not-remain-active-conflicts
   (let [activity (root "a")
         a (principal "researcher-a")
