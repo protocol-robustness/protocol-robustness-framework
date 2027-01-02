@@ -292,12 +292,25 @@
 (defn- canonical-relationship? [relationship]
   (= (:relationship/root relationship) (relationship-root relationship)))
 
+(defn independence-policy-root
+  "Return the canonical root committing an independence policy map."
+  [policy]
+  (when-not (and (map? policy)
+                 (set? (:policy/disqualifying-relationship-types policy)))
+    (throw (ex-info "Independence policy requires a disqualifying relationship type set"
+                    {:error :invalid-independence-policy})))
+  (ref/sha256-ref
+   (canonical/domain-hash
+    "PRF_RESEARCHER_INDEPENDENCE_POLICY_V1"
+    (update policy :policy/disqualifying-relationship-types
+            #(vec (sort %))))))
+
 (defn independence-evaluation
   "Return the canonical policy-scoped verdict with completeness and reasons.
    A verified applicable conflict remains decisive when the wider relationship
-   set is incomplete, unless an unresolved, explicit correction could invalidate
-   that conflict. Complete evidence with no disqualifying conflict establishes
-   contextual independence."
+   set is incomplete, unless an admitted, applicable unresolved correction
+   could invalidate that conflict. Complete evidence with no disqualifying
+   conflict establishes contextual independence."
   [{:keys [activity-root researcher reviewer relationships as-of
            relationships-complete? eligibility-assessment policy-root
            admitted-determination-roots policy]
@@ -306,9 +319,6 @@
                              (valid-principal? reviewer)
                              (= (:principal/ref researcher) (:principal/ref reviewer)))
         pair (set (keep :principal/ref [researcher reviewer]))
-        complete? (or (true? relationships-complete?)
-                      (true? (:assessment/relationships-complete?
-                              eligibility-assessment)))
         contextual (->> relationships
                         (filter #(and (= activity-root (:relationship/activity-root %))
                                       (= pair (set (map :principal/ref
@@ -319,13 +329,16 @@
         roots (mapv :relationship/root contextual)
         by-root (into {} (map (juxt :relationship/root identity)) contextual)
         cycle-roots (supersession-cycle-roots contextual)
-        authorized-determination?
+        admitted-roots (set admitted-determination-roots)
+        verified-determination?
         (fn [relationship]
           (and (ref/valid-sha256-ref? (:relationship/determination-root relationship))
-               (seq (:relationship/evidence-roots relationship))
-               (or (nil? admitted-determination-roots)
-                   (contains? (set admitted-determination-roots)
-                              (:relationship/determination-root relationship)))))
+               (seq (:relationship/evidence-roots relationship))))
+        authorized-determination?
+        (fn [relationship]
+          (and (verified-determination? relationship)
+               (contains? admitted-roots
+                          (:relationship/determination-root relationship))))
         valid-supersessions
         (filter (fn [superseding]
                   (let [superseded (get by-root (:relationship/supersedes-root superseding))]
@@ -346,18 +359,27 @@
                        (filter #(relationship-applicable? % as-of)))
         conflict-types (or (:policy/disqualifying-relationship-types policy)
                            #{:common-control :financial-interest :authorship :review-conflict})
+        policy-valid? (or (nil? policy)
+                          (and (map? policy)
+                               (ref/valid-sha256-ref? policy-root)
+                               (= policy-root (independence-policy-root policy))))
         conflicts (filter #(and (contains? (set conflict-types) (:relationship/type %))
                                 (not (contains? correction-roots (:relationship/root %))))
                           effective)
         verified (filter #(and (= :verified (:relationship/status %))
-                               (authorized-determination? %)) conflicts)
+                               (verified-determination? %)) conflicts)
         uncertain (filter #(contains? #{:disputed :unresolved :observed}
                                       (:relationship/status %)) conflicts)
+        verified-roots (set (map :relationship/root verified))
         uncertain-corrections
-        (filter #(and (contains? #{:disputed :unresolved :observed}
-                                 (:relationship/status %))
-                      (contains? (set (map :relationship/root verified))
-                                 (:relationship/supersedes-root %)))
+        (filter (fn [correction]
+                  (let [target (get by-root (:relationship/supersedes-root correction))]
+                    (and (contains? #{:disputed :unresolved :observed}
+                                    (:relationship/status correction))
+                         target
+                         (contains? verified-roots (:relationship/root target))
+                         (= (:relationship/type target) (:relationship/type correction))
+                         (relationship-applicable? correction as-of))))
                 contextual)
         scoped-roots (mapv :relationship/root contextual)
         assessment-present? (some? eligibility-assessment)
@@ -370,7 +392,12 @@
                                (= :admitted (:assessment/admission-status eligibility-assessment))
                                (contains? #{:independent :not-independent :unresolved}
                                           (:assessment/result eligibility-assessment)))
+        complete? (or (true? relationships-complete?)
+                      (and assessment-valid?
+                           (true? (:assessment/relationships-complete?
+                                   eligibility-assessment))))
         result (cond
+                 (not policy-valid?) :unresolved
                  (not= 2 (count pair)) :unresolved
                  same-principal? :not-independent
                  (seq uncertain-corrections) :unresolved
@@ -381,6 +408,7 @@
                  complete? :independent
                  :else :unresolved)
         reasons (cond-> []
+                  (not policy-valid?) (conj :policy-binding-invalid)
                   same-principal? (conj :self-review)
                   (and (not same-principal?) (not= 2 (count pair)))
                   (conj :invalid-or-duplicate-principal)

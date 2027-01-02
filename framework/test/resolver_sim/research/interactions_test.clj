@@ -92,6 +92,19 @@
     ;; IND-05: an unresolved explicit correction can invalidate the conflict.
     (is (= :unresolved
            (:independence/result (evaluate [conflict uncertain-correction] false))))
+    ;; A correction that is future-effective or names a different relationship
+    ;; type cannot make the current verified conflict uncertain.
+    (let [future-uncertain (record :common-control :unresolved
+                                   :supersedes-root (:relationship/root conflict)
+                                   :valid-from 20)
+          unrelated-uncertain (record :funding :unresolved
+                                      :supersedes-root (:relationship/root conflict))]
+      (is (= :not-independent
+             (:independence/result
+              (evaluate [conflict future-uncertain] false {:as-of 10}))))
+      (is (= :not-independent
+             (:independence/result
+              (evaluate [conflict unrelated-uncertain] false)))))
     ;; IND-06, IND-07: unverified and unauthorised corrections retain conflict.
     (is (= :not-independent
            (:independence/result (evaluate [conflict unverified-correction] true))))
@@ -100,25 +113,33 @@
             (evaluate [conflict correction] true
                       {:admitted-determination-roots
                        #{(:relationship/determination-root conflict)}}))))
+    ;; IND-10: a cyclic supersession chain cannot establish independence.
+    (let [cycle-left-root (root "8")
+          cycle-right-root (root "9")
+          cycle-left (assoc (record :common-control :verified
+                                    :determination-root (root "1")
+                                    :supersedes-root cycle-right-root)
+                            :relationship/root cycle-left-root)
+          cycle-right (assoc (record :common-control :verified
+                                     :determination-root (root "2")
+                                     :supersedes-root cycle-left-root)
+                             :relationship/root cycle-right-root)]
+      (is (= :not-independent
+             (:independence/result
+              (with-redefs [interactions/relationship-root :relationship/root]
+                (evaluate [cycle-left cycle-right] true
+                          {:admitted-determination-roots #{(root "1") (root "2")}}))))))
     ;; IND-08, IND-09: valid correction applies only in its effective interval.
-    (is (= :independent (:independence/result (evaluate [conflict correction] true))))
+    (is (= :independent
+           (:independence/result
+            (evaluate [conflict correction] true
+                      {:admitted-determination-roots
+                       #{(:relationship/determination-root correction)}}))))
     (let [future (record :common-control :verified :supersedes-root
                          (:relationship/root conflict) :valid-from 20)]
       (is (= :not-independent
              (:independence/result
               (evaluate [conflict future] true {:as-of 10})))))
-    ;; IND-10: a two-node cyclic chain is invalid and cannot remove a conflict.
-    (let [cycle-left (root "8") cycle-right (root "9")
-          cycle-records [{:relationship/root cycle-left
-                          :relationship/supersedes-root cycle-right}
-                         {:relationship/root cycle-right
-                          :relationship/supersedes-root cycle-left}]]
-      (is (= #{cycle-left cycle-right}
-             (#'interactions/supersession-cycle-roots cycle-records)))
-      (is (= :not-independent
-             (:independence/result (evaluate [conflict correction] true
-                                             {:admitted-determination-roots
-                                              #{(:relationship/determination-root conflict)}})))))
     ;; IND-11..13: malformed or mismatched assessment bindings fail reliance.
     (let [assessment (interactions/build-independence-assessment
                       {:activity-root activity :researcher a :reviewer b
@@ -195,10 +216,9 @@
                {:label "invalid assessment binding"
                 :request {:activity-root activity :researcher a :reviewer b
                           :policy-root policy :relationships []
-                          :relationships-complete? true
                           :eligibility-assessment invalid-assessment}
                 :verdict :unresolved :legacy-status :independence-unresolved
-                :complete? true}]]
+                :complete? false}]]
     (doseq [{:keys [label request verdict legacy-status complete?]} cases]
       (testing label
         (let [canonical (interactions/independence-evaluation request)
@@ -256,6 +276,28 @@
                          (assoc (dissoc request :eligibility-assessment)
                                 :relationships [expired] :relationships-complete? true
                                 :as-of 10)))))))))
+
+(deftest independence-policy-object-must-match-its-committed-root
+  (let [activity (root "a")
+        researcher (principal "researcher-a")
+        reviewer (principal "researcher-b")
+        policy {:policy/disqualifying-relationship-types #{:funding}}
+        policy-root (interactions/independence-policy-root policy)
+        request {:activity-root activity
+                 :researcher researcher
+                 :reviewer reviewer
+                 :relationships []
+                 :relationships-complete? true
+                 :policy policy
+                 :policy-root policy-root}
+        tampered (assoc policy :policy/disqualifying-relationship-types
+                        #{:common-control})
+        result (interactions/independence-evaluation
+                (assoc request :policy tampered))]
+    (is (= :independent
+           (:independence/result (interactions/independence-evaluation request))))
+    (is (= :unresolved (:independence/result result)))
+    (is (some #{:policy-binding-invalid} (:reasons result)))))
 
 (deftest responsibility-needs-an-exact-explicit-subject-acceptance
   (let [activity (root "a")
